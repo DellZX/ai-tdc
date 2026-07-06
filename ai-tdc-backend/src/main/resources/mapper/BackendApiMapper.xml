@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.BackendApiMapper">
+
+    <resultMap id="BaseResultMap" type="com.aitdc.model.BackendApi">
+        <id column="id" property="id"/>
+        <result column="pattern" property="pattern"/>
+        <result column="http_method_id" property="httpMethodId"/>
+        <result column="description" property="description"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, pattern, http_method_id, description, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_api
+    </select>
+
+    <select id="selectByPatternAndHttpMethodId" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_api
+        where pattern = #{pattern}
+          and http_method_id = #{httpMethodId}
+    </select>
+
+</mapper>

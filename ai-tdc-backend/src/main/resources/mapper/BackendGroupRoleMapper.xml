@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.BackendGroupRoleMapper">
+
+    <resultMap id="BaseResultMap" type="com.aitdc.model.BackendGroupRole">
+        <id column="id" property="id"/>
+        <result column="group_id" property="groupId"/>
+        <result column="role_id" property="roleId"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, group_id, role_id, created_at, updated_at
+    </sql>
+
+    <select id="selectByGroupId" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_group_role
+        where group_id = #{groupId}
+    </select>
+
+</mapper>

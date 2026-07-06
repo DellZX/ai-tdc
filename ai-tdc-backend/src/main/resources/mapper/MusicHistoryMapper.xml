@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.MusicHistoryMapper">
+
+    <resultMap id="musicHistoryResultMap" type="com.aitdc.model.MusicHistory">
+        <id property="id" column="id"/>
+        <result property="prompt" column="prompt"/>
+        <result property="lyrics" column="lyrics"/>
+        <result property="title" column="title"/>
+        <result property="style" column="style"/>
+        <result property="mode" column="mode"/>
+        <result property="taskId" column="task_id"/>
+        <result property="audioUrl" column="audio_url"/>
+        <result property="status" column="status"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, prompt, lyrics, title, style, mode, task_id, audio_url, status,
+        is_deleted, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.MusicHistory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_music_history
+            (prompt, lyrics, title, style, mode, task_id, audio_url, status, is_deleted, created_at, updated_at)
+        VALUES
+            (#{prompt}, #{lyrics}, #{title}, #{style}, #{mode}, #{taskId}, #{audioUrl}, #{status}, 0, NOW(), NOW())
+    </insert>
+
+    <update id="updateStatusByTaskId">
+        UPDATE ai_td_music_history
+        SET status = #{status},
+            audio_url = #{audioUrl},
+            updated_at = NOW()
+        WHERE task_id = #{taskId}
+          AND is_deleted = 0
+    </update>
+
+    <select id="selectList" resultMap="musicHistoryResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_music_history
+        WHERE is_deleted = 0
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*)
+        FROM ai_td_music_history
+        WHERE is_deleted = 0
+    </select>
+
+</mapper>

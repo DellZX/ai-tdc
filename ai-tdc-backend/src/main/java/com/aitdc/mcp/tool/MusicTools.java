@@ -1,0 +1,42 @@
+package com.aitdc.mcp.tool;
+
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.stereotype.Component;
+
+import com.aitdc.service.music.MusicService;
+
+/**
+ * AI 音乐生成工具，注册为 Spring AI @Tool，使 ChatClient 可自动调用。
+ *
+ * @author ai-tdc
+ * @date 2026-07-03
+ */
+@Component
+public class MusicTools {
+
+    private final MusicService musicService;
+
+    public MusicTools(MusicService musicService) {
+        this.musicService = musicService;
+    }
+
+    /**
+     * 生成 AI 音乐。根据提示词和风格创建音乐生成任务。
+     */
+    @Tool(description = "生成AI音乐，根据提示词和风格创建音乐生成任务，返回任务ID和状态")
+    public String generateMusic(
+            @ToolParam(description = "音乐描述提示词，如：一首轻快的流行歌曲") String prompt,
+            @ToolParam(description = "音乐风格，如：pop、rock、electronic、classical", required = false) String style) {
+        return musicService.generateMusic(prompt, null, null, style, "auto");
+    }
+
+    /**
+     * 查询音乐生成任务状态。
+     */
+    @Tool(description = "查询AI音乐生成任务的状态和音频URL")
+    public String getMusicStatus(
+            @ToolParam(description = "音乐生成任务ID") String taskId) {
+        return musicService.getMusicStatus(taskId);
+    }
+}

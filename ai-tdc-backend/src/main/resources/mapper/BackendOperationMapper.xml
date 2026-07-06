@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.BackendOperationMapper">
+
+    <resultMap id="BaseResultMap" type="com.aitdc.model.BackendOperation">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, parent_id, name, description, created_at, updated_at
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_operation
+        where id = #{id}
+    </select>
+
+    <select id="selectByName" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_operation
+        where name = #{name}
+    </select>
+
+    <select id="selectByParentId" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_operation
+        where parent_id = #{parentId}
+    </select>
+
+</mapper>
