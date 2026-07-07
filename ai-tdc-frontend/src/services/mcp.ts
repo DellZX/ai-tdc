@@ -1,4 +1,4 @@
-import { request } from '@umijs/max'
+import request from './request'
 
 export interface ToolInfo {
   name: string
@@ -7,5 +7,6 @@ export interface ToolInfo {
 }
 
 export async function getMcpTools(): Promise<ToolInfo[]> {
-  return request('/ai-tdc/mcp/tools')
+  const res = await request.get<ToolInfo[]>('/mcp/tools')
+  return res.data
 }

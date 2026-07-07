@@ -2,6 +2,7 @@ package com.aitdc.mapper;
 
 import java.util.List;
 
+import com.aitdc.config.datasource.AiTdcDataSource;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -14,6 +15,7 @@ import com.aitdc.model.MusicHistory;
  * @date 2026-07-03
  */
 @Mapper
+@AiTdcDataSource
 public interface MusicHistoryMapper {
 
     /**

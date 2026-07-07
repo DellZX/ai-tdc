@@ -44,7 +44,7 @@
         FROM ai_td_music_history
         WHERE is_deleted = 0
         ORDER BY created_at DESC, id DESC
-        LIMIT #{offset}, #{pageSize}
+        LIMIT #{pageSize} OFFSET #{offset}
     </select>
 
     <select id="countAll" resultType="long">

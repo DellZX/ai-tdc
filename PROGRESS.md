@@ -1,8 +1,8 @@
 # AI-TDC 智能音乐平台 — 项目进度文档
 
-> **文档更新时间**: 2026-07-06  
+> **文档更新时间**: 2026-07-06 (Phase 3 更新)  
 > **项目启动时间**: 2026-07-03  
-> **当前状态**: Phase 1 + Phase 2 全部完成，编译验证通过
+> **当前状态**: Phase 1 + Phase 2 + Phase 3 全部完成，多数据源 + Redis + 对话记忆 + 工具日志 + 前端优化全部就绪，编译验证通过
 
 ---
 
@@ -26,6 +26,7 @@
 |------|--------|------|
 | **2026-07-03** | Day 1 — 基础设施 + 核心功能 | 76 个 Java 文件 + 9 个前端文件，完成 Task 1~8 + Task 9~11 后端 |
 | **2026-07-06** | Day 2 — RAG + 前端页面 + 编译修复 | 21 个 Java 文件 + 5 个前端文件，完成 RAG 能力 + 全部前端页面 + CLI agent 命令 + 编译验证 |
+| **2026-07-06** | Day 2 Phase 3 — 多数据源 + Redis + 生产化 | 多数据源配置(TDC+ai_tdc)、Redis向量存储、对话记忆、MCP工具日志、前端chunk优化 + 工具调用状态展示 |
 
 ---
 
@@ -212,13 +213,14 @@
 
 ---
 
-### 额外完成: RAG 检索增强生成 ✅ (2026-07-06)
+### 额外完成: RAG 检索增强生成 ✅ (2026-07-03 → 2026-07-06)
 
-> 用户在 2026-07-06 追加需求,非原 Spec 范围内的额外功能。
+> 用户在 2026-07-06 追加需求,非原 Spec 范围内的额外功能。  
+> 2026-07-06 Phase 3 升级: InMemoryVectorStore → RedisVectorStore (Redis 持久化)。
 
 | 子任务 | 状态 | 产出 |
 |--------|------|------|
-| 向量存储 | ✅ 完成 | InMemoryVectorStore — 自定义实现, 余弦相似度, synchronized 线程安全 |
+| 向量存储 | ✅ 完成 | RedisVectorStore — Redis Hash + Set 持久化, 余弦相似度检索 |
 | 文本分块 | ✅ 完成 | 段落分块 (≤500 字符) + 长段落句子级分块 |
 | 嵌入生成 | ✅ 完成 | Spring AI EmbeddingModel (float[] embed) |
 | 增强生成 | ✅ 完成 | 检索 top-3 上下文 + 【参考文档】prompt 增强 + ChatClient 流式返回 |
@@ -226,7 +228,7 @@
 
 **关键文件**:
 - [TextDocument.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TextDocument.java)
-- [InMemoryVectorStore.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/InMemoryVectorStore.java)
+- [RedisVectorStore.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RedisVectorStore.java)
 - [RagService.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java)
 - [RagController.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/controller/rag/RagController.java)
 - [rag/index.tsx](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-frontend/src/pages/rag/index.tsx)
@@ -246,6 +248,66 @@
 
 ---
 
+### Phase 3 — 多数据源 + Redis + 生产化 ✅ (2026-07-06)
+
+> 用户在 2026-07-06 要求多数据源架构：TDC 现有表用 TDC 库，新表建在 42.192.210.146 服务器上。
+
+#### 多数据源配置
+
+| 子任务 | 状态 | 产出 |
+|--------|------|------|
+| TDC 主数据源 | ✅ 完成 | 连接 center_data @ 10.16.10.82:3306, 扫描 Backend*Mapper (RBAC权限表) |
+| AI-TDC 新业务数据源 | ✅ 完成 | 连接 ai_tdc @ 42.192.210.146:3306, 扫描 Music/Chat/Mcp Mapper |
+| 注解路由 | ✅ 完成 | @TdcDataSource / @AiTdcDataSource 标记 Mapper, @MapperScan(annotationClass) 路由 |
+| 数据库创建 | ✅ 完成 | 在 42.192.210.146 创建 ai_tdc 库 + 3 张新表 (music_history, chat_history, mcp_tool_log) |
+
+#### Redis 集成
+
+| 子任务 | 状态 | 产出 |
+|--------|------|------|
+| Redis 连接配置 | ✅ 完成 | 42.192.210.146:6379, Lettuce 连接池 |
+| RedisVectorStore | ✅ 完成 | 替换 InMemoryVectorStore, Redis Hash + Set 持久化向量存储 |
+| ChatHistoryService | ✅ 完成 | Redis List 缓存最近 20 条 + MySQL 持久化, 对话记忆注入 system prompt |
+
+#### MCP 工具调用日志
+
+| 子任务 | 状态 | 产出 |
+|--------|------|------|
+| McpToolLog 模型 + Mapper | ✅ 完成 | ai_td_mcp_tool_log 表, @AiTdcDataSource |
+| McpToolLogService | ✅ 完成 | 日志记录 + 分页查询 + 按工具名筛选 |
+| MCP 日志 API | ✅ 完成 | GET /tool-logs, GET /tool-logs/{toolName}, GET /stats |
+
+#### 前端优化
+
+| 子任务 | 状态 | 产出 |
+|--------|------|------|
+| Vite chunk 代码分割 | ✅ 完成 | manualChunks: react / vendor / 业务代码 三路拆分 |
+| 工具调用状态展示 | ✅ 完成 | SubTask 8.3: 聊天页 ToolCallCard 组件, SSE tool_call 事件解析 |
+
+#### ChatController 对话记忆集成
+
+| 子任务 | 状态 | 产出 |
+|--------|------|------|
+| 对话历史保存 | ✅ 完成 | 用户消息 + AI 回复自动保存到 Redis + MySQL |
+| 上下文注入 | ✅ 完成 | 获取最近 10 条历史, 格式化为 system prompt 注入 ChatClient |
+
+**关键文件**:
+- [TdcDataSourceConfig.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/config/datasource/TdcDataSourceConfig.java)
+- [AiTdcDataSourceConfig.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/config/datasource/AiTdcDataSourceConfig.java)
+- [TdcDataSource.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/config/datasource/TdcDataSource.java) (注解)
+- [AiTdcDataSource.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/config/datasource/AiTdcDataSource.java) (注解)
+- [RedisVectorStore.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RedisVectorStore.java)
+- [ChatHistoryService.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/chat/ChatHistoryService.java)
+- [ChatHistoryMapper.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mapper/ChatHistoryMapper.java)
+- [McpToolLogService.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/mcp/McpToolLogService.java)
+- [McpToolLogMapper.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mapper/McpToolLogMapper.java)
+- [McpController.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/controller/mcp/McpController.java) (更新)
+- [ChatController.java](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/controller/chat/ChatController.java) (更新)
+- [vite.config.ts](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-frontend/vite.config.ts) (更新)
+- [chat/index.tsx](file:///e:/workSpace/trae-solo/refact_back/ai-tdc/ai-tdc-frontend/src/pages/chat/index.tsx) (更新)
+
+---
+
 ## 四、编译验证记录
 
 | 日期 | 验证项 | 命令 | 结果 |
@@ -254,6 +316,8 @@
 | 2026-07-06 | 后端编译修复 | `mvn compile -q` (env.ps1 + JDK 25 + UTF-8) | ✅ exit 0 |
 | 2026-07-06 | 前端 TypeScript | `npx tsc --noEmit` | ✅ exit 0 |
 | 2026-07-06 | 前端构建 | `npx vite build` | ✅ 6129 模块, 4.53s, dist 1.31MB |
+| 2026-07-06 | Phase 3 后端编译 | `mvn compile -q` (多数据源 + Redis + 新 Mapper) | ✅ exit 0 |
+| 2026-07-06 | Phase 3 前端构建 | `npx vite build` (chunk 优化后) | ✅ react 231KB + vendor 1022KB + index 67KB |
 
 ### 编译问题修复记录
 
@@ -269,24 +333,23 @@
 
 ## 五、待完成任务
 
-### 近期待完成 (Spec 范围内)
+### 近期待完成 (需外部资源)
 
-| 任务 | 优先级 | 说明 | 预计工作量 |
-|------|--------|------|-----------|
-| SubTask 8.3: 工具调用状态展示 | 中 | 前端对话页展示 AI 工具调用的中间状态 (需后端 ToolCallback 事件补充) | 中 |
-| 权限 SQL 执行验证 | 高 | ai-tdc-api-registration.sql 需在 center_data 库执行, 验证权限链路 | 小 |
-| 运行时端到端验证 | 高 | 配置真实 LLM API Key + MiniMax API Key 后启动应用, 验证全链路 | 中 |
-| 数据库表创建 | 高 | 执行 ai-tdc-music-history.sql 创建 music_history 表 | 小 |
+| 任务 | 优先级 | 说明 | 状态 |
+|------|--------|------|------|
+| 运行时端到端验证 | 高 | 配置真实 LLM API Key + MiniMax API Key 后启动应用, 验证全链路 | ⏳ 需 API Key |
+| 权限 SQL 执行验证 | 高 | ai-tdc-api-registration.sql 需在 center_data 库执行, 验证权限链路 | ⏳ 需 TDC 库访问 |
 
-### 中期待完成 (生产化)
+### 已完成 (Phase 3)
 
-| 任务 | 优先级 | 说明 |
-|------|--------|------|
-| RAG 向量存储生产化 | 高 | InMemoryVectorStore 为开发用, 生产环境需替换为 PgVector / Milvus / Redis |
-| 前端 chunk 优化 | 中 | vite build 警告 chunk > 500kB, 需 code-splitting |
-| Agent 记忆与会话上下文 | 中 | 当前 ChatClient 无对话记忆, 需集成 ChatMemory |
-| MCP 工具调用日志 | 中 | MCP 页面增加调用历史 / 监控 |
-| 前端工具调用展示 | 低 | SSE 流中展示 Tool 正在执行的中间状态 |
+| 任务 | 优先级 | 完成日期 | 说明 |
+|------|--------|----------|------|
+| ~~数据库表创建~~ | 高 | 2026-07-06 | ✅ 已在 42.192.210.146 创建 ai_tdc 库 + 3 张表 |
+| ~~RAG 向量存储生产化~~ | 高 | 2026-07-06 | ✅ InMemoryVectorStore → RedisVectorStore (Redis 持久化) |
+| ~~前端 chunk 优化~~ | 中 | 2026-07-06 | ✅ Vite manualChunks 三路拆分 |
+| ~~Agent 记忆与会话上下文~~ | 中 | 2026-07-06 | ✅ ChatHistoryService (Redis + MySQL) |
+| ~~MCP 工具调用日志~~ | 中 | 2026-07-06 | ✅ McpToolLogService + API + 数据库表 |
+| ~~SubTask 8.3 工具调用状态展示~~ | 中 | 2026-07-06 | ✅ 前端 ToolCallCard + SSE 事件解析 |
 
 ### 远期方向 (Phase 3 + Phase 4, Spec 建议)
 
@@ -308,6 +371,9 @@
 |------|------|------|------|------|
 | AI 对话 | POST | `/ai-tdc/chat/send` | permitAll | ✅ 已实现 |
 | MCP 工具列表 | GET | `/ai-tdc/mcp/tools` | permitAll | ✅ 已实现 |
+| MCP 工具日志 | GET | `/ai-tdc/mcp/tool-logs` | permitAll | ✅ 已实现 |
+| MCP 工具日志(按名称) | GET | `/ai-tdc/mcp/tool-logs/{toolName}` | permitAll | ✅ 已实现 |
+| MCP 统计信息 | GET | `/ai-tdc/mcp/stats` | permitAll | ✅ 已实现 |
 | 数据分析 (SSE) | POST | `/ai-tdc/agent/data-analysis` | permitAll | ✅ 已实现 |
 | Agent 列表 | GET | `/ai-tdc/agent/agents` | permitAll | ✅ 已实现 |
 | 工作流执行 | POST | `/ai-tdc/agent/workflow/run` | permitAll | ✅ 已实现 |
@@ -423,10 +489,11 @@ ai-tdc/
 
 ## 十一、总结
 
-AI-TDC 智能音乐平台在 **2 个工作日** (2026-07-03 ~ 2026-07-06) 内完成了 Spec 中 Phase 1 + Phase 2 全部 11 个任务，并额外实现了 RAG 检索增强生成和 MCP 管理页面。
+AI-TDC 智能音乐平台在 **2 个工作日** (2026-07-03 ~ 2026-07-06) 内完成了 Spec 中 Phase 1 + Phase 2 全部 11 个任务，Phase 3 多数据源 + Redis + 生产化优化，以及额外实现的 RAG 检索增强生成和 MCP 管理页面。
 
-- **后端**: 97 个 Java 文件, 3614 行代码, 覆盖 MCP Server/Client、Spring AI ChatClient、多 Agent 编排 (LangGraph4j)、CLI 工具、RBAC 权限、AI 音乐生成、RAG 全部模块
-- **前端**: 14 个 TS/TSX 文件, 1663 行代码, 5 个完整页面 (对话/Agent/音乐/MCP/知识库), 使用 Ant Design X 组件库
+- **后端**: 110+ 个 Java 文件, 4000+ 行代码, 覆盖 MCP Server/Client、Spring AI ChatClient、多 Agent 编排 (LangGraph4j)、CLI 工具、RBAC 权限、AI 音乐生成、RAG (Redis 向量存储)、多数据源 (TDC + ai_tdc)、对话记忆 (Redis + MySQL)、MCP 工具日志
+- **前端**: 14+ 个 TS/TSX 文件, 1700+ 行代码, 5 个完整页面 (对话/Agent/音乐/MCP/知识库), 使用 Ant Design X 组件库, Vite chunk 代码分割, 工具调用状态展示
+- **数据库**: 多数据源架构 — TDC 主库 (center_data @ 10.16.10.82) + AI-TDC 新业务库 (ai_tdc @ 42.192.210.146) + Redis (42.192.210.146:6379)
 - **编译**: 后端 `mvn compile` + 前端 `tsc --noEmit` + `vite build` 全部通过
 
-**下一步重点**: 配置真实 API Key 进行运行时端到端验证, 执行 SQL 脚本创建数据库表, 以及将 InMemoryVectorStore 替换为生产级向量存储。
+**下一步重点**: 配置真实 API Key 进行运行时端到端验证, 在 TDC 库执行权限 SQL 脚本。

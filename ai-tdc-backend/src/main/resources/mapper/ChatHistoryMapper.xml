@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.ChatHistoryMapper">
+
+    <resultMap id="chatHistoryResultMap" type="com.aitdc.model.ChatHistory">
+        <id property="id" column="id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="role" column="role"/>
+        <result property="content" column="content"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, session_id, role, content, is_deleted, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.ChatHistory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_chat_history
+            (session_id, role, content, is_deleted, created_at, updated_at)
+        VALUES
+            (#{sessionId}, #{role}, #{content}, 0, NOW(), NOW())
+    </insert>
+
+    <select id="selectBySessionId" resultMap="chatHistoryResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_chat_history
+        WHERE session_id = #{sessionId}
+          AND is_deleted = 0
+        ORDER BY created_at ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="deleteBySessionId">
+        UPDATE ai_td_chat_history
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE session_id = #{sessionId}
+          AND is_deleted = 0
+    </update>
+
+</mapper>

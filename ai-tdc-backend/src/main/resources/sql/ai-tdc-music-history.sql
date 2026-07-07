@@ -1,5 +1,5 @@
 -- AI-TDC 音乐生成历史记录表
--- 数据库: center_data
+-- 数据库: ai_tdc (42.192.210.146:3306)
 -- 表名: ai_td_music_history
 
 CREATE TABLE IF NOT EXISTS `ai_td_music_history` (

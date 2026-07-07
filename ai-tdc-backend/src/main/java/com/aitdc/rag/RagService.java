@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>流程：
  * <ol>
- *   <li>上传文档 → 文本分割 → 嵌入 → 存入 InMemoryVectorStore</li>
+ *   <li>上传文档 → 文本分割 → 嵌入 → 存入 PgVectorStore（PostgreSQL + pgvector）</li>
  *   <li>用户提问 → 嵌入查询 → 向量检索 Top-K → 拼接上下文 → ChatClient 生成回答</li>
  * </ol>
  *
@@ -35,11 +35,11 @@ public class RagService {
     private static final int DEFAULT_TOP_K = 3;
 
     private final EmbeddingModel embeddingModel;
-    private final InMemoryVectorStore vectorStore;
+    private final PgVectorStore vectorStore;
     private final ChatClient chatClient;
 
     public RagService(EmbeddingModel embeddingModel,
-                      InMemoryVectorStore vectorStore,
+                      PgVectorStore vectorStore,
                       ChatClient chatClient) {
         this.embeddingModel = embeddingModel;
         this.vectorStore = vectorStore;
@@ -131,7 +131,7 @@ public class RagService {
      * 清空向量库。
      */
     public String clear() {
-        int count = vectorStore.size();
+        long count = vectorStore.size();
         vectorStore.clear();
         return "已清空 " + count + " 条文档记录";
     }

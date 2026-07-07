@@ -1,0 +1,127 @@
+-- ============================================================================
+-- AI-TDC PostgreSQL 建表脚本
+-- 数据库: ai_tdc (42.192.210.146:5432)
+-- 包含: pgvector扩展、RAG文档向量、对话历史、MCP工具日志、音乐历史
+-- 创建者: ai-tdc
+-- 创建日期: 2026-07-07
+-- ============================================================================
+
+-- pgvector 扩展（需超级用户权限，Docker 镜像 pgvector/pgvector 已预装）
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- ============================================================================
+-- RAG 文档向量存储表（使用 pgvector vector(1536) 类型）
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ai_td_rag_document (
+    id          BIGSERIAL PRIMARY KEY,
+    content     TEXT NOT NULL,
+    source      VARCHAR(255) DEFAULT 'unknown',
+    chunk_index INT DEFAULT 0,
+    embedding   vector(1536),
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- HNSW 索引加速余弦相似度检索
+CREATE INDEX IF NOT EXISTS idx_rag_embedding
+    ON ai_td_rag_document USING hnsw (embedding vector_cosine_ops);
+
+COMMENT ON TABLE ai_td_rag_document IS 'RAG文档向量存储表';
+COMMENT ON COLUMN ai_td_rag_document.id IS '主键ID';
+COMMENT ON COLUMN ai_td_rag_document.content IS '文本内容';
+COMMENT ON COLUMN ai_td_rag_document.source IS '来源文件名';
+COMMENT ON COLUMN ai_td_rag_document.chunk_index IS '分块索引';
+COMMENT ON COLUMN ai_td_rag_document.embedding IS '嵌入向量(1536维)';
+COMMENT ON COLUMN ai_td_rag_document.created_at IS '创建时间';
+
+-- ============================================================================
+-- 对话历史记录表
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ai_td_chat_history (
+    id          BIGSERIAL PRIMARY KEY,
+    session_id  VARCHAR(128) NOT NULL,
+    role        VARCHAR(20) NOT NULL,
+    content     TEXT NOT NULL,
+    is_deleted  SMALLINT NOT NULL DEFAULT 0,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_session_id ON ai_td_chat_history (session_id);
+CREATE INDEX IF NOT EXISTS idx_chat_created_at ON ai_td_chat_history (created_at);
+
+COMMENT ON TABLE ai_td_chat_history IS 'AI对话历史记录';
+COMMENT ON COLUMN ai_td_chat_history.id IS '主键ID';
+COMMENT ON COLUMN ai_td_chat_history.session_id IS '会话ID';
+COMMENT ON COLUMN ai_td_chat_history.role IS '角色：user/assistant/system';
+COMMENT ON COLUMN ai_td_chat_history.content IS '消息内容';
+COMMENT ON COLUMN ai_td_chat_history.is_deleted IS '逻辑删除：0未删除/1已删除';
+COMMENT ON COLUMN ai_td_chat_history.created_at IS '创建时间';
+COMMENT ON COLUMN ai_td_chat_history.updated_at IS '更新时间';
+
+-- ============================================================================
+-- MCP工具调用日志表
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ai_td_mcp_tool_log (
+    id            BIGSERIAL PRIMARY KEY,
+    tool_name     VARCHAR(128) NOT NULL,
+    input_params  TEXT,
+    output_result TEXT,
+    status        VARCHAR(20) NOT NULL DEFAULT 'success',
+    duration_ms   BIGINT,
+    caller        VARCHAR(128),
+    error_msg     TEXT,
+    is_deleted    SMALLINT NOT NULL DEFAULT 0,
+    created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_mcp_tool_name ON ai_td_mcp_tool_log (tool_name);
+CREATE INDEX IF NOT EXISTS idx_mcp_created_at ON ai_td_mcp_tool_log (created_at);
+
+COMMENT ON TABLE ai_td_mcp_tool_log IS 'MCP工具调用日志';
+COMMENT ON COLUMN ai_td_mcp_tool_log.id IS '主键ID';
+COMMENT ON COLUMN ai_td_mcp_tool_log.tool_name IS '工具名称';
+COMMENT ON COLUMN ai_td_mcp_tool_log.input_params IS '输入参数JSON';
+COMMENT ON COLUMN ai_td_mcp_tool_log.output_result IS '输出结果JSON';
+COMMENT ON COLUMN ai_td_mcp_tool_log.status IS '调用状态：success/failed';
+COMMENT ON COLUMN ai_td_mcp_tool_log.duration_ms IS '调用耗时毫秒';
+COMMENT ON COLUMN ai_td_mcp_tool_log.caller IS '调用者标识';
+COMMENT ON COLUMN ai_td_mcp_tool_log.error_msg IS '错误信息';
+COMMENT ON COLUMN ai_td_mcp_tool_log.is_deleted IS '逻辑删除：0未删除/1已删除';
+COMMENT ON COLUMN ai_td_mcp_tool_log.created_at IS '创建时间';
+COMMENT ON COLUMN ai_td_mcp_tool_log.updated_at IS '更新时间';
+
+-- ============================================================================
+-- 音乐生成历史记录表
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ai_td_music_history (
+    id          BIGSERIAL PRIMARY KEY,
+    prompt      VARCHAR(500) NOT NULL,
+    lyrics      TEXT,
+    title       VARCHAR(100),
+    style       VARCHAR(50),
+    mode        VARCHAR(20),
+    task_id     VARCHAR(128),
+    audio_url   VARCHAR(512),
+    status      VARCHAR(20) NOT NULL DEFAULT 'pending',
+    is_deleted  SMALLINT NOT NULL DEFAULT 0,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_music_task_id ON ai_td_music_history (task_id);
+CREATE INDEX IF NOT EXISTS idx_music_created_at ON ai_td_music_history (created_at);
+
+COMMENT ON TABLE ai_td_music_history IS 'AI音乐生成历史记录';
+COMMENT ON COLUMN ai_td_music_history.id IS '主键ID';
+COMMENT ON COLUMN ai_td_music_history.prompt IS '音乐描述提示词';
+COMMENT ON COLUMN ai_td_music_history.lyrics IS '自定义歌词';
+COMMENT ON COLUMN ai_td_music_history.title IS '歌曲标题';
+COMMENT ON COLUMN ai_td_music_history.style IS '音乐风格';
+COMMENT ON COLUMN ai_td_music_history.mode IS '生成模式：custom/auto';
+COMMENT ON COLUMN ai_td_music_history.task_id IS 'MiniMax任务ID';
+COMMENT ON COLUMN ai_td_music_history.audio_url IS '音频文件URL';
+COMMENT ON COLUMN ai_td_music_history.status IS '任务状态：pending/processing/completed/failed';
+COMMENT ON COLUMN ai_td_music_history.is_deleted IS '逻辑删除：0未删除/1已删除';
+COMMENT ON COLUMN ai_td_music_history.created_at IS '创建时间';
+COMMENT ON COLUMN ai_td_music_history.updated_at IS '更新时间';

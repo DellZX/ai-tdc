@@ -1,8 +1,17 @@
 import { useMemo, useRef, useState } from 'react'
-import { Avatar, Typography } from 'antd'
-import { RobotOutlined, UserOutlined } from '@ant-design/icons'
+import type { ReactNode } from 'react'
+import { Avatar, Space, Tag, Tooltip, Typography } from 'antd'
+import {
+  CheckCircleOutlined,
+  CloseCircleOutlined,
+  LoadingOutlined,
+  RobotOutlined,
+  ToolOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
 import { Bubble, Conversations, Sender } from '@ant-design/x'
 import { streamMessage } from '../../services/chat'
+import type { ToolCallInfo, ToolCallStatus } from '../../services/chat'
 import './chat.css'
 
 const { Text, Title } = Typography
@@ -13,6 +22,8 @@ interface ChatMessage {
   content: string
   loading?: boolean
   streaming?: boolean
+  /** AI 消息关联的工具调用列表 */
+  toolCalls?: ToolCallInfo[]
 }
 
 interface Conversation {
@@ -23,6 +34,60 @@ interface Conversation {
 
 /** 流式输出时的打字机动画配置 */
 const STREAMING_TYPING = { effect: 'typing', step: 5, interval: 30 } as const
+
+/** 工具调用状态对应的图标、标签与 Tag 颜色 */
+const TOOL_STATUS_META: Record<
+  ToolCallStatus,
+  { icon: ReactNode; color: string; label: string }
+> = {
+  running: {
+    icon: <LoadingOutlined spin />,
+    color: 'processing',
+    label: '调用中',
+  },
+  success: {
+    icon: <CheckCircleOutlined />,
+    color: 'success',
+    label: '完成',
+  },
+  error: {
+    icon: <CloseCircleOutlined />,
+    color: 'error',
+    label: '失败',
+  },
+}
+
+/**
+ * 工具调用状态卡片。
+ * 在 AI 回复气泡的 header 中展示，显示工具名称与调用状态。
+ */
+function ToolCallCard({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
+  return (
+    <Space size={4} wrap style={{ marginBottom: 4 }}>
+      {toolCalls.map((tc, idx) => {
+        const meta = TOOL_STATUS_META[tc.status] ?? TOOL_STATUS_META.running
+        const tip = tc.result || tc.args
+        const tag = (
+          <Tag color={meta.color} bordered={false} style={{ marginInlineEnd: 0 }}>
+            <ToolOutlined style={{ marginInlineEnd: 4 }} />
+            {tc.toolName}
+            <span style={{ marginInline: 4 }}>·</span>
+            {meta.icon}
+            <span style={{ marginInlineStart: 4 }}>{meta.label}</span>
+          </Tag>
+        )
+        // 有参数/结果时用 Tooltip 展示详情，否则直接渲染 Tag
+        return tip ? (
+          <Tooltip key={`${tc.toolName}-${idx}`} title={tip}>
+            {tag}
+          </Tooltip>
+        ) : (
+          <span key={`${tc.toolName}-${idx}`}>{tag}</span>
+        )
+      })}
+    </Space>
+  )
+}
 
 /** Bubble.List 角色配置：AI 居左填充态，用户居右阴影态 */
 const roles = {
@@ -114,14 +179,30 @@ function ChatPage() {
     }
 
     try {
-      for await (const chunk of streamMessage(trimmed)) {
+      for await (const event of streamMessage(trimmed)) {
         if (cancelRef.current) break
         updateMessages(targetKey, (prev) =>
-          prev.map((m) =>
-            m.key === aiKey
-              ? { ...m, content: m.content + chunk, loading: false }
-              : m,
-          ),
+          prev.map((m) => {
+            if (m.key !== aiKey) return m
+            // 文本片段：累加到回复内容
+            if (event.type === 'text') {
+              return {
+                ...m,
+                content: m.content + event.content,
+                loading: false,
+              }
+            }
+            // 工具调用事件：按 toolName 合并更新（同名视为同一次调用的状态推进）
+            const prevCalls = m.toolCalls ?? []
+            const next = event.toolCall
+            const exists = prevCalls.some((c) => c.toolName === next.toolName)
+            const toolCalls = exists
+              ? prevCalls.map((c) =>
+                  c.toolName === next.toolName ? { ...c, ...next } : c,
+                )
+              : [...prevCalls, next]
+            return { ...m, toolCalls, loading: false }
+          }),
         )
       }
     } catch {
@@ -141,18 +222,22 @@ function ChatPage() {
       const wasCancelled = cancelRef.current
       cancelRef.current = false
       updateMessages(targetKey, (prev) =>
-        prev.map((m) =>
-          m.key === aiKey
-            ? {
-                ...m,
-                loading: false,
-                streaming: false,
-                content:
-                  m.content ||
-                  (wasCancelled ? '（已取消生成）' : '（无响应内容）'),
-              }
-            : m,
-        ),
+        prev.map((m) => {
+          if (m.key !== aiKey) return m
+          const hasToolCalls = (m.toolCalls?.length ?? 0) > 0
+          return {
+            ...m,
+            loading: false,
+            streaming: false,
+            content:
+              m.content ||
+              (wasCancelled
+                ? '（已取消生成）'
+                : hasToolCalls
+                  ? ''
+                  : '（无响应内容）'),
+          }
+        }),
       )
       setIsStreaming(false)
     }
@@ -170,6 +255,11 @@ function ChatPage() {
     loading: m.role === 'ai' ? m.loading : undefined,
     streaming: m.role === 'ai' ? m.streaming : undefined,
     typing: m.role === 'ai' && m.streaming ? STREAMING_TYPING : undefined,
+    // AI 消息存在工具调用时，在气泡正文上方展示工具调用状态卡片
+    header:
+      m.role === 'ai' && m.toolCalls && m.toolCalls.length > 0 ? (
+        <ToolCallCard toolCalls={m.toolCalls} />
+      ) : undefined,
   }))
 
   return (

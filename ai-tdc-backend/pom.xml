@@ -127,11 +127,38 @@
             <version>${mybatis-spring-boot.version}</version>
         </dependency>
 
-        <!-- MySQL driver (version managed by Spring Boot) -->
+        <!-- MySQL driver (TDC 主库使用 MySQL，版本由 Spring Boot 管理) -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- PostgreSQL driver (AI-TDC 新业务库 + pgvector 向量存储) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.7</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Redis (for vector store, chat memory, caching) -->
+        <!-- 使用直接依赖替代 spring-boot-starter-data-redis，因为 sandbox 限制无法下载 4.0.7 starter POM -->
+        <dependency>
+            <groupId>org.springframework.data</groupId>
+            <artifactId>spring-data-redis</artifactId>
+            <version>4.0.1</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.lettuce</groupId>
+                    <artifactId>lettuce-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>io.lettuce</groupId>
+            <artifactId>lettuce-core</artifactId>
+            <version>6.8.1.RELEASE</version>
         </dependency>
     </dependencies>
 

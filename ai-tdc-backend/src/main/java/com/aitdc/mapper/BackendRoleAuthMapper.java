@@ -2,6 +2,7 @@ package com.aitdc.mapper;
 
 import java.util.List;
 
+import com.aitdc.config.datasource.TdcDataSource;
 import org.apache.ibatis.annotations.Mapper;
 
 import com.aitdc.model.BackendRoleAuth;
@@ -13,6 +14,7 @@ import com.aitdc.model.BackendRoleAuth;
  * @date 2026-07-03
  */
 @Mapper
+@TdcDataSource
 public interface BackendRoleAuthMapper {
 
     /**

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Card, Table, Tag, Typography, Space, Button, message } from 'antd'
 import { ReloadOutlined, ApiOutlined, ToolOutlined } from '@ant-design/icons'
-import { getMcpTools, type ToolInfo } from '@/services/mcp'
+import { getMcpTools, type ToolInfo } from '../../services/mcp'
 
 const { Title, Paragraph, Text } = Typography
 
