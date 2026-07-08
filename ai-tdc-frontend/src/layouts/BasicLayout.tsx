@@ -1,71 +1,88 @@
+import { useState } from 'react'
 import { Layout, Menu } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   CustomerServiceOutlined,
   MessageOutlined,
   RobotOutlined,
-  ToolOutlined,
+  ApiOutlined,
   FileSearchOutlined,
+  TeamOutlined,
 } from '@ant-design/icons'
+import './BasicLayout.css'
 
-const { Sider, Header, Content } = Layout
+const { Sider, Content } = Layout
 
 const menuItems = [
   { key: '/chat', icon: <MessageOutlined />, label: '对话' },
   { key: '/agent', icon: <RobotOutlined />, label: '智能体' },
-  { key: '/music', icon: <CustomerServiceOutlined />, label: 'AI音乐' },
-  { key: '/rag', icon: <FileSearchOutlined />, label: '知识库' },
-  { key: '/mcp', icon: <ToolOutlined />, label: 'MCP管理' },
+  { key: '/music', icon: <CustomerServiceOutlined />, label: 'AI 音乐' },
+  { key: '/knowledge', icon: <FileSearchOutlined />, label: '知识库' },
+  { key: '/capabilities', icon: <ApiOutlined />, label: 'TDC 能力' },
+  { key: '/skills', icon: <TeamOutlined />, label: 'Skill 社区' },
 ]
 
 function BasicLayout() {
   const location = useLocation()
   const navigate = useNavigate()
+  const [collapsed, setCollapsed] = useState(false)
 
   const firstSegment = location.pathname.split('/')[1] || 'chat'
   const selectedKey = `/${firstSegment}`
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider breakpoint="lg" collapsedWidth="0" theme="dark">
-        <div
-          style={{
-            height: 56,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#fff',
-            fontSize: 18,
-            fontWeight: 600,
-            letterSpacing: 1,
-          }}
-        >
-          AI-TDC
+    <Layout className="app-layout" hasSider>
+      <Sider
+        width={220}
+        breakpoint="lg"
+        collapsedWidth="0"
+        collapsible
+        collapsed={collapsed}
+        onCollapse={(value) => setCollapsed(value)}
+        theme="dark"
+        className="app-sider"
+        trigger={null}
+      >
+        <div className="sider-inner">
+          <div className="sider-header">
+            <div className="logo">
+              <span className="logo-mark" aria-hidden="true" />
+              <span className="logo-text">AI-TDC</span>
+            </div>
+          </div>
+
+          <nav className="sider-nav" aria-label="主导航">
+            <Menu
+              theme="dark"
+              mode="inline"
+              selectedKeys={[selectedKey]}
+              items={menuItems}
+              onClick={({ key }) => navigate(key)}
+              className="sider-menu"
+            />
+          </nav>
+
+          <div className="sider-footer">
+            <button
+              type="button"
+              className="user-row press"
+              onClick={() => navigate('/chat')}
+            >
+              <span className="user-avatar" aria-hidden="true">U</span>
+              <span className="user-info">
+                <span className="user-name">当前用户</span>
+                <span className="user-role">Free</span>
+              </span>
+            </button>
+          </div>
         </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          items={menuItems}
-          onClick={({ key }) => navigate(key)}
-        />
       </Sider>
-      <Layout>
-        <Header
-          style={{
-            background: '#fff',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            boxShadow: '0 1px 4px rgba(0, 21, 41, 0.08)',
-          }}
-        >
-          <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-            AI-TDC 智能音乐平台
-          </h1>
-        </Header>
-        <Content style={{ margin: 24 }}>
-          <Outlet />
+
+      <Layout className="app-main">
+        <Content className="app-content">
+          <div className="page-wrapper anim-fade-in">
+            <Outlet />
+          </div>
         </Content>
       </Layout>
     </Layout>

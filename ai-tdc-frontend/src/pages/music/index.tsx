@@ -13,7 +13,13 @@ import {
   message,
   Spin,
 } from 'antd'
-import { PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons'
+import {
+  PlayCircleOutlined,
+  ReloadOutlined,
+  CustomerServiceOutlined,
+  SoundOutlined,
+  AudioOutlined,
+} from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import {
   generateMusic,
@@ -21,6 +27,7 @@ import {
   getMusicStatus,
   type MusicHistoryItem,
 } from '../../services/music'
+import './music.css'
 
 const { TextArea } = Input
 const { Title, Text } = Typography
@@ -34,9 +41,6 @@ const STYLES = [
   { label: '民谣 Folk', value: 'folk' },
 ]
 
-/**
- * AI 音乐生成页面
- */
 export default function MusicPage() {
   const [form] = Form.useForm()
   const [generating, setGenerating] = useState(false)
@@ -79,7 +83,7 @@ export default function MusicPage() {
       form.resetFields()
       fetchHistory(pageNum, pageSize)
     } catch {
-      message.error('生成失败，请检查输入')
+      message.error('生成失败,请检查输入')
     } finally {
       setGenerating(false)
     }
@@ -107,20 +111,25 @@ export default function MusicPage() {
       title: '风格',
       dataIndex: 'style',
       key: 'style',
-      width: 100,
-      render: (text: string) => (text ? <Tag color="blue">{text}</Tag> : '-'),
+      width: 120,
+      render: (text: string) =>
+        text ? <Tag className="music-style-tag">{text}</Tag> : '-',
     },
     {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
-      width: 100,
+      width: 110,
       render: (status: string) => {
-        const color =
-          status === 'completed' ? 'green' :
-          status === 'failed' ? 'red' :
-          status === 'processing' ? 'orange' : 'default'
-        return <Tag color={color}>{status}</Tag>
+        const statusClass =
+          status === 'completed'
+            ? 'status-completed'
+            : status === 'failed'
+              ? 'status-failed'
+              : status === 'processing'
+                ? 'status-processing'
+                : 'status-default'
+        return <Tag className={`music-status-tag ${statusClass}`}>{status}</Tag>
       },
     },
     {
@@ -132,7 +141,7 @@ export default function MusicPage() {
     {
       title: '操作',
       key: 'action',
-      width: 150,
+      width: 160,
       render: (_: unknown, record: MusicHistoryItem) => (
         <Space>
           {record.audioUrl && (
@@ -141,6 +150,7 @@ export default function MusicPage() {
               size="small"
               icon={<PlayCircleOutlined />}
               onClick={() => setPlayingUrl(record.audioUrl)}
+              className="music-action-btn"
             >
               播放
             </Button>
@@ -151,6 +161,7 @@ export default function MusicPage() {
               size="small"
               icon={<ReloadOutlined />}
               onClick={() => handleCheckStatus(record.taskId)}
+              className="music-action-btn"
             >
               刷新
             </Button>
@@ -161,12 +172,19 @@ export default function MusicPage() {
   ]
 
   return (
-    <div style={{ display: 'flex', gap: 16, height: 'calc(100vh - 112px)' }}>
-      <Card
-        title={<Title level={5}>生成音乐</Title>}
-        style={{ width: 400, overflow: 'auto' }}
-      >
-        <Form form={form} layout="vertical" initialValues={{ mode: 'auto' }}>
+    <div className="music-page">
+      <Card className="music-create-card" title={<Title level={5}>创作音乐</Title>}>
+        <div className="music-create-header">
+          <div className="music-create-icon">
+            <CustomerServiceOutlined />
+          </div>
+          <div>
+            <Title level={5} className="music-create-title">用 AI 生成你的下一首歌</Title>
+            <Text className="music-create-subtitle">基于 MiniMax 音乐大模型,支持自定义歌词与风格</Text>
+          </div>
+        </div>
+
+        <Form form={form} layout="vertical" initialValues={{ mode: 'auto' }} className="music-form">
           <Form.Item
             name="prompt"
             label="提示词"
@@ -174,40 +192,53 @@ export default function MusicPage() {
           >
             <TextArea
               rows={3}
-              placeholder="描述你想要的音乐，如：一首轻快的夏日流行歌曲"
+              placeholder="描述你想要的音乐,如:一首轻快的夏日流行歌曲"
               maxLength={500}
+              className="music-textarea"
             />
           </Form.Item>
+
           <Form.Item name="title" label="标题">
-            <Input placeholder="歌曲标题" maxLength={100} />
+            <Input placeholder="歌曲标题" maxLength={100} className="music-input" />
           </Form.Item>
-          <Form.Item name="style" label="风格">
-            <Select options={STYLES} placeholder="选择音乐风格" />
-          </Form.Item>
-          <Form.Item name="mode" label="歌词模式">
-            <Radio.Group>
-              <Radio value="auto">AI 生成歌词</Radio>
-              <Radio value="custom">自定义歌词</Radio>
-            </Radio.Group>
-          </Form.Item>
+
+          <div className="music-form-row">
+            <Form.Item name="style" label="风格" className="music-form-col">
+              <Select options={STYLES} placeholder="选择音乐风格" className="music-select" />
+            </Form.Item>
+            <Form.Item name="mode" label="歌词模式" className="music-form-col">
+              <Radio.Group className="music-radio-group">
+                <Radio.Button value="auto" className="music-radio-btn">
+                  <SoundOutlined /> AI 生成歌词
+                </Radio.Button>
+                <Radio.Button value="custom" className="music-radio-btn">
+                  <AudioOutlined /> 自定义歌词
+                </Radio.Button>
+              </Radio.Group>
+            </Form.Item>
+          </div>
+
           <Form.Item
             noStyle
             shouldUpdate={(prev, cur) => prev.mode !== cur.mode}
           >
             {({ getFieldValue }) =>
               getFieldValue('mode') === 'custom' ? (
-                <Form.Item name="lyrics" label="歌词">
-                  <TextArea rows={5} placeholder="输入歌词内容" maxLength={2000} />
+                <Form.Item name="lyrics" label="歌词" className="anim-fade-in">
+                  <TextArea rows={5} placeholder="输入歌词内容" maxLength={2000} className="music-textarea" />
                 </Form.Item>
               ) : null
             }
           </Form.Item>
+
           <Form.Item>
             <Button
               type="primary"
               onClick={handleGenerate}
               loading={generating}
               block
+              size="large"
+              className="music-generate-btn press"
             >
               {generating ? '生成中...' : '生成音乐'}
             </Button>
@@ -216,13 +247,14 @@ export default function MusicPage() {
       </Card>
 
       <Card
+        className="music-history-card"
         title={<Title level={5}>历史记录</Title>}
-        style={{ flex: 1, overflow: 'auto' }}
         extra={
           <Button
             icon={<ReloadOutlined />}
             onClick={() => fetchHistory(pageNum, pageSize)}
             loading={loading}
+            className="press"
           >
             刷新
           </Button>
@@ -234,6 +266,7 @@ export default function MusicPage() {
             dataSource={history}
             rowKey="id"
             size="small"
+            className="music-table"
             pagination={{
               current: pageNum,
               pageSize,
@@ -252,13 +285,7 @@ export default function MusicPage() {
         <Card
           title="音频播放"
           size="small"
-          style={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
-            width: 360,
-            zIndex: 1000,
-          }}
+          className="music-player anim-slide-right"
           extra={<Button type="link" size="small" onClick={() => setPlayingUrl(null)}>关闭</Button>}
         >
           <audio src={playingUrl} controls autoPlay style={{ width: '100%' }} />

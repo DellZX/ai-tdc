@@ -15,6 +15,8 @@ import {
   DeleteOutlined,
   SendOutlined,
   DatabaseOutlined,
+  FileTextOutlined,
+  CloudUploadOutlined,
 } from '@ant-design/icons'
 import { Bubble } from '@ant-design/x'
 import {
@@ -25,6 +27,7 @@ import {
   ragChat,
   type RagStatus,
 } from '../../services/rag'
+import './rag.css'
 
 const { TextArea } = Input
 const { Title, Text } = Typography
@@ -36,9 +39,6 @@ interface ChatMessage {
   content: string
 }
 
-/**
- * RAG 知识库页面
- */
 export default function RagPage() {
   const [status, setStatus] = useState<RagStatus | null>(null)
   const [textInput, setTextInput] = useState('')
@@ -92,7 +92,7 @@ export default function RagPage() {
     } finally {
       setUploading(false)
     }
-    return false // 阻止 antd 默认上传行为
+    return false
   }
 
   const handleClear = async () => {
@@ -132,7 +132,7 @@ export default function RagPage() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { key: aiKey, role: 'ai' as const, content: '请求失败，请重试' },
+        { key: aiKey, role: 'ai' as const, content: '请求失败,请重试' },
       ])
     } finally {
       setStreaming(false)
@@ -142,136 +142,151 @@ export default function RagPage() {
   }
 
   return (
-    <div style={{ display: 'flex', gap: 16, height: 'calc(100vh - 112px)' }}>
-      <Card
-        title={<Title level={5}>知识库管理</Title>}
-        style={{ width: 380, overflow: 'auto' }}
-      >
-        <Space direction="vertical" style={{ width: '100%' }} size="middle">
-          <Card size="small">
-            <Space>
-              <Statistic
-                title="文档数"
-                value={status?.documentCount ?? 0}
-                prefix={<DatabaseOutlined />}
-              />
-              <Statistic
-                title="向量维度"
-                value={status?.embeddingDimensions ?? 0}
-              />
-            </Space>
+    <div className="rag-page">
+      <Card className="rag-sidebar" title={<Title level={5}>知识库</Title>}>
+        <Space direction="vertical" className="rag-sidebar-body" size="large">
+          <div className="rag-stats anim-fade-in">
+            <div className="rag-stat-item">
+              <DatabaseOutlined className="rag-stat-icon" />
+              <div>
+                <div className="rag-stat-value">{status?.documentCount ?? 0}</div>
+                <div className="rag-stat-label">文档数</div>
+              </div>
+            </div>
+            <div className="rag-stat-item">
+              <FileTextOutlined className="rag-stat-icon" />
+              <div>
+                <div className="rag-stat-value">{status?.embeddingDimensions ?? 1536}</div>
+                <div className="rag-stat-label">向量维度</div>
+              </div>
+            </div>
             <Button
               size="small"
               icon={<DeleteOutlined />}
               onClick={handleClear}
               danger
-              style={{ marginTop: 8 }}
+              block
+              className="rag-clear-btn press"
             >
               清空知识库
             </Button>
-          </Card>
+          </div>
 
-          <div>
-            <Text strong>上传文本</Text>
+          <div className="rag-section anim-fade-in" style={{ animationDelay: '80ms' }}>
+            <Text strong className="rag-section-title">
+              <CloudUploadOutlined /> 上传文本
+            </Text>
             <TextArea
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               rows={5}
-              placeholder="粘贴文本内容，将自动分割并嵌入到向量库"
+              placeholder="粘贴文本内容,将自动分割并嵌入到向量库"
               maxLength={50000}
-              style={{ marginTop: 8 }}
+              className="rag-textarea"
             />
             <Button
               type="primary"
               onClick={handleUploadText}
               loading={uploading}
-              style={{ marginTop: 8 }}
               block
+              className="rag-upload-btn press"
             >
               上传文本
             </Button>
           </div>
 
-          <div>
-            <Text strong>上传文件</Text>
+          <div className="rag-section anim-fade-in" style={{ animationDelay: '160ms' }}>
+            <Text strong className="rag-section-title">
+              <InboxOutlined /> 上传文件
+            </Text>
             <Dragger
               accept=".txt,.md,.csv"
               showUploadList={false}
               beforeUpload={handleUploadFile}
-              style={{ marginTop: 8 }}
+              className="rag-dragger"
             >
-              <p className="ant-upload-drag-icon">
+              <p className="rag-drag-icon">
                 <InboxOutlined />
               </p>
-              <p className="ant-upload-text">点击或拖拽文件上传</p>
-              <p className="ant-upload-hint">支持 txt / md / csv 格式</p>
+              <p className="rag-drag-text">点击或拖拽文件上传</p>
+              <p className="rag-drag-hint">支持 txt / md / csv 格式</p>
             </Dragger>
           </div>
         </Space>
       </Card>
 
-      <Card
-        title={<Title level={5}>知识库问答</Title>}
-        style={{ flex: 1, overflow: 'auto', display: 'flex', flexDirection: 'column' }}
-        bodyStyle={{ flex: 1, display: 'flex', flexDirection: 'column', padding: 0 }}
-      >
-        <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
+      <Card className="rag-chat-card" title={<Title level={5}>知识库问答</Title>}>
+        <div className="rag-chat-body">
           {messages.length === 0 && !streaming ? (
-            <div style={{ textAlign: 'center', marginTop: 80 }}>
-              <Text type="secondary">
-                上传文档到知识库后，在此提问获取基于文档的 AI 回答
+            <div className="rag-welcome anim-fade-in-scale">
+              <div className="rag-welcome-glow" />
+              <div className="rag-welcome-icon">
+                <FileTextOutlined />
+              </div>
+              <Title level={4} className="rag-welcome-title">基于文档提问</Title>
+              <Text className="rag-welcome-desc">
+                上传文档到 PostgreSQL + pgvector 向量库后,在此提问获取基于文档的 AI 回答
               </Text>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {messages.map((msg) => (
-                <Bubble
-                  key={msg.key}
-                  placement={msg.role === 'user' ? 'end' : 'start'}
-                  content={msg.content}
-                  variant={msg.role === 'user' ? 'shadow' : 'filled'}
-                  shape="round"
-                />
-              ))}
+            <div className="rag-messages">
+              <Bubble.List
+                items={messages.map((msg) => ({
+                  key: msg.key,
+                  role: msg.role,
+                  content: msg.content,
+                  placement: msg.role === 'user' ? ('end' as const) : ('start' as const),
+                  variant: msg.role === 'user' ? ('shadow' as const) : ('filled' as const),
+                  shape: 'round' as const,
+                }))}
+                autoScroll
+                className="rag-bubble-list"
+              />
               {streaming && (
-                <Bubble
-                  placement="start"
-                  content={aiContent || '思考中...'}
-                  streaming={!!aiContent}
-                  loading={!aiContent}
-                  variant="filled"
-                  shape="round"
-                />
+                <div className="rag-streaming-bubble">
+                  <Bubble
+                    placement="start"
+                    content={aiContent || '思考中...'}
+                    streaming={!!aiContent}
+                    loading={!aiContent}
+                    variant="filled"
+                    shape="round"
+                  />
+                </div>
               )}
             </div>
           )}
         </div>
 
-        <div style={{ padding: 16, borderTop: '1px solid #f0f0f0' }}>
-          <Space.Compact style={{ width: '100%' }}>
-            <TextArea
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="基于知识库提问..."
-              autoSize={{ minRows: 1, maxRows: 4 }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  handleChat()
-                }
-              }}
-              disabled={streaming}
-            />
-            <Button
-              type="primary"
-              icon={<SendOutlined />}
-              onClick={handleChat}
-              loading={streaming}
-              disabled={!query.trim()}
-            >
-              发送
-            </Button>
-          </Space.Compact>
+        <div className="rag-chat-footer">
+          <div className="rag-input-card anim-slide-right">
+            <Space.Compact className="rag-input-compact">
+              <TextArea
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="基于知识库提问..."
+                autoSize={{ minRows: 1, maxRows: 4 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    handleChat()
+                  }
+                }}
+                disabled={streaming}
+                className="rag-query-input"
+              />
+              <Button
+                type="primary"
+                icon={<SendOutlined />}
+                onClick={handleChat}
+                loading={streaming}
+                disabled={!query.trim()}
+                className="rag-send-btn press"
+              >
+                发送
+              </Button>
+            </Space.Compact>
+          </div>
         </div>
       </Card>
     </div>

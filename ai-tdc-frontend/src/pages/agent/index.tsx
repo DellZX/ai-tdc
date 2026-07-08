@@ -11,7 +11,12 @@ import {
   Tag,
   message,
 } from 'antd'
-import { PlayCircleOutlined, RobotOutlined } from '@ant-design/icons'
+import {
+  PlayCircleOutlined,
+  RobotOutlined,
+  ThunderboltOutlined,
+  TeamOutlined,
+} from '@ant-design/icons'
 import {
   getAgents,
   runWorkflow,
@@ -19,13 +24,11 @@ import {
   type AgentInfo,
   type WorkflowResult,
 } from '../../services/agent'
+import './agent.css'
 
 const { TextArea } = Input
 const { Title, Paragraph, Text } = Typography
 
-/**
- * 智能体管理页面
- */
 export default function AgentPage() {
   const [agents, setAgents] = useState<AgentInfo[]>([])
   const [loading, setLoading] = useState(false)
@@ -92,35 +95,32 @@ export default function AgentPage() {
   }
 
   return (
-    <div style={{ display: 'flex', gap: 16, height: 'calc(100vh - 112px)' }}>
-      <Card
-        title={<Title level={5}>可用智能体</Title>}
-        style={{ width: 320, overflow: 'auto' }}
-      >
+    <div className="agent-page">
+      <Card className="agent-list-card" title={<Title level={5}>可用智能体</Title>}>
         <Spin spinning={loading}>
           {agents.length === 0 ? (
-            <Empty description="暂无可用 Agent" />
+            <Empty description="暂无可用 Agent" image={Empty.PRESENTED_IMAGE_SIMPLE} />
           ) : (
-            <Space direction="vertical" style={{ width: '100%' }}>
-              {agents.map((agent) => (
+            <Space direction="vertical" className="agent-list" size="small">
+              {agents.map((agent, idx) => (
                 <Card
                   key={agent.name}
                   size="small"
                   hoverable
-                  onClick={() => setQuery(`使用${agent.displayName}分析：`)}
+                  className="agent-card anim-fade-in"
+                  style={{ animationDelay: `${idx * 60}ms` }}
+                  onClick={() => setQuery(`使用${agent.displayName}分析:`)}
                 >
-                  <Space>
-                    <RobotOutlined style={{ fontSize: 20, color: '#1677ff' }} />
-                    <div>
-                      <Text strong>{agent.displayName}</Text>
-                      <br />
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        {agent.description}
-                      </Text>
-                      <br />
-                      <Tag style={{ fontSize: 11 }}>{agent.endpoint}</Tag>
+                  <div className="agent-card-content">
+                    <div className="agent-icon">
+                      <RobotOutlined />
                     </div>
-                  </Space>
+                    <div className="agent-meta">
+                      <Text strong className="agent-name">{agent.displayName}</Text>
+                      <Text className="agent-desc">{agent.description}</Text>
+                      <Tag className="agent-tag">{agent.endpoint}</Tag>
+                    </div>
+                  </div>
                 </Card>
               ))}
             </Space>
@@ -128,32 +128,33 @@ export default function AgentPage() {
         </Spin>
       </Card>
 
-      <Card
-        title={<Title level={5}>工作流执行</Title>}
-        style={{ flex: 1, overflow: 'auto' }}
-      >
-        <Space direction="vertical" style={{ width: '100%' }} size="large">
+      <Card className="agent-workflow-card" title={<Title level={5}>工作流执行</Title>}>
+        <Space direction="vertical" className="agent-workflow-body" size="large">
           <div>
-            <Text strong>查询内容</Text>
+            <Text strong className="field-label">查询内容</Text>
             <TextArea
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               rows={3}
-              placeholder="输入你的分析需求，如：查询本周抖音热歌榜数据并分析趋势"
+              placeholder="输入你的分析需求,如:查询本周抖音热歌榜数据并分析趋势"
               maxLength={500}
-              style={{ marginTop: 8 }}
+              className="agent-textarea"
             />
           </div>
 
           <div>
-            <Text strong>工作流类型</Text>
+            <Text strong className="field-label">工作流类型</Text>
             <Radio.Group
               value={workflowType}
               onChange={(e) => setWorkflowType(e.target.value)}
-              style={{ marginTop: 8 }}
+              className="agent-radio-group"
             >
-              <Radio value="sequential">顺序工作流（数据分析→营销策略）</Radio>
-              <Radio value="supervisor">监督者工作流（动态调度）</Radio>
+              <Radio.Button value="sequential" className="agent-radio-btn">
+                <ThunderboltOutlined /> 顺序工作流
+              </Radio.Button>
+              <Radio.Button value="supervisor" className="agent-radio-btn">
+                <TeamOutlined /> 监督者工作流
+              </Radio.Button>
             </Radio.Group>
           </div>
 
@@ -163,6 +164,7 @@ export default function AgentPage() {
               icon={<PlayCircleOutlined />}
               onClick={handleRunWorkflow}
               loading={running}
+              className="press"
             >
               执行工作流
             </Button>
@@ -170,12 +172,14 @@ export default function AgentPage() {
               onClick={handleStreamAnalysis}
               loading={streaming}
               disabled={streaming}
+              className="press"
             >
               流式数据分析
             </Button>
             {streaming && (
               <Button
                 danger
+                className="press"
                 onClick={() => {
                   cancelRef.current = true
                   setStreaming(false)
@@ -187,29 +191,29 @@ export default function AgentPage() {
           </Space>
 
           {streamingText && (
-            <Card size="small" title="流式分析结果" style={{ marginTop: 8 }}>
-              <Paragraph style={{ whiteSpace: 'pre-wrap' }}>
+            <Card size="small" title="流式分析结果" className="result-card anim-fade-in">
+              <Paragraph className="streaming-paragraph">
                 {streamingText}
-                {streaming && <span className="cursor">▌</span>}
+                {streaming && <span className="typing-cursor" />}
               </Paragraph>
             </Card>
           )}
 
           {workflowResult && (
-            <Card size="small" title="工作流结果" style={{ marginTop: 8 }}>
+            <Card size="small" title="工作流结果" className="result-card anim-fade-in">
               <Paragraph>
-                <Text strong>查询：</Text> {workflowResult.query}
+                <Text strong>查询:</Text> {workflowResult.query}
               </Paragraph>
               <Paragraph>
-                <Text strong>数据分析结果：</Text>
+                <Text strong>数据分析结果:</Text>
               </Paragraph>
-              <Paragraph style={{ whiteSpace: 'pre-wrap', marginLeft: 16 }}>
+              <Paragraph className="result-block">
                 {workflowResult.analysisResult || '（无）'}
               </Paragraph>
               <Paragraph>
-                <Text strong>营销策略结果：</Text>
+                <Text strong>营销策略结果:</Text>
               </Paragraph>
-              <Paragraph style={{ whiteSpace: 'pre-wrap', marginLeft: 16 }}>
+              <Paragraph className="result-block">
                 {workflowResult.strategyResult || '（无）'}
               </Paragraph>
             </Card>

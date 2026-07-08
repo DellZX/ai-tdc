@@ -1,6 +1,16 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Avatar, Space, Tag, Tooltip, Typography } from 'antd'
+import {
+  Avatar,
+  Button,
+  Dropdown,
+  Space,
+  Tag,
+  Tooltip,
+  Typography,
+  message,
+} from 'antd'
+import type { MenuProps } from 'antd'
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
@@ -8,10 +18,13 @@ import {
   RobotOutlined,
   ToolOutlined,
   UserOutlined,
+  BookOutlined,
+  MessageOutlined,
 } from '@ant-design/icons'
 import { Bubble, Conversations, Sender } from '@ant-design/x'
 import { streamMessage } from '../../services/chat'
 import type { ToolCallInfo, ToolCallStatus } from '../../services/chat'
+import { ragChat } from '../../services/rag'
 import './chat.css'
 
 const { Text, Title } = Typography
@@ -22,8 +35,9 @@ interface ChatMessage {
   content: string
   loading?: boolean
   streaming?: boolean
-  /** AI 消息关联的工具调用列表 */
   toolCalls?: ToolCallInfo[]
+  mode?: 'chat' | 'rag'
+  skill?: string
 }
 
 interface Conversation {
@@ -32,10 +46,8 @@ interface Conversation {
   messages: ChatMessage[]
 }
 
-/** 流式输出时的打字机动画配置 */
 const STREAMING_TYPING = { effect: 'typing', step: 5, interval: 30 } as const
 
-/** 工具调用状态对应的图标、标签与 Tag 颜色 */
 const TOOL_STATUS_META: Record<
   ToolCallStatus,
   { icon: ReactNode; color: string; label: string }
@@ -57,26 +69,49 @@ const TOOL_STATUS_META: Record<
   },
 }
 
-/**
- * 工具调用状态卡片。
- * 在 AI 回复气泡的 header 中展示，显示工具名称与调用状态。
- */
+const SKILLS = [
+  {
+    key: 'plan',
+    label: '规划',
+    desc: '优先规划任务执行方向',
+  },
+  {
+    key: 'spec',
+    label: '规范',
+    desc: '根据需求细化规范与任务',
+  },
+  {
+    key: 'brainstorming',
+    label: '头脑风暴',
+    desc: '协作式设计与需求分析',
+  },
+  {
+    key: 'web-design-guidelines',
+    label: 'UI 规范检查',
+    desc: '按 Vercel 规范检查 UI',
+  },
+  {
+    key: 'chart-visualization',
+    label: '图表生成',
+    desc: '自动选择图表并生成可视化',
+  },
+]
+
 function ToolCallCard({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
   return (
-    <Space size={4} wrap style={{ marginBottom: 4 }}>
+    <Space size={4} wrap className="tool-call-space">
       {toolCalls.map((tc, idx) => {
         const meta = TOOL_STATUS_META[tc.status] ?? TOOL_STATUS_META.running
         const tip = tc.result || tc.args
         const tag = (
-          <Tag color={meta.color} bordered={false} style={{ marginInlineEnd: 0 }}>
-            <ToolOutlined style={{ marginInlineEnd: 4 }} />
+          <Tag color={meta.color} bordered={false} className="tool-call-tag">
+            <ToolOutlined className="tool-call-icon" />
             {tc.toolName}
-            <span style={{ marginInline: 4 }}>·</span>
+            <span className="tool-call-dot">·</span>
             {meta.icon}
-            <span style={{ marginInlineStart: 4 }}>{meta.label}</span>
+            <span className="tool-call-label">{meta.label}</span>
           </Tag>
         )
-        // 有参数/结果时用 Tooltip 展示详情，否则直接渲染 Tag
         return tip ? (
           <Tooltip key={`${tc.toolName}-${idx}`} title={tip}>
             {tag}
@@ -89,21 +124,27 @@ function ToolCallCard({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
   )
 }
 
-/** Bubble.List 角色配置：AI 居左填充态，用户居右阴影态 */
 const roles = {
   ai: {
     placement: 'start' as const,
     variant: 'filled' as const,
     shape: 'default' as const,
-    avatar: <Avatar icon={<RobotOutlined />} style={{ background: '#1677ff' }} />,
+    avatar: <Avatar icon={<RobotOutlined />} className="chat-avatar-ai" />,
   },
   user: {
     placement: 'end' as const,
     variant: 'shadow' as const,
     shape: 'default' as const,
-    avatar: <Avatar icon={<UserOutlined />} style={{ background: '#52c41a' }} />,
+    avatar: <Avatar icon={<UserOutlined />} className="chat-avatar-user" />,
   },
 }
+
+const MODES = [
+  { key: 'chat', label: '普通对话', icon: <MessageOutlined /> },
+  { key: 'rag', label: '知识库', icon: <BookOutlined /> },
+] as const
+
+type Mode = (typeof MODES)[number]['key']
 
 function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([
@@ -112,6 +153,8 @@ function ChatPage() {
   const [activeKey, setActiveKey] = useState('conv-1')
   const [inputValue, setInputValue] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
+  const [mode, setMode] = useState<Mode>('chat')
+  const [activeSkill, setActiveSkill] = useState<string | null>(null)
 
   const cancelRef = useRef(false)
   const msgIdRef = useRef(0)
@@ -126,7 +169,6 @@ function ChatPage() {
   const genMsgKey = () => `msg-${++msgIdRef.current}`
   const genConvKey = () => `conv-${++convIdRef.current}`
 
-  /** 更新指定对话的消息列表 */
   const updateMessages = (
     convKey: string,
     updater: (msgs: ChatMessage[]) => ChatMessage[],
@@ -139,7 +181,6 @@ function ChatPage() {
   }
 
   const handleNewConversation = () => {
-    // 当前对话为空时直接复用，避免产生大量空对话
     const current = conversations.find((c) => c.key === activeKey)
     if (current && current.messages.length === 0) return
     const newKey = genConvKey()
@@ -150,27 +191,58 @@ function ChatPage() {
     setActiveKey(newKey)
   }
 
-  const handleSend = async (message: string) => {
-    const trimmed = message.trim()
+  const handleInputChange = (value: string) => {
+    setInputValue(value)
+    // 检测 /skill 前缀
+    const match = value.match(/^\/(\S*)/)
+    if (match) {
+      const key = match[1]
+      const skill = SKILLS.find((s) => s.key === key)
+      if (skill && value.startsWith(`/${skill.key} `)) {
+        setActiveSkill(skill.key)
+      } else if (!skill && key === '') {
+        setActiveSkill(null)
+      }
+    } else {
+      setActiveSkill(null)
+    }
+  }
+
+  const handleSelectSkill = (skillKey: string) => {
+    setInputValue(`/${skillKey} `)
+    setActiveSkill(skillKey)
+  }
+
+  const handleSend = async (messageText: string) => {
+    let trimmed = messageText.trim()
     if (!trimmed || isStreaming) return
 
-    // 捕获当前对话 key，防止流式过程中切换对话导致消息错位
+    let skill: string | undefined
+    const skillMatch = trimmed.match(/^\/(\S+)\s+(.*)$/)
+    if (skillMatch) {
+      skill = skillMatch[1]
+      trimmed = skillMatch[2].trim()
+      if (!trimmed) {
+        message.warning('请输入 skill 指令后的内容')
+        return
+      }
+    }
+
     const targetKey = activeKey
     const userKey = genMsgKey()
     const aiKey = genMsgKey()
     const isFirstMessage = messages.length === 0
 
     setInputValue('')
+    setActiveSkill(null)
     setIsStreaming(true)
 
-    // 立即追加用户消息与空的 AI 气泡（loading 态）
     updateMessages(targetKey, (prev) => [
       ...prev,
-      { key: userKey, role: 'user', content: trimmed },
-      { key: aiKey, role: 'ai', content: '', loading: true, streaming: true },
+      { key: userKey, role: 'user', content: trimmed, mode, skill },
+      { key: aiKey, role: 'ai', content: '', loading: true, streaming: true, mode, skill },
     ])
 
-    // 首条消息时用内容摘要更新对话标签
     if (isFirstMessage) {
       const label = trimmed.length > 20 ? `${trimmed.slice(0, 20)}…` : trimmed
       setConversations((prev) =>
@@ -179,29 +251,61 @@ function ChatPage() {
     }
 
     try {
-      for await (const event of streamMessage(trimmed)) {
-        if (cancelRef.current) break
+      if (mode === 'rag') {
+        let content = ''
+        for await (const chunk of ragChat(trimmed)) {
+          if (cancelRef.current) break
+          content += chunk
+          updateMessages(targetKey, (prev) =>
+            prev.map((m) =>
+              m.key === aiKey ? { ...m, content, loading: false } : m,
+            ),
+          )
+        }
+        updateMessages(targetKey, (prev) =>
+          prev.map((m) =>
+            m.key === aiKey
+              ? { ...m, content: content || '（无回复）', loading: false, streaming: false }
+              : m,
+          ),
+        )
+      } else {
+        for await (const event of streamMessage(trimmed)) {
+          if (cancelRef.current) break
+          updateMessages(targetKey, (prev) =>
+            prev.map((m) => {
+              if (m.key !== aiKey) return m
+              if (event.type === 'text') {
+                return {
+                  ...m,
+                  content: m.content + event.content,
+                  loading: false,
+                }
+              }
+              const prevCalls = m.toolCalls ?? []
+              const next = event.toolCall
+              const exists = prevCalls.some((c) => c.toolName === next.toolName)
+              const toolCalls = exists
+                ? prevCalls.map((c) =>
+                    c.toolName === next.toolName ? { ...c, ...next } : c,
+                  )
+                : [...prevCalls, next]
+              return { ...m, toolCalls, loading: false }
+            }),
+          )
+        }
         updateMessages(targetKey, (prev) =>
           prev.map((m) => {
             if (m.key !== aiKey) return m
-            // 文本片段：累加到回复内容
-            if (event.type === 'text') {
-              return {
-                ...m,
-                content: m.content + event.content,
-                loading: false,
-              }
+            const hasToolCalls = (m.toolCalls?.length ?? 0) > 0
+            return {
+              ...m,
+              loading: false,
+              streaming: false,
+              content:
+                m.content ||
+                (hasToolCalls ? '' : '（无响应内容）'),
             }
-            // 工具调用事件：按 toolName 合并更新（同名视为同一次调用的状态推进）
-            const prevCalls = m.toolCalls ?? []
-            const next = event.toolCall
-            const exists = prevCalls.some((c) => c.toolName === next.toolName)
-            const toolCalls = exists
-              ? prevCalls.map((c) =>
-                  c.toolName === next.toolName ? { ...c, ...next } : c,
-                )
-              : [...prevCalls, next]
-            return { ...m, toolCalls, loading: false }
           }),
         )
       }
@@ -211,7 +315,7 @@ function ChatPage() {
           m.key === aiKey
             ? {
                 ...m,
-                content: m.content || '抱歉，发生错误，请重试。',
+                content: m.content || '抱歉,发生错误,请重试。',
                 loading: false,
                 streaming: false,
               }
@@ -219,26 +323,7 @@ function ChatPage() {
         ),
       )
     } finally {
-      const wasCancelled = cancelRef.current
       cancelRef.current = false
-      updateMessages(targetKey, (prev) =>
-        prev.map((m) => {
-          if (m.key !== aiKey) return m
-          const hasToolCalls = (m.toolCalls?.length ?? 0) > 0
-          return {
-            ...m,
-            loading: false,
-            streaming: false,
-            content:
-              m.content ||
-              (wasCancelled
-                ? '（已取消生成）'
-                : hasToolCalls
-                  ? ''
-                  : '（无响应内容）'),
-          }
-        }),
-      )
       setIsStreaming(false)
     }
   }
@@ -247,7 +332,17 @@ function ChatPage() {
     cancelRef.current = true
   }
 
-  // 构建 Bubble.List 数据项
+  const skillMenuItems: MenuProps['items'] = SKILLS.map((s) => ({
+    key: s.key,
+    label: (
+      <div className="skill-menu-item">
+        <div className="skill-menu-title">/{s.key}</div>
+        <div className="skill-menu-desc">{s.desc}</div>
+      </div>
+    ),
+    onClick: () => handleSelectSkill(s.key),
+  }))
+
   const bubbleItems = messages.map((m) => ({
     key: m.key,
     role: m.role,
@@ -255,7 +350,6 @@ function ChatPage() {
     loading: m.role === 'ai' ? m.loading : undefined,
     streaming: m.role === 'ai' ? m.streaming : undefined,
     typing: m.role === 'ai' && m.streaming ? STREAMING_TYPING : undefined,
-    // AI 消息存在工具调用时，在气泡正文上方展示工具调用状态卡片
     header:
       m.role === 'ai' && m.toolCalls && m.toolCalls.length > 0 ? (
         <ToolCallCard toolCalls={m.toolCalls} />
@@ -266,8 +360,8 @@ function ChatPage() {
     <div className="chat-page">
       <aside className="chat-sidebar">
         <div className="chat-sidebar-header">
-          <Title level={5} style={{ margin: 0 }}>
-            对话列表
+          <Title level={5} className="chat-sidebar-title">
+            会话
           </Title>
         </div>
         <div className="chat-sidebar-body">
@@ -276,44 +370,88 @@ function ChatPage() {
             activeKey={activeKey}
             onActiveChange={setActiveKey}
             creation={{ label: '新对话', onClick: handleNewConversation }}
+            className="chat-conversations"
           />
         </div>
       </aside>
+
       <main className="chat-main">
-        <div className="chat-header">
-          <Title level={5} style={{ margin: 0 }}>
-            AI-TDC 智能助手
-          </Title>
-          <Text type="secondary">基于大模型的智能对话</Text>
-        </div>
         <div className="chat-body">
           {messages.length === 0 ? (
-            <div className="chat-welcome">
-              <RobotOutlined className="chat-welcome-icon" />
-              <Title level={3} style={{ marginBottom: 4 }}>
-                你好，有什么可以帮你？
+            <div className="chat-welcome anim-fade-in-scale">
+              <div className="chat-welcome-glow" />
+              <Avatar icon={<RobotOutlined />} className="chat-welcome-avatar" />
+              <Title level={3} className="chat-welcome-title">
+                {mode === 'rag' ? '基于知识库提问' : '有什么可以帮你?'}
               </Title>
-              <Text type="secondary">在下方输入框输入问题开始对话</Text>
+              <Text className="chat-welcome-desc">
+                {mode === 'rag'
+                  ? '先上传文档到知识库,然后提问获取基于文档的 AI 回答'
+                  : '基于 Spring AI 与 MCP 的智能助手'}
+              </Text>
             </div>
           ) : (
-            <Bubble.List
-              items={bubbleItems}
-              role={roles}
-              autoScroll
-              style={{ height: '100%' }}
-            />
+            <div className="chat-messages">
+              <Bubble.List
+                items={bubbleItems}
+                role={roles}
+                autoScroll
+                className="chat-bubble-list"
+              />
+            </div>
           )}
         </div>
+
         <div className="chat-footer">
-          <Sender
-            value={inputValue}
-            onChange={setInputValue}
-            loading={isStreaming}
-            onSubmit={handleSend}
-            onCancel={handleCancel}
-            placeholder="输入你的问题，Enter 发送，Shift+Enter 换行"
-            autoSize={{ minRows: 2, maxRows: 6 }}
-          />
+          <div className="chat-input-stack anim-slide-right">
+            <div className="chat-mode-bar">
+              {MODES.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={`chat-mode-btn ${mode === m.key ? 'active' : ''} press`}
+                  onClick={() => setMode(m.key)}
+                >
+                  {m.icon}
+                  <span>{m.label}</span>
+                </button>
+              ))}
+              {activeSkill && (
+                <Tag className="chat-active-skill" closable onClose={() => setActiveSkill(null)}>
+                  /{activeSkill}
+                </Tag>
+              )}
+            </div>
+            <div className="chat-input-card">
+              <Dropdown
+                menu={{ items: skillMenuItems }}
+                open={inputValue.startsWith('/') && !activeSkill}
+                placement="topLeft"
+                arrow={false}
+                getPopupContainer={(node) => node.parentElement || document.body}
+              >
+                <Sender
+                  value={inputValue}
+                  onChange={handleInputChange}
+                  loading={isStreaming}
+                  onSubmit={handleSend}
+                  onCancel={handleCancel}
+                  placeholder={
+                    mode === 'rag'
+                      ? '基于知识库提问...'
+                      : '输入问题,输入 / 选择 skill,Enter 发送'
+                  }
+                  autoSize={{ minRows: 1, maxRows: 6 }}
+                  className="chat-sender"
+                />
+              </Dropdown>
+            </div>
+            <div className="chat-input-hint">
+              {mode === 'rag'
+                ? '知识库模式基于已上传文档回答'
+                : 'AI 生成内容可能不准确,请验证重要信息。'}
+            </div>
+          </div>
         </div>
       </main>
     </div>

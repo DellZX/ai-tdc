@@ -1,0 +1,153 @@
+.agent-page {
+  display: flex;
+  gap: 16px;
+  height: calc(100vh - 56px);
+  padding: 16px;
+  background: var(--bg-base);
+}
+
+.agent-list-card {
+  width: 320px;
+  flex-shrink: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: auto;
+}
+
+.agent-list {
+  width: 100%;
+}
+
+.agent-card {
+  width: 100%;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  transition: transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.agent-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+
+.agent-card:active {
+  transform: scale(0.99);
+}
+
+.agent-card-content {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.agent-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.agent-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.agent-name {
+  font-size: 14px;
+}
+
+.agent-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.agent-tag {
+  font-size: 11px;
+  align-self: flex-start;
+  color: var(--text-tertiary);
+  background: #f7f8fa;
+  border-color: var(--border-primary);
+}
+
+.agent-workflow-card {
+  flex: 1;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: auto;
+}
+
+.agent-workflow-body {
+  width: 100%;
+  max-width: 720px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.agent-textarea {
+  border-radius: var(--radius-md);
+}
+
+.agent-radio-group {
+  display: flex;
+  gap: 8px;
+}
+
+.agent-radio-btn {
+  border-radius: var(--radius-md) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.agent-radio-btn.ant-radio-button-wrapper-checked {
+  background: var(--accent-bg);
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+  box-shadow: none;
+}
+
+.result-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-surface);
+}
+
+.streaming-paragraph {
+  white-space: pre-wrap;
+  color: var(--text-primary);
+}
+
+.result-block {
+  white-space: pre-wrap;
+  margin-left: 0;
+  padding: 12px;
+  background: #f7f8fa;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .agent-page {
+    flex-direction: column;
+    height: auto;
+  }
+  .agent-list-card {
+    width: 100%;
+  }
+}
