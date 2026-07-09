@@ -4,6 +4,8 @@ import {
   Avatar,
   Button,
   Dropdown,
+  Input,
+  Select,
   Space,
   Tag,
   Tooltip,
@@ -14,20 +16,27 @@ import type { MenuProps } from 'antd'
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
+  CustomerServiceOutlined,
   LoadingOutlined,
+  MessageOutlined,
+  PlusOutlined,
   RobotOutlined,
+  RobotFilled,
   ToolOutlined,
   UserOutlined,
-  BookOutlined,
-  MessageOutlined,
+  ThunderboltOutlined,
+  TeamOutlined,
 } from '@ant-design/icons'
-import { Bubble, Conversations, Sender } from '@ant-design/x'
+import { Bubble, Sender } from '@ant-design/x'
 import { streamMessage } from '../../services/chat'
 import type { ToolCallInfo, ToolCallStatus } from '../../services/chat'
 import { ragChat } from '../../services/rag'
+import { runWorkflow, streamDataAnalysis } from '../../services/agent'
+import { generateMusic } from '../../services/music'
 import './chat.css'
 
 const { Text, Title } = Typography
+const { TextArea } = Input
 
 interface ChatMessage {
   key: string
@@ -36,7 +45,7 @@ interface ChatMessage {
   loading?: boolean
   streaming?: boolean
   toolCalls?: ToolCallInfo[]
-  mode?: 'chat' | 'rag'
+  mode?: ChatMode
   skill?: string
 }
 
@@ -52,49 +61,35 @@ const TOOL_STATUS_META: Record<
   ToolCallStatus,
   { icon: ReactNode; color: string; label: string }
 > = {
-  running: {
-    icon: <LoadingOutlined spin />,
-    color: 'processing',
-    label: '调用中',
-  },
-  success: {
-    icon: <CheckCircleOutlined />,
-    color: 'success',
-    label: '完成',
-  },
-  error: {
-    icon: <CloseCircleOutlined />,
-    color: 'error',
-    label: '失败',
-  },
+  running: { icon: <LoadingOutlined spin />, color: 'processing', label: '调用中' },
+  success: { icon: <CheckCircleOutlined />, color: 'success', label: '完成' },
+  error: { icon: <CloseCircleOutlined />, color: 'error', label: '失败' },
 }
 
 const SKILLS = [
-  {
-    key: 'plan',
-    label: '规划',
-    desc: '优先规划任务执行方向',
-  },
-  {
-    key: 'spec',
-    label: '规范',
-    desc: '根据需求细化规范与任务',
-  },
-  {
-    key: 'brainstorming',
-    label: '头脑风暴',
-    desc: '协作式设计与需求分析',
-  },
-  {
-    key: 'web-design-guidelines',
-    label: 'UI 规范检查',
-    desc: '按 Vercel 规范检查 UI',
-  },
-  {
-    key: 'chart-visualization',
-    label: '图表生成',
-    desc: '自动选择图表并生成可视化',
-  },
+  { key: 'plan', label: '规划', desc: '优先规划任务执行方向' },
+  { key: 'spec', label: '规范', desc: '根据需求细化规范与任务' },
+  { key: 'brainstorming', label: '头脑风暴', desc: '协作式设计与需求分析' },
+  { key: 'web-design-guidelines', label: 'UI 规范检查', desc: '按 Vercel 规范检查 UI' },
+  { key: 'chart-visualization', label: '图表生成', desc: '自动选择图表并生成可视化' },
+]
+
+const MUSIC_STYLES = [
+  { label: '流行 Pop', value: 'pop' },
+  { label: '摇滚 Rock', value: 'rock' },
+  { label: '电子 Electronic', value: 'electronic' },
+  { label: '古典 Classical', value: 'classical' },
+  { label: '爵士 Jazz', value: 'jazz' },
+  { label: '民谣 Folk', value: 'folk' },
+]
+
+type ChatMode = 'chat' | 'rag' | 'agent' | 'music'
+
+const MODES: { key: ChatMode; label: string; icon: ReactNode }[] = [
+  { key: 'chat', label: '普通对话', icon: <MessageOutlined /> },
+  { key: 'rag', label: '知识库', icon: <RobotOutlined /> },
+  { key: 'agent', label: '智能体', icon: <TeamOutlined /> },
+  { key: 'music', label: 'AI 音乐', icon: <CustomerServiceOutlined /> },
 ]
 
 function ToolCallCard({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
@@ -139,13 +134,6 @@ const roles = {
   },
 }
 
-const MODES = [
-  { key: 'chat', label: '普通对话', icon: <MessageOutlined /> },
-  { key: 'rag', label: '知识库', icon: <BookOutlined /> },
-] as const
-
-type Mode = (typeof MODES)[number]['key']
-
 function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([
     { key: 'conv-1', label: '新对话', messages: [] },
@@ -153,8 +141,12 @@ function ChatPage() {
   const [activeKey, setActiveKey] = useState('conv-1')
   const [inputValue, setInputValue] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
-  const [mode, setMode] = useState<Mode>('chat')
+  const [mode, setMode] = useState<ChatMode>('chat')
   const [activeSkill, setActiveSkill] = useState<string | null>(null)
+  const [agentWorkflow, setAgentWorkflow] = useState<'sequential' | 'supervisor'>('sequential')
+  const [musicStyle, setMusicStyle] = useState<string>('pop')
+  const [musicLyrics, setMusicLyrics] = useState('')
+  const [musicMode, setMusicMode] = useState<'auto' | 'custom'>('auto')
 
   const cancelRef = useRef(false)
   const msgIdRef = useRef(0)
@@ -165,6 +157,7 @@ function ChatPage() {
     [conversations, activeKey],
   )
   const messages = activeConversation?.messages ?? []
+  const historyConversations = conversations.filter((c) => c.key !== activeKey || c.messages.length > 0)
 
   const genMsgKey = () => `msg-${++msgIdRef.current}`
   const genConvKey = () => `conv-${++convIdRef.current}`
@@ -174,9 +167,7 @@ function ChatPage() {
     updater: (msgs: ChatMessage[]) => ChatMessage[],
   ) => {
     setConversations((prev) =>
-      prev.map((c) =>
-        c.key === convKey ? { ...c, messages: updater(c.messages) } : c,
-      ),
+      prev.map((c) => (c.key === convKey ? { ...c, messages: updater(c.messages) } : c)),
     )
   }
 
@@ -184,16 +175,13 @@ function ChatPage() {
     const current = conversations.find((c) => c.key === activeKey)
     if (current && current.messages.length === 0) return
     const newKey = genConvKey()
-    setConversations((prev) => [
-      { key: newKey, label: '新对话', messages: [] },
-      ...prev,
-    ])
+    setConversations((prev) => [{ key: newKey, label: '新对话', messages: [] }, ...prev])
     setActiveKey(newKey)
+    setMode('chat')
   }
 
   const handleInputChange = (value: string) => {
     setInputValue(value)
-    // 检测 /skill 前缀
     const match = value.match(/^\/(\S*)/)
     if (match) {
       const key = match[1]
@@ -232,6 +220,7 @@ function ChatPage() {
     const userKey = genMsgKey()
     const aiKey = genMsgKey()
     const isFirstMessage = messages.length === 0
+    const displayContent = mode === 'music' ? `生成音乐: ${trimmed}` : trimmed
 
     setInputValue('')
     setActiveSkill(null)
@@ -239,15 +228,13 @@ function ChatPage() {
 
     updateMessages(targetKey, (prev) => [
       ...prev,
-      { key: userKey, role: 'user', content: trimmed, mode, skill },
+      { key: userKey, role: 'user', content: displayContent, mode, skill },
       { key: aiKey, role: 'ai', content: '', loading: true, streaming: true, mode, skill },
     ])
 
     if (isFirstMessage) {
       const label = trimmed.length > 20 ? `${trimmed.slice(0, 20)}…` : trimmed
-      setConversations((prev) =>
-        prev.map((c) => (c.key === targetKey ? { ...c, label } : c)),
-      )
+      setConversations((prev) => prev.map((c) => (c.key === targetKey ? { ...c, label } : c)))
     }
 
     try {
@@ -257,15 +244,43 @@ function ChatPage() {
           if (cancelRef.current) break
           content += chunk
           updateMessages(targetKey, (prev) =>
-            prev.map((m) =>
-              m.key === aiKey ? { ...m, content, loading: false } : m,
-            ),
+            prev.map((m) => (m.key === aiKey ? { ...m, content, loading: false } : m)),
           )
         }
         updateMessages(targetKey, (prev) =>
           prev.map((m) =>
             m.key === aiKey
               ? { ...m, content: content || '（无回复）', loading: false, streaming: false }
+              : m,
+          ),
+        )
+      } else if (mode === 'agent') {
+        let content = ''
+        for await (const chunk of streamDataAnalysis(trimmed)) {
+          if (cancelRef.current) break
+          content += chunk
+          updateMessages(targetKey, (prev) =>
+            prev.map((m) => (m.key === aiKey ? { ...m, content, loading: false } : m)),
+          )
+        }
+        updateMessages(targetKey, (prev) =>
+          prev.map((m) =>
+            m.key === aiKey
+              ? { ...m, content: content || '（无回复）', loading: false, streaming: false }
+              : m,
+          ),
+        )
+      } else if (mode === 'music') {
+        const result = await generateMusic({
+          prompt: trimmed,
+          lyrics: musicMode === 'custom' ? musicLyrics : undefined,
+          style: musicStyle,
+          mode: musicMode,
+        })
+        updateMessages(targetKey, (prev) =>
+          prev.map((m) =>
+            m.key === aiKey
+              ? { ...m, content: `已提交生成任务:\n${result}`, loading: false, streaming: false }
               : m,
           ),
         )
@@ -276,19 +291,13 @@ function ChatPage() {
             prev.map((m) => {
               if (m.key !== aiKey) return m
               if (event.type === 'text') {
-                return {
-                  ...m,
-                  content: m.content + event.content,
-                  loading: false,
-                }
+                return { ...m, content: m.content + event.content, loading: false }
               }
               const prevCalls = m.toolCalls ?? []
               const next = event.toolCall
               const exists = prevCalls.some((c) => c.toolName === next.toolName)
               const toolCalls = exists
-                ? prevCalls.map((c) =>
-                    c.toolName === next.toolName ? { ...c, ...next } : c,
-                  )
+                ? prevCalls.map((c) => (c.toolName === next.toolName ? { ...c, ...next } : c))
                 : [...prevCalls, next]
               return { ...m, toolCalls, loading: false }
             }),
@@ -302,9 +311,7 @@ function ChatPage() {
               ...m,
               loading: false,
               streaming: false,
-              content:
-                m.content ||
-                (hasToolCalls ? '' : '（无响应内容）'),
+              content: m.content || (hasToolCalls ? '' : '（无响应内容）'),
             }
           }),
         )
@@ -313,12 +320,7 @@ function ChatPage() {
       updateMessages(targetKey, (prev) =>
         prev.map((m) =>
           m.key === aiKey
-            ? {
-                ...m,
-                content: m.content || '抱歉,发生错误,请重试。',
-                loading: false,
-                streaming: false,
-              }
+            ? { ...m, content: m.content || '抱歉,发生错误,请重试。', loading: false, streaming: false }
             : m,
         ),
       )
@@ -356,22 +358,60 @@ function ChatPage() {
       ) : undefined,
   }))
 
+  const getWelcomeTitle = () => {
+    switch (mode) {
+      case 'rag':
+        return '基于知识库提问'
+      case 'agent':
+        return '多智能体协作'
+      case 'music':
+        return 'AI 音乐生成'
+      default:
+        return '有什么可以帮你?'
+    }
+  }
+
+  const getWelcomeDesc = () => {
+    switch (mode) {
+      case 'rag':
+        return '在「知识库」菜单上传文档后,在此提问获取基于文档的回答'
+      case 'agent':
+        return '多个 AI 智能体按顺序或监督者模式协作完成复杂任务'
+      case 'music':
+        return '输入音乐描述,选择风格,即可生成 AI 音乐'
+      default:
+        return '基于 Spring AI 与 TDC 业务能力的智能助手'
+    }
+  }
+
   return (
     <div className="chat-page">
       <aside className="chat-sidebar">
         <div className="chat-sidebar-header">
-          <Title level={5} className="chat-sidebar-title">
-            会话
-          </Title>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            className="chat-new-btn press"
+            onClick={handleNewConversation}
+            block
+          >
+            新对话
+          </Button>
         </div>
         <div className="chat-sidebar-body">
-          <Conversations
-            items={conversations}
-            activeKey={activeKey}
-            onActiveChange={setActiveKey}
-            creation={{ label: '新对话', onClick: handleNewConversation }}
-            className="chat-conversations"
-          />
+          <div className="chat-history-label">历史对话</div>
+          <div className="chat-history-list">
+            {historyConversations.map((conv) => (
+              <button
+                key={conv.key}
+                type="button"
+                className={`chat-history-item ${conv.key === activeKey ? 'active' : ''} press`}
+                onClick={() => setActiveKey(conv.key)}
+              >
+                <span className="chat-history-title">{conv.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </aside>
 
@@ -379,16 +419,9 @@ function ChatPage() {
         <div className="chat-body">
           {messages.length === 0 ? (
             <div className="chat-welcome anim-fade-in-scale">
-              <div className="chat-welcome-glow" />
               <Avatar icon={<RobotOutlined />} className="chat-welcome-avatar" />
-              <Title level={3} className="chat-welcome-title">
-                {mode === 'rag' ? '基于知识库提问' : '有什么可以帮你?'}
-              </Title>
-              <Text className="chat-welcome-desc">
-                {mode === 'rag'
-                  ? '先上传文档到知识库,然后提问获取基于文档的 AI 回答'
-                  : '基于 Spring AI 与 MCP 的智能助手'}
-              </Text>
+              <Title level={3} className="chat-welcome-title">{getWelcomeTitle()}</Title>
+              <Text className="chat-welcome-desc">{getWelcomeDesc()}</Text>
             </div>
           ) : (
             <div className="chat-messages">
@@ -403,7 +436,7 @@ function ChatPage() {
         </div>
 
         <div className="chat-footer">
-          <div className="chat-input-stack anim-slide-right">
+          <div className="chat-input-stack anim-fade-in">
             <div className="chat-mode-bar">
               {MODES.map((m) => (
                 <button
@@ -422,6 +455,56 @@ function ChatPage() {
                 </Tag>
               )}
             </div>
+
+            {mode === 'agent' && (
+              <div className="chat-option-bar anim-fade-in">
+                <span className="chat-option-label">工作流:</span>
+                <Select
+                  value={agentWorkflow}
+                  onChange={setAgentWorkflow}
+                  options={[
+                    { label: '顺序工作流', value: 'sequential' },
+                    { label: '监督者工作流', value: 'supervisor' },
+                  ]}
+                  size="small"
+                  className="chat-option-select"
+                />
+              </div>
+            )}
+
+            {mode === 'music' && (
+              <div className="chat-option-bar anim-fade-in">
+                <span className="chat-option-label">风格:</span>
+                <Select
+                  value={musicStyle}
+                  onChange={setMusicStyle}
+                  options={MUSIC_STYLES}
+                  size="small"
+                  className="chat-option-select"
+                />
+                <Select
+                  value={musicMode}
+                  onChange={setMusicMode}
+                  options={[
+                    { label: 'AI 生成歌词', value: 'auto' },
+                    { label: '自定义歌词', value: 'custom' },
+                  ]}
+                  size="small"
+                  className="chat-option-select"
+                />
+              </div>
+            )}
+
+            {mode === 'music' && musicMode === 'custom' && (
+              <TextArea
+                value={musicLyrics}
+                onChange={(e) => setMusicLyrics(e.target.value)}
+                placeholder="输入歌词内容(可选)"
+                rows={2}
+                className="chat-music-lyrics anim-fade-in"
+              />
+            )}
+
             <div className="chat-input-card">
               <Dropdown
                 menu={{ items: skillMenuItems }}
@@ -439,7 +522,11 @@ function ChatPage() {
                   placeholder={
                     mode === 'rag'
                       ? '基于知识库提问...'
-                      : '输入问题,输入 / 选择 skill,Enter 发送'
+                      : mode === 'agent'
+                        ? '输入分析需求,多智能体将协作处理...'
+                        : mode === 'music'
+                          ? '描述你想要的音乐,如:一首轻快的夏日流行歌曲'
+                          : '输入问题,输入 / 选择 skill,Enter 发送'
                   }
                   autoSize={{ minRows: 1, maxRows: 6 }}
                   className="chat-sender"
@@ -449,7 +536,11 @@ function ChatPage() {
             <div className="chat-input-hint">
               {mode === 'rag'
                 ? '知识库模式基于已上传文档回答'
-                : 'AI 生成内容可能不准确,请验证重要信息。'}
+                : mode === 'agent'
+                  ? '智能体会自动调用 TDC 数据工具完成分析'
+                  : mode === 'music'
+                    ? '基于 MiniMax 音乐大模型生成'
+                    : 'AI 生成内容可能不准确,请验证重要信息。'}
             </div>
           </div>
         </div>

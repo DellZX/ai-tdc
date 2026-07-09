@@ -12,8 +12,8 @@
 .knowledge-hero-card {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  border: 1px solid var(--sidebar-border);
-  background: linear-gradient(135deg, #0b0d12 0%, #14161d 100%);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-surface);
 }
 
 .knowledge-hero-content {
@@ -25,25 +25,24 @@
 .knowledge-hero-icon {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  background: var(--accent);
   color: #fff;
   font-size: 24px;
-  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.22);
 }
 
 .knowledge-hero-title {
   margin: 0 0 6px !important;
-  color: #fff !important;
+  color: var(--text-primary) !important;
   font-weight: 600;
 }
 
 .knowledge-hero-desc {
   margin: 0 !important;
-  color: #9ca3af !important;
+  color: var(--text-secondary) !important;
   font-size: 14px;
 }
 
@@ -85,7 +84,7 @@
 
 .knowledge-upload-btn {
   height: 38px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--accent) !important;
   border-color: var(--accent) !important;
 }
@@ -146,7 +145,7 @@
 .knowledge-stat-icon {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -168,7 +167,7 @@
 }
 
 .knowledge-clear-btn {
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .scope-public {

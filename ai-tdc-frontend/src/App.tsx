@@ -1,27 +1,26 @@
 import { ConfigProvider } from 'antd'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import LoginPage from './pages/login'
 import BasicLayout from './layouts/BasicLayout'
 import ChatPage from './pages/chat'
-import AgentPage from './pages/agent'
-import MusicPage from './pages/music'
 import KnowledgePage from './pages/knowledge'
 import CapabilitiesPage from './pages/capabilities'
 import SkillsPage from './pages/skills'
 
 const theme = {
   token: {
-    colorPrimary: '#4f46e5',
+    colorPrimary: '#ee3f2f',
     colorBgLayout: '#f7f8fa',
-    colorTextBase: '#111215',
-    colorBorder: 'rgba(0,0,0,0.06)',
-    borderRadius: 8,
+    colorTextBase: '#262626',
+    colorBorder: '#f0f0f0',
+    borderRadius: 6,
     fontFamily:
-      "'SF Pro Display', 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif",
+      "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif",
     fontSize: 14,
   },
   components: {
     Layout: {
-      siderBg: '#0b0d12',
+      siderBg: '#ffffff',
       headerBg: '#ffffff',
       headerHeight: 56,
       bodyBg: '#f7f8fa',
@@ -29,30 +28,30 @@ const theme = {
     Menu: {
       darkItemBg: 'transparent',
       darkSubMenuItemBg: 'transparent',
-      darkItemSelectedBg: 'rgba(255,255,255,0.08)',
-      darkItemHoverBg: 'rgba(255,255,255,0.04)',
-      itemBorderRadius: 6,
-      itemMarginInline: 6,
-      itemHeight: 34,
+      darkItemSelectedBg: '#fff1f0',
+      darkItemHoverBg: '#f5f5f5',
+      itemBorderRadius: 4,
+      itemMarginInline: 4,
+      itemHeight: 40,
     },
     Card: {
-      borderRadiusLG: 12,
-      colorBorderSecondary: 'rgba(0,0,0,0.06)',
+      borderRadiusLG: 8,
+      colorBorderSecondary: '#f0f0f0',
     },
     Button: {
-      borderRadius: 8,
-      controlHeight: 34,
+      borderRadius: 6,
+      controlHeight: 32,
     },
     Input: {
-      borderRadius: 8,
+      borderRadius: 6,
       controlHeight: 36,
-      colorBorder: 'rgba(0,0,0,0.09)',
+      colorBorder: '#d9d9d9',
     },
     TextArea: {
-      borderRadius: 8,
+      borderRadius: 6,
     },
     Table: {
-      borderRadius: 8,
+      borderRadius: 6,
       headerBg: '#fafafa',
       rowHoverBg: '#f7f8fa',
     },
@@ -66,11 +65,10 @@ function App() {
   return (
     <ConfigProvider theme={theme}>
       <Routes>
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<BasicLayout />}>
           <Route index element={<Navigate to="/chat" replace />} />
           <Route path="chat" element={<ChatPage />} />
-          <Route path="agent" element={<AgentPage />} />
-          <Route path="music" element={<MusicPage />} />
           <Route path="knowledge" element={<KnowledgePage />} />
           <Route path="capabilities" element={<CapabilitiesPage />} />
           <Route path="skills" element={<SkillsPage />} />
