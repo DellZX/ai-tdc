@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Card,
   Tag,
@@ -10,7 +10,8 @@ import {
   Alert,
   Collapse,
   Badge,
-  message,
+  Input,
+  Pagination,
 } from 'antd'
 import {
   ApiOutlined,
@@ -19,12 +20,16 @@ import {
   QuestionCircleOutlined,
   GlobalOutlined,
   ThunderboltOutlined,
+  ExperimentOutlined,
+  SearchOutlined,
 } from '@ant-design/icons'
-import { getMcpTools, getMyApis, type ToolInfo, type MyApiInfo } from '../../services/mcp'
+import { getMcpTools, getMyTools, type ToolInfo, type ToolDescription } from '../../services/mcp'
 import './capabilities.css'
 
 const { Title, Text, Paragraph } = Typography
 const { Panel } = Collapse
+
+const PAGE_SIZE = 20
 
 const METHOD_COLORS: Record<string, string> = {
   GET: 'green',
@@ -34,28 +39,24 @@ const METHOD_COLORS: Record<string, string> = {
   PATCH: 'purple',
 }
 
-function getApiCategory(pattern: string): string {
-  if (pattern.startsWith('/ai-tdc/')) return 'AI-TDC 内部接口'
-  if (pattern.startsWith('/center-data/')) return 'Center-Data 业务接口'
-  return '其他接口'
-}
-
 function CapabilitiesPage() {
   const [tools, setTools] = useState<ToolInfo[]>([])
-  const [apis, setApis] = useState<MyApiInfo[]>([])
+  const [myTools, setMyTools] = useState<ToolDescription[]>([])
   const [loading, setLoading] = useState(false)
+  const [searchKeyword, setSearchKeyword] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const loadData = async () => {
     setLoading(true)
     try {
-      const [toolData, apiData] = await Promise.all([
+      const [toolData, myToolData] = await Promise.all([
         getMcpTools().catch(() => [] as ToolInfo[]),
-        getMyApis().catch(() => [] as MyApiInfo[]),
+        getMyTools().catch(() => [] as ToolDescription[]),
       ])
       setTools(toolData || [])
-      setApis(apiData || [])
+      setMyTools(myToolData || [])
     } catch {
-      message.error('加载能力列表失败')
+      // ignore
     } finally {
       setLoading(false)
     }
@@ -65,10 +66,37 @@ function CapabilitiesPage() {
     loadData()
   }, [])
 
-  const groupedApis = apis.reduce<Record<string, MyApiInfo[]>>((acc, api) => {
-    const cat = getApiCategory(api.pattern)
-    if (!acc[cat]) acc[cat] = []
-    acc[cat].push(api)
+  // 搜索过滤：匹配工具名、描述、路径、方法、分类
+  const filteredTools = useMemo(() => {
+    const kw = searchKeyword.trim().toLowerCase()
+    if (!kw) return myTools
+    return myTools.filter(
+      (t) =>
+        t.toolName.toLowerCase().includes(kw) ||
+        t.description.toLowerCase().includes(kw) ||
+        t.pattern.toLowerCase().includes(kw) ||
+        t.method.toLowerCase().includes(kw) ||
+        t.category.toLowerCase().includes(kw),
+    )
+  }, [myTools, searchKeyword])
+
+  // 分页
+  const totalPages = Math.ceil(filteredTools.length / PAGE_SIZE)
+  const safePage = Math.min(currentPage, Math.max(1, totalPages))
+  const pagedTools = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE
+    return filteredTools.slice(start, start + PAGE_SIZE)
+  }, [filteredTools, safePage])
+
+  // 搜索时重置页码
+  const handleSearch = (value: string) => {
+    setSearchKeyword(value)
+    setCurrentPage(1)
+  }
+
+  const groupedTools = pagedTools.reduce<Record<string, ToolDescription[]>>((acc, tool) => {
+    if (!acc[tool.category]) acc[tool.category] = []
+    acc[tool.category].push(tool)
     return acc
   }, {})
 
@@ -82,7 +110,7 @@ function CapabilitiesPage() {
           <div>
             <Title level={4} className="cap-hero-title">TDC 能力</Title>
             <Paragraph className="cap-hero-desc">
-              当前 AI 助手已接入 TDC 业务系统的数据接口。在对话中,AI 会根据你的问题自动判断并调用以下能力。下方展示你当前账号有权限使用的所有后端接口。
+              以下是你当前账号有权限使用的所有后端接口，它们同时也是 AI 助手可以调用的工具。在对话中用自然语言描述需求，AI 会自动选择合适的工具并调用对应接口。
             </Paragraph>
           </div>
         </div>
@@ -93,18 +121,18 @@ function CapabilitiesPage() {
         showIcon
         icon={<QuestionCircleOutlined />}
         message="如何使用这些能力?"
-        description="直接在左侧「对话」中用自然语言描述需求,例如:帮我查一下周杰伦新歌在抖音的传播数据。AI 会自动选择合适的能力并返回结果。"
+        description="直接在「对话」中用自然语言描述需求。例如：帮我查一下周杰伦新歌在抖音的传播数据。AI 会自动选择合适的工具并调用对应接口。"
         className="cap-alert anim-fade-in"
       />
 
       <Card
-        className="cap-list-card"
+        className="cap-list-card anim-fade-in"
         title={
           <Space>
-            <RobotOutlined />
-            <span>AI 工具能力</span>
+            <GlobalOutlined />
+            <span>我的工具能力</span>
             <Badge
-              count={tools.length}
+              count={myTools.length}
               style={{ backgroundColor: 'var(--accent)' }}
             />
           </Space>
@@ -121,8 +149,91 @@ function CapabilitiesPage() {
         }
       >
         <Spin spinning={loading}>
+          {myTools.length === 0 ? (
+            <Empty description="暂无可用工具权限，请登录或联系管理员" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          ) : (
+            <>
+              <Input
+                allowClear
+                prefix={<SearchOutlined />}
+                placeholder="搜索工具名称、描述、路径或分类..."
+                value={searchKeyword}
+                onChange={(e) => handleSearch(e.target.value)}
+                style={{ marginBottom: 16 }}
+              />
+              {filteredTools.length === 0 ? (
+                <Empty description="没有匹配的工具" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+              ) : (
+                <>
+                  <Space direction="vertical" className="cap-list" size="middle">
+                    {Object.entries(groupedTools).map(([category, categoryTools]) => (
+                      <div key={category}>
+                        <div className="cap-group-label">{category}</div>
+                        {categoryTools.map((tool, idx) => (
+                          <Card
+                            key={tool.toolName}
+                            size="small"
+                            className="cap-card cap-api-card anim-fade-in"
+                            style={{ animationDelay: `${idx * 40}ms` }}
+                          >
+                            <div className="cap-api-header">
+                              <Tag color={METHOD_COLORS[tool.method] || 'default'} className="cap-method-tag">
+                                {tool.method}
+                              </Tag>
+                              <Text strong className="cap-card-name">{tool.toolName}</Text>
+                            </div>
+                            <Paragraph className="cap-api-desc">{tool.description}</Paragraph>
+                            <div className="cap-card-example">
+                              <Text className="cap-example-label">
+                                <ExperimentOutlined /> 你可以对 AI 说：
+                              </Text>
+                              <Text className="cap-example-text">{tool.usageExample}</Text>
+                            </div>
+                            <div className="cap-api-header" style={{ marginTop: 6 }}>
+                              <Text code className="cap-api-pattern">{tool.pattern}</Text>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    ))}
+                  </Space>
+                  {totalPages > 1 && (
+                    <div style={{ textAlign: 'center', marginTop: 24 }}>
+                      <Pagination
+                        current={safePage}
+                        pageSize={PAGE_SIZE}
+                        total={filteredTools.length}
+                        onChange={setCurrentPage}
+                        showSizeChanger={false}
+                        showTotal={(total, range) =>
+                          `${range[0]}-${range[1]} / 共 ${total} 条`
+                        }
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </Spin>
+      </Card>
+
+      <Card
+        className="cap-list-card anim-fade-in"
+        title={
+          <Space>
+            <RobotOutlined />
+            <span>内置 AI 工具</span>
+            <Badge
+              count={tools.length}
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
+          </Space>
+        }
+      >
+        <Spin spinning={loading}>
           {tools.length === 0 ? (
-            <Empty description="暂无 AI 工具" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            <Empty description="暂无内置 AI 工具" image={Empty.PRESENTED_IMAGE_SIMPLE} />
           ) : (
             <Space direction="vertical" className="cap-list" size="middle">
               {tools.map((tool, idx) => (
@@ -136,7 +247,7 @@ function CapabilitiesPage() {
                     <div className="cap-card-icon"><ThunderboltOutlined /></div>
                     <div className="cap-card-title-area">
                       <Text strong className="cap-card-name">{tool.name}</Text>
-                      <Tag className="cap-card-category">AI 工具</Tag>
+                      <Tag className="cap-card-category">内置工具</Tag>
                     </div>
                   </div>
                   <Paragraph className="cap-card-desc">{tool.description || '暂无说明'}</Paragraph>
@@ -147,72 +258,21 @@ function CapabilitiesPage() {
         </Spin>
       </Card>
 
-      <Card
-        className="cap-list-card anim-fade-in"
-        title={
-          <Space>
-            <GlobalOutlined />
-            <span>我的接口能力</span>
-            <Badge
-              count={apis.length}
-              style={{ backgroundColor: 'var(--accent)' }}
-            />
-          </Space>
-        }
-      >
-        <Spin spinning={loading}>
-          {apis.length === 0 ? (
-            <Empty description="暂无可用接口权限" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-          ) : (
-            <Space direction="vertical" className="cap-list" size="middle">
-              {Object.entries(groupedApis).map(([category, categoryApis]) => (
-                <div key={category}>
-                  <div className="cap-group-label">{category}</div>
-                  {categoryApis.map((api, idx) => (
-                    <Card
-                      key={api.id}
-                      size="small"
-                      className="cap-card cap-api-card anim-fade-in"
-                      style={{ animationDelay: `${idx * 40}ms` }}
-                    >
-                      <div className="cap-api-header">
-                        <Tag color={METHOD_COLORS[api.method] || 'default'} className="cap-method-tag">
-                          {api.method}
-                        </Tag>
-                        <Text code className="cap-api-pattern">{api.pattern}</Text>
-                      </div>
-                      {api.description && (
-                        <Paragraph className="cap-api-desc">{api.description}</Paragraph>
-                      )}
-                      <div className="cap-api-ops">
-                        {api.operations.map((op) => (
-                          <Tag key={op} className="cap-op-tag">{op}</Tag>
-                        ))}
-                      </div>
-                    </Card>
-                  ))}
-                </div>
-              ))}
-            </Space>
-          )}
-        </Spin>
-      </Card>
-
       <Card className="cap-faq-card anim-fade-in" title="快速说明">
         <Collapse ghost className="cap-collapse">
-          <Panel header="这些接口是什么?" key="1">
+          <Panel header="这些工具是什么?" key="1">
             <Text>
-              下方展示的是你当前账号在 center-data 系统中有权限访问的后端接口。这些接口同时也是 AI 助手可以调用的能力——当你在对话中描述需求时,AI 会自动选择合适的接口来获取数据。
+              上方展示的是你当前账号在 center-data 系统中有权限访问的后端接口。这些接口已自动注册为 AI 工具——当你在对话中描述需求时，AI 会自动选择合适的接口来获取数据。
             </Text>
           </Panel>
-          <Panel header="MCP 是什么?" key="2">
+          <Panel header="AI 如何调用这些接口?" key="2">
             <Text>
-              MCP(Model Context Protocol)是 AI 与外部系统交互的标准协议。上方「AI 工具能力」中注册的 MCP 工具,就是 AI 可以直接调用的 TDC 业务能力。
+              AI 使用 Spring AI 的 function calling 机制。每个接口被包装为 ToolCallback，包含工具名称、描述和参数 Schema。AI 根据你的问题自动选择工具并传入参数，通过 TdcApiClient 转发请求（携带你的 Bearer token），返回结果。
             </Text>
           </Panel>
           <Panel header="如何让 AI 调用这些接口?" key="3">
             <Text>
-              直接在「对话」页面用自然语言描述你的需求即可。例如:「帮我查一下本周抖音热歌榜 Top 10」,AI 会自动识别你的意图并调用对应的接口。
+              直接在「对话」页面用自然语言描述你的需求即可。例如：「帮我查一下本周抖音热歌榜 Top 10」，AI 会自动识别你的意图并调用对应的接口。
             </Text>
           </Panel>
         </Collapse>

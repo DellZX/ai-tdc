@@ -110,13 +110,102 @@ public class CapabilityController {
     }
 
     /**
-     * 用户可访问的 API 信息。
+     * 获取当前用户的工具能力描述列表。
      *
-     * @param id          API ID
-     * @param method      HTTP 方法（GET/POST/PUT/DELETE 等）
-     * @param pattern     URL 匹配模式
-     * @param description API 描述
-     * @param operations  用户拥有的关联操作名列表
+     * <p>与 {@link #myApis(Authentication)} 使用相同的权限过滤逻辑，
+     * 但返回值包含工具名称、使用示例等前端展示所需信息。</p>
+     *
+     * @param authentication 当前认证信息
+     * @return 工具描述列表
+     */
+    @GetMapping("/my-tools")
+    public List<ToolDescription> myTools(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return List.of();
+        }
+
+        Set<String> authoritySet = authentication.getAuthorities().stream()
+            .map(GrantedAuthority::getAuthority)
+            .collect(Collectors.toSet());
+
+        List<BackendApi> allApis = backendApiService.queryAll();
+        List<ToolDescription> result = new ArrayList<>();
+
+        for (BackendApi api : allApis) {
+            if (api.getPattern() == null || api.getPattern().isBlank()) {
+                continue;
+            }
+
+            HttpMethod httpMethod = HttpMethod.fromId(api.getHttpMethodId());
+            if (httpMethod == null) {
+                continue;
+            }
+
+            List<BackendApiOperation> apiOps = backendApiOperationService.queryByApiId(api.getId());
+            boolean hasPermission = false;
+            for (BackendApiOperation apiOp : apiOps) {
+                BackendOperation operation = backendOperationService.queryById(apiOp.getOperationId());
+                if (operation == null || operation.getName() == null) {
+                    continue;
+                }
+                if (authoritySet.contains(operation.getName())) {
+                    hasPermission = true;
+                    break;
+                }
+            }
+
+            if (hasPermission) {
+                String toolName = generateToolName(api.getPattern(), httpMethod);
+                String description = api.getDescription() != null ? api.getDescription() : "调用 TDC 接口";
+                String usageExample = generateUsageExample(description);
+                String category = getCategory(api.getPattern());
+
+                result.add(new ToolDescription(
+                    toolName,
+                    description,
+                    usageExample,
+                    httpMethod.name(),
+                    api.getPattern(),
+                    category
+                ));
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * 从 API pattern + HTTP 方法生成工具名（包含方法以避免 GET/POST 同路径导致重名）。
+     * GET  /backend/chart/query → tdc_get_backend_chart_query
+     * POST /backend/chart/query → tdc_post_backend_chart_query
+     */
+    private String generateToolName(String pattern, HttpMethod method) {
+        String cleaned = pattern.replaceAll("^/+", "").replaceAll("/+", "_");
+        cleaned = cleaned.replaceAll("[^a-zA-Z0-9_]", "_");
+        return "tdc_" + method.name().toLowerCase() + "_" + cleaned;
+    }
+
+    /**
+     * 从接口描述生成使用示例。
+     */
+    private String generateUsageExample(String description) {
+        if (description == null || description.isBlank()) {
+            return "帮我查询相关数据";
+        }
+        return "帮我" + description;
+    }
+
+    /**
+     * 根据接口路径分类。
+     */
+    private String getCategory(String pattern) {
+        if (pattern.startsWith("/ai-tdc/")) return "AI-TDC 内部接口";
+        if (pattern.startsWith("/backend/") || pattern.startsWith("/center-data/")) return "Center-Data 业务接口";
+        return "其他接口";
+    }
+
+    /**
+     * 用户可访问的 API 信息。
      */
     public record MyApiInfo(
         Integer id,
@@ -124,5 +213,24 @@ public class CapabilityController {
         String pattern,
         String description,
         List<String> operations
+    ) {}
+
+    /**
+     * 工具能力描述，用于前端展示。
+     *
+     * @param toolName      工具名称（从 pattern 生成）
+     * @param description   接口描述
+     * @param usageExample  使用示例（告诉用户如何对 AI 说）
+     * @param method        HTTP 方法
+     * @param pattern       接口路径
+     * @param category      分类
+     */
+    public record ToolDescription(
+        String toolName,
+        String description,
+        String usageExample,
+        String method,
+        String pattern,
+        String category
     ) {}
 }

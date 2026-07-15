@@ -14,6 +14,15 @@ export interface MyApiInfo {
   operations: string[]
 }
 
+export interface ToolDescription {
+  toolName: string
+  description: string
+  usageExample: string
+  method: string
+  pattern: string
+  category: string
+}
+
 export async function getMcpTools(): Promise<ToolInfo[]> {
   const res = await request.get<ToolInfo[]>('/mcp/tools')
   return res.data
@@ -25,5 +34,14 @@ export async function getMcpTools(): Promise<ToolInfo[]> {
  */
 export async function getMyApis(): Promise<MyApiInfo[]> {
   const res = await request.get<MyApiInfo[]>('/capabilities/my-apis')
+  return res.data
+}
+
+/**
+ * 获取当前用户的工具能力描述列表。
+ * 包含工具名称、描述、使用示例等前端展示信息。
+ */
+export async function getMyTools(): Promise<ToolDescription[]> {
+  const res = await request.get<ToolDescription[]>('/capabilities/my-tools')
   return res.data
 }

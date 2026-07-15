@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.SkillMapper">
+
+    <resultMap id="skillResultMap" type="com.aitdc.model.Skill">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="author" column="author"/>
+        <result property="downloads" column="downloads"/>
+        <result property="tags" column="tags"/>
+        <result property="isPublic" column="is_public"/>
+        <result property="feishuEnabled" column="feishu_enabled"/>
+        <result property="overview" column="overview"/>
+        <result property="catalog" column="catalog"/>
+        <result property="content" column="content"/>
+        <result property="example" column="example"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="skillInstallResultMap" type="com.aitdc.model.SkillInstall">
+        <id property="id" column="id"/>
+        <result property="skillId" column="skill_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="installedAt" column="installed_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, name, description, author, downloads, tags, is_public, feishu_enabled,
+        overview, catalog, content, example, is_deleted, created_at, updated_at
+    </sql>
+
+    <select id="selectAllPublic" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE is_public = 1
+          AND is_deleted = 0
+        ORDER BY downloads DESC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+    <update id="incrementDownloads">
+        UPDATE ai_td_skill
+        SET downloads = downloads + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <select id="selectInstalledByUserId" resultMap="skillResultMap">
+        SELECT s.id, s.name, s.description, s.author, s.downloads, s.tags, s.is_public,
+               s.feishu_enabled, s.overview, s.catalog, s.content, s.example, s.is_deleted,
+               s.created_at, s.updated_at
+        FROM ai_td_skill s
+        INNER JOIN ai_td_skill_install si ON s.id = si.skill_id
+        WHERE si.user_id = #{userId}
+          AND s.is_deleted = 0
+        ORDER BY si.installed_at DESC
+    </select>
+
+    <insert id="insertInstall" parameterType="com.aitdc.model.SkillInstall" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_skill_install
+            (skill_id, user_id, installed_at)
+        VALUES
+            (#{skillId}, #{userId}, NOW())
+    </insert>
+
+    <select id="selectInstallBySkillIdAndUserId" resultMap="skillInstallResultMap">
+        SELECT id, skill_id, user_id, installed_at
+        FROM ai_td_skill_install
+        WHERE skill_id = #{skillId}
+          AND user_id = #{userId}
+    </select>
+
+</mapper>

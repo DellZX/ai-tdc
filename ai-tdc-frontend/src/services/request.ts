@@ -63,4 +63,17 @@ request.interceptors.response.use(
   },
 )
 
+/**
+ * 获取鉴权请求头（供 fetch 等不走 axios 拦截器的场景使用）。
+ * 从 localStorage 读取 token，拼装为 Bearer 头。
+ */
+export function getAuthHeaders(): Record<string, string> {
+  const token = localStorage.getItem('token')
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+  return headers
+}
+
 export default request

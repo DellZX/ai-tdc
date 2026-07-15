@@ -1,4 +1,4 @@
-import request from './request'
+import request, { getAuthHeaders } from './request'
 
 export interface AgentInfo {
   name: string
@@ -32,7 +32,7 @@ export async function* streamDataAnalysis(
 ): AsyncGenerator<string> {
   const response = await fetch('/api/agent/data-analysis', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify({ query, analysis_type: analysisType }),
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)

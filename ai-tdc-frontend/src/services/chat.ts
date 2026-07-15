@@ -1,3 +1,5 @@
+import { getAuthHeaders } from './request'
+
 /** 单条对话消息。 */
 export interface ChatMessage {
   role: 'user' | 'assistant'
@@ -80,7 +82,7 @@ export async function* streamMessage(
 ): AsyncGenerator<StreamEvent> {
   const response = await fetch('/api/chat/send', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify({ message }),
   })
 

@@ -6,22 +6,13 @@ export interface LoginResult {
 }
 
 /**
- * 发送邮箱验证码。代理调用 ai-tdc 后端 /ai-tdc/auth/send-captcha。
+ * 本地密码登录（不再调用 center-data 邮箱验证码登录）。
  *
- * @param email 完整邮箱地址
- */
-export async function sendCaptcha(email: string): Promise<void> {
-  await request.post('/auth/send-captcha', { email })
-}
-
-/**
- * 邮箱验证码登录。代理调用 ai-tdc 后端 /ai-tdc/auth/login。
- *
- * @param email 完整邮箱地址
- * @param captcha 验证码
+ * @param username 用户名，可以是完整邮箱（fanzongxuan@taihe.com）或仅前缀（fanzongxuan）
+ * @param password 密码（开发环境固定为 REDACTED_LOCAL_PASSWORD）
  * @returns 登录结果，含 accessToken
  */
-export async function login(email: string, captcha: string): Promise<LoginResult> {
-  const res = await request.post('/auth/login', { email, captcha })
+export async function login(username: string, password: string): Promise<LoginResult> {
+  const res = await request.post('/auth/login', { username, password })
   return res.data as LoginResult
 }

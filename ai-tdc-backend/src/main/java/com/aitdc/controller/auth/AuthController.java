@@ -1,161 +1,164 @@
 package com.aitdc.controller.auth;
 
+import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestClient;
+
+import com.aitdc.mapper.BackendUserMapper;
+import com.aitdc.model.BackendUser;
 
 /**
- * 认证代理 Controller。
+ * 本地认证 Controller（不再代理调用 center-data）。
  *
- * <p>ai-tdc 作为微服务，代理调用 TDC 后端 (center-data) 的邮箱验证码登录接口。
- * 前端统一调用 /ai-tdc/auth/** 完成发送验证码与登录，由本类转发至 center-data。</p>
+ * <p>背景：center-data 的邮箱验证码登录链路（EmailCaptchaAuthenticationProvider +
+ * LoginAuthenticationFilter + Sentinel Redis 共享）依赖较多，本地联调易踩坑。
+ * 为加速验证，ai-tdc 改为自实现一套极简登录：</p>
+ * <ol>
+ *   <li>前端提交 {@code {username, password}}</li>
+ *   <li>后端校验 password == 配置的 {@code ai-tdc.auth.local-password}</li>
+ *   <li>用户名通过 {@link BackendUserMapper#selectByUsername} 查 backend_user 表
+ *       （username 字段在 center-data 中存的是完整邮箱，如 {@code fanzongxuan@taihe.com}）</li>
+ *   <li>校验通过后生成 UUID 作为 token，写入 Redis key {@code center_data:token:<token>}，
+ *       value 为 user_id，TTL 7 天 —— 这与 center-data BackendUserServiceImpl#generateCredentials
+ *       写入的 key 完全一致，因此 {@link com.aitdc.security.filter.BearerTokenAuthenticationFilter}
+ *       无需任何改动即可识别本服务签发的 token</li>
+ *   <li>用户名未带 @ 时自动拼接默认后缀，方便前端只输入前缀</li>
+ * </ol>
  *
- * <p>路径说明：</p>
- * <ul>
- *   <li>验证码接口：center-data 的 {@code /center-data/backend/user/email-captcha}（GET）</li>
- *   <li>登录接口：center-data 的 {@code /center-data/backend/login}（POST，由 Spring Security 的
- *       LoginAuthenticationFilter 拦截）</li>
- *   <li>两者均通过 {@code tdcRestClient}（已配置 baseUrl = tdc.api.base-url）以相对路径调用</li>
- * </ul>
- *
- * <p>注意:GET 请求使用 URI builder 模式传参,避免 URLEncoder + 字符串拼接导致百分号双重编码
- * (例如 %40 被二次编码为 %2540,使 center-data 收到非法邮箱触发 422)。</p>
+ * <p>不再提供 /send-captcha：本地密码登录无需验证码。</p>
  *
  * @author ai-tdc
- * @date 2026-07-14
+ * @date 2026-07-15
  */
 @RestController
 @RequestMapping("/ai-tdc/auth")
 public class AuthController {
 
     private static final Logger log = LoggerFactory.getLogger(AuthController.class);
-    private static final ParameterizedTypeReference<Map<String, Object>> MAP_TYPE =
-            new ParameterizedTypeReference<>() {};
 
-    private final RestClient restClient;
+    /** Redis token key 前缀，与 center-data Redisson NameMapper 添加的前缀保持一致。 */
+    private static final String TOKEN_KEY_PREFIX = "center_data:token:";
 
-    public AuthController(RestClient tdcRestClient) {
-        this.restClient = tdcRestClient;
+    /** Token TTL，与 center-data BackendUserServiceImpl#generateCredentials 保持一致。 */
+    private static final Duration TOKEN_TTL = Duration.ofDays(7);
+
+    private final BackendUserMapper backendUserMapper;
+    private final StringRedisTemplate redisTemplate;
+
+    @Value("${ai-tdc.auth.local-password:REDACTED_LOCAL_PASSWORD}")
+    private String localPassword;
+
+    @Value("${ai-tdc.auth.default-email-suffix:@taihe.com}")
+    private String defaultEmailSuffix;
+
+    public AuthController(BackendUserMapper backendUserMapper,
+                          StringRedisTemplate redisTemplate) {
+        this.backendUserMapper = backendUserMapper;
+        this.redisTemplate = redisTemplate;
     }
 
     /**
-     * 发送邮箱验证码。代理调用 center-data 的 /backend/user/email-captcha (GET)。
+     * 本地密码登录。
      *
-     * <p>使用 URI builder 的 queryParam 传参,由 RestClient 正确处理百分号编码,
-     * 避免手动 URLEncoder + 字符串拼接导致的二次编码问题。</p>
+     * <p>请求体：{@code {"username":"fanzongxuan@taihe.com","password":"REDACTED_LOCAL_PASSWORD"}}。
+     * username 字段也支持仅前缀（如 {@code fanzongxuan}），后端会自动拼接默认邮箱后缀。</p>
      *
-     * @param request 包含 email 字段
-     */
-    @PostMapping("/send-captcha")
-    public ResponseEntity<Object> sendCaptcha(@RequestBody Map<String, String> request) {
-        String email = request.get("email");
-        if (email == null || email.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "邮箱不能为空"));
-        }
-        try {
-            restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                    .path("/backend/user/email-captcha")
-                    .queryParam("email", email)
-                    .build())
-                .accept(MediaType.APPLICATION_JSON)
-                .retrieve()
-                .toBodilessEntity();
-            return ResponseEntity.ok().build();
-        } catch (ResourceAccessException e) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Map.of("message", "TDC 后端服务不可达，请稍后重试"));
-        } catch (HttpClientErrorException e) {
-            return ResponseEntity.status(e.getStatusCode())
-                .body(Map.of("message", "验证码发送失败: " + e.getStatusCode().value()));
-        }
-    }
-
-    /**
-     * 邮箱验证码登录。代理调用 center-data 的 /backend/login (type=email, POST)。
-     *
-     * <p>center-data 登录成功返回 {@code {data:{access_token:"xxx"}}}（ResultVo 格式），
-     * 本方法提取 access_token 后返回简洁的 {@link LoginResult}。</p>
-     *
-     * @param request 包含 email 和 captcha 字段
-     * @return 登录结果，成功 200 + accessToken，失败 401/500 + message
+     * @param request 登录请求
+     * @return 200 + {@code {"accessToken":"<uuid>"}} 成功；401 用户名或密码错误；503 Redis 不可达
      */
     @PostMapping("/login")
     public ResponseEntity<Object> login(@RequestBody Map<String, String> request) {
-        String email = request.get("email");
-        String captcha = request.get("captcha");
-        if (email == null || email.isBlank() || captcha == null || captcha.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "邮箱和验证码不能为空"));
+        String username = request.get("username");
+        String password = request.get("password");
+        if (!StringUtils.hasText(username) || !StringUtils.hasText(password)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "用户名和密码不能为空"));
         }
 
-        Map<String, String> body = Map.of(
-            "type", "email",
-            "email", email,
-            "captcha", captcha);
+        // 校验本地固定密码
+        if (!localPassword.equals(password)) {
+            log.warn("Login failed: wrong password for username={}", username);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", "用户名或密码错误"));
+        }
 
-        Map<String, Object> result;
+        // 用户名归一化为完整邮箱
+        String email = normalizeEmail(username);
+        BackendUser user;
         try {
-            result = restClient.post()
-                .uri("/backend/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .retrieve()
-                .body(MAP_TYPE);
-        } catch (ResourceAccessException e) {
-            log.error("TDC backend unreachable during login", e);
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Map.of("message", "TDC 后端服务不可达，请稍后重试"));
-        } catch (HttpClientErrorException e) {
-            log.warn("Login failed with client error: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("message", "验证码错误或已过期"));
-        } catch (HttpServerErrorException e) {
-            log.error("TDC backend server error during login: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Map.of("message", "TDC 后端服务异常，请稍后重试"));
+            user = backendUserMapper.selectByUsername(email);
         } catch (Exception e) {
-            log.error("Unexpected error during login", e);
+            log.error("Query backend_user failed for username={}", email, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("message", "登录异常: " + e.getClass().getSimpleName() + " - " + e.getMessage()));
+                .body(Map.of("message", "用户查询失败: " + e.getMessage()));
+        }
+        if (user == null || !Boolean.TRUE.equals(user.getEnabled())) {
+            log.warn("Login failed: user not found or disabled, username={}", email);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", "用户不存在或已禁用，请先在 center-data 登录一次以创建账号"));
         }
 
-        if (result == null) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("message", "登录响应为空"));
+        // 生成 token 并写入 Redis（key 格式与 center-data 完全一致）
+        String token = UUID.randomUUID().toString().replace("-", "");
+        String redisKey = TOKEN_KEY_PREFIX + token;
+        try {
+            redisTemplate.opsForValue().set(redisKey, String.valueOf(user.getId()), TOKEN_TTL);
+        } catch (Exception e) {
+            log.error("Write Redis token failed for user={}", user.getId(), e);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("message", "登录服务暂不可用，请稍后重试"));
         }
 
-        @SuppressWarnings("unchecked")
-        Map<String, Object> data = (Map<String, Object>) result.get("data");
-        if (data == null) {
-            Object msg = result.get("msg");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("message", msg != null ? msg.toString() : "登录失败"));
+        log.info("Local login success: username={}, userId={}, token={}...", email, user.getId(),
+                token.substring(0, Math.min(8, token.length())));
+        return ResponseEntity.ok(new LoginResult(token));
+    }
+
+    /**
+     * 将用户名归一化为完整邮箱。
+     *
+     * <p>支持两种输入：</p>
+     * <ul>
+     *   <li>完整邮箱：{@code fanzongxuan@taihe.com} —— 原样返回</li>
+     *   <li>仅前缀：{@code fanzongxuan} —— 拼接默认后缀 {@link #defaultEmailSuffix}</li>
+     * </ul>
+     *
+     * @param username 原始用户名输入
+     * @return 归一化后的完整邮箱
+     */
+    private String normalizeEmail(String username) {
+        if (username.contains("@")) {
+            return username;
         }
-        String accessToken = (String) data.get("access_token");
-        if (accessToken == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("message", "登录失败: 未返回 token"));
-        }
-        return ResponseEntity.ok(new LoginResult(accessToken));
+        return username + defaultEmailSuffix;
     }
 
     /**
      * 登录成功响应。
      *
-     * @param accessToken 访问令牌
+     * <p>使用静态内部类而非 record，避免 JDK 25 编译的 record 字节码在运行时
+     * 触发 {@link NoSuchMethodError}（详见 prior session 教训）。</p>
      */
-    public record LoginResult(String accessToken) {}
+    public static final class LoginResult {
+        private final String accessToken;
+
+        public LoginResult(String accessToken) {
+            this.accessToken = accessToken;
+        }
+
+        public String getAccessToken() {
+            return accessToken;
+        }
+    }
 }

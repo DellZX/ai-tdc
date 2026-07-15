@@ -7,10 +7,11 @@ spring:
         name: ai-tdc-mcp-server
         version: 1.0.0
     openai:
-      api-key: ${OPENAI_API_KEY:placeholder}
+      api-key: ${OPENAI_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
+      base-url: ${OPENAI_BASE_URL:https://api.minimaxi.com/v1}
       chat:
         options:
-          model: gpt-4o
+          model: ${OPENAI_MODEL:abab6.5s-chat}
   # 多数据源配置：TDC 主库（权限/RBAC表）+ AI-TDC 新业务库
   datasource:
     tdc:
@@ -57,6 +58,19 @@ tdc:
     sentinel-master: redis-pro-centerservice-all
     sentinel-nodes: service-centerservice-pro-sentinels01.taihe.site:26379,service-centerservice-pro-sentinels02.taihe.site:26379,service-centerservice-pro-sentinels03.taihe.site:26379
 
+# ai-tdc 本地登录配置
+# 不再代理调用 center-data 的 /backend/login（验证码流程过于复杂）。
+# 改为本地校验固定密码 + 用户名查询 backend_user 表，生成 token 写入 Redis。
+# 写入的 Redis key 沿用 center-data 格式 "center_data:token:<token>"，
+# 这样 BearerTokenAuthenticationFilter 无需改动即可识别本服务签发的 token。
+ai-tdc:
+  auth:
+    # 本地登录密码（开发环境固定密码，所有用户共用）
+    # 生产环境请通过环境变量 AI_TDC_LOCAL_PASSWORD 覆盖
+    local-password: ${AI_TDC_LOCAL_PASSWORD:REDACTED_LOCAL_PASSWORD}
+    # 用户名未带 @ 时自动拼接的默认邮箱后缀
+    default-email-suffix: ${AI_TDC_DEFAULT_EMAIL_SUFFIX:@taihe.com}
+
 minimax:
   api-key: ${MINIMAX_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
   base-url: ${MINIMAX_BASE_URL:https://api.minimaxi.com}
@@ -81,3 +95,9 @@ feishu:
 
 server:
   port: 8180
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    com.aitdc.config.security: DEBUG
+    org.springframework.security.authorization: TRACE

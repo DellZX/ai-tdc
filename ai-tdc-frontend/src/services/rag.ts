@@ -1,4 +1,4 @@
-import request from './request'
+import request, { getAuthHeaders } from './request'
 
 export interface RagStatus {
   documentCount: number
@@ -32,7 +32,7 @@ export async function clearRag() {
 export async function* ragChat(query: string): AsyncGenerator<string> {
   const response = await fetch('/api/rag/chat', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAuthHeaders(),
     body: JSON.stringify({ query }),
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)

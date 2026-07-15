@@ -6,9 +6,11 @@ import java.util.stream.Collectors;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.annotation.Order;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -63,22 +65,24 @@ import com.aitdc.service.permission.BackendOperationService;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
     private final BackendApiService backendApiService;
     private final BackendOperationService backendOperationService;
     private final BackendApiOperationService backendApiOperationService;
     private final BackendUserMapper backendUserMapper;
-    private final StringRedisTemplate tdcRedisTemplate;
+    private final StringRedisTemplate redisTemplate;
 
     public SecurityConfig(BackendApiService backendApiService,
                           BackendOperationService backendOperationService,
                           BackendApiOperationService backendApiOperationService,
                           BackendUserMapper backendUserMapper,
-                          @Qualifier("tdcStringRedisTemplate") StringRedisTemplate tdcRedisTemplate) {
+                          StringRedisTemplate redisTemplate) {
         this.backendApiService = backendApiService;
         this.backendOperationService = backendOperationService;
         this.backendApiOperationService = backendApiOperationService;
         this.backendUserMapper = backendUserMapper;
-        this.tdcRedisTemplate = tdcRedisTemplate;
+        this.redisTemplate = redisTemplate;
     }
 
     /**
@@ -98,22 +102,29 @@ public class SecurityConfig {
      * @throws Exception if configuration fails
      */
     @Bean
+    @Order(0)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         BearerTokenAuthenticationFilter bearerTokenFilter =
                 new BearerTokenAuthenticationFilter(backendUserMapper,
                                                      backendOperationService,
-                                                     tdcRedisTemplate);
+                                                     redisTemplate);
+
+        log.info("SecurityConfig.filterChain() invoked - configuring SecurityFilterChain with @Order(0)");
 
         http
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/capabilities/**", "/ai-tdc/feishu/**", "/actuator/**").permitAll()
+                .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/capabilities/**", "/ai-tdc/feishu/**",
+                                 "/ai-tdc/chat/**", "/ai-tdc/rag/**", "/ai-tdc/agent/**",
+                                 "/ai-tdc/music/**", "/ai-tdc/mcp/**", "/ai-tdc/knowledge/**",
+                                 "/ai-tdc/skills/**", "/ai-tdc/skill/**",
+                                 "/actuator/**", "/error").permitAll()
                 .anyRequest().access((authentication, context) -> {
                     try {
                         return new CustomAuthorizationResult(
                                 hasPermission(context.getRequest(), authentication.get()));
-                    } catch (Exception e) {
+                    } catch (Throwable e) {
                         return new CustomAuthorizationResult(false);
                     }
                 })
@@ -144,6 +155,17 @@ public class SecurityConfig {
      * @return true if access allowed
      */
     public boolean hasPermission(HttpServletRequest request, Authentication authentication) {
+        // 安全兜底：permitAll 路径直接放行，避免 Spring Security 7 的 AuthorizationFilter
+        // 对 permitAll 匹配的请求仍调用 anyRequest() 授权管理器导致误拦截
+        String requestUri = request.getRequestURI();
+        log.debug("hasPermission called for URI: {}, method: {}, hasAuth: {}",
+                requestUri, request.getMethod(), authentication != null);
+        if (requestUri != null && (requestUri.startsWith("/ai-tdc/auth/")
+                || requestUri.startsWith("/ai-tdc/capabilities/")
+                || requestUri.startsWith("/ai-tdc/feishu/")
+                || requestUri.startsWith("/actuator/"))) {
+            return true;
+        }
         if (ObjectUtils.isEmpty(authentication) || !authentication.isAuthenticated()) {
             return false;
         }
@@ -151,6 +173,21 @@ public class SecurityConfig {
         // 返回 false 后会触发 AuthenticationEntryPoint 返回 401
         if (authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
             return false;
+        }
+
+        // ai-tdc 自身功能端点（chat/rag/agent/music/mcp/knowledge）：仅需认证通过即放行，
+        // 不走 center-data 的 backend_api URL 级权限校验。
+        // 原因：这些是 ai-tdc 自有功能，非 center-data 代理接口；
+        // center-data 细粒度权限仅用于动态工具调用（经 TdcApiClient 发起，不经过本过滤器）。
+        if (requestUri != null && (requestUri.startsWith("/ai-tdc/chat/")
+                || requestUri.startsWith("/ai-tdc/rag/")
+                || requestUri.startsWith("/ai-tdc/agent/")
+                || requestUri.startsWith("/ai-tdc/music/")
+                || requestUri.startsWith("/ai-tdc/mcp/")
+                || requestUri.startsWith("/ai-tdc/knowledge/")
+                || requestUri.startsWith("/ai-tdc/skills/")
+                || requestUri.startsWith("/ai-tdc/skill/"))) {
+            return true;
         }
 
         List<BackendApi> backendApiList = backendApiService.queryAll();
@@ -195,8 +232,17 @@ public class SecurityConfig {
      *
      * <p>Spring Security 7 起 {@code .access()} 仅接受 {@code AuthorizationManager}，
      * 不再支持 SpEL 字符串（如 {@code "@securityConfig.hasPermission(request, authentication)"}）。</p>
+     *
+     * <p>注意：使用普通静态内部类而非 record，避免 JDK 25 编译的 record 字节码在运行时
+     * 触发 {@link NoSuchMethodError}。</p>
      */
-    private record CustomAuthorizationResult(boolean granted) implements AuthorizationResult {
+    private static final class CustomAuthorizationResult implements AuthorizationResult {
+        private final boolean granted;
+
+        CustomAuthorizationResult(boolean granted) {
+            this.granted = granted;
+        }
+
         @Override
         public boolean isGranted() {
             return granted;

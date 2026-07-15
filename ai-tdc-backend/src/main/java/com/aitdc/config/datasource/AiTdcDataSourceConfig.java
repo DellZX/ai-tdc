@@ -58,6 +58,7 @@ public class AiTdcDataSourceConfig {
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Music*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Mcp*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Chat*.xml")));
+        locations.addAll(List.of(resolver.getResources("classpath:mapper/Skill*.xml")));
         factory.setMapperLocations(locations.toArray(new Resource[0]));
         factory.setTypeAliasesPackage("com.aitdc.model");
         return factory.getObject();

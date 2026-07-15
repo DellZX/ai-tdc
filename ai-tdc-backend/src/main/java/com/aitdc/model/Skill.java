@@ -1,0 +1,151 @@
+package com.aitdc.model;
+
+import java.time.LocalDateTime;
+
+/**
+ * Skill 实体，对应 ai_td_skill 表。
+ *
+ * <p>存储 Skill 社区中的技能元数据：名称、描述、作者、下载数、标签、
+ * 简介、目录（JSON）、文档（Markdown）、使用示例等。</p>
+ *
+ * @author ai-tdc
+ * @date 2026-07-15
+ */
+public class Skill {
+
+    private Long id;
+    private String name;
+    private String description;
+    private String author;
+    private Integer downloads;
+    private String tags;
+    private Integer isPublic;
+    private Integer feishuEnabled;
+    private String overview;
+    private String catalog;
+    private String content;
+    private String example;
+    private Integer isDeleted;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(String author) {
+        this.author = author;
+    }
+
+    public Integer getDownloads() {
+        return downloads;
+    }
+
+    public void setDownloads(Integer downloads) {
+        this.downloads = downloads;
+    }
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
+
+    public Integer getIsPublic() {
+        return isPublic;
+    }
+
+    public void setIsPublic(Integer isPublic) {
+        this.isPublic = isPublic;
+    }
+
+    public Integer getFeishuEnabled() {
+        return feishuEnabled;
+    }
+
+    public void setFeishuEnabled(Integer feishuEnabled) {
+        this.feishuEnabled = feishuEnabled;
+    }
+
+    public String getOverview() {
+        return overview;
+    }
+
+    public void setOverview(String overview) {
+        this.overview = overview;
+    }
+
+    public String getCatalog() {
+        return catalog;
+    }
+
+    public void setCatalog(String catalog) {
+        this.catalog = catalog;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public String getExample() {
+        return example;
+    }
+
+    public void setExample(String example) {
+        this.example = example;
+    }
+
+    public Integer getIsDeleted() {
+        return isDeleted;
+    }
+
+    public void setIsDeleted(Integer isDeleted) {
+        this.isDeleted = isDeleted;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}
