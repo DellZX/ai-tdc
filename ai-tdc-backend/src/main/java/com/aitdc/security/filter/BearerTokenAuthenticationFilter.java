@@ -1,0 +1,153 @@
+package com.aitdc.security.filter;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.util.List;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.util.StringUtils;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import com.aitdc.mapper.BackendUserMapper;
+import com.aitdc.model.BackendUser;
+import com.aitdc.service.permission.BackendOperationService;
+
+/**
+ * Bearer Token 认证过滤器，复刻 center-data 的 BearerTokenAuthenticationProvider 行为。
+ *
+ * <p>认证流程（一对一对照 center-data）：</p>
+ * <ol>
+ *   <li>从 {@code Authorization: Bearer <token>} header 读取 token</li>
+ *   <li>查询 Redis key {@code token:<token>}，value 为 user_id
+ *       （center-data BackendUserServiceImpl#getByCredentials）</li>
+ *   <li>若 user_id 不存在 → 不设置认证，交由 Spring Security 触发 401</li>
+ *   <li>加载 backend_user → 加载用户 leaf operations 作为 authorities</li>
+ *   <li>刷新 Redis TTL 为 7 天（滑动过期，center-data BackendUserServiceImpl#expireCredentials）</li>
+ * </ol>
+ *
+ * <p>本过滤器仅做"认证"（识别身份），URL 级权限检查在 {@code SecurityConfig.hasPermission} 中完成，
+ * 与 center-data WebSecurityConfig 行为一致。</p>
+ *
+ * @author ai-tdc
+ * @date 2026-07-14
+ */
+public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
+
+    /**
+     * Redis token key 前缀。
+     *
+     * <p>center-data 使用 Redisson NameMapper 添加 {@code center_data:} 前缀到所有 key。
+     * 当 BackendUserServiceImpl 调用 {@code redissonClient.getBucket("token:" + credentials)} 时，
+     * 实际 Redis key 为 {@code center_data:token:<token>}。
+     * ai-tdc 使用 Lettuce（无 NameMapper），需手动拼接完整前缀。</p>
+     */
+    private static final String TOKEN_KEY_PREFIX = "center_data:token:";
+
+    /** Bearer scheme，RFC 6750。 */
+    private static final String BEARER_SCHEME = "Bearer";
+
+    /** Token TTL，与 center-data BackendUserServiceImpl#generateCredentials 保持一致。 */
+    private static final Duration TOKEN_TTL = Duration.ofDays(7);
+
+    private final BackendUserMapper backendUserMapper;
+    private final BackendOperationService backendOperationService;
+    private final StringRedisTemplate stringRedisTemplate;
+
+    public BearerTokenAuthenticationFilter(BackendUserMapper backendUserMapper,
+                                            BackendOperationService backendOperationService,
+                                            StringRedisTemplate stringRedisTemplate) {
+        this.backendUserMapper = backendUserMapper;
+        this.backendOperationService = backendOperationService;
+        this.stringRedisTemplate = stringRedisTemplate;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
+        String token = resolveBearerToken(request);
+        if (token == null) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // 已有认证则跳过（避免覆盖）
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // 查 Redis 获取 user_id（center-data BackendUserServiceImpl#getByCredentials）
+        String redisKey = TOKEN_KEY_PREFIX + token;
+        String userIdStr = stringRedisTemplate.opsForValue().get(redisKey);
+        if (!StringUtils.hasText(userIdStr)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        Integer userId;
+        try {
+            userId = Integer.valueOf(userIdStr);
+        } catch (NumberFormatException e) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        BackendUser user = backendUserMapper.selectById(userId);
+        if (user == null || !Boolean.TRUE.equals(user.getEnabled())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // 加载 leaf operations 作为 authorities（center-data 同口径逻辑）
+        List<SimpleGrantedAuthority> authorities = backendOperationService
+                .queryAuthorityNamesByUserId(userId).stream()
+                .map(SimpleGrantedAuthority::new)
+                .toList();
+
+        // principal = BackendUser，credentials = null，已认证
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(user, null, authorities);
+        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        // 滑动过期：每次使用 token 后刷新 TTL 为 7 天
+        // （center-data BackendUserServiceImpl#expireCredentials）
+        stringRedisTemplate.expire(redisKey, TOKEN_TTL);
+
+        filterChain.doFilter(request, response);
+    }
+
+    /**
+     * 从 Authorization header 解析 Bearer token。
+     *
+     * <p>遵循 RFC 6750：scheme 大小写不敏感，token 与 scheme 间用单个空格分隔。</p>
+     *
+     * @param request HTTP request
+     * @return token string, or null if absent or malformed
+     */
+    private String resolveBearerToken(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if (!StringUtils.hasText(header)) {
+            return null;
+        }
+        String[] parts = header.split(" ", 2);
+        if (parts.length != 2) {
+            return null;
+        }
+        if (!BEARER_SCHEME.equalsIgnoreCase(parts[0])) {
+            return null;
+        }
+        String token = parts[1].trim();
+        return token.isEmpty() ? null : token;
+    }
+}

@@ -16,94 +16,44 @@ import {
   ApiOutlined,
   ReloadOutlined,
   RobotOutlined,
-  BarChartOutlined,
-  CopyrightOutlined,
-  EyeOutlined,
-  CustomerServiceOutlined,
+  QuestionCircleOutlined,
   GlobalOutlined,
   ThunderboltOutlined,
-  QuestionCircleOutlined,
-  LockOutlined,
 } from '@ant-design/icons'
-import { getMcpTools, type ToolInfo } from '../../services/mcp'
+import { getMcpTools, getMyApis, type ToolInfo, type MyApiInfo } from '../../services/mcp'
 import './capabilities.css'
 
 const { Title, Text, Paragraph } = Typography
 const { Panel } = Collapse
 
-const CAPABILITY_META: Record<
-  string,
-  {
-    icon: React.ReactNode
-    category: string
-    what: string
-    example: string
-    permission: string
-  }
-> = {
-  queryDouyinData: {
-    icon: <GlobalOutlined />,
-    category: '数据查询',
-    what: '查询抖音(TikTok)音乐传播数据,包括使用量、播放量、传播趋势、热门视频等。',
-    example: '帮我查一下最近 7 天周杰伦新歌在抖音的传播数据',
-    permission: 'douyin:data:query',
-  },
-  queryCopyrightData: {
-    icon: <CopyrightOutlined />,
-    category: '版权数据',
-    what: '查询歌曲版权信息、授权状态、版权方、授权范围等。',
-    example: '查询《晴天》这首歌的版权归属和授权状态',
-    permission: 'copyright:data:query',
-  },
-  queryTrackMonitor: {
-    icon: <EyeOutlined />,
-    category: '监控数据',
-    what: '查询曲目监控数据,包括版权监控、侵权追踪、使用告警等信息。',
-    example: '监控这首歌曲最近有没有侵权使用的情况',
-    permission: 'track:monitor:query',
-  },
-  queryChartData: {
-    icon: <BarChartOutlined />,
-    category: '榜单数据',
-    what: '查询各类音乐排行榜信息,如热歌榜、新歌榜、飙升榜等。',
-    example: '查询本周抖音热歌榜 Top 10',
-    permission: 'chart:data:query',
-  },
-  getMusicStatus: {
-    icon: <CustomerServiceOutlined />,
-    category: 'AI 音乐',
-    what: '查询 AI 音乐生成任务的状态和生成的音频 URL。',
-    example: '查一下我刚才生成的音乐任务完成了吗',
-    permission: 'music:status:query',
-  },
-  generateMusic: {
-    icon: <ThunderboltOutlined />,
-    category: 'AI 音乐',
-    what: '根据提示词和风格创建 AI 音乐生成任务,返回任务 ID。',
-    example: '生成一首轻快的夏日流行歌曲',
-    permission: 'music:generate:create',
-  },
+const METHOD_COLORS: Record<string, string> = {
+  GET: 'green',
+  POST: 'blue',
+  PUT: 'orange',
+  DELETE: 'red',
+  PATCH: 'purple',
 }
 
-// TODO: 从后端获取当前用户权限列表
-const MOCK_USER_PERMISSIONS = [
-  'douyin:data:query',
-  'copyright:data:query',
-  'chart:data:query',
-  'music:status:query',
-  'music:generate:create',
-]
+function getApiCategory(pattern: string): string {
+  if (pattern.startsWith('/ai-tdc/')) return 'AI-TDC 内部接口'
+  if (pattern.startsWith('/center-data/')) return 'Center-Data 业务接口'
+  return '其他接口'
+}
 
 function CapabilitiesPage() {
   const [tools, setTools] = useState<ToolInfo[]>([])
+  const [apis, setApis] = useState<MyApiInfo[]>([])
   const [loading, setLoading] = useState(false)
-  const [permissions] = useState<string[]>(MOCK_USER_PERMISSIONS)
 
-  const loadTools = async () => {
+  const loadData = async () => {
     setLoading(true)
     try {
-      const data = await getMcpTools()
-      setTools(data || [])
+      const [toolData, apiData] = await Promise.all([
+        getMcpTools().catch(() => [] as ToolInfo[]),
+        getMyApis().catch(() => [] as MyApiInfo[]),
+      ])
+      setTools(toolData || [])
+      setApis(apiData || [])
     } catch {
       message.error('加载能力列表失败')
     } finally {
@@ -112,15 +62,15 @@ function CapabilitiesPage() {
   }
 
   useEffect(() => {
-    loadTools()
+    loadData()
   }, [])
 
-  const isPermitted = (perm: string) => permissions.includes(perm)
-
-  const permittedCount = tools.filter((t) => {
-    const meta = CAPABILITY_META[t.name]
-    return meta ? isPermitted(meta.permission) : true
-  }).length
+  const groupedApis = apis.reduce<Record<string, MyApiInfo[]>>((acc, api) => {
+    const cat = getApiCategory(api.pattern)
+    if (!acc[cat]) acc[cat] = []
+    acc[cat].push(api)
+    return acc
+  }, {})
 
   return (
     <div className="capabilities-page">
@@ -132,7 +82,7 @@ function CapabilitiesPage() {
           <div>
             <Title level={4} className="cap-hero-title">TDC 能力</Title>
             <Paragraph className="cap-hero-desc">
-              当前 AI 助手已接入 TDC 业务系统的数据接口。在对话中,AI 会根据你的问题自动判断并调用以下能力。
+              当前 AI 助手已接入 TDC 业务系统的数据接口。在对话中,AI 会根据你的问题自动判断并调用以下能力。下方展示你当前账号有权限使用的所有后端接口。
             </Paragraph>
           </div>
         </div>
@@ -152,9 +102,9 @@ function CapabilitiesPage() {
         title={
           <Space>
             <RobotOutlined />
-            <span>已接入能力</span>
+            <span>AI 工具能力</span>
             <Badge
-              count={`${permittedCount}/${tools.length}`}
+              count={tools.length}
               style={{ backgroundColor: 'var(--accent)' }}
             />
           </Space>
@@ -162,7 +112,7 @@ function CapabilitiesPage() {
         extra={
           <Button
             icon={<ReloadOutlined />}
-            onClick={loadTools}
+            onClick={loadData}
             loading={loading}
             className="press"
           >
@@ -172,51 +122,77 @@ function CapabilitiesPage() {
       >
         <Spin spinning={loading}>
           {tools.length === 0 ? (
-            <Empty description="暂无可用能力" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            <Empty description="暂无 AI 工具" image={Empty.PRESENTED_IMAGE_SIMPLE} />
           ) : (
             <Space direction="vertical" className="cap-list" size="middle">
-              {tools.map((tool, idx) => {
-                const meta = CAPABILITY_META[tool.name] ?? {
-                  icon: <ApiOutlined />,
-                  category: '业务接口',
-                  what: tool.description || '暂无说明',
-                  example: '—',
-                  permission: '',
-                }
-                const permitted = meta.permission ? isPermitted(meta.permission) : true
-                return (
-                  <Card
-                    key={tool.name}
-                    size="small"
-                    className={`cap-card anim-fade-in ${!permitted ? 'cap-card-disabled' : ''}`}
-                    style={{ animationDelay: `${idx * 60}ms` }}
-                  >
-                    <div className="cap-card-header">
-                      <div className="cap-card-icon">{meta.icon}</div>
-                      <div className="cap-card-title-area">
-                        <Text strong className="cap-card-name">{tool.name}</Text>
-                        <Tag className="cap-card-category">{meta.category}</Tag>
-                        {!permitted && (
-                          <Tag icon={<LockOutlined />} className="cap-perm-tag">
-                            无权限
-                          </Tag>
-                        )}
-                      </div>
+              {tools.map((tool, idx) => (
+                <Card
+                  key={tool.name}
+                  size="small"
+                  className="cap-card anim-fade-in"
+                  style={{ animationDelay: `${idx * 60}ms` }}
+                >
+                  <div className="cap-card-header">
+                    <div className="cap-card-icon"><ThunderboltOutlined /></div>
+                    <div className="cap-card-title-area">
+                      <Text strong className="cap-card-name">{tool.name}</Text>
+                      <Tag className="cap-card-category">AI 工具</Tag>
                     </div>
-                    <Paragraph className="cap-card-desc">{meta.what}</Paragraph>
-                    {permitted ? (
-                      <div className="cap-card-example">
-                        <Text type="secondary" className="cap-example-label">示例:</Text>
-                        <Text className="cap-example-text">“{meta.example}”</Text>
+                  </div>
+                  <Paragraph className="cap-card-desc">{tool.description || '暂无说明'}</Paragraph>
+                </Card>
+              ))}
+            </Space>
+          )}
+        </Spin>
+      </Card>
+
+      <Card
+        className="cap-list-card anim-fade-in"
+        title={
+          <Space>
+            <GlobalOutlined />
+            <span>我的接口能力</span>
+            <Badge
+              count={apis.length}
+              style={{ backgroundColor: 'var(--accent)' }}
+            />
+          </Space>
+        }
+      >
+        <Spin spinning={loading}>
+          {apis.length === 0 ? (
+            <Empty description="暂无可用接口权限" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          ) : (
+            <Space direction="vertical" className="cap-list" size="middle">
+              {Object.entries(groupedApis).map(([category, categoryApis]) => (
+                <div key={category}>
+                  <div className="cap-group-label">{category}</div>
+                  {categoryApis.map((api, idx) => (
+                    <Card
+                      key={api.id}
+                      size="small"
+                      className="cap-card cap-api-card anim-fade-in"
+                      style={{ animationDelay: `${idx * 40}ms` }}
+                    >
+                      <div className="cap-api-header">
+                        <Tag color={METHOD_COLORS[api.method] || 'default'} className="cap-method-tag">
+                          {api.method}
+                        </Tag>
+                        <Text code className="cap-api-pattern">{api.pattern}</Text>
                       </div>
-                    ) : (
-                      <div className="cap-card-no-perm">
-                        <LockOutlined /> 你暂无此能力权限,请联系管理员开通
+                      {api.description && (
+                        <Paragraph className="cap-api-desc">{api.description}</Paragraph>
+                      )}
+                      <div className="cap-api-ops">
+                        {api.operations.map((op) => (
+                          <Tag key={op} className="cap-op-tag">{op}</Tag>
+                        ))}
                       </div>
-                    )}
-                  </Card>
-                )
-              })}
+                    </Card>
+                  ))}
+                </div>
+              ))}
             </Space>
           )}
         </Spin>
@@ -224,19 +200,19 @@ function CapabilitiesPage() {
 
       <Card className="cap-faq-card anim-fade-in" title="快速说明">
         <Collapse ghost className="cap-collapse">
-          <Panel header="MCP 是什么?" key="1">
+          <Panel header="这些接口是什么?" key="1">
             <Text>
-              MCP(Model Context Protocol)是 AI 与外部系统交互的标准协议。这里注册的 MCP 工具,就是 AI 可以调用的 TDC 业务能力接口。
+              下方展示的是你当前账号在 center-data 系统中有权限访问的后端接口。这些接口同时也是 AI 助手可以调用的能力——当你在对话中描述需求时,AI 会自动选择合适的接口来获取数据。
             </Text>
           </Panel>
-          <Panel header="智能体是什么?" key="2">
+          <Panel header="MCP 是什么?" key="2">
             <Text>
-              智能体(Agent)是多个 AI 角色的协作工作流。现在已合并到「对话」页面的「智能体」模式中,可选择顺序或监督者工作流。
+              MCP(Model Context Protocol)是 AI 与外部系统交互的标准协议。上方「AI 工具能力」中注册的 MCP 工具,就是 AI 可以直接调用的 TDC 业务能力。
             </Text>
           </Panel>
-          <Panel header="知识库是什么?" key="3">
+          <Panel header="如何让 AI 调用这些接口?" key="3">
             <Text>
-              知识库让你可以上传自己的文档(txt/md/csv),AI 会基于这些文档的内容回答你的问题,而不是使用通用知识。现在已合并到「对话」页面的「知识库」模式中。
+              直接在「对话」页面用自然语言描述你的需求即可。例如:「帮我查一下本周抖音热歌榜 Top 10」,AI 会自动识别你的意图并调用对应的接口。
             </Text>
           </Panel>
         </Collapse>

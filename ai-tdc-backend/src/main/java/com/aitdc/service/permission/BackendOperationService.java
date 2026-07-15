@@ -111,4 +111,21 @@ public class BackendOperationService {
         }
         return names;
     }
+
+    /**
+     * Query an operation by its primary key.
+     *
+     * <p>Used by URL-level permission check ({@code SecurityConfig.hasPermission})
+     * to resolve operation names from {@code backend_api_operation} links,
+     * mirroring center-data {@code BackendOperationService#getById}.
+     *
+     * @param id operation id
+     * @return matching operation, or null
+     */
+    public BackendOperation queryById(Integer id) {
+        if (id == null) {
+            return null;
+        }
+        return backendOperationMapper.selectById(id);
+    }
 }

@@ -1,9 +1,12 @@
 package com.aitdc.mcp.tool;
 
+import java.util.function.Supplier;
+
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import com.aitdc.service.mcp.McpToolLogService;
 import com.aitdc.service.music.MusicService;
 
 /**
@@ -16,9 +19,11 @@ import com.aitdc.service.music.MusicService;
 public class MusicTools {
 
     private final MusicService musicService;
+    private final McpToolLogService mcpToolLogService;
 
-    public MusicTools(MusicService musicService) {
+    public MusicTools(MusicService musicService, McpToolLogService mcpToolLogService) {
         this.musicService = musicService;
+        this.mcpToolLogService = mcpToolLogService;
     }
 
     /**
@@ -28,7 +33,9 @@ public class MusicTools {
     public String generateMusic(
             @ToolParam(description = "音乐描述提示词，如：一首轻快的流行歌曲") String prompt,
             @ToolParam(description = "音乐风格，如：pop、rock、electronic、classical", required = false) String style) {
-        return musicService.generateMusic(prompt, null, null, style, "auto");
+        String input = "prompt=" + prompt + ", style=" + style;
+        return executeWithLog("generateMusic", input, () ->
+            musicService.generateMusic(prompt, null, null, style, "auto"));
     }
 
     /**
@@ -37,6 +44,36 @@ public class MusicTools {
     @Tool(description = "查询AI音乐生成任务的状态和音频URL")
     public String getMusicStatus(
             @ToolParam(description = "音乐生成任务ID") String taskId) {
-        return musicService.getMusicStatus(taskId);
+        String input = "task_id=" + taskId;
+        return executeWithLog("getMusicStatus", input, () -> musicService.getMusicStatus(taskId));
+    }
+
+    /**
+     * 执行工具并记录调用日志。日志记录失败不影响工具调用结果。
+     *
+     * @param toolName  工具名称
+     * @param input    输入参数描述
+     * @param action   实际工具执行逻辑
+     * @return 工具执行结果
+     */
+    private String executeWithLog(String toolName, String input, Supplier<String> action) {
+        long start = System.currentTimeMillis();
+        try {
+            String result = action.get();
+            safeLog(toolName, input, result, "success", System.currentTimeMillis() - start, null);
+            return result;
+        } catch (RuntimeException e) {
+            safeLog(toolName, input, null, "failed", System.currentTimeMillis() - start, e.getMessage());
+            throw e;
+        }
+    }
+
+    private void safeLog(String toolName, String input, String output, String status,
+                         long durationMs, String errorMsg) {
+        try {
+            mcpToolLogService.log(toolName, input, output, status, durationMs, "ChatClient", errorMsg);
+        } catch (RuntimeException ignored) {
+            // 日志记录失败不影响工具调用
+        }
     }
 }

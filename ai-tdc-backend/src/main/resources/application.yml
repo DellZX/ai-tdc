@@ -14,7 +14,7 @@ spring:
   # 多数据源配置：TDC 主库（权限/RBAC表）+ AI-TDC 新业务库
   datasource:
     tdc:
-      jdbc-url: ${TDC_DB_URL:jdbc:mysql://10.16.10.82:3306/center_data?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false}
+      jdbc-url: ${TDC_DB_URL:jdbc:mysql://10.16.10.82:3306/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false}
       username: ${TDC_DB_USERNAME:centerdata_wr}
       password: ${TDC_DB_PASSWORD:REDACTED_DB_PASSWORD}
       driver-class-name: com.mysql.cj.jdbc.Driver
@@ -49,11 +49,35 @@ mybatis:
 
 tdc:
   api:
-    base-url: ${TDC_API_BASE_URL:http://localhost:8080/center-data}
+    base-url: ${TDC_API_BASE_URL:http://10.20.120.173:8088/center-data}
+  # center-data 共享 Redis（Sentinel 模式），用于读取 center-data 写入的 token
+  # key 前缀 center_data: 由 Redisson NameMapper 添加，ai-tdc 需在读取时手动拼接
+  redis:
+    database: 7
+    sentinel-master: redis-pro-centerservice-all
+    sentinel-nodes: service-centerservice-pro-sentinels01.taihe.site:26379,service-centerservice-pro-sentinels02.taihe.site:26379,service-centerservice-pro-sentinels03.taihe.site:26379
 
 minimax:
   api-key: ${MINIMAX_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
   base-url: ${MINIMAX_BASE_URL:https://api.minimaxi.com}
+
+# 飞书集成配置（与 center-data 保持一致）
+# 用途：Skill 推送任务结果到用户飞书、消息通知
+feishu:
+  app-id: ${FEISHU_APP_ID:cli_a636c2889f92d00b}
+  app-secret: ${FEISHU_APP_SECRET:REDACTED_FEISHU_APP_SECRET}
+  root-folder-token: ${FEISHU_ROOT_FOLDER_TOKEN:UMITfHNeXlfP3GdkepXceBJCnmg}
+  notify-email: ${FEISHU_NOTIFY_EMAIL:fanzongxuan@taihe.com}
+  base-url: ${FEISHU_BASE_URL:https://open.feishu.cn}
+  template-id-map:
+    chart: AAqhuYyIoNmuQ
+    soar: AAqhucu3rIvt3
+    douyin: AAqXWW7V9ErNq
+    evaluate: AAq2fMoVMKHlb
+    kpi: AAqtDFrODMYfc
+    dmh-code-compare: AAqKoBi4jKRzP
+    task-center: AAqeUUMnGV9EG
+    new-track-chart: AAqtRPLD3jxFO
 
 server:
   port: 8180

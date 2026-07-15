@@ -1,5 +1,3 @@
-import request from './request'
-
 /** 单条对话消息。 */
 export interface ChatMessage {
   role: 'user' | 'assistant'
@@ -112,12 +110,4 @@ export async function* streamMessage(
       }
     }
   }
-}
-
-/**
- * 获取对话历史（占位，后端接口尚未接入）。
- */
-export async function getChatHistory(): Promise<unknown> {
-  const res = await request.get('/chat/history')
-  return res.data
 }

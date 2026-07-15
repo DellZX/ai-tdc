@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import {
   Avatar,
   Button,
+  Drawer,
   Dropdown,
   Input,
   Select,
@@ -17,11 +18,11 @@ import {
   CheckCircleOutlined,
   CloseCircleOutlined,
   CustomerServiceOutlined,
+  HistoryOutlined,
   LoadingOutlined,
   MessageOutlined,
   PlusOutlined,
   RobotOutlined,
-  RobotFilled,
   ToolOutlined,
   UserOutlined,
   ThunderboltOutlined,
@@ -31,7 +32,7 @@ import { Bubble, Sender } from '@ant-design/x'
 import { streamMessage } from '../../services/chat'
 import type { ToolCallInfo, ToolCallStatus } from '../../services/chat'
 import { ragChat } from '../../services/rag'
-import { runWorkflow, streamDataAnalysis } from '../../services/agent'
+import { runWorkflow } from '../../services/agent'
 import { generateMusic } from '../../services/music'
 import './chat.css'
 
@@ -124,7 +125,7 @@ const roles = {
     placement: 'start' as const,
     variant: 'filled' as const,
     shape: 'default' as const,
-    avatar: <Avatar icon={<RobotOutlined />} className="chat-avatar-ai" />,
+    avatar: <Avatar src="/logo-square-red.png" className="chat-avatar-ai" />,
   },
   user: {
     placement: 'end' as const,
@@ -147,6 +148,7 @@ function ChatPage() {
   const [musicStyle, setMusicStyle] = useState<string>('pop')
   const [musicLyrics, setMusicLyrics] = useState('')
   const [musicMode, setMusicMode] = useState<'auto' | 'custom'>('auto')
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false)
 
   const cancelRef = useRef(false)
   const msgIdRef = useRef(0)
@@ -173,11 +175,20 @@ function ChatPage() {
 
   const handleNewConversation = () => {
     const current = conversations.find((c) => c.key === activeKey)
-    if (current && current.messages.length === 0) return
+    if (current && current.messages.length === 0) {
+      setHistoryDrawerOpen(false)
+      return
+    }
     const newKey = genConvKey()
     setConversations((prev) => [{ key: newKey, label: '新对话', messages: [] }, ...prev])
     setActiveKey(newKey)
     setMode('chat')
+    setHistoryDrawerOpen(false)
+  }
+
+  const handleSelectConversation = (key: string) => {
+    setActiveKey(key)
+    setHistoryDrawerOpen(false)
   }
 
   const handleInputChange = (value: string) => {
@@ -255,19 +266,14 @@ function ChatPage() {
           ),
         )
       } else if (mode === 'agent') {
-        let content = ''
-        for await (const chunk of streamDataAnalysis(trimmed)) {
-          if (cancelRef.current) break
-          content += chunk
-          updateMessages(targetKey, (prev) =>
-            prev.map((m) => (m.key === aiKey ? { ...m, content, loading: false } : m)),
-          )
-        }
+        const result = await runWorkflow({ query: trimmed, workflowType: agentWorkflow })
+        const parts: string[] = []
+        if (result.analysisResult) parts.push(`【数据分析】\n${result.analysisResult}`)
+        if (result.strategyResult) parts.push(`【营销策略】\n${result.strategyResult}`)
+        const content = parts.length > 0 ? parts.join('\n\n') : '（工作流未返回结果）'
         updateMessages(targetKey, (prev) =>
           prev.map((m) =>
-            m.key === aiKey
-              ? { ...m, content: content || '（无回复）', loading: false, streaming: false }
-              : m,
+            m.key === aiKey ? { ...m, content, loading: false, streaming: false } : m,
           ),
         )
       } else if (mode === 'music') {
@@ -386,40 +392,44 @@ function ChatPage() {
 
   return (
     <div className="chat-page">
-      <aside className="chat-sidebar">
-        <div className="chat-sidebar-header">
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            className="chat-new-btn press"
-            onClick={handleNewConversation}
-            block
-          >
-            新对话
-          </Button>
+      <Drawer
+        title="对话历史"
+        placement="right"
+        open={historyDrawerOpen}
+        onClose={() => setHistoryDrawerOpen(false)}
+        width={320}
+        className="chat-history-drawer"
+        rootClassName="chat-history-drawer-root"
+      >
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          className="chat-new-btn press"
+          onClick={handleNewConversation}
+          block
+        >
+          新对话
+        </Button>
+        <div className="chat-history-label">历史对话</div>
+        <div className="chat-history-list">
+          {historyConversations.map((conv) => (
+            <button
+              key={conv.key}
+              type="button"
+              className={`chat-history-item ${conv.key === activeKey ? 'active' : ''} press`}
+              onClick={() => handleSelectConversation(conv.key)}
+            >
+              <span className="chat-history-title">{conv.label}</span>
+            </button>
+          ))}
         </div>
-        <div className="chat-sidebar-body">
-          <div className="chat-history-label">历史对话</div>
-          <div className="chat-history-list">
-            {historyConversations.map((conv) => (
-              <button
-                key={conv.key}
-                type="button"
-                className={`chat-history-item ${conv.key === activeKey ? 'active' : ''} press`}
-                onClick={() => setActiveKey(conv.key)}
-              >
-                <span className="chat-history-title">{conv.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </aside>
+      </Drawer>
 
       <main className="chat-main">
         <div className="chat-body">
           {messages.length === 0 ? (
             <div className="chat-welcome anim-fade-in-scale">
-              <Avatar icon={<RobotOutlined />} className="chat-welcome-avatar" />
+              <img src="/logo-small-red.png" alt="AI-TDC" className="chat-welcome-avatar" />
               <Title level={3} className="chat-welcome-title">{getWelcomeTitle()}</Title>
               <Text className="chat-welcome-desc">{getWelcomeDesc()}</Text>
             </div>
@@ -545,6 +555,29 @@ function ChatPage() {
           </div>
         </div>
       </main>
+
+      <div className="chat-fab-group">
+        <Tooltip title="新对话" placement="left">
+          <button
+            type="button"
+            className="chat-fab chat-fab-new press"
+            onClick={handleNewConversation}
+            aria-label="新对话"
+          >
+            <PlusOutlined />
+          </button>
+        </Tooltip>
+        <Tooltip title="历史对话" placement="left">
+          <button
+            type="button"
+            className={`chat-fab chat-fab-history press ${historyDrawerOpen ? 'active' : ''}`}
+            onClick={() => setHistoryDrawerOpen(true)}
+            aria-label="历史对话"
+          >
+            <HistoryOutlined />
+          </button>
+        </Tooltip>
+      </div>
     </div>
   )
 }

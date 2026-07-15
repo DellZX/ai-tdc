@@ -36,7 +36,16 @@ const request = axios.create({
   },
 })
 
-// 响应拦截器：统一将 snake_case key 转为 camelCase
+// 请求拦截器：注入 Authorization header（从 localStorage 读取 token）
+request.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+// 响应拦截器：统一将 snake_case key 转为 camelCase，401 跳转登录页
 request.interceptors.response.use(
   (response) => {
     if (response.data !== undefined) {
@@ -44,7 +53,14 @@ request.interceptors.response.use(
     }
     return response
   },
-  (error) => Promise.reject(error),
+  (error) => {
+    // 401 未授权：清除 token 并跳转登录页（避免在登录页本身触发循环跳转）
+    if (error.response?.status === 401 && !window.location.pathname.startsWith('/login')) {
+      localStorage.removeItem('token')
+      window.location.href = '/login'
+    }
+    return Promise.reject(error)
+  },
 )
 
 export default request

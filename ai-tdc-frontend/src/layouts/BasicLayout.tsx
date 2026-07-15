@@ -43,7 +43,7 @@ function BasicLayout() {
         <div className="sider-inner">
           <div className="sider-header">
             <div className="logo">
-              <span className="logo-mark" aria-hidden="true" />
+              <img src="/logo-84-30.svg" alt="AI-TDC" className="logo-mark" />
               <span className="logo-text">AI-TDC</span>
             </div>
           </div>

@@ -1,4 +1,5 @@
-import { ConfigProvider } from 'antd'
+import type { ReactNode } from 'react'
+import { App as AntApp, ConfigProvider } from 'antd'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import LoginPage from './pages/login'
 import BasicLayout from './layouts/BasicLayout'
@@ -6,6 +7,18 @@ import ChatPage from './pages/chat'
 import KnowledgePage from './pages/knowledge'
 import CapabilitiesPage from './pages/capabilities'
 import SkillsPage from './pages/skills'
+
+/**
+ * 路由级认证守卫。
+ * 未登录（localStorage 无 token）时直接跳转 /login，不渲染任何页面内容。
+ */
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const token = localStorage.getItem('token')
+  if (!token) {
+    return <Navigate to="/login" replace />
+  }
+  return <>{children}</>
+}
 
 const theme = {
   token: {
@@ -64,16 +77,18 @@ const theme = {
 function App() {
   return (
     <ConfigProvider theme={theme}>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<BasicLayout />}>
-          <Route index element={<Navigate to="/chat" replace />} />
-          <Route path="chat" element={<ChatPage />} />
-          <Route path="knowledge" element={<KnowledgePage />} />
-          <Route path="capabilities" element={<CapabilitiesPage />} />
-          <Route path="skills" element={<SkillsPage />} />
-        </Route>
-      </Routes>
+      <AntApp>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/" element={<ProtectedRoute><BasicLayout /></ProtectedRoute>}>
+            <Route index element={<Navigate to="/chat" replace />} />
+            <Route path="chat" element={<ChatPage />} />
+            <Route path="knowledge" element={<KnowledgePage />} />
+            <Route path="capabilities" element={<CapabilitiesPage />} />
+            <Route path="skills" element={<SkillsPage />} />
+          </Route>
+        </Routes>
+      </AntApp>
     </ConfigProvider>
   )
 }

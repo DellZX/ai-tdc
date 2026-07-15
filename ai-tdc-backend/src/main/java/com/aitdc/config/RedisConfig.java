@@ -1,8 +1,12 @@
 package com.aitdc.config;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.data.redis.connection.RedisSentinelConfiguration;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -11,11 +15,16 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 /**
  * Redis 配置类。
  *
- * <p>由于项目使用 spring-data-redis 直接依赖而非 spring-boot-starter-data-redis
- * （sandbox 限制无法下载 4.0.7 starter POM），Spring Boot 的 Redis 自动配置不会激活。
- * 本类手动创建 LettuceConnectionFactory 和 StringRedisTemplate bean。
+ * <p>配置两个 Redis 连接：</p>
+ * <ul>
+ *   <li>{@code stringRedisTemplate}（@Primary）：ai-tdc 自身使用的 Redis（对话记忆、缓存等），
+ *       连接 42.192.210.146:6379</li>
+ *   <li>{@code tdcStringRedisTemplate}：center-data 共享 Redis（Sentinel 模式），
+ *       用于读取 center-data 写入的 token，连接 Sentinel 集群 database 7</li>
+ * </ul>
  *
- * <p>连接参数从 application.yml 的 spring.data.redis.* 读取。
+ * <p>由于项目使用 spring-data-redis 直接依赖而非 spring-boot-starter-data-redis，
+ * Spring Boot 的 Redis 自动配置不会激活，本类手动创建 LettuceConnectionFactory 和 StringRedisTemplate bean。</p>
  *
  * @author ai-tdc
  * @date 2026-07-07
@@ -35,7 +44,22 @@ public class RedisConfig {
     @Value("${spring.data.redis.database:0}")
     private int database;
 
+    @Value("${tdc.redis.database:7}")
+    private int tdcDatabase;
+
+    @Value("${tdc.redis.sentinel-master:}")
+    private String tdcSentinelMaster;
+
+    @Value("${tdc.redis.sentinel-nodes:}")
+    private List<String> tdcSentinelNodes;
+
+    /**
+     * ai-tdc 自身 Redis 连接工厂（standalone 模式）。
+     *
+     * @return Lettuce connection factory for ai-tdc's own Redis
+     */
     @Bean
+    @Primary
     public LettuceConnectionFactory redisConnectionFactory() {
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration(host, port);
         config.setDatabase(database);
@@ -46,8 +70,56 @@ public class RedisConfig {
         return new LettuceConnectionFactory(config, clientConfig);
     }
 
+    /**
+     * ai-tdc 自身 StringRedisTemplate（@Primary）。
+     *
+     * @return StringRedisTemplate for ai-tdc's own Redis
+     */
     @Bean
+    @Primary
     public StringRedisTemplate stringRedisTemplate() {
         return new StringRedisTemplate(redisConnectionFactory());
+    }
+
+    /**
+     * center-data 共享 Redis 连接工厂（Sentinel 模式）。
+     *
+     * <p>连接 center-data 的 Redis Sentinel 集群，读取 database 7。
+     * 用于读取 center-data 写入的 token（key: {@code center_data:token:<token>}）。</p>
+     *
+     * @return Lettuce connection factory for center-data's shared Redis
+     */
+    @Bean("tdcRedisConnectionFactory")
+    public LettuceConnectionFactory tdcRedisConnectionFactory() {
+        RedisSentinelConfiguration sentinelConfig = new RedisSentinelConfiguration();
+        sentinelConfig.master(tdncRedisMaster());
+        for (String node : tdcSentinelNodes) {
+            if (node == null || node.isBlank()) {
+                continue;
+            }
+            String[] parts = node.split(":", 2);
+            String nodeHost = parts[0].trim();
+            int nodePort = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 26379;
+            sentinelConfig.sentinel(nodeHost, nodePort);
+        }
+        sentinelConfig.setDatabase(tdcDatabase);
+        LettuceClientConfiguration clientConfig = LettuceClientConfiguration.builder().build();
+        return new LettuceConnectionFactory(sentinelConfig, clientConfig);
+    }
+
+    /**
+     * center-data 共享 StringRedisTemplate。
+     *
+     * <p>BearerTokenAuthenticationFilter 使用此 template 读取 center-data 写入的 token。</p>
+     *
+     * @return StringRedisTemplate for center-data's shared Redis
+     */
+    @Bean("tdcStringRedisTemplate")
+    public StringRedisTemplate tdcStringRedisTemplate() {
+        return new StringRedisTemplate(tdcRedisConnectionFactory());
+    }
+
+    private String tdncRedisMaster() {
+        return tdcSentinelMaster != null ? tdcSentinelMaster : "redis-pro-centerservice-all";
     }
 }

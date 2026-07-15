@@ -11,6 +11,8 @@ import {
   Spin,
   Table,
   Tag,
+  Tooltip,
+  Alert,
 } from 'antd'
 import {
   InboxOutlined,
@@ -19,6 +21,7 @@ import {
   DatabaseOutlined,
   FileTextOutlined,
   ReloadOutlined,
+  InfoCircleOutlined,
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import {
@@ -140,6 +143,21 @@ export default function KnowledgePage() {
         </div>
       </Card>
 
+      <Alert
+        type="info"
+        showIcon
+        icon={<InfoCircleOutlined />}
+        message="什么是向量维度？"
+        description={
+          <span>
+            文本被 Embedding 模型转换为一组数值向量，<b>向量维度</b>即这组向量的长度（如 1536）。
+            维度越高，语义表达越精细，检索准确度通常越好，但占用存储和计算资源也更多。
+            当前默认使用 OpenAI <code>text-embedding-ada-002</code> 模型（1536 维）。在「对话」中切换到知识库模式提问，AI 会先从向量库检索最相关的文档片段，再基于片段生成回答。
+          </span>
+        }
+        className="knowledge-info-alert"
+      />
+
       <div className="knowledge-grid">
         <Card className="knowledge-upload-card anim-fade-in" title="上传文档">
           <Space direction="vertical" className="knowledge-upload-body" size="large">
@@ -232,7 +250,12 @@ export default function KnowledgePage() {
               <div className="knowledge-stat-item">
                 <DatabaseOutlined className="knowledge-stat-icon" />
                 <div>
-                  <div className="knowledge-stat-value">{status?.embeddingDimensions ?? 1536}</div>
+                  <Tooltip title="向量维度 = 文本被 Embedding 后的数值向量长度，决定语义表达精度。1536 是 OpenAI ada-002 的默认值。">
+                    <div className="knowledge-stat-value">
+                      {status?.embeddingDimensions ?? 1536}
+                      <InfoCircleOutlined className="knowledge-stat-info" />
+                    </div>
+                  </Tooltip>
                   <div className="knowledge-stat-label">向量维度</div>
                 </div>
               </div>
