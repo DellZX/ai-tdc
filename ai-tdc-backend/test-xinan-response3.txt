@@ -1,0 +1,16 @@
+﻿data:tool_call:{"tool_name":"tdc_get_center_data_backend_track_mkt_kpi_new_query_data","status":"running","args":"{\"params\": {\"plat_id\": 86, \"track_name\": \"心安之地\"}}"}
+
+data:tool_call:{"tool_name":"tdc_get_center_data_backend_track_mkt_kpi_new_query_data","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[],\"use_date\":\"2026-07-15\"}}"}
+
+data:根据
+
+data:您的要求，我使用了track-mkt-kpi/new/query-data接口来搜索歌曲“心
+
+data:安之地”的数据。目前在腾讯音乐平台上，该歌曲的数据列表为空。这可能意味着
+
+data:歌曲“心安之地”在腾讯音乐平台上没有相关的营销数据，或者数据尚未更新。
+
+data:如果您需要进一步的帮助，请告诉我。
+
+data:[DONE]
+

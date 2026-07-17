@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -19,6 +20,10 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -86,6 +91,21 @@ public class SecurityConfig {
     }
 
     /**
+     * 自定义 UserDetailsService，覆盖 Spring Boot 自动配置的内存 UserDetailsService。
+     *
+     * <p>本系统使用 Bearer Token 认证（{@link BearerTokenAuthenticationFilter}），
+     * 不使用用户名/密码认证，因此此 UserDetailsService 仅用于满足 Spring Security
+     * 的自动配置要求，实际不会被调用。</p>
+     */
+    @Bean
+    public UserDetailsService userDetailsService() {
+        return username -> {
+            log.warn("UserDetailsService.loadUserByUsername called for username={}, this should not happen with bearer token auth", username);
+            throw new UsernameNotFoundException("User not found: " + username);
+        };
+    }
+
+    /**
      * 配置安全过滤器链。
      *
      * <ul>
@@ -113,6 +133,8 @@ public class SecurityConfig {
 
         http
             .csrf(csrf -> csrf.disable())
+            .formLogin(form -> form.disable())
+            .httpBasic(basic -> basic.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/capabilities/**", "/ai-tdc/feishu/**",

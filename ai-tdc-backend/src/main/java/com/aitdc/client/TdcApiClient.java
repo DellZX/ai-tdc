@@ -8,6 +8,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import com.aitdc.context.AuthContextHolder;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -80,17 +82,41 @@ public class TdcApiClient {
 
     /**
      * Forward authentication headers from the current incoming request to the TDC backend.
-     * Supports both Bearer token and X-User-Email (SSO/gateway) authentication modes.
+     *
+     * <p>TDC 后端支持两种认证方式：
+     * <ol>
+     *   <li>X-User-Email header（PreAuthenticated 模式，TDC 自动创建/查找用户）</li>
+     *   <li>Bearer token（需与数据库 backend_user.credentials 匹配）</li>
+     * </ol>
+     * 优先使用 X-User-Email 方式，因为 TDC 的 Bearer token 是数据库验证而非 Redis。</p>
+     *
+     * <p>优先级：AuthContextHolder > RequestContextHolder。
+     * AuthContextHolder 用于 Spring AI 工具调用等 RequestContextHolder 不可用的场景。</p>
      */
     private void forwardAuthHeaders(HttpHeaders headers) {
+        // 优先使用 X-User-Email 方式（TDC PreAuthenticated 认证）
+        String userEmail = AuthContextHolder.getUserEmail();
+        if (userEmail != null) {
+            headers.set("X-User-Email", userEmail);
+            return;
+        }
+
+        // 回退到 Bearer token 方式
+        String ctxToken = AuthContextHolder.getBearerToken();
+        if (ctxToken != null) {
+            headers.setBearerAuth(ctxToken);
+            return;
+        }
+
+        // 回退到请求头转发
         ServletRequestAttributes attributes =
             (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (attributes == null) {
             return;
         }
         HttpServletRequest request = attributes.getRequest();
-        copyHeader(request, headers, "Authorization");
         copyHeader(request, headers, "X-User-Email");
+        copyHeader(request, headers, "Authorization");
         copyHeader(request, headers, "X-User-Name");
         copyHeader(request, headers, "X-User-Avatar");
         copyHeader(request, headers, "X-User-Mobile");

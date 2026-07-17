@@ -1,28 +1,76 @@
-import { useState } from 'react'
-import { Alert, Button, Form, Input, Typography } from 'antd'
-import { UserOutlined, LockOutlined } from '@ant-design/icons'
+import { useState, useEffect } from 'react'
+import { Alert, Button, Form, Input, Typography, Segmented } from 'antd'
+import { MailOutlined, SafetyCertificateOutlined, LockOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import { login } from '../../services/auth'
+import { login, sendCaptcha, localLogin } from '../../services/auth'
 import './login.css'
 
 const { Title, Text } = Typography
+
+type LoginMode = 'password' | 'captcha'
 
 function LoginPage() {
   const navigate = useNavigate()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
+  const [captchaLoading, setCaptchaLoading] = useState(false)
   const [loginError, setLoginError] = useState('')
+  const [countdown, setCountdown] = useState(0)
+  const [mode, setMode] = useState<LoginMode>('password')
 
-  const handleSubmit = async (values: { username: string; password: string }) => {
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval>
+    if (countdown > 0) {
+      timer = setInterval(() => {
+        setCountdown((c) => c - 1)
+      }, 1000)
+    }
+    return () => {
+      if (timer) clearInterval(timer)
+    }
+  }, [countdown])
+
+  const handleSendCaptcha = async () => {
+    let email = form.getFieldValue('email')
+    if (!email) {
+      form.setFields([{ name: 'email', errors: ['请输入邮箱'] }])
+      return
+    }
+    email = email.trim()
+    if (!email.includes('@')) {
+      email += '@taihe.com'
+    }
+    setCaptchaLoading(true)
+    try {
+      await sendCaptcha(email)
+      setCountdown(60)
+    } catch (err) {
+      const errData = (err as { response?: { data?: { message?: string } } })?.response?.data
+      setLoginError(errData?.message || '验证码发送失败')
+    } finally {
+      setCaptchaLoading(false)
+    }
+  }
+
+  const handleSubmit = async (values: { email: string; captcha?: string; password?: string }) => {
+    let email = values.email.trim()
+    if (!email.includes('@')) {
+      email += '@taihe.com'
+    }
     setLoading(true)
     setLoginError('')
     try {
-      const result = await login(values.username, values.password)
+      let result
+      if (mode === 'password') {
+        result = await localLogin(email, values.password || '')
+      } else {
+        result = await login(email, values.captcha || '')
+      }
       localStorage.setItem('token', result.accessToken)
       navigate('/')
     } catch (err) {
       const errData = (err as { response?: { data?: { message?: string } } })?.response?.data
-      setLoginError(errData?.message || '登录失败,请检查用户名或密码')
+      setLoginError(errData?.message || '登录失败')
     } finally {
       setLoading(false)
     }
@@ -48,36 +96,83 @@ function LoginPage() {
           />
         )}
 
+        <Segmented
+          block
+          value={mode}
+          onChange={(v) => setMode(v as LoginMode)}
+          options={[
+            { label: '密码登录', value: 'password' },
+            { label: '验证码登录', value: 'captcha' },
+          ]}
+          style={{ marginBottom: 24 }}
+        />
+
         <Form
           form={form}
           onFinish={handleSubmit}
           className="login-form"
           size="large"
-          initialValues={{ username: 'fanzongxuan', password: 'REDACTED_LOCAL_PASSWORD' }}
+          initialValues={{ email: 'fanzongxuan@taihe.com' }}
         >
           <Form.Item
-            name="username"
-            rules={[{ required: true, message: '请输入用户名' }]}
+            name="email"
+            rules={[
+              { required: true, message: '请输入邮箱' },
+              {
+                validator: (_, value) => {
+                  if (!value) return Promise.resolve()
+                  const email = value.trim()
+                  if (email.includes('@') && !email.endsWith('@taihe.com')) {
+                    return Promise.reject(new Error('邮箱后缀必须是 @taihe.com'))
+                  }
+                  return Promise.resolve()
+                },
+              },
+            ]}
           >
             <Input
-              prefix={<UserOutlined className="login-input-icon" />}
-              placeholder="用户名（邮箱前缀或完整邮箱）"
-              autoComplete="username"
+              prefix={<MailOutlined className="login-input-icon" />}
+              placeholder="邮箱地址（可省略 @taihe.com）"
+              autoComplete="email"
               className="login-input"
             />
           </Form.Item>
 
-          <Form.Item
-            name="password"
-            rules={[{ required: true, message: '请输入密码' }]}
-          >
-            <Input.Password
-              prefix={<LockOutlined className="login-input-icon" />}
-              placeholder="密码"
-              autoComplete="current-password"
-              className="login-input"
-            />
-          </Form.Item>
+          {mode === 'password' ? (
+            <Form.Item
+              name="password"
+              rules={[{ required: true, message: '请输入密码' }]}
+            >
+              <Input.Password
+                prefix={<LockOutlined className="login-input-icon" />}
+                placeholder="密码"
+                autoComplete="current-password"
+                className="login-input"
+              />
+            </Form.Item>
+          ) : (
+            <Form.Item
+              name="captcha"
+              rules={[{ required: true, message: '请输入验证码' }]}
+            >
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Input
+                  prefix={<SafetyCertificateOutlined className="login-input-icon" />}
+                  placeholder="验证码"
+                  className="login-input"
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  onClick={handleSendCaptcha}
+                  disabled={countdown > 0}
+                  loading={captchaLoading}
+                  style={{ minWidth: 120 }}
+                >
+                  {countdown > 0 ? `${countdown}s 后重发` : '获取验证码'}
+                </Button>
+              </div>
+            </Form.Item>
+          )}
 
           <Button
             type="primary"
@@ -92,7 +187,7 @@ function LoginPage() {
         </Form>
 
         <div className="login-footer">
-          <Text>开发环境本地登录 · 用户名 fanzongxuan · 密码 REDACTED_LOCAL_PASSWORD</Text>
+          <Text>{mode === 'password' ? '本地密码登录 · 无需验证码' : '邮箱验证码登录 · 与 TDC 平台账号一致'}</Text>
         </div>
       </div>
     </div>

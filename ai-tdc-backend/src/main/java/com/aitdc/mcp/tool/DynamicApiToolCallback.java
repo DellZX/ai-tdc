@@ -75,7 +75,15 @@ public class DynamicApiToolCallback implements ToolCallback {
     public String call(String toolInput) {
         try {
             JsonNode inputNode = OBJECT_MAPPER.readTree(toolInput);
+
+            // 兼容两种参数格式：
+            // 1. {"params": {"plat_id": 86, "track_name": "心安之地"}}  (schema 规范格式)
+            // 2. {"plat_id": 86, "track_name": "心安之地"}               (AI 实际发送的扁平格式)
             JsonNode paramsNode = inputNode.path("params");
+            if (!paramsNode.isObject()) {
+                // 如果没有 params 包装，将整个 input 视为参数对象
+                paramsNode = inputNode;
+            }
 
             Map<String, String> params = new HashMap<>();
             if (paramsNode.isObject()) {
@@ -83,18 +91,38 @@ public class DynamicApiToolCallback implements ToolCallback {
                     params.put(entry.getKey(), entry.getValue().asText()));
             }
 
+            String path = normalizePath(api.getPattern());
+
             String result;
             if (httpMethod == HttpMethod.GET) {
-                result = tdcApiClient.get(api.getPattern(), params);
+                result = tdcApiClient.get(path, params);
             } else {
                 Object body = params.isEmpty() ? Map.of() : params;
-                result = tdcApiClient.post(api.getPattern(), body);
+                result = tdcApiClient.post(path, body);
             }
 
             return result != null ? result : "{\"error\": \"无返回数据\"}";
         } catch (Exception e) {
-            return "{\"error\": \"" + e.getMessage() + "\"}";
+            throw new RuntimeException("调用接口失败: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * 规范化 API 路径：去除 /center-data 前缀，因为 RestClient baseUrl 已包含。
+     * 同时确保路径以 / 开头。
+     */
+    private String normalizePath(String pattern) {
+        if (pattern == null || pattern.isBlank()) {
+            return "/";
+        }
+        String path = pattern;
+        if (path.startsWith("/center-data")) {
+            path = path.substring("/center-data".length());
+        }
+        if (!path.startsWith("/")) {
+            path = "/" + path;
+        }
+        return path;
     }
 
     /**
@@ -109,32 +137,124 @@ public class DynamicApiToolCallback implements ToolCallback {
     }
 
     /**
-     * 生成工具描述，包含接口路径和 HTTP 方法。
+     * 生成工具描述，用清晰的业务语言说明工具用途，并包含参数提示。
      */
     private String generateDescription(BackendApi api) {
         String desc = api.getDescription();
-        if (desc == null || desc.isBlank()) {
-            desc = "调用 TDC 接口";
+        String pattern = api.getPattern();
+        String methodName = httpMethod.name();
+
+        StringBuilder sb = new StringBuilder();
+        if (desc != null && !desc.isBlank()) {
+            sb.append(desc);
+        } else {
+            sb.append("调用 TDC 后端接口");
         }
-        return String.format("%s（%s %s）。通过此工具可以%s。传入参数请放在 params 对象中。",
-            desc, httpMethod.name(), api.getPattern(), desc);
+        sb.append("。");
+        sb.append("接口路径：").append(pattern);
+        sb.append("，请求方法：").append(methodName);
+        sb.append("。");
+
+        // 根据路径模式添加业务描述和参数提示
+        if (pattern.contains("track-mkt-kpi")) {
+            if (pattern.contains("new/query-data")) {
+                sb.append("用于查询新歌营销KPI数据，通过歌曲名搜索获取 asset_id。");
+                sb.append("必填参数：plat_id（平台ID）、track_name（歌曲名）。");
+            } else if (pattern.contains("new/get-detail")) {
+                sb.append("用于获取新歌营销KPI详情数据。");
+                sb.append("必填参数：plat_id（平台ID）、asset_id（歌曲资产ID，需先调用 query-data 获取）、idx（序号，从1开始）。");
+            } else if (pattern.contains("new/query-year-data")) {
+                sb.append("用于查询新歌营销年度KPI数据。");
+                sb.append("必填参数：plat_id（平台ID）、year（年份）。");
+            } else if (pattern.contains("old/query-data")) {
+                sb.append("用于查询老歌营销KPI数据，通过歌曲名搜索获取 asset_id。");
+                sb.append("必填参数：plat_id（平台ID）、track_name（歌曲名）。");
+            } else if (pattern.contains("old/get-detail")) {
+                sb.append("用于获取老歌营销KPI详情数据。");
+                sb.append("必填参数：plat_id（平台ID）、asset_id（歌曲资产ID，需先调用 query-data 获取）、idx（序号，从1开始）。");
+            } else if (pattern.contains("get-by-asset-id")) {
+                sb.append("通过 asset_id 获取歌曲营销数据。");
+                sb.append("必填参数：asset_id。");
+            } else if (pattern.contains("get-track-mkt-by-asset-id")) {
+                sb.append("通过 asset_id 获取歌曲营销信息。");
+                sb.append("必填参数：asset_id。");
+            } else {
+                sb.append("用于查询歌曲营销KPI相关数据。");
+            }
+        } else if (pattern.contains("dmh-track-data")) {
+            if (pattern.contains("/songs")) {
+                sb.append("用于搜索歌曲列表，支持按关键词搜索歌曲。");
+                sb.append("参数：keyword（歌曲名关键词）、page_num、page_size。");
+            } else if (pattern.contains("/track-detail")) {
+                sb.append("用于获取歌曲详情。");
+                sb.append("必填参数：tsid（歌曲ID，需先调用 /songs 搜索获取）。");
+            } else if (pattern.contains("/trend")) {
+                sb.append("用于查询歌曲趋势数据。");
+                sb.append("必填参数：tsid（歌曲ID）。");
+            } else if (pattern.contains("/platform-plays")) {
+                sb.append("用于查询歌曲各平台播放数据。");
+                sb.append("必填参数：tsid（歌曲ID）。");
+            } else if (pattern.contains("/top-songs")) {
+                sb.append("用于查询热门歌曲排行。");
+                sb.append("参数：start_date、end_date、limit。");
+            } else if (pattern.contains("/soaring-songs")) {
+                sb.append("用于查询飙升歌曲排行。");
+                sb.append("参数：start_date、end_date、limit。");
+            } else if (pattern.contains("/top-artists")) {
+                sb.append("用于查询热门艺人排行。");
+                sb.append("参数：start_date、end_date、limit。");
+            } else {
+                sb.append("用于查询歌曲趋势工作台数据。");
+            }
+        } else if (pattern.contains("chart") || pattern.contains("statistic") || pattern.contains("report")) {
+            sb.append("用于查询音乐数据统计、图表和报表。");
+        } else if (pattern.contains("douyin") || pattern.contains("dy_")) {
+            sb.append("用于查询抖音平台相关数据，包括热榜、传播、话题等。");
+        } else if (pattern.contains("track") || pattern.contains("song")) {
+            sb.append("用于查询曲目、歌曲相关信息和数据。");
+        } else if (pattern.contains("copyright") || pattern.contains("infringe")) {
+            sb.append("用于查询版权信息和侵权监测数据。");
+        } else if (pattern.contains("dashi")) {
+            sb.append("用于查询大师（达人）相关数据和榜单。");
+        } else if (pattern.contains("artist") || pattern.contains("singer")) {
+            sb.append("用于查询艺人、歌手相关信息。");
+        } else if (pattern.contains("album")) {
+            sb.append("用于查询专辑相关信息和数据。");
+        } else if (pattern.contains("platform")) {
+            sb.append("用于查询平台相关配置和数据。");
+        } else if (pattern.contains("monitor")) {
+            sb.append("用于数据监控和预警相关查询。");
+        } else if (pattern.contains("rank") || pattern.contains("trend")) {
+            sb.append("用于查询榜单排名和趋势数据。");
+        }
+
+        sb.append("调用时将请求参数以 JSON 格式放在 params 对象中传入。");
+        return sb.toString();
     }
 
     /**
      * 生成通用输入 Schema。
      * GET 请求参数作为 params 对象的属性，POST 请求同理。
+     * 使用 additionalProperties 允许任意键值对参数。
      */
     private String generateInputSchema(HttpMethod httpMethod) {
         ObjectNode schema = OBJECT_MAPPER.createObjectNode();
         schema.put("type", "object");
+        schema.put("additionalProperties", false);
 
         ObjectNode properties = OBJECT_MAPPER.createObjectNode();
         ObjectNode paramsProperty = OBJECT_MAPPER.createObjectNode();
         paramsProperty.put("type", "object");
-        paramsProperty.put("description", "请求参数键值对");
+        paramsProperty.put("description", "请求参数键值对，例如：{\"plat_id\": 86, \"song_name\": \"心安之地\"}");
+        paramsProperty.put("additionalProperties", true);
         properties.set("params", paramsProperty);
 
         schema.set("properties", properties);
+
+        var required = OBJECT_MAPPER.createArrayNode();
+        required.add("params");
+        schema.set("required", required);
+
         return schema.toString();
     }
 

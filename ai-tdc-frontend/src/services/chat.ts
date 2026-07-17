@@ -75,15 +75,23 @@ function parseStreamEvent(data: string): StreamEvent {
  * 使用 fetch + ReadableStream 实时接收 AI 响应片段。
  *
  * @param message 用户消息
+ * @param conversationId 可选对话 ID，用于上下文连续
+ * @param signal 可选 AbortSignal，用于取消请求
  * @returns 异步生成器，逐个 yield 流式事件（文本片段或工具调用事件）
  */
 export async function* streamMessage(
   message: string,
+  conversationId?: string,
+  signal?: AbortSignal,
 ): AsyncGenerator<StreamEvent> {
+  const body: Record<string, string> = { message }
+  if (conversationId) body.conversationId = conversationId
+
   const response = await fetch('/api/chat/send', {
     method: 'POST',
     headers: getAuthHeaders(),
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(body),
+    signal,
   })
 
   if (!response.ok) {
@@ -95,6 +103,7 @@ export async function* streamMessage(
 
   const decoder = new TextDecoder()
   let buffer = ''
+  let eventData: string[] = []
 
   while (true) {
     const { done, value } = await reader.read()
@@ -106,10 +115,22 @@ export async function* streamMessage(
 
     for (const line of lines) {
       if (line.startsWith('data:')) {
-        const data = line.slice(5)
-        if (data === '[DONE]') return
-        yield parseStreamEvent(data)
+        eventData.push(line.slice(5))
+      } else if (line === '') {
+        if (eventData.length > 0) {
+          const data = eventData.join('\n')
+          eventData = []
+          if (data === '[DONE]') return
+          yield parseStreamEvent(data)
+        }
       }
+    }
+  }
+
+  if (eventData.length > 0) {
+    const data = eventData.join('\n')
+    if (data !== '[DONE]') {
+      yield parseStreamEvent(data)
     }
   }
 }

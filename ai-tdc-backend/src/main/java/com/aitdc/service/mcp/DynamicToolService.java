@@ -72,6 +72,9 @@ public class DynamicToolService {
             if (api.getPattern() == null || api.getPattern().isBlank()) {
                 continue;
             }
+            if (api.getPattern().startsWith("/ai-tdc/")) {
+                continue;
+            }
 
             HttpMethod httpMethod = HttpMethod.fromId(api.getHttpMethodId());
             if (httpMethod == null) {

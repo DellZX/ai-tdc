@@ -9,6 +9,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -42,6 +44,8 @@ import com.aitdc.service.permission.BackendOperationService;
  */
 public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final Logger log = LoggerFactory.getLogger(BearerTokenAuthenticationFilter.class);
+
     /**
      * Redis token key 前缀。
      *
@@ -74,57 +78,67 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        String token = resolveBearerToken(request);
-        if (token == null) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        // 已有认证则跳过（避免覆盖）
-        if (SecurityContextHolder.getContext().getAuthentication() != null) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        // 查 Redis 获取 user_id（center-data BackendUserServiceImpl#getByCredentials）
-        String redisKey = TOKEN_KEY_PREFIX + token;
-        String userIdStr = stringRedisTemplate.opsForValue().get(redisKey);
-        if (!StringUtils.hasText(userIdStr)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        Integer userId;
         try {
-            userId = Integer.valueOf(userIdStr);
-        } catch (NumberFormatException e) {
+            String token = resolveBearerToken(request);
+            log.info("BearerTokenAuthenticationFilter: URI={}, token resolved={}", request.getRequestURI(), token != null ? "yes" : "no");
+            if (token == null) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            // 已有认证则跳过（避免覆盖）
+            if (SecurityContextHolder.getContext().getAuthentication() != null) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            // 查 Redis 获取 user_id（center-data BackendUserServiceImpl#getByCredentials）
+            String redisKey = TOKEN_KEY_PREFIX + token;
+            log.info("BearerTokenAuthenticationFilter: looking up redis key = {}", redisKey);
+            String userIdStr = stringRedisTemplate.opsForValue().get(redisKey);
+            log.info("BearerTokenAuthenticationFilter: userIdStr = {}", userIdStr);
+            if (!StringUtils.hasText(userIdStr)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            Integer userId;
+            try {
+                userId = Integer.valueOf(userIdStr);
+            } catch (NumberFormatException e) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            BackendUser user = backendUserMapper.selectById(userId);
+            if (user == null || !Boolean.TRUE.equals(user.getEnabled())) {
+                filterChain.doFilter(request, response);
+                return;
+            }
+
+            // 加载 leaf operations 作为 authorities（center-data 同口径逻辑）
+            List<SimpleGrantedAuthority> authorities = backendOperationService
+                    .queryAuthorityNamesByUserId(userId).stream()
+                    .map(SimpleGrantedAuthority::new)
+                    .toList();
+
+            // principal = BackendUser，credentials = null，已认证
+            UsernamePasswordAuthenticationToken authentication =
+                    new UsernamePasswordAuthenticationToken(user, null, authorities);
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+
+            // 滑动过期：每次使用 token 后刷新 TTL 为 7 天
+            // （center-data BackendUserServiceImpl#expireCredentials）
+            stringRedisTemplate.expire(redisKey, TOKEN_TTL);
+
             filterChain.doFilter(request, response);
-            return;
-        }
-
-        BackendUser user = backendUserMapper.selectById(userId);
-        if (user == null || !Boolean.TRUE.equals(user.getEnabled())) {
+        } catch (Exception e) {
+            log.error("BearerTokenAuthenticationFilter unexpected error: URI={}, error={}: {}",
+                request.getRequestURI(), e.getClass().getSimpleName(), e.getMessage(), e);
+            // 认证失败时继续过滤器链，交由 Spring Security 处理 401
             filterChain.doFilter(request, response);
-            return;
         }
-
-        // 加载 leaf operations 作为 authorities（center-data 同口径逻辑）
-        List<SimpleGrantedAuthority> authorities = backendOperationService
-                .queryAuthorityNamesByUserId(userId).stream()
-                .map(SimpleGrantedAuthority::new)
-                .toList();
-
-        // principal = BackendUser，credentials = null，已认证
-        UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(user, null, authorities);
-        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-
-        // 滑动过期：每次使用 token 后刷新 TTL 为 7 天
-        // （center-data BackendUserServiceImpl#expireCredentials）
-        stringRedisTemplate.expire(redisKey, TOKEN_TTL);
-
-        filterChain.doFilter(request, response);
     }
 
     /**
