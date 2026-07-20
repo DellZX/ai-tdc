@@ -66,11 +66,22 @@
   margin-bottom: 16px;
 }
 
+.skills-main-card .ant-list-items {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .skills-main-card .ant-list-item {
-  height: 100% !important;
+  height: auto;
+}
+
+.skills-main-card .ant-col {
+  display: flex;
+  margin-bottom: 16px;
 }
 
 .skill-card {
+  width: 100%;
   height: 100%;
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
@@ -80,6 +91,7 @@
   display: flex;
   flex-direction: column;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .skill-card:hover {

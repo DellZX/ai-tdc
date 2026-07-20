@@ -7,14 +7,18 @@ import {
   FileSearchOutlined,
   ApiOutlined,
   TeamOutlined,
+  DashboardOutlined,
+  DatabaseOutlined,
 } from '@ant-design/icons'
 import './BasicLayout.css'
 
 const { Sider, Content } = Layout
 
 const menuItems = [
+  { key: '/dashboard', icon: <DashboardOutlined />, label: '工作台' },
   { key: '/chat', icon: <MessageOutlined />, label: '对话' },
   { key: '/knowledge', icon: <FileSearchOutlined />, label: '知识库' },
+  { key: '/workspace', icon: <DatabaseOutlined />, label: '数据沙箱' },
   { key: '/capabilities', icon: <ApiOutlined />, label: 'TDC 能力' },
   { key: '/skills', icon: <TeamOutlined />, label: 'Skill 社区' },
 ]

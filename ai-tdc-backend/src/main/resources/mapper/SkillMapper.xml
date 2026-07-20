@@ -12,11 +12,13 @@
         <result property="tags" column="tags"/>
         <result property="isPublic" column="is_public"/>
         <result property="feishuEnabled" column="feishu_enabled"/>
+        <result property="systemPrompt" column="system_prompt"/>
         <result property="overview" column="overview"/>
         <result property="catalog" column="catalog"/>
         <result property="content" column="content"/>
         <result property="example" column="example"/>
         <result property="isDeleted" column="is_deleted"/>
+        <result property="ownerId" column="owner_id"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
@@ -30,7 +32,7 @@
 
     <sql id="allColumns">
         id, name, description, author, downloads, tags, is_public, feishu_enabled,
-        overview, catalog, content, example, is_deleted, created_at, updated_at
+        system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at
     </sql>
 
     <select id="selectAllPublic" resultMap="skillResultMap">
@@ -56,10 +58,18 @@
           AND is_deleted = 0
     </update>
 
+    <update id="decrementDownloads">
+        UPDATE ai_td_skill
+        SET downloads = GREATEST(downloads - 1, 0),
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
     <select id="selectInstalledByUserId" resultMap="skillResultMap">
         SELECT s.id, s.name, s.description, s.author, s.downloads, s.tags, s.is_public,
-               s.feishu_enabled, s.overview, s.catalog, s.content, s.example, s.is_deleted,
-               s.created_at, s.updated_at
+               s.feishu_enabled, s.system_prompt, s.overview, s.catalog, s.content, s.example,
+               s.is_deleted, s.owner_id, s.created_at, s.updated_at
         FROM ai_td_skill s
         INNER JOIN ai_td_skill_install si ON s.id = si.skill_id
         WHERE si.user_id = #{userId}
@@ -74,11 +84,64 @@
             (#{skillId}, #{userId}, NOW())
     </insert>
 
+    <delete id="uninstall">
+        DELETE FROM ai_td_skill_install
+        WHERE skill_id = #{skillId}
+          AND user_id = #{userId}
+    </delete>
+
     <select id="selectInstallBySkillIdAndUserId" resultMap="skillInstallResultMap">
         SELECT id, skill_id, user_id, installed_at
         FROM ai_td_skill_install
         WHERE skill_id = #{skillId}
           AND user_id = #{userId}
+    </select>
+
+    <select id="searchPublic" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE is_public = 1
+          AND is_deleted = 0
+          AND (
+            name ILIKE CONCAT('%', #{keyword}, '%')
+            OR description ILIKE CONCAT('%', #{keyword}, '%')
+            OR tags ILIKE CONCAT('%', #{keyword}, '%')
+          )
+        ORDER BY downloads DESC
+        LIMIT 20
+    </select>
+
+    <insert id="insertSkill" parameterType="com.aitdc.model.Skill" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_skill
+            (name, description, author, downloads, tags, is_public, feishu_enabled,
+             system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at)
+        VALUES
+            (#{name}, #{description}, #{author}, 0, #{tags}, #{isPublic}, 0,
+             #{systemPrompt}, #{overview}, #{catalog}, #{content}, #{example}, 0, #{ownerId}, NOW(), NOW())
+    </insert>
+
+    <update id="softDeleteSkill">
+        UPDATE ai_td_skill
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND owner_id = #{ownerId}
+          AND is_deleted = 0
+    </update>
+
+    <select id="selectByNameAndOwner" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE name = #{name}
+          AND owner_id = #{ownerId}
+    </select>
+
+    <select id="selectLeaderboard" resultType="java.util.Map">
+        SELECT s.id, s.name, s.author, s.downloads, s.description
+        FROM ai_td_skill s
+        WHERE s.is_public = 1 AND s.is_deleted = 0
+        ORDER BY s.downloads DESC
+        LIMIT 10
     </select>
 
 </mapper>

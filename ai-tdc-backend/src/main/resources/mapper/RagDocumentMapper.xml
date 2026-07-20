@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.RagDocumentMapper">
+
+    <resultMap id="ragDocResultMap" type="com.aitdc.model.RagDocument">
+        <id property="id" column="id"/>
+        <result property="content" column="content"/>
+        <result property="source" column="source"/>
+        <result property="chunkIndex" column="chunk_index"/>
+        <result property="embedding" column="embedding"/>
+        <result property="kbId" column="kb_id"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="fileName" column="file_name"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, content, source, chunk_index, kb_id, owner_id, file_name, created_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.RagDocument" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_rag_document (content, source, chunk_index, embedding, kb_id, owner_id, file_name, created_at)
+        VALUES (#{content}, #{source}, #{chunkIndex}, #{embedding}::vector, #{kbId}, #{ownerId}, #{fileName}, NOW())
+    </insert>
+
+    <insert id="batchInsert" parameterType="list">
+        INSERT INTO ai_td_rag_document (content, source, chunk_index, embedding, kb_id, owner_id, file_name, created_at)
+        VALUES
+        <foreach collection="list" item="d" separator=",">
+            (#{d.content}, #{d.source}, #{d.chunkIndex}, #{d.embedding}::vector, #{d.kbId}, #{d.ownerId}, #{d.fileName}, NOW())
+        </foreach>
+    </insert>
+
+    <select id="selectByKbId" resultMap="ragDocResultMap">
+        SELECT <include refid="columns"/>
+        FROM ai_td_rag_document
+        WHERE kb_id = #{kbId}
+        ORDER BY source, chunk_index
+    </select>
+
+    <select id="selectByKbIds" resultMap="ragDocResultMap">
+        SELECT <include refid="columns"/>
+        FROM ai_td_rag_document
+        WHERE kb_id IN
+        <foreach collection="kbIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY created_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM ai_td_rag_document
+        WHERE id = #{id}
+          AND (
+            kb_id IN (SELECT id FROM ai_td_kb WHERE owner_id = #{ownerId} AND is_seed = 0)
+            OR owner_id = #{ownerId}
+          )
+    </delete>
+
+    <delete id="deleteByKbId">
+        DELETE FROM ai_td_rag_document
+        WHERE kb_id = #{kbId}
+    </delete>
+
+    <select id="countByKbId" resultType="long">
+        SELECT COUNT(*) FROM ai_td_rag_document WHERE kb_id = #{kbId}
+    </select>
+
+    <select id="countByKbIds" resultType="long">
+        SELECT COUNT(*) FROM ai_td_rag_document
+        WHERE kb_id IN
+        <foreach collection="kbIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="listSourcesByKbId" resultType="string">
+        SELECT DISTINCT COALESCE(file_name, source) FROM ai_td_rag_document
+        WHERE kb_id = #{kbId} ORDER BY 1
+    </select>
+</mapper>

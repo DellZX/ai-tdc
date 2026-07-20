@@ -45,11 +45,16 @@ request.interceptors.request.use((config) => {
   return config
 })
 
-// 响应拦截器：统一将 snake_case key 转为 camelCase，401 跳转登录页
+// 响应拦截器：统一将 snake_case key 转为 camelCase，处理业务错误，401 跳转登录页
 request.interceptors.response.use(
   (response) => {
     if (response.data !== undefined) {
       response.data = toCamelCaseKeys(response.data)
+      const data = response.data
+      if (data && typeof data === 'object' && 'code' in data && data.code !== undefined && data.code !== 0 && data.code !== 200) {
+        const errorMsg = data.message || data.msg || '请求失败'
+        return Promise.reject(new Error(errorMsg))
+      }
     }
     return response
   },
@@ -59,7 +64,8 @@ request.interceptors.response.use(
       localStorage.removeItem('token')
       window.location.href = '/login'
     }
-    return Promise.reject(error)
+    const errorMsg = error.response?.data?.message || error.response?.data?.msg || error.message || '网络错误'
+    return Promise.reject(new Error(errorMsg))
   },
 )
 

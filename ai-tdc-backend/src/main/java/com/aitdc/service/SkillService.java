@@ -1,21 +1,16 @@
 package com.aitdc.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.aitdc.mapper.SkillMapper;
 import com.aitdc.model.Skill;
 import com.aitdc.model.SkillInstall;
 
-/**
- * Skill 技能市场服务。
- *
- * <p>提供公开技能列表查询、技能详情、用户安装与已安装列表。</p>
- *
- * @author ai-tdc
- * @date 2026-07-15
- */
 @Service
 public class SkillService {
 
@@ -25,32 +20,14 @@ public class SkillService {
         this.skillMapper = skillMapper;
     }
 
-    /**
-     * 获取所有公开技能列表。
-     *
-     * @return 公开技能列表（按下载量降序）
-     */
     public List<Skill> listPublicSkills() {
         return skillMapper.selectAllPublic();
     }
 
-    /**
-     * 根据 ID 获取技能详情。
-     *
-     * @param id 技能 ID
-     * @return 技能对象，不存在则返回 null
-     */
     public Skill getSkillById(Long id) {
         return skillMapper.selectById(id);
     }
 
-    /**
-     * 安装技能（若未安装则记录安装并自增下载量）。
-     *
-     * @param skillId 技能 ID
-     * @param userId  用户 ID
-     * @return true 表示新安装成功，false 表示已安装过
-     */
     public boolean installSkill(Long skillId, Integer userId) {
         SkillInstall existing = skillMapper.selectInstallBySkillIdAndUserId(skillId, userId);
         if (existing != null) {
@@ -64,13 +41,51 @@ public class SkillService {
         return true;
     }
 
-    /**
-     * 获取用户已安装的技能列表。
-     *
-     * @param userId 用户 ID
-     * @return 已安装技能列表（按安装时间倒序）
-     */
     public List<Skill> listInstalledSkills(Integer userId) {
         return skillMapper.selectInstalledByUserId(userId);
+    }
+
+    public List<Skill> searchPublic(String kw) {
+        if (kw == null || kw.isBlank()) {
+            return skillMapper.selectAllPublic().stream().limit(10).toList();
+        }
+        return skillMapper.searchPublic(kw);
+    }
+
+    @Transactional
+    public boolean uninstallSkill(Long skillId, Integer userId) {
+        SkillInstall existing = skillMapper.selectInstallBySkillIdAndUserId(skillId, userId);
+        if (existing == null) {
+            return false;
+        }
+        skillMapper.uninstall(skillId, userId);
+        skillMapper.decrementDownloads(skillId);
+        return true;
+    }
+
+    public Skill createSkill(Skill s) {
+        s.setIsPublic(1);
+        s.setIsDeleted(0);
+        s.setDownloads(0);
+        s.setFeishuEnabled(0);
+        s.setCreatedAt(LocalDateTime.now());
+        s.setUpdatedAt(LocalDateTime.now());
+        if (s.getCatalog() == null) {
+            s.setCatalog("[]");
+        }
+        skillMapper.insertSkill(s);
+        return s;
+    }
+
+    public boolean deleteSkill(Long id, Integer userId) {
+        return skillMapper.softDeleteSkill(id, userId) > 0;
+    }
+
+    public Skill findByNameAndOwner(String name, Integer uid) {
+        return skillMapper.selectByNameAndOwner(name, uid);
+    }
+
+    public List<Map<String, Object>> getLeaderboard() {
+        return skillMapper.selectLeaderboard();
     }
 }

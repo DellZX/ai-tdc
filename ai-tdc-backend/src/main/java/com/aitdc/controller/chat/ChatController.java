@@ -23,14 +23,19 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.aitdc.context.AuthContextHolder;
+import com.aitdc.mcp.tool.SkillTools;
 import com.aitdc.model.BackendApi;
 import com.aitdc.model.BackendApiOperation;
 import com.aitdc.model.BackendOperation;
+import com.aitdc.model.BackendUser;
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.HttpMethod;
+import com.aitdc.model.Skill;
 import com.aitdc.mcp.tool.DynamicApiToolCallback;
 import com.aitdc.mcp.tool.MusicTools;
 import com.aitdc.mcp.tool.TdcTools;
+import com.aitdc.rag.RagService;
+import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.ChatHistoryService;
 import com.aitdc.service.permission.BackendApiService;
 import com.aitdc.service.permission.BackendApiOperationService;
@@ -41,22 +46,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
-/**
- * Chat controller with SSE streaming support and conversation memory.
- *
- * <p>对话历史通过 {@link ChatHistoryService} 持久化到 Redis + MySQL，
- * 每次对话时自动检索最近上下文作为 system prompt 注入。
- *
- * <p>SSE 事件格式：
- * <ul>
- *   <li>{@code data:<text_content>} - 普通文本片段</li>
- *   <li>{@code data:tool_call:{...}} - 工具调用事件（JSON）</li>
- *   <li>{@code data:[DONE]} - 流结束</li>
- * </ul>
- *
- * @author ai-tdc
- * @date 2026-07-03
- */
 @RestController
 @RequestMapping("/ai-tdc/chat")
 public class ChatController {
@@ -74,6 +63,9 @@ public class ChatController {
     private final TdcApiClient tdcApiClient;
     private final TdcTools tdcTools;
     private final MusicTools musicTools;
+    private final SkillTools skillTools;
+    private final SkillService skillService;
+    private final RagService ragService;
     private final StringRedisTemplate redisTemplate;
 
     public ChatController(ChatClient chatClient,
@@ -84,6 +76,9 @@ public class ChatController {
                           TdcApiClient tdcApiClient,
                           TdcTools tdcTools,
                           MusicTools musicTools,
+                          SkillTools skillTools,
+                          SkillService skillService,
+                          RagService ragService,
                           StringRedisTemplate redisTemplate) {
         this.chatClient = chatClient;
         this.chatHistoryService = chatHistoryService;
@@ -93,16 +88,12 @@ public class ChatController {
         this.tdcApiClient = tdcApiClient;
         this.tdcTools = tdcTools;
         this.musicTools = musicTools;
+        this.skillTools = skillTools;
+        this.skillService = skillService;
+        this.ragService = ragService;
         this.redisTemplate = redisTemplate;
     }
 
-    /**
-     * 发送聊天消息，返回 SSE 流式响应。
-     *
-     * @param request 聊天请求（message + conversationId）
-     * @param authHeader Authorization header
-     * @return SSE 流式 AI 回复
-     */
     @PostMapping(value = "/send", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> send(
             @RequestBody ChatRequest request,
@@ -114,9 +105,19 @@ public class ChatController {
 
         String token = extractToken(authHeader);
         String userEmail = null;
+        Integer userId = null;
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication != null && authentication.isAuthenticated()) {
+            Object principal = authentication.getPrincipal();
+            if (principal instanceof BackendUser user) {
+                userId = user.getId();
+                AuthContextHolder.setUserId(userId);
+            }
+        }
+
         if (token != null) {
             AuthContextHolder.setBearerToken(token);
-            // 从 Redis 查询 userEmail，供工具调用时通过 X-User-Email 认证 TDC
             try {
                 userEmail = redisTemplate.opsForValue().get(TOKEN_EMAIL_KEY_PREFIX + token);
             } catch (Exception e) {
@@ -134,20 +135,30 @@ public class ChatController {
         try {
             List<ChatHistory> history = chatHistoryService.getHistory(sessionId, 10);
             String context = formatHistory(history);
-            chatHistoryService.saveMessage(sessionId, "user", request.message());
 
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            String userMessage = request.message();
+            if (request.kbIds() != null && !request.kbIds().isEmpty()) {
+                String ragContext = ragService.retrieveContext(request.message(), 4, request.kbIds());
+                if (ragContext != null && !ragContext.isBlank()) {
+                    userMessage = "【参考资料】\n" + ragContext + "\n\n【问题】" + request.message();
+                }
+            }
+
+            chatHistoryService.saveMessage(sessionId, "user", userMessage);
+
             List<ToolCallback> dynamicTools = getCoreTools(authentication);
 
             List<ToolCallback> allTools = new ArrayList<>();
             allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(tdcTools)));
             allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(musicTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(skillTools)));
             allTools.addAll(dynamicTools);
 
             log.info("Total tools available: {} (static: {}, dynamic: {})",
                 allTools.size(),
                 java.util.Arrays.asList(ToolCallbacks.from(tdcTools)).size()
-                    + java.util.Arrays.asList(ToolCallbacks.from(musicTools)).size(),
+                    + java.util.Arrays.asList(ToolCallbacks.from(musicTools)).size()
+                    + java.util.Arrays.asList(ToolCallbacks.from(skillTools)).size(),
                 dynamicTools.size());
 
             List<ToolCallback> wrappedTools = new ArrayList<>();
@@ -155,11 +166,11 @@ public class ChatController {
                 wrappedTools.add(new ToolCallbackEventWrapper(tc, sink, OBJECT_MAPPER, token, userEmail));
             }
 
-            var promptSpec = chatClient.prompt().user(request.message());
+            var promptSpec = chatClient.prompt().user(userMessage);
             StringBuilder systemPrompt = new StringBuilder();
             systemPrompt.append("你是 AI-TDC 智能助手，专注于音乐行业的数据分析与洞察。");
             systemPrompt.append("你可以调用可用的工具（Tool）来查询实时数据，");
-            systemPrompt.append("包括音乐榜单数据、抖音传播数据、版权信息、曲目监控等。");
+            systemPrompt.append("包括音乐榜单数据、抖音传播数据、版权信息、曲目监控、技能搜索与安装等。");
             systemPrompt.append("当用户询问数据相关问题时，请优先调用合适的工具获取数据后再回答。");
             systemPrompt.append("工具名称以 tdc_ 开头，后面跟着 HTTP 方法和接口路径。");
             systemPrompt.append("调用工具时，将请求参数放在 params 对象中传入。");
@@ -178,6 +189,24 @@ public class ChatController {
             systemPrompt.append("  例如：params={\"plat_id\":86, \"asset_id\":\"xxx\", \"idx\":1}");
             systemPrompt.append("- 注意：track-mkt-kpi/new/get-detail 接口必填参数是 asset_id 和 idx，不是 song_name 或 artist_name。");
             systemPrompt.append("- 如果 track-mkt-kpi 查不到数据，可以尝试 dmh-track-data/songs 接口（参数 keyword=歌曲名）搜索歌曲。");
+
+            if (userId != null) {
+                List<Skill> installedSkills = skillService.listInstalledSkills(userId);
+                if (installedSkills != null && !installedSkills.isEmpty()) {
+                    systemPrompt.append("\n\n【已安装技能】你已安装以下技能，当用户需要这些能力时请主动调用对应工具或按技能指引回答：\n");
+                    for (Skill s : installedSkills) {
+                        systemPrompt.append("- ").append(s.getName());
+                        if (s.getDescription() != null) {
+                            systemPrompt.append("（").append(s.getDescription()).append("）");
+                        }
+                        if (s.getSystemPrompt() != null) {
+                            systemPrompt.append("：").append(s.getSystemPrompt());
+                        }
+                        systemPrompt.append("\n");
+                    }
+                }
+            }
+
             systemPrompt.append("\n请用中文回答用户问题，并在回答中展示查询到的关键数据。");
             if (!context.isEmpty()) {
                 systemPrompt.append("\n\n以下是之前的对话历史，请结合上下文回答用户的问题：\n\n")
@@ -188,7 +217,6 @@ public class ChatController {
                 promptSpec.tools(wrappedTools.toArray(new ToolCallback[0]));
             }
 
-            // 在后台订阅流式响应，所有事件（文本 + 工具调用）都通过 sink 发出
             promptSpec.stream().content()
                 .doOnNext(chunk -> {
                     responseBuilder.append(chunk);
@@ -230,9 +258,6 @@ public class ChatController {
         return text.replace("\r\n", "\n").replace("\n", "\ndata:");
     }
 
-    /**
-     * 获取核心业务工具（限制数量，避免工具过多导致AI选择混乱）。
-     */
     private List<ToolCallback> getCoreTools(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return List.of();
@@ -254,7 +279,6 @@ public class ChatController {
             "/infringe", "/trend", "/rank"
         };
 
-        // 第一轮：优先业务接口
         for (BackendApi api : allApis) {
             if (count >= maxTools) break;
             if (api.getPattern() == null || api.getPattern().isBlank()) continue;
@@ -277,7 +301,6 @@ public class ChatController {
             count++;
         }
 
-        // 第二轮：补充其他接口
         if (count < maxTools) {
             for (BackendApi api : allApis) {
                 if (count >= maxTools) break;
@@ -325,9 +348,6 @@ public class ChatController {
             .collect(Collectors.joining("\n"));
     }
 
-    /**
-     * ToolCallback 包装器：在工具调用前后发送 SSE 事件通知前端。
-     */
     private static class ToolCallbackEventWrapper implements ToolCallback {
 
         private final ToolCallback delegate;
@@ -356,11 +376,15 @@ public class ChatController {
             log.info("Tool called: {}, input: {}", toolName, toolInput);
             emitEvent(toolName, "running", toolInput, null);
             try {
+                Integer userId = AuthContextHolder.getUserId();
                 if (bearerToken != null) {
                     AuthContextHolder.setBearerToken(bearerToken);
                 }
                 if (userEmail != null) {
                     AuthContextHolder.setUserEmail(userEmail);
+                }
+                if (userId != null) {
+                    AuthContextHolder.setUserId(userId);
                 }
                 String result = delegate.call(toolInput);
                 String summary = result != null && result.length() > 200

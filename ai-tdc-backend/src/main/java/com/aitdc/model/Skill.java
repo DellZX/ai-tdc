@@ -21,11 +21,13 @@ public class Skill {
     private String tags;
     private Integer isPublic;
     private Integer feishuEnabled;
+    private String systemPrompt;
     private String overview;
     private String catalog;
     private String content;
     private String example;
     private Integer isDeleted;
+    private Integer ownerId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -93,6 +95,14 @@ public class Skill {
         this.feishuEnabled = feishuEnabled;
     }
 
+    public String getSystemPrompt() {
+        return systemPrompt;
+    }
+
+    public void setSystemPrompt(String systemPrompt) {
+        this.systemPrompt = systemPrompt;
+    }
+
     public String getOverview() {
         return overview;
     }
@@ -131,6 +141,14 @@ public class Skill {
 
     public void setIsDeleted(Integer isDeleted) {
         this.isDeleted = isDeleted;
+    }
+
+    public Integer getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(Integer ownerId) {
+        this.ownerId = ownerId;
     }
 
     public LocalDateTime getCreatedAt() {

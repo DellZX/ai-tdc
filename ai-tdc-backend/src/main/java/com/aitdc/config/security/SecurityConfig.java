@@ -140,7 +140,9 @@ public class SecurityConfig {
                 .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/capabilities/**", "/ai-tdc/feishu/**",
                                  "/ai-tdc/chat/**", "/ai-tdc/rag/**", "/ai-tdc/agent/**",
                                  "/ai-tdc/music/**", "/ai-tdc/mcp/**", "/ai-tdc/knowledge/**",
-                                 "/ai-tdc/skills/**", "/ai-tdc/skill/**",
+                                 "/ai-tdc/skills/**", "/ai-tdc/skill/**", "/ai-tdc/kb/**",
+                                 "/ai-tdc/workspace/**", "/ai-tdc/dashboard/**",
+                                 "/ai-tdc/morning/**", "/ai-tdc/weekly/**", "/ai-tdc/onboarding/**",
                                  "/actuator/**", "/error").permitAll()
                 .anyRequest().access((authentication, context) -> {
                     try {
@@ -185,6 +187,20 @@ public class SecurityConfig {
         if (requestUri != null && (requestUri.startsWith("/ai-tdc/auth/")
                 || requestUri.startsWith("/ai-tdc/capabilities/")
                 || requestUri.startsWith("/ai-tdc/feishu/")
+                || requestUri.startsWith("/ai-tdc/chat/")
+                || requestUri.startsWith("/ai-tdc/rag/")
+                || requestUri.startsWith("/ai-tdc/agent/")
+                || requestUri.startsWith("/ai-tdc/music/")
+                || requestUri.startsWith("/ai-tdc/mcp/")
+                || requestUri.startsWith("/ai-tdc/knowledge/")
+                || requestUri.startsWith("/ai-tdc/skills/")
+                || requestUri.startsWith("/ai-tdc/skill/")
+                || requestUri.startsWith("/ai-tdc/kb/")
+                || requestUri.startsWith("/ai-tdc/workspace/")
+                || requestUri.startsWith("/ai-tdc/dashboard/")
+                || requestUri.startsWith("/ai-tdc/morning/")
+                || requestUri.startsWith("/ai-tdc/weekly/")
+                || requestUri.startsWith("/ai-tdc/onboarding/")
                 || requestUri.startsWith("/actuator/"))) {
             return true;
         }
@@ -197,7 +213,7 @@ public class SecurityConfig {
             return false;
         }
 
-        // ai-tdc 自身功能端点（chat/rag/agent/music/mcp/knowledge）：仅需认证通过即放行，
+        // ai-tdc 自身功能端点（chat/rag/agent/music/mcp/knowledge/skills/kb/workspace/dashboard/morning/weekly/onboarding）：仅需认证通过即放行，
         // 不走 center-data 的 backend_api URL 级权限校验。
         // 原因：这些是 ai-tdc 自有功能，非 center-data 代理接口；
         // center-data 细粒度权限仅用于动态工具调用（经 TdcApiClient 发起，不经过本过滤器）。
@@ -208,7 +224,13 @@ public class SecurityConfig {
                 || requestUri.startsWith("/ai-tdc/mcp/")
                 || requestUri.startsWith("/ai-tdc/knowledge/")
                 || requestUri.startsWith("/ai-tdc/skills/")
-                || requestUri.startsWith("/ai-tdc/skill/"))) {
+                || requestUri.startsWith("/ai-tdc/skill/")
+                || requestUri.startsWith("/ai-tdc/kb/")
+                || requestUri.startsWith("/ai-tdc/workspace/")
+                || requestUri.startsWith("/ai-tdc/dashboard/")
+                || requestUri.startsWith("/ai-tdc/morning/")
+                || requestUri.startsWith("/ai-tdc/weekly/")
+                || requestUri.startsWith("/ai-tdc/onboarding/"))) {
             return true;
         }
 

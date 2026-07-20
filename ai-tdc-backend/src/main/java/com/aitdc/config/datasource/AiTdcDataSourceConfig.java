@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -59,6 +60,9 @@ public class AiTdcDataSourceConfig {
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Mcp*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Chat*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Skill*.xml")));
+        locations.addAll(List.of(resolver.getResources("classpath:mapper/Kb*.xml")));
+        locations.addAll(List.of(resolver.getResources("classpath:mapper/Rag*.xml")));
+        locations.addAll(List.of(resolver.getResources("classpath:mapper/Workspace*.xml")));
         factory.setMapperLocations(locations.toArray(new Resource[0]));
         factory.setTypeAliasesPackage("com.aitdc.model");
         return factory.getObject();
@@ -70,5 +74,10 @@ public class AiTdcDataSourceConfig {
     @Bean
     public DataSourceTransactionManager aiTdcTransactionManager(@Qualifier("aiTdcDataSource") DataSource dataSource) {
         return new DataSourceTransactionManager(dataSource);
+    }
+
+    @Bean("aiTdcJdbcTemplate")
+    public JdbcTemplate aiTdcJdbcTemplate(@Qualifier("aiTdcDataSource") DataSource dataSource) {
+        return new JdbcTemplate(dataSource);
     }
 }

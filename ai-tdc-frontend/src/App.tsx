@@ -7,6 +7,8 @@ import ChatPage from './pages/chat'
 import KnowledgePage from './pages/knowledge'
 import CapabilitiesPage from './pages/capabilities'
 import SkillsPage from './pages/skills'
+import WorkspacePage from './pages/workspace'
+import DashboardPage from './pages/dashboard'
 
 /**
  * 路由级认证守卫。
@@ -81,11 +83,13 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/" element={<ProtectedRoute><BasicLayout /></ProtectedRoute>}>
-            <Route index element={<Navigate to="/chat" replace />} />
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<DashboardPage />} />
             <Route path="chat" element={<ChatPage />} />
             <Route path="knowledge" element={<KnowledgePage />} />
             <Route path="capabilities" element={<CapabilitiesPage />} />
             <Route path="skills" element={<SkillsPage />} />
+            <Route path="workspace" element={<WorkspacePage />} />
           </Route>
         </Routes>
       </AntApp>

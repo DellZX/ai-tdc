@@ -117,10 +117,17 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
             }
 
             // 加载 leaf operations 作为 authorities（center-data 同口径逻辑）
-            List<SimpleGrantedAuthority> authorities = backendOperationService
-                    .queryAuthorityNamesByUserId(userId).stream()
-                    .map(SimpleGrantedAuthority::new)
-                    .toList();
+            // 本地开发环境权限表可能不完整，加载失败时降级为空权限列表（不影响认证身份）
+            List<SimpleGrantedAuthority> authorities;
+            try {
+                authorities = backendOperationService
+                        .queryAuthorityNamesByUserId(userId).stream()
+                        .map(SimpleGrantedAuthority::new)
+                        .toList();
+            } catch (Exception e) {
+                log.warn("BearerTokenAuthenticationFilter: failed to load authorities for userId={}, fallback to empty: {}", userId, e.getMessage());
+                authorities = List.of();
+            }
 
             // principal = BackendUser，credentials = null，已认证
             UsernamePasswordAuthenticationToken authentication =

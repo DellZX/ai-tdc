@@ -14,6 +14,8 @@ import {
   Empty,
   Spin,
   Alert,
+  Popover,
+  Checkbox,
 } from 'antd'
 import type { MenuProps } from 'antd'
 import {
@@ -30,10 +32,12 @@ import {
   TeamOutlined,
   RobotOutlined,
   DeleteOutlined,
+  BookOutlined,
 } from '@ant-design/icons'
 import { Bubble, Sender } from '@ant-design/x'
 import { streamMessage } from '../../services/chat'
 import type { ToolCallInfo, ToolCallStatus } from '../../services/chat'
+import { listKbs, type KbItem } from '../../services/rag'
 import './chat.css'
 
 const { Text, Title, Paragraph } = Typography
@@ -216,6 +220,9 @@ function ChatPage() {
   const [musicLyrics, setMusicLyrics] = useState('')
   const [musicMode, setMusicMode] = useState<'auto' | 'custom'>('auto')
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false)
+  const [kbList, setKbList] = useState<KbItem[]>([])
+  const [selectedKbIds, setSelectedKbIds] = useState<number[]>([])
+  const [kbPopoverOpen, setKbPopoverOpen] = useState(false)
 
   const cancelRef = useRef(false)
   const abortControllerRef = useRef<AbortController | null>(null)
@@ -234,6 +241,20 @@ function ChatPage() {
   useEffect(() => {
     saveActiveKey(activeKey)
   }, [activeKey])
+
+  useEffect(() => {
+    listKbs()
+      .then((kbs) => {
+        setKbList(kbs)
+        const seedKb = kbs.find((k) => k.isSeed === 1)
+        if (seedKb) {
+          setSelectedKbIds([seedKb.id])
+        } else if (kbs.length > 0) {
+          setSelectedKbIds([kbs[0].id])
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const genMsgKey = () => `msg-${++msgIdRef.current}-${Math.random().toString(36).slice(2, 8)}`
   const genConvKey = () => `conv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -366,7 +387,7 @@ function ChatPage() {
     }
 
     try {
-      for await (const event of streamMessage(trimmed, targetKey, controller.signal)) {
+      for await (const event of streamMessage(trimmed, targetKey, controller.signal, selectedKbIds)) {
         if (cancelRef.current) break
         updateMessages(targetKey, (prev) =>
           prev.map((m) => {
@@ -618,6 +639,40 @@ function ChatPage() {
                   /{activeSkill}
                 </Tag>
               )}
+              <Popover
+                title="选择知识库"
+                trigger="click"
+                open={kbPopoverOpen}
+                onOpenChange={setKbPopoverOpen}
+                content={
+                  <div style={{ maxWidth: 280, maxHeight: 300, overflowY: 'auto' }}>
+                    <Checkbox.Group
+                      value={selectedKbIds}
+                      onChange={(vals) => setSelectedKbIds(vals as number[])}
+                      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+                    >
+                      {kbList.map((kb) => (
+                        <Checkbox key={kb.id} value={kb.id}>
+                          <Space size={4}>
+                            <span>{kb.icon}</span>
+                            <span>{kb.name}</span>
+                            {kb.isSeed === 1 && <Tag color="blue" style={{ margin: 0 }}>企业</Tag>}
+                          </Space>
+                        </Checkbox>
+                      ))}
+                    </Checkbox.Group>
+                    {kbList.length === 0 && <Text type="secondary">暂无知识库</Text>}
+                  </div>
+                }
+              >
+                <button
+                  type="button"
+                  className={`chat-mode-btn ${selectedKbIds.length > 0 ? 'active' : ''} press`}
+                >
+                  <BookOutlined />
+                  <span>知识库{selectedKbIds.length > 0 ? `(${selectedKbIds.length})` : ''}</span>
+                </button>
+              </Popover>
             </div>
 
             {mode === 'agent' && (

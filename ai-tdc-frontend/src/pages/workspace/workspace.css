@@ -1,0 +1,98 @@
+.workspace-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.workspace-header {
+  margin-bottom: 24px;
+}
+
+.workspace-header h2 {
+  margin: 0 0 8px 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.workspace-header p {
+  margin: 0;
+  color: #666;
+}
+
+.workspace-init-card {
+  text-align: center;
+  padding: 48px 24px;
+}
+
+.workspace-init-card .anticon {
+  font-size: 48px;
+  color: #1890ff;
+  margin-bottom: 16px;
+}
+
+.workspace-tabs {
+  background: #fff;
+  border-radius: 8px;
+  padding: 0;
+}
+
+.workspace-tabs .ant-tabs-nav {
+  padding: 0 24px;
+  margin: 0;
+}
+
+.workspace-tabs .ant-tabs-content {
+  padding: 24px;
+}
+
+.import-panel,
+.query-panel,
+.ai-query-panel,
+.tables-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.form-row .ant-input,
+.form-row .ant-input-affix-wrapper {
+  flex: 1;
+}
+
+.sql-editor {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.query-result {
+  margin-top: 16px;
+}
+
+.query-result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ai-sql-box {
+  background: #f6f8fa;
+  border: 1px solid #e1e4e8;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 13px;
+}
+
+.table-actions {
+  display: flex;
+  gap: 8px;
+}

@@ -13,6 +13,10 @@ import {
   Tooltip,
   Alert,
   Spin,
+  Modal,
+  Form,
+  message,
+  Select,
 } from 'antd'
 import {
   SearchOutlined,
@@ -26,24 +30,26 @@ import {
   ExperimentOutlined,
   BellOutlined,
   ReloadOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons'
 import { sendFeishuNotification } from '../../services/feishu'
 import {
   listSkills,
   listInstalledSkills,
   installSkill,
+  uninstallSkill,
+  createSkill,
+  searchSkills,
   type SkillItem,
+  type CreateSkillParams,
 } from '../../services/skill'
 import './skills.css'
 
 const { Title, Text, Paragraph } = Typography
 const { TabPane } = Tabs
 const { Search } = Input
+const { TextArea } = Input
 
-/**
- * 极简 markdown 渲染器(单文件内使用,避免引入新依赖)。
- * 支持: # ## 标题、- 列表、**粗体**、`行内代码`、```代码块```、> 引用、段落。
- */
 function MiniMarkdown({ source }: { source: string }) {
   const lines = source.split('\n')
   const blocks: ReactNode[] = []
@@ -53,7 +59,6 @@ function MiniMarkdown({ source }: { source: string }) {
   while (i < lines.length) {
     const line = lines[i]
 
-    // 代码块
     if (line.trim().startsWith('```')) {
       const codeLines: string[] = []
       i++
@@ -61,7 +66,7 @@ function MiniMarkdown({ source }: { source: string }) {
         codeLines.push(lines[i])
         i++
       }
-      i++ // 跳过结束的 ```
+      i++
       blocks.push(
         <pre className="md-code-block" key={key++}>
           <code>{codeLines.join('\n')}</code>
@@ -70,13 +75,11 @@ function MiniMarkdown({ source }: { source: string }) {
       continue
     }
 
-    // 空行
     if (line.trim() === '') {
       i++
       continue
     }
 
-    // 标题
     if (line.startsWith('# ')) {
       blocks.push(
         <h3 className="md-h1" key={key++}>
@@ -96,7 +99,6 @@ function MiniMarkdown({ source }: { source: string }) {
       continue
     }
 
-    // 引用
     if (line.startsWith('> ')) {
       blocks.push(
         <blockquote className="md-quote" key={key++}>
@@ -107,7 +109,6 @@ function MiniMarkdown({ source }: { source: string }) {
       continue
     }
 
-    // 列表项(连续合并)
     if (line.startsWith('- ')) {
       const items: ReactNode[] = []
       while (i < lines.length && lines[i].startsWith('- ')) {
@@ -120,7 +121,6 @@ function MiniMarkdown({ source }: { source: string }) {
       continue
     }
 
-    // 有序列表
     const orderedMatch = line.match(/^(\d+)\.\s(.*)/)
     if (orderedMatch) {
       const items: ReactNode[] = []
@@ -134,7 +134,6 @@ function MiniMarkdown({ source }: { source: string }) {
       continue
     }
 
-    // 段落
     blocks.push(
       <p className="md-p" key={key++}>
         {renderInline(line)}
@@ -146,7 +145,6 @@ function MiniMarkdown({ source }: { source: string }) {
   return <div className="md-body">{blocks}</div>
 }
 
-/** 渲染行内 **粗体** 和 `代码` */
 function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = []
   const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g
@@ -175,11 +173,13 @@ function SkillCard({
   skill,
   installed,
   onInstall,
+  onUninstall,
   onOpen,
 }: {
   skill: SkillItem
   installed: boolean
   onInstall: (s: SkillItem) => void
+  onUninstall: (s: SkillItem) => void
   onOpen: (s: SkillItem) => void
 }) {
   return (
@@ -194,6 +194,7 @@ function SkillCard({
         <div className="skill-title-area">
           <Space size={6}>
             <Text strong className="skill-name">{skill.name}</Text>
+            {installed && <Tag color="green">已安装</Tag>}
             {skill.feishuEnabled && (
               <Tooltip title="支持飞书推送">
                 <BellOutlined className="skill-feishu-icon" />
@@ -213,17 +214,27 @@ function SkillCard({
         ))}
       </div>
       <div className="skill-actions" onClick={(e) => e.stopPropagation()}>
-        <Button
-          type={installed ? 'default' : 'primary'}
-          size="small"
-          icon={installed ? <StarOutlined /> : <DownloadOutlined />}
-          onClick={() => onInstall(skill)}
-          className="press"
-          disabled={installed}
-        >
-          {installed ? '已安装' : '安装'}
-        </Button>
-        {/* <Text className="skill-click-hint"><BookOutlined /> 点击卡片查看详情</Text> */}
+        {installed ? (
+          <Button
+            type="default"
+            size="small"
+            icon={<DeleteOutlined />}
+            onClick={() => onUninstall(skill)}
+            className="press"
+          >
+            卸载
+          </Button>
+        ) : (
+          <Button
+            type="primary"
+            size="small"
+            icon={<DownloadOutlined />}
+            onClick={() => onInstall(skill)}
+            className="press"
+          >
+            安装
+          </Button>
+        )}
       </div>
     </Card>
   )
@@ -239,21 +250,27 @@ function SkillsPage() {
   const [installingId, setInstallingId] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; msg: string } | null>(null)
+  const [uploadModalOpen, setUploadModalOpen] = useState(false)
+  const [uploadForm] = Form.useForm<CreateSkillParams>()
+  const [uploading, setUploading] = useState(false)
+  const [tagInput, setTagInput] = useState<string[]>([])
 
   const showNotice = (type: 'success' | 'error', msg: string) => {
     setNotice({ type, msg })
     setTimeout(() => setNotice(null), 3000)
   }
 
-  /** 加载社区 Skill + 当前用户已安装 Skill */
-  const loadSkills = useCallback(async () => {
+  const loadSkills = useCallback(async (keyword?: string) => {
     setLoading(true)
     try {
-      const [all, installed] = await Promise.all([listSkills(), listInstalledSkills()])
+      const [all, installed] = await Promise.all([
+        keyword ? searchSkills(keyword) : listSkills(),
+        listInstalledSkills(),
+      ])
       setSkills(all)
       setInstalledIds(new Set(installed.map((s) => s.id)))
     } catch {
-      showNotice('error', '加载 Skill 列表失败,请检查后端服务')
+      showNotice('error', '加载 Skill 列表失败，请检查后端服务')
     } finally {
       setLoading(false)
     }
@@ -263,30 +280,76 @@ function SkillsPage() {
     loadSkills()
   }, [loadSkills])
 
-  /** 安装 Skill:调用后端接口,成功后刷新已安装集合 */
+  const handleSearch = (value: string) => {
+    setSearchText(value)
+    loadSkills(value)
+  }
+
   const handleInstall = async (skill: SkillItem) => {
     if (installedIds.has(skill.id)) return
     setInstallingId(skill.id)
     try {
       const msg = await installSkill(skill.id)
       setInstalledIds((prev) => new Set(prev).add(skill.id))
-      // 刷新列表以获取最新下载数
       const all = await listSkills()
       setSkills(all)
-      showNotice('success', msg || `已安装 ${skill.name}`)
+      message.success(msg || `已安装 ${skill.name}`)
       if (detailSkill && detailSkill.id === skill.id) {
         const updated = all.find((s) => s.id === skill.id)
         if (updated) setDetailSkill(updated)
       }
     } catch {
-      showNotice('error', `安装 ${skill.name} 失败`)
+      message.error(`安装 ${skill.name} 失败`)
     } finally {
       setInstallingId(null)
     }
   }
 
+  const handleUninstall = async (skill: SkillItem) => {
+    setInstallingId(skill.id)
+    try {
+      const msg = await uninstallSkill(skill.id)
+      setInstalledIds((prev) => {
+        const next = new Set(prev)
+        next.delete(skill.id)
+        return next
+      })
+      const all = await listSkills()
+      setSkills(all)
+      message.success(msg || `已卸载 ${skill.name}`)
+      if (detailSkill && detailSkill.id === skill.id) {
+        const updated = all.find((s) => s.id === skill.id)
+        if (updated) setDetailSkill(updated)
+      }
+    } catch {
+      message.error(`卸载 ${skill.name} 失败`)
+    } finally {
+      setInstallingId(null)
+    }
+  }
+
+  const handleUpload = async () => {
+    try {
+      const values = await uploadForm.validateFields()
+      setUploading(true)
+      const tagsStr = tagInput.join(',')
+      await createSkill({ ...values, tags: tagsStr })
+      message.success('上传成功')
+      setUploadModalOpen(false)
+      uploadForm.resetFields()
+      setTagInput([])
+      loadSkills(searchText)
+    } catch (err: any) {
+      if (err?.errorFields) return
+      message.error('上传失败')
+    } finally {
+      setUploading(false)
+    }
+  }
+
   const filteredSkills = skills.filter(
     (s) =>
+      !searchText ||
       s.name.toLowerCase().includes(searchText.toLowerCase()) ||
       s.description.toLowerCase().includes(searchText.toLowerCase()),
   )
@@ -316,7 +379,7 @@ function SkillsPage() {
           <div>
             <Title level={4} className="skills-hero-title">Skill 社区</Title>
             <Paragraph className="skills-hero-desc">
-              发现并安装社区 Skill,也可以上传自己的 Skill 供他人使用。
+              发现并安装社区 Skill，也可以上传自己的 Skill 供他人使用。
             </Paragraph>
           </div>
         </div>
@@ -325,18 +388,20 @@ function SkillsPage() {
       <Card className="skills-main-card anim-fade-in">
         <div className="skills-toolbar">
           <Search
-            placeholder="搜索 Skill 名称或描述"
+            placeholder="搜索 Skill 名称、描述或标签"
             allowClear
-            onSearch={setSearchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            onSearch={handleSearch}
+            onChange={(e) => {
+              if (!e.target.value) handleSearch('')
+            }}
             className="skills-search"
             prefix={<SearchOutlined />}
           />
-          <Button icon={<ReloadOutlined />} onClick={loadSkills} loading={loading} className="press">
+          <Button icon={<ReloadOutlined />} onClick={() => loadSkills(searchText)} loading={loading} className="press">
             刷新
           </Button>
-          <Button type="primary" icon={<UploadOutlined />} className="press" disabled>
-            上传 Skill
+          <Button type="primary" icon={<UploadOutlined />} className="press" onClick={() => setUploadModalOpen(true)}>
+            上传我的 Skill
           </Button>
         </div>
 
@@ -352,6 +417,7 @@ function SkillsPage() {
                       skill={skill}
                       installed={isInstalled(skill.id)}
                       onInstall={handleInstall}
+                      onUninstall={handleUninstall}
                       onOpen={setDetailSkill}
                     />
                   </List.Item>
@@ -369,6 +435,7 @@ function SkillsPage() {
                       skill={skill}
                       installed={true}
                       onInstall={handleInstall}
+                      onUninstall={handleUninstall}
                       onOpen={setDetailSkill}
                     />
                   </List.Item>
@@ -379,6 +446,50 @@ function SkillsPage() {
           </Tabs>
         </Spin>
       </Card>
+
+      <Modal
+        title="上传我的 Skill"
+        open={uploadModalOpen}
+        onOk={handleUpload}
+        onCancel={() => setUploadModalOpen(false)}
+        confirmLoading={uploading}
+        width={640}
+        okText="上传"
+        cancelText="取消"
+      >
+        <Form form={uploadForm} layout="vertical">
+          <Form.Item name="name" label="技能名称" rules={[{ required: true, message: '请输入名称' }]}>
+            <Input placeholder="例如：数据可视化助手" />
+          </Form.Item>
+          <Form.Item name="description" label="简短描述" rules={[{ required: true, message: '请输入描述' }]}>
+            <Input placeholder="一句话说明这个 Skill 能做什么" />
+          </Form.Item>
+          <Form.Item label="标签" required>
+            <Select
+              mode="tags"
+              placeholder="输入标签后回车"
+              value={tagInput}
+              onChange={setTagInput}
+              style={{ width: '100%' }}
+            />
+          </Form.Item>
+          <Form.Item name="systemPrompt" label="能力说明 (System Prompt)" rules={[{ required: true }]}>
+            <TextArea
+              rows={3}
+              placeholder="告诉 AI 何时以及如何使用此 Skill，例如：当用户需要数据可视化时，自动调用此技能生成图表..."
+            />
+          </Form.Item>
+          <Form.Item name="overview" label="能力简介">
+            <TextArea rows={2} placeholder="简要介绍技能能力" />
+          </Form.Item>
+          <Form.Item name="content" label="详细说明 (Markdown)" rules={[{ required: true }]}>
+            <TextArea rows={4} placeholder="详细文档，支持 Markdown 格式" />
+          </Form.Item>
+          <Form.Item name="example" label="使用示例">
+            <TextArea rows={2} placeholder="例如：帮我把这份销售数据画成柱状图" />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Drawer
         title={detailSkill ? detailSkill.name : ''}
@@ -395,11 +506,19 @@ function SkillsPage() {
               <Space size={8}>
                 <Tag className="skill-detail-author"><UserOutlined /> {detailSkill.author}</Tag>
                 <Tag className="skill-detail-downloads"><DownloadOutlined /> {detailSkill.downloads}</Tag>
+                {isInstalled(detailSkill.id) && <Tag color="green"><StarOutlined /> 已安装</Tag>}
                 {detailSkill.feishuEnabled && (
                   <Tag color="green"><BellOutlined /> 飞书推送</Tag>
                 )}
               </Space>
             </div>
+
+            {detailSkill.systemPrompt && (
+              <div className="skill-detail-section">
+                <Text strong className="skill-detail-section-title">能力说明</Text>
+                <Paragraph className="skill-detail-overview">{detailSkill.systemPrompt}</Paragraph>
+              </div>
+            )}
 
             <div className="skill-detail-section">
               <Text strong className="skill-detail-section-title">简介</Text>
@@ -442,16 +561,26 @@ function SkillsPage() {
             )}
 
             <div className="skill-detail-actions">
-              <Button
-                type={isInstalled(detailSkill.id) ? 'default' : 'primary'}
-                icon={isInstalled(detailSkill.id) ? <StarOutlined /> : <DownloadOutlined />}
-                onClick={() => handleInstall(detailSkill)}
-                disabled={isInstalled(detailSkill.id) || installingId === detailSkill.id}
-                loading={installingId === detailSkill.id}
-                className="press"
-              >
-                {isInstalled(detailSkill.id) ? '已安装' : '安装'}
-              </Button>
+              {isInstalled(detailSkill.id) ? (
+                <Button
+                  icon={<DeleteOutlined />}
+                  onClick={() => handleUninstall(detailSkill)}
+                  loading={installingId === detailSkill.id}
+                  className="press"
+                >
+                  卸载
+                </Button>
+              ) : (
+                <Button
+                  type="primary"
+                  icon={<DownloadOutlined />}
+                  onClick={() => handleInstall(detailSkill)}
+                  loading={installingId === detailSkill.id}
+                  className="press"
+                >
+                  安装
+                </Button>
+              )}
               {detailSkill.feishuEnabled && (
                 <Button
                   icon={<BellOutlined />}
@@ -462,12 +591,12 @@ function SkillsPage() {
                       const text = `【AI-TDC Skill 订阅】${detailSkill.name}\n\n${detailSkill.overview}\n\n请在 AI-TDC 平台查看详情并配置定时任务。`
                       const result = await sendFeishuNotification(text)
                       if (result.code === 0) {
-                        showNotice('success', '已推送到飞书,请查看通知邮箱')
+                        message.success('已推送到飞书')
                       } else {
-                        showNotice('error', result.message || '推送失败')
+                        message.error(result.message || '推送失败')
                       }
                     } catch {
-                      showNotice('error', '飞书推送失败,请检查后端服务是否启动')
+                      message.error('飞书推送失败')
                     } finally {
                       setFeishuLoading(false)
                     }

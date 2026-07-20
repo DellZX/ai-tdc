@@ -6,10 +6,13 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.aitdc.model.BackendUser;
@@ -19,14 +22,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-/**
- * Skill 技能市场控制器。
- *
- * <p>提供公开技能列表、技能详情、用户安装与已安装列表等接口。</p>
- *
- * @author ai-tdc
- * @date 2026-07-15
- */
 @RestController
 @RequestMapping("/ai-tdc/skills")
 public class SkillController {
@@ -39,11 +34,6 @@ public class SkillController {
         this.objectMapper = new ObjectMapper();
     }
 
-    /**
-     * 获取所有公开技能列表。
-     *
-     * @return 技能列表
-     */
     @GetMapping
     public Map<String, Object> list() {
         List<Skill> skills = skillService.listPublicSkills();
@@ -56,12 +46,27 @@ public class SkillController {
         return response;
     }
 
-    /**
-     * 获取技能详情。
-     *
-     * @param id 技能 ID
-     * @return 技能详情
-     */
+    @GetMapping("/search")
+    public Map<String, Object> search(@RequestParam(required = false) String keyword) {
+        List<Skill> skills = skillService.searchPublic(keyword);
+        List<Map<String, Object>> data = skills.stream()
+            .map(this::toDto)
+            .toList();
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("code", 0);
+        response.put("data", data);
+        return response;
+    }
+
+    @GetMapping("/leaderboard")
+    public Map<String, Object> leaderboard() {
+        List<Map<String, Object>> data = skillService.getLeaderboard();
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("code", 0);
+        response.put("data", data);
+        return response;
+    }
+
     @GetMapping("/{id}")
     public Map<String, Object> detail(@PathVariable Long id) {
         Skill skill = skillService.getSkillById(id);
@@ -71,20 +76,11 @@ public class SkillController {
         return response;
     }
 
-    /**
-     * 安装技能（为当前登录用户）。
-     *
-     * @param id 技能 ID
-     * @return 安装结果
-     */
     @PostMapping("/{id}/install")
     public Map<String, Object> install(@PathVariable Long id) {
         Integer userId = currentUserId();
         if (userId == null) {
-            Map<String, Object> response = new LinkedHashMap<>();
-            response.put("code", 401);
-            response.put("message", "请先登录");
-            return response;
+            return error(401, "请先登录");
         }
         boolean installed = skillService.installSkill(id, userId);
         Map<String, Object> response = new LinkedHashMap<>();
@@ -93,11 +89,68 @@ public class SkillController {
         return response;
     }
 
-    /**
-     * 获取当前用户已安装的技能列表。
-     *
-     * @return 已安装技能列表
-     */
+    @PostMapping("/{id}/uninstall")
+    public Map<String, Object> uninstall(@PathVariable Long id) {
+        Integer userId = currentUserId();
+        if (userId == null) {
+            return error(401, "请先登录");
+        }
+        boolean uninstalled = skillService.uninstallSkill(id, userId);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("code", 0);
+        response.put("message", uninstalled ? "卸载成功" : "未安装该技能");
+        return response;
+    }
+
+    @DeleteMapping("/{id}")
+    public Map<String, Object> delete(@PathVariable Long id) {
+        Integer userId = currentUserId();
+        if (userId == null) {
+            return error(401, "请先登录");
+        }
+        boolean deleted = skillService.deleteSkill(id, userId);
+        Map<String, Object> response = new LinkedHashMap<>();
+        if (deleted) {
+            response.put("code", 0);
+            response.put("message", "删除成功");
+        } else {
+            response.put("code", 403);
+            response.put("message", "无权删除该技能");
+        }
+        return response;
+    }
+
+    @PostMapping
+    public Map<String, Object> create(@RequestBody SkillDTO dto) {
+        Integer userId = currentUserId();
+        if (userId == null) {
+            return error(401, "请先登录");
+        }
+        String author = currentUsername(userId);
+        if (skillService.findByNameAndOwner(dto.getName(), userId) != null) {
+            return error(400, "已存在同名技能");
+        }
+        Skill skill = new Skill();
+        skill.setName(dto.getName());
+        skill.setDescription(dto.getDescription());
+        skill.setAuthor(author);
+        skill.setTags(dto.getTags());
+        skill.setSystemPrompt(dto.getSystemPrompt());
+        skill.setOverview(dto.getOverview());
+        skill.setContent(dto.getContent());
+        skill.setExample(dto.getExample());
+        skill.setOwnerId(userId);
+        if (dto.getCatalog() != null) {
+            skill.setCatalog(dto.getCatalog());
+        }
+        Skill created = skillService.createSkill(skill);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("code", 0);
+        response.put("message", "创建成功");
+        response.put("data", toDto(created));
+        return response;
+    }
+
     @GetMapping("/installed")
     public Map<String, Object> installed() {
         Integer userId = currentUserId();
@@ -117,11 +170,13 @@ public class SkillController {
         return response;
     }
 
-    /**
-     * 从 SecurityContextHolder 获取当前登录用户 ID。
-     *
-     * @return 用户 ID，未登录返回 null
-     */
+    private Map<String, Object> error(int code, String message) {
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("code", code);
+        resp.put("message", message);
+        return resp;
+    }
+
     private Integer currentUserId() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
@@ -134,15 +189,20 @@ public class SkillController {
         return null;
     }
 
-    /**
-     * 将 Skill 实体转换为 snake_case 的 DTO Map。
-     *
-     * <p>tags（逗号分隔字符串）拆分为数组；catalog（JSON 数组字符串）解析为 List；
-     * isPublic / feishuEnabled（0/1）转换为布尔值。</p>
-     *
-     * @param skill 技能实体
-     * @return DTO Map
-     */
+    private String currentUsername(Integer userId) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated()) {
+            Object principal = auth.getPrincipal();
+            if (principal instanceof BackendUser user) {
+                String name = user.getUsername();
+                if (name != null && !name.isBlank()) {
+                    return name;
+                }
+            }
+        }
+        return "员工" + userId;
+    }
+
     private Map<String, Object> toDto(Skill skill) {
         Map<String, Object> dto = new LinkedHashMap<>();
         dto.put("id", skill.getId());
@@ -153,19 +213,15 @@ public class SkillController {
         dto.put("tags", parseTags(skill.getTags()));
         dto.put("is_public", Integer.valueOf(1).equals(skill.getIsPublic()));
         dto.put("feishu_enabled", Integer.valueOf(1).equals(skill.getFeishuEnabled()));
+        dto.put("system_prompt", skill.getSystemPrompt());
         dto.put("overview", skill.getOverview());
         dto.put("catalog", parseCatalog(skill.getCatalog()));
         dto.put("content", skill.getContent());
         dto.put("example", skill.getExample());
+        dto.put("owner_id", skill.getOwnerId());
         return dto;
     }
 
-    /**
-     * 将逗号分隔的 tags 字符串拆分为数组。
-     *
-     * @param tags 标签字符串
-     * @return 标签数组
-     */
     private List<String> parseTags(String tags) {
         if (tags == null || tags.isBlank()) {
             return List.of();
@@ -176,12 +232,6 @@ public class SkillController {
             .toList();
     }
 
-    /**
-     * 将 catalog JSON 数组字符串解析为 List<Map>。
-     *
-     * @param catalog JSON 数组字符串
-     * @return 目录列表
-     */
     private List<Map<String, String>> parseCatalog(String catalog) {
         if (catalog == null || catalog.isBlank()) {
             return List.of();
@@ -191,5 +241,33 @@ public class SkillController {
         } catch (JsonProcessingException e) {
             return List.of();
         }
+    }
+
+    public static class SkillDTO {
+        private String name;
+        private String description;
+        private String tags;
+        private String systemPrompt;
+        private String overview;
+        private String catalog;
+        private String content;
+        private String example;
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+        public String getTags() { return tags; }
+        public void setTags(String tags) { this.tags = tags; }
+        public String getSystemPrompt() { return systemPrompt; }
+        public void setSystemPrompt(String systemPrompt) { this.systemPrompt = systemPrompt; }
+        public String getOverview() { return overview; }
+        public void setOverview(String overview) { this.overview = overview; }
+        public String getCatalog() { return catalog; }
+        public void setCatalog(String catalog) { this.catalog = catalog; }
+        public String getContent() { return content; }
+        public void setContent(String content) { this.content = content; }
+        public String getExample() { return example; }
+        public void setExample(String example) { this.example = example; }
     }
 }

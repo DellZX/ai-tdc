@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.KbMapper">
+
+    <resultMap id="kbResultMap" type="com.aitdc.model.Kb">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="scope" column="scope"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="icon" column="icon"/>
+        <result property="isSeed" column="is_seed"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, name, description, scope, owner_id, icon, is_seed, is_deleted, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.Kb" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_kb (name, description, scope, owner_id, icon, is_seed, is_deleted, created_at, updated_at)
+        VALUES (#{name}, #{description}, #{scope}, #{ownerId}, #{icon}, #{isSeed}, 0, NOW(), NOW())
+    </insert>
+
+    <select id="selectById" resultMap="kbResultMap">
+        SELECT <include refid="columns"/>
+        FROM ai_td_kb
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectPublic" resultMap="kbResultMap">
+        SELECT <include refid="columns"/>
+        FROM ai_td_kb
+        WHERE scope = 'public' AND is_deleted = 0
+        ORDER BY is_seed DESC, created_at ASC
+    </select>
+
+    <select id="selectByOwner" resultMap="kbResultMap">
+        SELECT <include refid="columns"/>
+        FROM ai_td_kb
+        WHERE owner_id = #{ownerId} AND is_deleted = 0
+        ORDER BY created_at ASC
+    </select>
+
+    <select id="selectAvailableForUser" resultMap="kbResultMap">
+        SELECT <include refid="columns"/>
+        FROM ai_td_kb
+        WHERE is_deleted = 0
+          AND (scope = 'public' OR owner_id = #{ownerId})
+        ORDER BY is_seed DESC,
+                 CASE WHEN owner_id = #{ownerId} THEN 0 ELSE 1 END,
+                 created_at ASC
+    </select>
+
+    <update id="updateName">
+        UPDATE ai_td_kb
+        SET name = #{name}, description = #{description}, updated_at = NOW()
+        WHERE id = #{id} AND owner_id = #{ownerId} AND is_seed = 0 AND is_deleted = 0
+    </update>
+
+    <update id="softDelete">
+        UPDATE ai_td_kb
+        SET is_deleted = 1, updated_at = NOW()
+        WHERE id = #{id} AND owner_id = #{ownerId} AND is_seed = 0 AND is_deleted = 0
+    </update>
+</mapper>

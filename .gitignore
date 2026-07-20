@@ -5,11 +5,16 @@
 .idea/
 *.iml
 .vscode/
+.trae/
 
 # Build output
 target/
 dist/
 node_modules/
+
+# Local data & logs
+.local/
+*.log
 
 # Env
 .env.local

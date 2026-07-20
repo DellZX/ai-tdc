@@ -91,20 +91,31 @@ public class RedisConfig {
      */
     @Bean("tdcRedisConnectionFactory")
     public LettuceConnectionFactory tdcRedisConnectionFactory() {
-        RedisSentinelConfiguration sentinelConfig = new RedisSentinelConfiguration();
-        sentinelConfig.master(tdncRedisMaster());
-        for (String node : tdcSentinelNodes) {
-            if (node == null || node.isBlank()) {
-                continue;
+        boolean hasSentinelNodes = tdcSentinelNodes != null && tdcSentinelNodes.stream()
+                .anyMatch(n -> n != null && !n.isBlank());
+        if (hasSentinelNodes && tdcSentinelMaster != null && !tdcSentinelMaster.isBlank()) {
+            RedisSentinelConfiguration sentinelConfig = new RedisSentinelConfiguration();
+            sentinelConfig.master(tdcSentinelMaster);
+            for (String node : tdcSentinelNodes) {
+                if (node == null || node.isBlank()) {
+                    continue;
+                }
+                String[] parts = node.split(":", 2);
+                String nodeHost = parts[0].trim();
+                int nodePort = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 26379;
+                sentinelConfig.sentinel(nodeHost, nodePort);
             }
-            String[] parts = node.split(":", 2);
-            String nodeHost = parts[0].trim();
-            int nodePort = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 26379;
-            sentinelConfig.sentinel(nodeHost, nodePort);
+            sentinelConfig.setDatabase(tdcDatabase);
+            LettuceClientConfiguration clientConfig = LettuceClientConfiguration.builder().build();
+            return new LettuceConnectionFactory(sentinelConfig, clientConfig);
         }
-        sentinelConfig.setDatabase(tdcDatabase);
+        RedisStandaloneConfiguration standaloneConfig = new RedisStandaloneConfiguration(host, port);
+        standaloneConfig.setDatabase(tdcDatabase);
+        if (password != null && !password.isEmpty()) {
+            standaloneConfig.setPassword(password);
+        }
         LettuceClientConfiguration clientConfig = LettuceClientConfiguration.builder().build();
-        return new LettuceConnectionFactory(sentinelConfig, clientConfig);
+        return new LettuceConnectionFactory(standaloneConfig, clientConfig);
     }
 
     /**
