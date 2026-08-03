@@ -50,7 +50,16 @@ mybatis:
 
 tdc:
   api:
-    base-url: ${TDC_API_BASE_URL:http://10.20.120.173:8088/center-data}
+    # center-data 的 context-path（服务名由 Nacos 服务发现解析，不再硬编码 IP:port）
+    context-path: ${TDC_API_CONTEXT_PATH:/center-data}
+    # Nacos 服务发现配置（注册到与 center-data 同一 namespace，实现服务间调用）
+    nacos:
+      server-addr: ${NACOS_SERVER_ADDR:nacos-web.taihe.com:80}
+      namespace: ${NACOS_NAMESPACE:dev}
+      # center-data 在 Nacos 注册的服务名（与 spring.application.name 一致）
+      center-data-service-name: ${CENTER_DATA_SERVICE_NAME:center-data}
+      # center-data 在 Nacos 注册的分组名（center-data 用 CENTER_SERVER_GROUP，非默认 DEFAULT_GROUP）
+      center-data-group: ${CENTER_DATA_GROUP:CENTER_SERVER_GROUP}
   # center-data 共享 Redis（Sentinel 模式），用于读取 center-data 写入的 token
   # key 前缀 center_data: 由 Redisson NameMapper 添加，ai-tdc 需在读取时手动拼接
   redis:

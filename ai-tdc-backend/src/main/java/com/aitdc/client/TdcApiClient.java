@@ -1,5 +1,8 @@
 package com.aitdc.client;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import org.springframework.http.HttpHeaders;
@@ -17,6 +20,9 @@ import jakarta.servlet.http.HttpServletRequest;
  * Forwards authentication headers (Authorization, X-User-Email, etc.)
  * from the incoming request to the TDC backend.
  *
+ * <p>URL 拼接改为通过 CenterDataServiceLocator 从 Nacos 动态获取 center-data 实例地址,
+ * 替代原来硬编码的 baseUrl。认证转发逻辑完全不变。
+ *
  * @author ai-tdc
  * @date 2026-07-03
  */
@@ -24,20 +30,22 @@ import jakarta.servlet.http.HttpServletRequest;
 public class TdcApiClient {
 
     private final RestClient restClient;
+    private final CenterDataServiceLocator serviceLocator;
 
-    public TdcApiClient(RestClient tdcRestClient) {
+    public TdcApiClient(RestClient tdcRestClient, CenterDataServiceLocator serviceLocator) {
         this.restClient = tdcRestClient;
+        this.serviceLocator = serviceLocator;
     }
 
     /**
      * Execute a GET request to the TDC backend with auth header forwarding.
      *
-     * @param path API path (relative to base URL)
+     * @param path API path (relative to base URL, e.g. /backend/xxx)
      * @return response body as String (JSON)
      */
     public String get(String path) {
         return restClient.get()
-            .uri(path)
+            .uri(serviceLocator.getBaseUrl() + path)
             .headers(this::forwardAuthHeaders)
             .retrieve()
             .body(String.class);
@@ -51,14 +59,21 @@ public class TdcApiClient {
      * @return response body as String (JSON)
      */
     public String get(String path, Map<String, String> params) {
+        String fullUrl = serviceLocator.getBaseUrl() + path;
+        if (params != null && !params.isEmpty()) {
+            // 手动拼接 query string,避免 RestClient uriBuilder 在无 baseUrl 时的行为差异
+            StringBuilder qs = new StringBuilder();
+            params.forEach((k, v) -> {
+                if (qs.length() > 0) qs.append('&');
+                qs.append(URLEncoder.encode(k, StandardCharsets.UTF_8))
+                  .append('=')
+                  .append(URLEncoder.encode(v, StandardCharsets.UTF_8));
+            });
+            fullUrl = fullUrl + "?" + qs;
+        }
+        final String url = fullUrl;
         return restClient.get()
-            .uri(uriBuilder -> {
-                uriBuilder.path(path);
-                if (params != null) {
-                    params.forEach(uriBuilder::queryParam);
-                }
-                return uriBuilder.build();
-            })
+            .uri(URI.create(url))
             .headers(this::forwardAuthHeaders)
             .retrieve()
             .body(String.class);
@@ -73,7 +88,7 @@ public class TdcApiClient {
      */
     public String post(String path, Object body) {
         return restClient.post()
-            .uri(path)
+            .uri(serviceLocator.getBaseUrl() + path)
             .headers(this::forwardAuthHeaders)
             .body(body)
             .retrieve()

@@ -35,6 +35,9 @@ Stop-PortProcess 8180
 Stop-PortProcess 5173
 Start-Sleep -Seconds 1
 
+# 注:PostgreSQL/Redis/MySQL 均使用云服务器(42.192.210.146 / 10.16.10.82),无需本地启动
+# 配置见 application.yml,默认连接云数据库
+
 # --- 2. 启动后端 ---
 Write-Host "`n[2/4] 启动后端 (JDK 25 + Spring Boot)..." -ForegroundColor Cyan
 

@@ -1,13 +1,14 @@
 package com.aitdc.config;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 
 /**
  * Configuration for TDC backend API client.
- * Creates a RestClient bean with the TDC backend base URL.
+ *
+ * <p>RestClient 不再固定 baseUrl,改由 TdcApiClient 在每次请求时通过
+ * CenterDataServiceLocator 动态拼接 URL(从 Nacos 服务发现获取 center-data 实例)。
  *
  * @author ai-tdc
  * @date 2026-07-03
@@ -15,13 +16,9 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class TdcApiConfig {
 
-    @Value("${tdc.api.base-url:http://localhost:8080/center-data}")
-    private String baseUrl;
-
     @Bean
     public RestClient tdcRestClient() {
-        return RestClient.builder()
-            .baseUrl(baseUrl)
-            .build();
+        // 不设 baseUrl,URL 在调用时动态拼接
+        return RestClient.builder().build();
     }
 }

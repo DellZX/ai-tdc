@@ -160,6 +160,14 @@
             <artifactId>lettuce-core</artifactId>
             <version>6.8.1.RELEASE</version>
         </dependency>
+
+        <!-- Nacos 客户端:服务注册与发现(与 nacos-web.taihe.com 1.3.0 服务端版本一致) -->
+        <!-- 不引入 spring-cloud-starter-alibaba-nacos-discovery,避免 Boot 4.0 版本冲突 -->
+        <dependency>
+            <groupId>com.alibaba.nacos</groupId>
+            <artifactId>nacos-client</artifactId>
+            <version>1.3.0</version>
+        </dependency>
     </dependencies>
 
     <!--
