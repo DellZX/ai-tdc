@@ -96,6 +96,52 @@ public class TdcApiClient {
     }
 
     /**
+     * Execute a PUT request to the TDC backend with auth header forwarding.
+     *
+     * @param path API path
+     * @param body request body object
+     * @return response body as String (JSON)
+     */
+    public String put(String path, Object body) {
+        return restClient.put()
+            .uri(serviceLocator.getBaseUrl() + path)
+            .headers(this::forwardAuthHeaders)
+            .body(body)
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
+     * Execute a DELETE request to the TDC backend with auth header forwarding.
+     *
+     * @param path API path
+     * @return response body as String (JSON)
+     */
+    public String delete(String path) {
+        return restClient.delete()
+            .uri(serviceLocator.getBaseUrl() + path)
+            .headers(this::forwardAuthHeaders)
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
+     * Execute a DELETE request with request body.
+     *
+     * @param path API path
+     * @param body request body object
+     * @return response body as String (JSON)
+     */
+    public String delete(String path, Object body) {
+        return restClient.method(org.springframework.http.HttpMethod.DELETE)
+            .uri(serviceLocator.getBaseUrl() + path)
+            .headers(this::forwardAuthHeaders)
+            .body(body)
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
      * Forward authentication headers from the current incoming request to the TDC backend.
      *
      * <p>TDC 后端支持两种认证方式：

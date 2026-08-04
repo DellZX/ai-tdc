@@ -182,12 +182,14 @@ const roles = {
     variant: 'filled' as const,
     shape: 'default' as const,
     avatar: <Avatar src={AI_AVATAR} className="chat-avatar-ai" />,
+    classNames: { content: 'chat-bubble-ai-content' },
   },
   user: {
     placement: 'end' as const,
-    variant: 'shadow' as const,
+    variant: 'filled' as const,
     shape: 'default' as const,
     avatar: <Avatar icon={<UserOutlined />} className="chat-avatar-user" />,
+    classNames: { content: 'chat-bubble-user-content' },
   },
 }
 
@@ -221,12 +223,20 @@ function ChatPage() {
   const msgIdRef = useRef(Date.now())
   // 已加载过历史的会话 key 集合，避免重复拉取
   const loadedSessionsRef = useRef<Set<string>>(new Set())
+  const chatBodyRef = useRef<HTMLDivElement>(null)
 
   const activeConversation = useMemo(
     () => conversations.find((c) => c.key === activeKey),
     [conversations, activeKey],
   )
   const messages = activeConversation?.messages ?? []
+
+  useEffect(() => {
+    const el = chatBodyRef.current
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: isStreaming ? 'auto' : 'smooth' })
+    }
+  }, [messages, isStreaming])
 
   // 仅持久化 activeKey，不再持久化消息内容
   useEffect(() => {
@@ -663,7 +673,7 @@ function ChatPage() {
       </Drawer>
 
       <main className="chat-main">
-        <div className="chat-body">
+        <div className="chat-body" ref={chatBodyRef}>
           {historyLoading ? (
             <div className="chat-welcome anim-fade-in-scale" style={{ textAlign: 'center' }}>
               <LoadingOutlined style={{ fontSize: 32, color: '#888' }} />
@@ -682,7 +692,6 @@ function ChatPage() {
               <Bubble.List
                 items={bubbleItems}
                 role={roles}
-                autoScroll
                 className="chat-bubble-list"
               />
             </div>

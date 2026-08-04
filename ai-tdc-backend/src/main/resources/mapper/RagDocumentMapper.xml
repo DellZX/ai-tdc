@@ -80,4 +80,34 @@
         SELECT DISTINCT COALESCE(file_name, source) FROM ai_td_rag_document
         WHERE kb_id = #{kbId} ORDER BY 1
     </select>
+
+    <!-- 按知识库列出每个文件的元信息:文件名、分块数、总字符数、首块创建时间
+         注意:PostgreSQL 会把未加引号的别名折叠为小写,
+         所以这里统一用下划线命名,Java 端用 row.get("chunk_count") 等取值 -->
+    <select id="listDocMetaByKbId" resultType="map">
+        SELECT
+            COALESCE(file_name, source) AS filename,
+            COUNT(*)                    AS chunk_count,
+            COALESCE(SUM(LENGTH(content)), 0) AS total_chars,
+            MIN(created_at)             AS updated_at
+        FROM ai_td_rag_document
+        WHERE kb_id = #{kbId}
+        GROUP BY COALESCE(file_name, source)
+        ORDER BY updated_at DESC
+    </select>
+
+    <!-- 按文件名拉取该文件所有分块(按 chunk_index 排序) -->
+    <select id="selectByKbIdAndFileName" resultMap="ragDocResultMap">
+        SELECT <include refid="columns"/>
+        FROM ai_td_rag_document
+        WHERE kb_id = #{kbId}
+          AND COALESCE(file_name, source) = #{fileName}
+        ORDER BY chunk_index ASC
+    </select>
+
+    <delete id="deleteByKbIdAndFileName">
+        DELETE FROM ai_td_rag_document
+        WHERE kb_id = #{kbId}
+          AND COALESCE(file_name, source) = #{fileName}
+    </delete>
 </mapper>

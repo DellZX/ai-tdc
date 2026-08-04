@@ -61,23 +61,14 @@
   display: flex;
   flex-direction: column;
   padding: 24px 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .chat-body::-webkit-scrollbar {
-  width: 6px;
-}
-
-.chat-body::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.chat-body::-webkit-scrollbar-thumb {
-  background: #c9cdd4;
-  border-radius: 3px;
-}
-
-.chat-body::-webkit-scrollbar-thumb:hover {
-  background: #a9aeb8;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .chat-welcome {
@@ -130,6 +121,20 @@
 
 .chat-avatar-user {
   background: linear-gradient(135deg, #6b7ff7 0%, #8690ff 100%) !important;
+}
+
+.chat-bubble-user-content {
+  background: linear-gradient(135deg, #5b6ef5 0%, #7b8cff 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 2px 8px rgba(91, 110, 245, 0.25) !important;
+}
+
+.chat-bubble-ai-content {
+  background: #ffffff !important;
+  color: #1d2129 !important;
+  border: 1px solid #e5e8ef !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03) !important;
 }
 
 .tool-call-space {

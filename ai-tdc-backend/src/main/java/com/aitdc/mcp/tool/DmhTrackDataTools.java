@@ -13,7 +13,10 @@ import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 歌曲数据工作台工具集。
- * 对应 center-data 后端 /backend/dmh-track-data/* 系列接口（baseUrl 已含 /center-data 前缀）。
+ * 对应 center-data 后端 /center-data/backend/dmh-track-data/* 系列接口。
+ * base-url 已含 /center-data 前缀（见 application-local.yml），
+ * 工具方法路径用 /backend/dmh-track-data/xxx 即可。
+ * 参数名统一 snake_case，与 center-data Controller @RequestParam(name=...) 完全一致。
  *
  * @author ai-tdc
  * @date 2026-08-03
@@ -39,7 +42,8 @@ public class DmhTrackDataTools {
 
     @Tool(description = "查询歌曲数据工作台的汇总数据，包括总播放量、歌曲数、艺人数等概览指标。"
             + "当用户想看歌曲数据总览或工作台概况时使用。"
-            + "参数：startDate（起始日期，格式YYYY-MM-DD，可选）、endDate（结束日期，格式YYYY-MM-DD，可选）、spIdArr（渠道ID列表，如86=腾讯,112=网易云，可选）")
+            + "参数：start_date（起始日期，格式YYYY-MM-DD，可选）、end_date（结束日期，格式YYYY-MM-DD，可选）、"
+            + "sp_id_arr（渠道ID列表，如86=腾讯,112=网易云，可选）")
     public String getWorkbenchSummary(
             @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
@@ -50,7 +54,7 @@ public class DmhTrackDataTools {
     }
 
     @Tool(description = "查询歌曲数据各渠道播放量分布统计。当用户想知道各平台（腾讯/网易云等）播放量占比时使用。"
-            + "参数：startDate、endDate（日期范围，可选）、spIdArr（渠道ID列表，可选）")
+            + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道ID列表，可选）")
     public String getPlatformStats(
             @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
@@ -61,7 +65,7 @@ public class DmhTrackDataTools {
     }
 
     @Tool(description = "查询播放量最高的头部歌曲排行榜。当用户想知道哪些歌曲播放量最高、最热门时使用。"
-            + "参数：startDate、endDate（日期范围，可选）、spIdArr（渠道，可选）、limit（返回条数，默认10）")
+            + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、limit（返回条数，默认10）")
     public String getTopSongs(
             @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
@@ -76,8 +80,8 @@ public class DmhTrackDataTools {
     }
 
     @Tool(description = "查询播放量飙升最快的歌曲列表。当用户想知道哪些歌曲近期增长最快、正在爆发时使用。"
-            + "参数：startDate、endDate（日期范围，可选）、spIdArr（渠道，可选）、"
-            + "metric（指标类型，可选）、limit（返回条数，默认10）、changeRateThreshold（变化率阈值，可选）")
+            + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、"
+            + "metric（指标类型，可选）、limit（返回条数，默认10）、change_rate_threshold（变化率阈值，可选）")
     public String getSoaringSongs(
             @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
@@ -100,7 +104,7 @@ public class DmhTrackDataTools {
     }
 
     @Tool(description = "查询播放量最高的头部艺人排行榜。当用户想知道哪些艺人播放量最高时使用。"
-            + "参数：startDate、endDate（日期范围，可选）、spIdArr（渠道，可选）、limit（返回条数，默认10）")
+            + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、limit（返回条数，默认10）")
     public String getTopArtists(
             @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
@@ -117,14 +121,14 @@ public class DmhTrackDataTools {
     // ==================== 歌曲列表 ====================
 
     @Tool(description = "查询歌曲数据页面的歌曲列表，支持搜索、筛选、排序和关注过滤。"
-            + "当用户问\"我关注的歌曲\"\"查看关注歌曲\"\"我关注了哪些歌\"时，必须调用此接口并传 followFilter=followed。"
+            + "当用户问\"我关注的歌曲\"\"查看关注歌曲\"\"我关注了哪些歌\"时，必须调用此接口并传 follow_filter=followed。"
             + "当用户想搜索歌曲、查看歌曲列表时也使用此接口。"
-            + "参数：followFilter（关注过滤：followed=只看我关注的，other=只看未关注的，不传=全部）、"
-            + "keyword（搜索关键词）、searchType（搜索类型：songName/artists/albumName/tsid）、"
-            + "pageNum（页码，默认1）、pageSize（每页条数，默认20）、"
-            + "sortField（排序字段：dailyPlay/dailyChange/changeRate/releaseDate）、sortOrder（asc/desc）、"
-            + "spIdArr（渠道ID列表，逗号分隔）、deptId（部门ID）、trackOwn（歌曲分类：1自有/2共享/0代理）、"
-            + "startDate/endDate（数据区间）、dailyPlayMin（播放量下限）")
+            + "参数：follow_filter（关注过滤：followed=只看我关注的，other=只看未关注的，不传=全部）、"
+            + "keyword（搜索关键词）、search_type（搜索类型：songName/artists/albumName/tsid）、"
+            + "page_num（页码，默认1）、page_size（每页条数，默认20）、"
+            + "sort_field（排序字段：dailyPlay/dailyChange/changeRate/releaseDate）、sort_order（asc/desc）、"
+            + "sp_id_arr（渠道ID列表，逗号分隔）、dept_id（部门ID）、track_own（歌曲分类：1自有/2共享/0代理）、"
+            + "start_date/end_date（数据区间）、daily_play_min（播放量下限）")
     public String getSongList(
             @ToolParam(description = "关注过滤：followed=只看我关注的歌曲，other=只看未关注的，不传=全部。用户问\"我关注的歌曲\"时必须传followed", required = false) String followFilter,
             @ToolParam(description = "搜索关键词，歌曲名/艺人名/专辑名/TSID", required = false) String keyword,
@@ -141,39 +145,39 @@ public class DmhTrackDataTools {
             @ToolParam(description = "播放量下限，只返回播放量大于此值的歌曲", required = false) Long dailyPlayMin) {
         Map<String, String> params = new HashMap<>();
         if (followFilter != null) {
-            params.put("followFilter", followFilter);
+            params.put("follow_filter", followFilter);
         }
         if (keyword != null) {
             params.put("keyword", keyword);
         }
         if (searchType != null) {
-            params.put("searchType", searchType);
+            params.put("search_type", searchType);
         }
-        params.put("pageNum", pageNum != null ? String.valueOf(pageNum) : "1");
-        params.put("pageSize", pageSize != null ? String.valueOf(pageSize) : "20");
+        params.put("page_num", pageNum != null ? String.valueOf(pageNum) : "1");
+        params.put("page_size", pageSize != null ? String.valueOf(pageSize) : "20");
         if (sortField != null) {
-            params.put("sortField", sortField);
+            params.put("sort_field", sortField);
         }
         if (sortOrder != null) {
-            params.put("sortOrder", sortOrder);
+            params.put("sort_order", sortOrder);
         }
         if (spIdArr != null) {
-            params.put("spIdArr", spIdArr);
+            params.put("sp_id_arr", spIdArr);
         }
         if (deptId != null) {
-            params.put("deptId", String.valueOf(deptId));
+            params.put("dept_id", String.valueOf(deptId));
         }
         if (trackOwn != null) {
-            params.put("trackOwn", String.valueOf(trackOwn));
+            params.put("track_own", String.valueOf(trackOwn));
         }
         if (startDate != null) {
-            params.put("startDate", startDate);
+            params.put("start_date", startDate);
         }
         if (endDate != null) {
-            params.put("endDate", endDate);
+            params.put("end_date", endDate);
         }
         if (dailyPlayMin != null) {
-            params.put("dailyPlayMin", String.valueOf(dailyPlayMin));
+            params.put("daily_play_min", String.valueOf(dailyPlayMin));
         }
         return executeWithLog("getSongList", params.toString(), () ->
                 tdcApiClient.get("/backend/dmh-track-data/songs-list", params));
@@ -193,7 +197,7 @@ public class DmhTrackDataTools {
 
     @Tool(description = "查询单首歌曲的播放量趋势数据，返回按日期排列的播放量序列。"
             + "当用户想看某首歌的播放量趋势变化时使用。"
-            + "参数：tsid（歌曲TSID，必填）、spIdArr（渠道，可选）、startDate/endDate（日期范围，可选）")
+            + "参数：tsid（歌曲TSID，必填）、sp_id_arr（渠道，可选）、start_date/end_date（日期范围，可选）")
     public String getTrackTrend(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选", required = false) String spIdArr,
@@ -202,20 +206,20 @@ public class DmhTrackDataTools {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
         if (spIdArr != null) {
-            params.put("spIdArr", spIdArr);
+            params.put("sp_id_arr", spIdArr);
         }
         if (startDate != null) {
-            params.put("startDate", startDate);
+            params.put("start_date", startDate);
         }
         if (endDate != null) {
-            params.put("endDate", endDate);
+            params.put("end_date", endDate);
         }
         return executeWithLog("getTrackTrend", params.toString(), () ->
                 tdcApiClient.get("/backend/dmh-track-data/trend", params));
     }
 
     @Tool(description = "查询单首歌曲在各渠道的播放量明细。当用户想知道某首歌在腾讯、网易云等各平台播放量时使用。"
-            + "参数：tsid（歌曲TSID，必填）、dataDate（指定日期，可选）、spIdArr（渠道，可选）、startDate/endDate（日期范围，可选）")
+            + "参数：tsid（歌曲TSID，必填）、data_date（指定日期，可选）、sp_id_arr（渠道，可选）、start_date/end_date（日期范围，可选）")
     public String getPlatformPlays(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
             @ToolParam(description = "指定日期，格式：YYYY-MM-DD，可选", required = false) String dataDate,
@@ -225,16 +229,16 @@ public class DmhTrackDataTools {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
         if (dataDate != null) {
-            params.put("dataDate", dataDate);
+            params.put("data_date", dataDate);
         }
         if (spIdArr != null) {
-            params.put("spIdArr", spIdArr);
+            params.put("sp_id_arr", spIdArr);
         }
         if (startDate != null) {
-            params.put("startDate", startDate);
+            params.put("start_date", startDate);
         }
         if (endDate != null) {
-            params.put("endDate", endDate);
+            params.put("end_date", endDate);
         }
         return executeWithLog("getPlatformPlays", params.toString(), () ->
                 tdcApiClient.get("/backend/dmh-track-data/platform-plays", params));
@@ -243,8 +247,8 @@ public class DmhTrackDataTools {
     // ==================== 歌曲榜单 / 抖音使用 ====================
 
     @Tool(description = "查询单首歌曲在各大平台的榜单上榜记录。当用户想知道某首歌上了哪些榜、排名多少时使用。"
-            + "参数：tsid（歌曲TSID，必填）、platId（平台ID，默认all）、chartId（榜单ID，默认all）、"
-            + "startDate/endDate（日期范围，可选）、pageNum/pageSize（分页）")
+            + "参数：tsid（歌曲TSID，必填）、plat_id（平台ID，默认all）、chart_id（榜单ID，默认all）、"
+            + "start_date/end_date（日期范围，可选）、page_num/page_size（分页）")
     public String getSongChart(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
             @ToolParam(description = "平台ID，默认all", required = false) String platId,
@@ -258,10 +262,10 @@ public class DmhTrackDataTools {
         params.put("plat_id", platId != null ? platId : "all");
         params.put("chart_id", chartId != null ? chartId : "all");
         if (startDate != null) {
-            params.put("startDate", startDate);
+            params.put("start_date", startDate);
         }
         if (endDate != null) {
-            params.put("endDate", endDate);
+            params.put("end_date", endDate);
         }
         params.put("page_num", pageNum != null ? String.valueOf(pageNum) : "1");
         params.put("page_size", pageSize != null ? String.valueOf(pageSize) : "20");
@@ -270,7 +274,7 @@ public class DmhTrackDataTools {
     }
 
     @Tool(description = "查询单首歌曲在抖音的使用人数趋势。当用户想知道某首歌在抖音上有多少人在用、趋势如何时使用。"
-            + "参数：tsid（歌曲TSID，必填）、startDate/endDate（日期范围，可选）")
+            + "参数：tsid（歌曲TSID，必填）、start_date/end_date（日期范围，可选）")
     public String getSongDouyinUsage(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
             @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
@@ -278,10 +282,10 @@ public class DmhTrackDataTools {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
         if (startDate != null) {
-            params.put("startDate", startDate);
+            params.put("start_date", startDate);
         }
         if (endDate != null) {
-            params.put("endDate", endDate);
+            params.put("end_date", endDate);
         }
         return executeWithLog("getSongDouyinUsage", params.toString(), () ->
                 tdcApiClient.get("/backend/dmh-track-data/song-douyin-usage", params));
@@ -319,7 +323,7 @@ public class DmhTrackDataTools {
     }
 
     @Tool(description = "保存某首歌曲的预警配置。当用户想设置或修改歌曲的播放量预警时使用。"
-            + "参数：tsid（歌曲TSID，必填）、dailyChangeEnabled（是否启用日变化预警）、dailyChangeThreshold（日变化阈值）等")
+            + "参数：tsid（歌曲TSID，必填）、daily_change_enabled（是否启用日变化预警）、daily_change_threshold（日变化阈值）等")
     public String saveAlertConfig(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
             @ToolParam(description = "是否启用日变化预警，true/false", required = false) Boolean dailyChangeEnabled,
@@ -331,22 +335,22 @@ public class DmhTrackDataTools {
         Map<String, Object> body = new HashMap<>();
         body.put("tsid", tsid);
         if (dailyChangeEnabled != null) {
-            body.put("dailyChangeEnabled", dailyChangeEnabled);
+            body.put("daily_change_enabled", dailyChangeEnabled);
         }
         if (dailyChangeThreshold != null) {
-            body.put("dailyChangeThreshold", dailyChangeThreshold);
+            body.put("daily_change_threshold", dailyChangeThreshold);
         }
         if (dailyChangeRateEnabled != null) {
-            body.put("dailyChangeRateEnabled", dailyChangeRateEnabled);
+            body.put("daily_change_rate_enabled", dailyChangeRateEnabled);
         }
         if (dailyChangeRateThreshold != null) {
-            body.put("dailyChangeRateThreshold", dailyChangeRateThreshold);
+            body.put("daily_change_rate_threshold", dailyChangeRateThreshold);
         }
         if (weeklyChangeEnabled != null) {
-            body.put("weeklyChangeEnabled", weeklyChangeEnabled);
+            body.put("weekly_change_enabled", weeklyChangeEnabled);
         }
         if (weeklyChangeThreshold != null) {
-            body.put("weeklyChangeThreshold", weeklyChangeThreshold);
+            body.put("weekly_change_threshold", weeklyChangeThreshold);
         }
         return executeWithLog("saveAlertConfig", body.toString(), () ->
                 tdcApiClient.post("/backend/dmh-track-data/alert-config", body));
@@ -363,18 +367,18 @@ public class DmhTrackDataTools {
     // ==================== 私有辅助方法 ====================
 
     /**
-     * 构建日期+渠道通用查询参数
+     * 构建日期+渠道通用查询参数（snake_case）
      */
     private Map<String, String> buildDateParams(String startDate, String endDate, String spIdArr) {
         Map<String, String> params = new HashMap<>();
         if (startDate != null) {
-            params.put("startDate", startDate);
+            params.put("start_date", startDate);
         }
         if (endDate != null) {
-            params.put("endDate", endDate);
+            params.put("end_date", endDate);
         }
         if (spIdArr != null) {
-            params.put("spIdArr", spIdArr);
+            params.put("sp_id_arr", spIdArr);
         }
         return params;
     }

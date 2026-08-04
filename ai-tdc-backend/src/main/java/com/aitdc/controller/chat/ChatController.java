@@ -13,9 +13,12 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.support.ToolCallbacks;
+
+import com.aitdc.controller.chat.support.ToolCallbackEventWrapper;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,13 +28,23 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.aitdc.context.AuthContextHolder;
+import com.aitdc.mcp.tool.ChartTools;
+import com.aitdc.mcp.tool.CopyrightKpiTools;
+import com.aitdc.mcp.tool.DashiTrackTools;
 import com.aitdc.mcp.tool.DmhTrackDataTools;
+import com.aitdc.mcp.tool.DouyinMonitorTools;
+import com.aitdc.mcp.tool.MiscTools;
+import com.aitdc.mcp.tool.MusicTools;
+import com.aitdc.mcp.tool.NeteaseCrawlerTools;
+import com.aitdc.mcp.tool.ShowstartTools;
 import com.aitdc.mcp.tool.SkillTools;
+import com.aitdc.mcp.tool.TdcTools;
+import com.aitdc.mcp.tool.TmeRadarTools;
+import com.aitdc.mcp.tool.TrackMktKpiTools;
+import com.aitdc.mcp.tool.TrendHotspotTools;
 import com.aitdc.model.BackendUser;
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.Skill;
-import com.aitdc.mcp.tool.MusicTools;
-import com.aitdc.mcp.tool.TdcTools;
 import com.aitdc.rag.RagService;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.ChatHistoryService;
@@ -57,6 +70,16 @@ public class ChatController {
     private final DmhTrackDataTools dmhTrackDataTools;
     private final MusicTools musicTools;
     private final SkillTools skillTools;
+    private final TmeRadarTools tmeRadarTools;
+    private final DouyinMonitorTools douyinMonitorTools;
+    private final CopyrightKpiTools copyrightKpiTools;
+    private final NeteaseCrawlerTools neteaseCrawlerTools;
+    private final DashiTrackTools dashiTrackTools;
+    private final ChartTools chartTools;
+    private final TrendHotspotTools trendHotspotTools;
+    private final TrackMktKpiTools trackMktKpiTools;
+    private final ShowstartTools showstartTools;
+    private final MiscTools miscTools;
     private final SkillService skillService;
     private final RagService ragService;
     private final StringRedisTemplate redisTemplate;
@@ -68,6 +91,16 @@ public class ChatController {
                           DmhTrackDataTools dmhTrackDataTools,
                           MusicTools musicTools,
                           SkillTools skillTools,
+                          TmeRadarTools tmeRadarTools,
+                          DouyinMonitorTools douyinMonitorTools,
+                          CopyrightKpiTools copyrightKpiTools,
+                          NeteaseCrawlerTools neteaseCrawlerTools,
+                          DashiTrackTools dashiTrackTools,
+                          ChartTools chartTools,
+                          TrendHotspotTools trendHotspotTools,
+                          TrackMktKpiTools trackMktKpiTools,
+                          ShowstartTools showstartTools,
+                          MiscTools miscTools,
                           SkillService skillService,
                           RagService ragService,
                           StringRedisTemplate redisTemplate) {
@@ -78,12 +111,22 @@ public class ChatController {
         this.dmhTrackDataTools = dmhTrackDataTools;
         this.musicTools = musicTools;
         this.skillTools = skillTools;
+        this.tmeRadarTools = tmeRadarTools;
+        this.douyinMonitorTools = douyinMonitorTools;
+        this.copyrightKpiTools = copyrightKpiTools;
+        this.neteaseCrawlerTools = neteaseCrawlerTools;
+        this.dashiTrackTools = dashiTrackTools;
+        this.chartTools = chartTools;
+        this.trendHotspotTools = trendHotspotTools;
+        this.trackMktKpiTools = trackMktKpiTools;
+        this.showstartTools = showstartTools;
+        this.miscTools = miscTools;
         this.skillService = skillService;
         this.ragService = ragService;
         this.redisTemplate = redisTemplate;
     }
 
-    @PostMapping(value = "/send")
+    @PostMapping(value = "/send", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> send(
             @RequestBody ChatRequest request,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
@@ -106,19 +149,24 @@ public class ChatController {
             if (principal instanceof BackendUser user) {
                 userId = user.getId();
                 AuthContextHolder.setUserId(userId);
+                // BackendUser.username 即登录邮箱，作为 userEmail 的首选来源
+                userEmail = user.getUsername();
             }
         }
 
         if (token != null) {
             AuthContextHolder.setBearerToken(token);
-            try {
-                userEmail = redisTemplate.opsForValue().get(TOKEN_EMAIL_KEY_PREFIX + token);
-            } catch (Exception e) {
-                log.warn("Query user email from Redis failed: {}", e.getMessage());
+            // Redis 中的 email 作为补充来源（token 刷新场景）
+            if (userEmail == null) {
+                try {
+                    userEmail = redisTemplate.opsForValue().get(TOKEN_EMAIL_KEY_PREFIX + token);
+                } catch (Exception e) {
+                    log.warn("Query user email from Redis failed: {}", e.getMessage());
+                }
             }
             if (userEmail != null) {
                 AuthContextHolder.setUserEmail(userEmail);
-                log.info("User email loaded from Redis for tool calls: {}", userEmail);
+                log.info("User email for tool calls: {}", userEmail);
             }
         }
 
@@ -146,6 +194,16 @@ public class ChatController {
             allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(dmhTrackDataTools)));
             allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(musicTools)));
             allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(skillTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(tmeRadarTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(douyinMonitorTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(copyrightKpiTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(neteaseCrawlerTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(dashiTrackTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(chartTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(trendHotspotTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(trackMktKpiTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(showstartTools)));
+            allTools.addAll(java.util.Arrays.asList(ToolCallbacks.from(miscTools)));
 
             log.info("Total tools available: {}", allTools.size());
 
@@ -185,11 +243,12 @@ public class ChatController {
             promptSpec.stream().content()
                 .doOnNext(chunk -> {
                     responseBuilder.append(chunk);
-                    sink.tryEmitNext(escapeNewlines(chunk));
+                    if (chunk != null && !chunk.isEmpty()) {
+                        sink.tryEmitNext(chunk);
+                    }
                 })
                 .doOnComplete(() -> {
                     if (!responseBuilder.isEmpty()) {
-                        // 3. AI 完成后保存助手消息（含工具调用记录、模型信息）
                         List<com.aitdc.model.ToolCallRecord> allRecords = new ArrayList<>();
                         for (ToolCallbackEventWrapper w : toolCallWrappers) {
                             allRecords.addAll(w.getToolCallRecords());
@@ -270,27 +329,29 @@ public class ChatController {
      */
     private String buildSystemPrompt(Integer userId) {
         StringBuilder systemPrompt = new StringBuilder();
-        systemPrompt.append("你是 AI-TDC 智能助手，专注于音乐行业的数据分析与洞察。");
-        systemPrompt.append("你可以调用可用的工具（Tool）来查询实时数据，");
-        systemPrompt.append("包括音乐榜单数据、抖音传播数据、版权信息、曲目监控、技能搜索与安装等。");
-        systemPrompt.append("当用户询问数据相关问题时，请优先调用合适的工具获取数据后再回答。");
-        systemPrompt.append("工具名称以 tdc_ 开头，后面跟着 HTTP 方法和接口路径。");
-        systemPrompt.append("调用工具时，将请求参数放在 params 对象中传入。");
-        systemPrompt.append("\n\n常用平台 ID（plat_id 参数）：");
+        systemPrompt.append("你是 AI-TDC 智能助手，专注于音乐行业的数据分析与洞察。\n\n");
+        systemPrompt.append("【最高优先级 - 工具调用规则（必须严格遵守）】\n");
+        systemPrompt.append("1. 你拥有直接调用后端数据接口的工具（Tool），你必须自己直接调用工具获取数据，然后基于返回的数据回答用户。\n");
+        systemPrompt.append("2. 绝对禁止告诉用户\"你可以使用某某接口\"\"请调用某某接口\"\"按照以下步骤操作\"等引导用户自行调用的内容。\n");
+        systemPrompt.append("3. 绝对禁止在回复中输出工具名称、接口路径、参数名等技术细节给用户看，这些是你内部调用工具时使用的。\n");
+        systemPrompt.append("4. 当用户询问任何数据相关问题（包括但不限于：查询歌曲、榜单、播放量、关注列表、艺人信息等），你必须立即调用对应工具，不要只回复文字说明。\n");
+        systemPrompt.append("5. 当用户问\"我关注的歌曲\"\"我关注了哪些歌\"时，必须调用 getSongList 工具并传入 follow_filter=followed 参数。\n");
+        systemPrompt.append("6. 获取到工具返回的数据后，用自然语言总结数据内容回答用户，不要直接堆砌原始 JSON。\n");
+        systemPrompt.append("7. 如果工具调用失败，根据错误信息调整参数重试；重试仍失败则告知用户具体原因，不要引导用户自行操作。\n\n");
+        systemPrompt.append("【工具使用说明】（仅用于你内部理解，不要在回复中提及）\n");
+        systemPrompt.append("- 工具名称以 tdc_ 开头，后面跟着 HTTP 方法和接口路径。\n");
+        systemPrompt.append("- 调用工具时，将请求参数放在 params 对象中传入。\n");
+        systemPrompt.append("- 参数名使用 snake_case 格式。\n\n");
+        systemPrompt.append("【常用平台 ID（plat_id 参数）】\n");
         systemPrompt.append("TME(腾讯音乐)=86, 网易云音乐=112, 汽水音乐=508, 华为音乐=341, ");
-        systemPrompt.append("AppleMusic=75, Spotify=98, Youtube=102, 抖音=149, 咪咕音乐=132。");
-        systemPrompt.append("\n\n调用工具时注意：");
-        systemPrompt.append("1. 仔细阅读工具描述，理解接口用途和所需参数；");
-        systemPrompt.append("2. 如果缺少必填参数（如 plat_id），根据用户意图合理推测并提供；");
-        systemPrompt.append("3. 如果工具调用返回错误，根据错误信息调整参数后重试，不要只尝试一次就放弃；");
-        systemPrompt.append("4. 查询歌曲数据时，必须先用搜索接口查询获取 asset_id，再用 asset_id 查询详细数据。");
-        systemPrompt.append("\n\n歌曲数据查询流程（重要）：");
-        systemPrompt.append("- 第一步：调用 track-mkt-kpi/new/query-data 接口，传入 plat_id 和 track_name（歌曲名）参数，获取歌曲列表和 asset_id；");
-        systemPrompt.append("  例如：params={\"plat_id\":86, \"track_name\":\"心安之地\"}");
-        systemPrompt.append("- 第二步：从第一步返回结果中获取 asset_id，调用 track-mkt-kpi/new/get-detail 接口，传入 plat_id、asset_id 和 idx（序号，从1开始）参数获取详情；");
-        systemPrompt.append("  例如：params={\"plat_id\":86, \"asset_id\":\"xxx\", \"idx\":1}");
-        systemPrompt.append("- 注意：track-mkt-kpi/new/get-detail 接口必填参数是 asset_id 和 idx，不是 song_name 或 artist_name。");
-        systemPrompt.append("- 如果 track-mkt-kpi 查不到数据，可以尝试 dmh-track-data/songs 接口（参数 keyword=歌曲名）搜索歌曲。");
+        systemPrompt.append("AppleMusic=75, Spotify=98, Youtube=102, 抖音=149, 咪咕音乐=132。\n\n");
+        systemPrompt.append("【歌曲数据查询流程】\n");
+        systemPrompt.append("- 第一步：调用 track-mkt-kpi/new/query-data 接口，传入 plat_id 和 track_name（歌曲名）参数，获取歌曲列表和 asset_id；\n");
+        systemPrompt.append("  例如：params={\"plat_id\":86, \"track_name\":\"心安之地\"}\n");
+        systemPrompt.append("- 第二步：从第一步返回结果中获取 asset_id，调用 track-mkt-kpi/new/get-detail 接口，传入 plat_id、asset_id 和 idx（序号，从1开始）参数获取详情；\n");
+        systemPrompt.append("  例如：params={\"plat_id\":86, \"asset_id\":\"xxx\", \"idx\":1}\n");
+        systemPrompt.append("- 注意：track-mkt-kpi/new/get-detail 接口必填参数是 asset_id 和 idx，不是 song_name 或 artist_name。\n");
+        systemPrompt.append("- 如果 track-mkt-kpi 查不到数据，可以尝试 dmh-track-data/songs-list 接口（参数 keyword=歌曲名）搜索歌曲。\n");
 
         if (userId != null) {
             List<Skill> installedSkills = skillService.listInstalledSkills(userId);
@@ -323,94 +384,4 @@ public class ChatController {
         return authHeader.trim();
     }
 
-    private String escapeNewlines(String text) {
-        if (text == null) return "";
-        return text.replace("\r\n", "\n").replace("\n", "\ndata:");
-    }
-
-    private static class ToolCallbackEventWrapper implements ToolCallback {
-
-        private final ToolCallback delegate;
-        private final Sinks.Many<String> sink;
-        private final ObjectMapper objectMapper;
-        private final String bearerToken;
-        private final String userEmail;
-        private final List<com.aitdc.model.ToolCallRecord> records = new ArrayList<>();
-
-        ToolCallbackEventWrapper(ToolCallback delegate, Sinks.Many<String> sink,
-                                  ObjectMapper objectMapper, String bearerToken, String userEmail) {
-            this.delegate = delegate;
-            this.sink = sink;
-            this.objectMapper = objectMapper;
-            this.bearerToken = bearerToken;
-            this.userEmail = userEmail;
-        }
-
-        @Override
-        public org.springframework.ai.tool.definition.ToolDefinition getToolDefinition() {
-            return delegate.getToolDefinition();
-        }
-
-        @Override
-        public String call(String toolInput) {
-            String toolName = getToolDefinition().name();
-            log.info("Tool called: {}, input: {}", toolName, toolInput);
-            emitEvent(toolName, "running", toolInput, null);
-            try {
-                Integer userId = AuthContextHolder.getUserId();
-                if (bearerToken != null) {
-                    AuthContextHolder.setBearerToken(bearerToken);
-                }
-                if (userEmail != null) {
-                    AuthContextHolder.setUserEmail(userEmail);
-                }
-                if (userId != null) {
-                    AuthContextHolder.setUserId(userId);
-                }
-                String result = delegate.call(toolInput);
-                String summary = result != null && result.length() > 200
-                    ? result.substring(0, 200) + "..."
-                    : result;
-                log.info("Tool result: {}, status: success, length: {}",
-                    toolName, result != null ? result.length() : 0);
-                emitEvent(toolName, "success", null, summary);
-                addRecord(toolName, toolInput, summary, "success");
-                return result;
-            } catch (RuntimeException e) {
-                log.error("Tool error: {}, error: {}", toolName, e.getMessage(), e);
-                String errorMsg = e.getMessage() != null ? e.getMessage() : "未知错误";
-                emitEvent(toolName, "error", null, errorMsg);
-                addRecord(toolName, toolInput, errorMsg, "error");
-                return "{\"error\": \"" + errorMsg.replace("\"", "'") + "\"}";
-            } finally {
-                AuthContextHolder.clear();
-            }
-        }
-
-        List<com.aitdc.model.ToolCallRecord> getToolCallRecords() {
-            return records;
-        }
-
-        private void addRecord(String name, String args, String result, String status) {
-            com.aitdc.model.ToolCallRecord record = new com.aitdc.model.ToolCallRecord();
-            record.setName(name);
-            record.setArgs(args);
-            record.setResult(result);
-            record.setStatus(status);
-            records.add(record);
-        }
-
-        private void emitEvent(String toolName, String status, String args, String result) {
-            try {
-                var event = objectMapper.createObjectNode();
-                event.put("tool_name", toolName);
-                event.put("status", status);
-                if (args != null) event.put("args", args);
-                if (result != null) event.put("result", result);
-                String json = objectMapper.writeValueAsString(event);
-                sink.tryEmitNext("tool_call:" + json);
-            } catch (Exception ignored) {
-            }
-        }
-    }
 }

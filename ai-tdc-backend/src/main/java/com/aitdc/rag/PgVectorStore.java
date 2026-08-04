@@ -68,10 +68,11 @@ public class PgVectorStore {
         params.addAll(kbIds);
         params.add(toPgVector(queryEmbedding));
         params.add(topK);
+        // embedding 列可能是 text 类型(建表时 pgvector 未安装),需显式 cast 为 vector
         return jdbcTemplate.query(
             "SELECT content, source, chunk_index, file_name FROM ai_td_rag_document "
                 + "WHERE kb_id IN (" + placeholders + ") "
-                + "ORDER BY embedding <=> ?::vector LIMIT ?::int",
+                + "ORDER BY embedding::vector <=> ?::vector LIMIT ?::int",
             (rs, rowNum) -> TextDocument.of(
                 rs.getString("content"),
                 java.util.Map.of(
@@ -86,9 +87,10 @@ public class PgVectorStore {
 
     public List<TextDocument> search(float[] queryEmbedding, int topK) {
         if (queryEmbedding == null) return List.of();
+        // embedding 列可能是 text 类型(建表时 pgvector 未安装),需显式 cast 为 vector
         return jdbcTemplate.query(
             "SELECT content, source, chunk_index, file_name FROM ai_td_rag_document "
-                + "ORDER BY embedding <=> ?::vector LIMIT ?",
+                + "ORDER BY embedding::vector <=> ?::vector LIMIT ?::int",
             (rs, rowNum) -> TextDocument.of(
                 rs.getString("content"),
                 java.util.Map.of(

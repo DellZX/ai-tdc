@@ -68,7 +68,10 @@ export async function* streamMessage(
 
   const response = await fetch('/api/chat/send', {
     method: 'POST',
-    headers: getAuthHeaders(),
+    headers: {
+      ...getAuthHeaders(),
+      'Accept': 'text/event-stream',
+    },
     body: JSON.stringify(body),
     signal,
   })
@@ -95,13 +98,14 @@ export async function* streamMessage(
     buffer += decoder.decode(value, { stream: true })
 
     if (isSse) {
-      // SSE 模式:按 data: 前缀解析
+      // SSE 模式:按 data: 前缀解析（Spring 自动加 data: 前缀）
       const lines = buffer.split('\n')
       buffer = lines.pop() || ''
       let eventData: string[] = []
       for (const line of lines) {
         if (line.startsWith('data:')) {
-          eventData.push(line.slice(5))
+          // slice(5) 去掉 "data:"，再 trim 去掉可能的前导空格
+          eventData.push(line.slice(5).trimStart())
         } else if (line === '') {
           if (eventData.length > 0) {
             const data = eventData.join('\n')

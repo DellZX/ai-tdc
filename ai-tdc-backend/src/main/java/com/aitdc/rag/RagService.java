@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -23,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.aitdc.mapper.KbMapper;
 import com.aitdc.mapper.RagDocumentMapper;
 import com.aitdc.model.Kb;
+import com.aitdc.model.RagDocument;
 
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
@@ -165,7 +167,11 @@ public class RagService {
         String content;
         String lname = filename == null ? "" : filename.toLowerCase();
         if (lname.endsWith(".pdf")) {
+            // PDF 解析失败时返回空字符串，由 splitText 兜底提示
             content = PdfTextExtractor.extract(file.getInputStream());
+            if (content == null || content.isBlank()) {
+                return "PDF 文本提取失败（可能是扫描件或加密 PDF），请上传 TXT/Markdown 版本";
+            }
         } else {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
                 content = reader.lines().collect(Collectors.joining("\n"));
@@ -203,16 +209,71 @@ public class RagService {
     }
 
     public List<Map<String, Object>> listKbDocuments(Long kbId) {
-        List<String> sources = docMapper.listSourcesByKbId(kbId);
-        List<Map<String, Object>> result = new ArrayList<>();
-        for (String src : sources) {
-            result.add(Map.of("name", src == null ? "未命名" : src));
+        // 直接使用聚合查询返回元信息:filename/chunkCount/totalChars/updatedAt
+        List<Map<String, Object>> rows = docMapper.listDocMetaByKbId(kbId);
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        List<Map<String, Object>> result = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            String filename = row.get("filename") == null ? "未命名" : String.valueOf(row.get("filename"));
+            // PostgreSQL 把别名折叠为小写,MyBatis 返回的 Map key 为下划线命名
+            int chunkCount = toInt(row.get("chunk_count"));
+            long totalChars = toLong(row.get("total_chars"));
+            String updatedAt = row.get("updated_at") == null ? null : String.valueOf(row.get("updated_at"));
+            Map<String, Object> dto = new LinkedHashMap<>();
+            dto.put("filename", filename);
+            dto.put("chunk_count", chunkCount);
+            dto.put("total_chars", totalChars);
+            dto.put("updated_at", updatedAt);
+            result.add(dto);
         }
         return result;
     }
 
     public long countKbDocuments(Long kbId) {
         return docMapper.countByKbId(kbId);
+    }
+
+    /**
+     * 按文件名拼接文档全文:把该文件所有分块按 chunk_index 顺序用空行连接
+     * 用于前端查看文档内容 / 下载
+     */
+    public Map<String, Object> getDocContent(Long kbId, String fileName) {
+        List<RagDocument> chunks = docMapper.selectByKbIdAndFileName(kbId, fileName);
+        if (chunks == null || chunks.isEmpty()) {
+            return Map.of("filename", fileName, "content", "", "chunk_count", 0);
+        }
+        // 按 chunk_index 已经在 SQL 中排好序,直接拼接
+        StringBuilder sb = new StringBuilder();
+        for (RagDocument d : chunks) {
+            if (sb.length() > 0) sb.append("\n\n");
+            sb.append(d.getContent() == null ? "" : d.getContent());
+        }
+        return Map.of(
+            "filename", fileName,
+            "content", sb.toString(),
+            "chunk_count", chunks.size()
+        );
+    }
+
+    /**
+     * 删除指定文件名的所有分块
+     */
+    public int deleteDocByFileName(Long kbId, String fileName) {
+        return docMapper.deleteByKbIdAndFileName(kbId, fileName);
+    }
+
+    private static int toInt(Object v) {
+        if (v == null) return 0;
+        if (v instanceof Number n) return n.intValue();
+        try { return Integer.parseInt(String.valueOf(v)); } catch (Exception e) { return 0; }
+    }
+
+    private static long toLong(Object v) {
+        if (v == null) return 0L;
+        if (v instanceof Number n) return n.longValue();
+        try { return Long.parseLong(String.valueOf(v)); } catch (Exception e) { return 0L; }
     }
 
     // ======================== Retrieve & Chat ========================
@@ -235,10 +296,22 @@ public class RagService {
                 results = vectorStore.search(q, topK, kbIds);
             }
         } catch (Exception e) {
-            log.warn("向量检索失败,降级为无上下文: {}", e.getMessage());
+            // 打印完整堆栈,便于定位 SQL 语法/索引缺失等问题
+            log.warn("向量检索失败,降级为无上下文", e);
             return "";
         }
-        if (results.isEmpty()) return "";
+        if (results.isEmpty()) {
+            log.info("[RAG] 向量检索命中 0 条, query={}", query);
+            return "";
+        }
+        // 打印命中条数与每条片段前 80 字,便于验证检索质量
+        log.info("[RAG] 向量检索命中 {} 条, query={}", results.size(), query);
+        for (int i = 0; i < results.size(); i++) {
+            TextDocument d = results.get(i);
+            String src = d.metadata() == null ? "" : d.metadata().getOrDefault("file_name", d.metadata().getOrDefault("source", ""));
+            String preview = d.content() == null ? "" : d.content().substring(0, Math.min(80, d.content().length())).replaceAll("\\s+", " ");
+            log.info("[RAG] #{} 来源={} 片段={}", i + 1, src, preview);
+        }
         return results.stream()
             .map(d -> {
                 String src = d.metadata() == null ? "" : d.metadata().getOrDefault("file_name", d.metadata().getOrDefault("source", ""));

@@ -49,6 +49,10 @@ public class CenterDataServiceLocator {
     @Value("${tdc.api.fallback-base-url:http://10.20.120.173:8088}")
     private String fallbackBaseUrl;
 
+    /** 直接配置的 base URL:若设置则跳过 Nacos 服务发现,直接用此地址(本地开发用) */
+    @Value("${tdc.api.base-url:}")
+    private String directBaseUrl;
+
     private final AtomicInteger counter = new AtomicInteger(0);
 
     public CenterDataServiceLocator(NamingService namingService) {
@@ -63,6 +67,11 @@ public class CenterDataServiceLocator {
      * @return base URL,永远非 null(Nacos 无实例时回退到 fallbackBaseUrl)
      */
     public String getBaseUrl() {
+        // 本地开发:若直接配置了 base-url,跳过 Nacos 服务发现
+        if (directBaseUrl != null && !directBaseUrl.isBlank()) {
+            log.debug("使用直接配置的 base-url: {}", directBaseUrl);
+            return directBaseUrl;
+        }
         Instance instance = selectInstance();
         if (instance == null) {
             String url = fallbackBaseUrl + contextPath;

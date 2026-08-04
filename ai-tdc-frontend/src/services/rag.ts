@@ -17,6 +17,8 @@ export interface KbDoc {
   filename: string
   size?: number
   updatedAt?: string
+  chunkCount?: number
+  totalChars?: number
 }
 
 export interface RagStatus {
@@ -58,12 +60,79 @@ export async function deleteKb(id: number) {
 export async function listKbDocs(id: number): Promise<KbDoc[]> {
   const res = await request.get<any>(`/rag/kb/${id}/docs`)
   const arr = res.data?.data ?? res.data ?? []
-  return Array.isArray(arr) ? arr.map((d: any) => ({
-    id: d.id,
+  return Array.isArray(arr) ? arr.map((d: any, idx: number) => ({
+    id: d.id ?? idx,
     filename: d.filename || d.name || '',
     size: d.size,
     updatedAt: d.updated_at ?? d.updatedAt,
+    chunkCount: d.chunk_count ?? d.chunkCount,
+    totalChars: d.total_chars ?? d.totalChars,
   })) : []
+}
+
+/**
+ * 查看文档全文:返回该文件所有分块拼接后的完整文本
+ */
+export async function getDocContent(kbId: number, filename: string): Promise<{ filename: string; content: string; chunkCount: number }> {
+  const res = await request.get<any>(`/rag/kb/${kbId}/doc/content`, {
+    params: { filename },
+  })
+  const d = res.data?.data ?? res.data ?? {}
+  return {
+    filename: d.filename || filename,
+    content: d.content || '',
+    chunkCount: d.chunk_count ?? d.chunkCount ?? 0,
+  }
+}
+
+/**
+ * 下载文档:触发浏览器下载(分块拼接后的纯文本/Markdown)
+ * PDF/Word 等原始二进制未存储,下载的是提取后的文本
+ */
+export function downloadDoc(kbId: number, filename: string): void {
+  const token = localStorage.getItem('token')
+  // 拼接下载 URL,带 filename 查询参数
+  const url = `/api/ai-tdc/rag/kb/${kbId}/doc/download?filename=${encodeURIComponent(filename)}`
+  // 使用 fetch 携带 token,拿到 blob 后触发下载(避免暴露 token 在 URL)
+  fetch(url, {
+    method: 'GET',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return res.blob()
+    })
+    .then((blob) => {
+      // 下载文件名:保留原扩展名(若是 PDF/DOC 等无原文件,改用 .txt 避免误导)
+      let downloadName = filename
+      const lower = filename.toLowerCase()
+      if (lower.endsWith('.pdf') || lower.endsWith('.doc') || lower.endsWith('.docx')) {
+        const dotIdx = filename.lastIndexOf('.')
+        downloadName = dotIdx > 0 ? filename.substring(0, dotIdx) + '.txt' : filename + '.txt'
+      }
+      const objectUrl = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = objectUrl
+      a.download = downloadName
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(objectUrl)
+    })
+    .catch((e) => {
+      // 调用方应自行处理错误提示,这里只 throw
+      throw e
+    })
+}
+
+/**
+ * 删除知识库中指定文件名的所有分块
+ */
+export async function deleteKbDoc(kbId: number, filename: string): Promise<any> {
+  const res = await request.delete<any>(`/rag/kb/${kbId}/doc`, {
+    params: { filename },
+  })
+  return res.data
 }
 
 export async function uploadKbDoc(id: number, file: File): Promise<any> {

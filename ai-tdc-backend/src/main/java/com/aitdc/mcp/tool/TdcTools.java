@@ -2,7 +2,6 @@ package com.aitdc.mcp.tool;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -12,122 +11,146 @@ import com.aitdc.client.TdcApiClient;
 import com.aitdc.service.mcp.McpToolLogService;
 
 /**
- * TDC data query tools exposed via MCP Server.
- * Each tool calls the TDC backend API via TdcApiClient,
- * forwarding auth headers for permission checking.
+ * TDC 杂项工具集：兜底处理没有专属工具类的 center-data 接口。
+ * 涵盖：短链接、微信文章、TDC 用户、AR 艺人粉丝、Victor 白名单、Excel 匹配等。
+ *
+ * <p>对应 center-data 后端：
+ * <ul>
+ *   <li>/center-data/tdc-short-url/*</li>
+ *   <li>/center-data/wechat/*</li>
+ *   <li>/center-data/tdc/*</li>
+ * </ul>
  *
  * @author ai-tdc
- * @date 2026-07-03
+ * @date 2026-08-04
  */
 @Component
-public class TdcTools {
-
-    private final TdcApiClient tdcApiClient;
-    private final McpToolLogService mcpToolLogService;
+public class TdcTools extends BaseTdcTools {
 
     public TdcTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        this.tdcApiClient = tdcApiClient;
-        this.mcpToolLogService = mcpToolLogService;
+        super(tdcApiClient, mcpToolLogService);
     }
 
-    /**
-     * 查询音乐榜单数据。
-     */
-    @Tool(description = "查询音乐榜单数据，包括各类音乐排行榜信息（如热歌榜、新歌榜、飙升榜等）")
-    public String queryChartData(
-            @ToolParam(description = "榜单类型，如：hot（热歌榜）、new（新歌榜）、surge（飙升榜）") String chartType,
-            @ToolParam(description = "查询日期，格式：YYYY-MM-DD，可选", required = false) String date) {
-        String input = "chart_type=" + chartType + ", date=" + date;
-        return executeWithLog("queryChartData", input, () -> {
-            Map<String, String> params = new HashMap<>();
-            params.put("chart_type", chartType);
-            if (date != null) {
-                params.put("date", date);
-            }
-            return tdcApiClient.get("/backend/chart/query", params);
-        });
+    // ==================== 短链接 ====================
+
+    @Tool(description = "查询当前用户创建的所有短链接列表。"
+            + "当用户想看自己创建过哪些短链接时使用。参数：user_id（用户ID，必填）")
+    public String listShortUrls(
+            @ToolParam(description = "用户ID") String userId) {
+        Map<String, String> params = params();
+        params.put("user_id", userId);
+        return executeGet("listShortUrls", "/tdc-short-url/query-by-user-id", params);
     }
 
-    /**
-     * 查询曲目监控数据。
-     */
-    @Tool(description = "查询曲目监控数据，包括版权监控、侵权追踪等信息")
-    public String queryTrackMonitor(
-            @ToolParam(description = "曲目名称或ISRC编码") String trackName,
-            @ToolParam(description = "监控类型，如：copyright（版权）、infringement（侵权），可选", required = false) String monitorType) {
-        String input = "track_name=" + trackName + ", monitor_type=" + monitorType;
-        return executeWithLog("queryTrackMonitor", input, () -> {
-            Map<String, String> params = new HashMap<>();
-            params.put("track_name", trackName);
-            if (monitorType != null) {
-                params.put("monitor_type", monitorType);
-            }
-            return tdcApiClient.get("/backend/track/monitor", params);
-        });
+    @Tool(description = "获取短链接详情及目标地址。"
+            + "参数：user_id（用户ID，必填）、short_path（短路径，必填）")
+    public String getShortUrl(
+            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "短链接路径，如 abc123") String shortPath) {
+        Map<String, String> params = params();
+        params.put("user_id", userId);
+        params.put("short_path", shortPath);
+        return executeGet("getShortUrl", "/tdc-short-url", params);
     }
 
-    /**
-     * 查询抖音音乐传播数据。
-     */
-    @Tool(description = "查询抖音（TikTok）音乐传播数据，包括使用量、播放量、传播趋势等")
-    public String queryDouyinData(
-            @ToolParam(description = "查询类型，如：track（单曲数据）、artist（艺人数据）、trend（趋势分析）") String queryType,
-            @ToolParam(description = "时间范围，格式：YYYY-MM-DD~YYYY-MM-DD，可选", required = false) String dateRange) {
-        String input = "query_type=" + queryType + ", date_range=" + dateRange;
-        return executeWithLog("queryDouyinData", input, () -> {
-            Map<String, String> params = new HashMap<>();
-            params.put("query_type", queryType);
-            if (dateRange != null) {
-                params.put("date_range", dateRange);
-            }
-            return tdcApiClient.get("/backend/douyin/query", params);
-        });
+    @Tool(description = "查询短链接的访问统计数据，包括 PV、UV 等。"
+            + "参数：user_id（用户ID，必填）、short_path（短路径，必填）、"
+            + "min_request_ts（起始时间戳，秒级，可选）、max_request_ts（结束时间戳，秒级，可选）")
+    public String getShortUrlStat(
+            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "短链接路径") String shortPath,
+            @ToolParam(description = "起始时间戳（秒级），可选", required = false) Long minRequestTs,
+            @ToolParam(description = "结束时间戳（秒级），可选", required = false) Long maxRequestTs) {
+        Map<String, String> params = params();
+        params.put("user_id", userId);
+        params.put("short_path", shortPath);
+        putIfNotNull(params, "min_request_ts", minRequestTs);
+        putIfNotNull(params, "max_request_ts", maxRequestTs);
+        return executeGet("getShortUrlStat", "/tdc-short-url/stat", params);
     }
 
-    /**
-     * 查询版权数据。
-     */
-    @Tool(description = "查询版权数据，包括歌曲版权信息、授权状态、版权方等")
-    public String queryCopyrightData(
-            @ToolParam(description = "查询关键词，可以是歌曲名、艺人名或ISRC编码") String keyword,
-            @ToolParam(description = "查询类型，如：song（歌曲）、artist（艺人）、label（厂牌），可选", required = false) String type) {
-        String input = "keyword=" + keyword + ", type=" + type;
-        return executeWithLog("queryCopyrightData", input, () -> {
-            Map<String, String> params = new HashMap<>();
-            params.put("keyword", keyword);
-            if (type != null) {
-                params.put("type", type);
-            }
-            return tdcApiClient.get("/backend/copyright/query", params);
-        });
-    }
-
-    /**
-     * 执行工具并记录调用日志。日志记录失败不影响工具调用结果。
-     *
-     * @param toolName  工具名称
-     * @param input    输入参数描述
-     * @param action   实际工具执行逻辑
-     * @return 工具执行结果
-     */
-    private String executeWithLog(String toolName, String input, Supplier<String> action) {
-        long start = System.currentTimeMillis();
-        try {
-            String result = action.get();
-            safeLog(toolName, input, result, "success", System.currentTimeMillis() - start, null);
-            return result;
-        } catch (RuntimeException e) {
-            safeLog(toolName, input, null, "failed", System.currentTimeMillis() - start, e.getMessage());
-            throw e;
+    @Tool(description = "创建新的短链接。"
+            + "参数：user_id（用户ID，必填）、target_url（目标URL，必填）、"
+            + "remark（备注，可选）、expire_ts（过期时间戳，秒级，可选）")
+    public String createShortUrl(
+            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "目标URL，需要缩短的长链接") String targetUrl,
+            @ToolParam(description = "备注说明，可选", required = false) String remark,
+            @ToolParam(description = "过期时间戳（秒级），可选", required = false) Long expireTs) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("user_id", userId);
+        body.put("target_url", targetUrl);
+        if (remark != null) {
+            body.put("remark", remark);
         }
+        if (expireTs != null) {
+            body.put("expire_ts", expireTs);
+        }
+        return executePost("createShortUrl", "/tdc-short-url", body);
     }
 
-    private void safeLog(String toolName, String input, String output, String status,
-                         long durationMs, String errorMsg) {
-        try {
-            mcpToolLogService.log(toolName, input, output, status, durationMs, "ChatClient", errorMsg);
-        } catch (RuntimeException ignored) {
-            // 日志记录失败不影响工具调用
+    @Tool(description = "编辑已有短链接的目标地址或备注。"
+            + "参数：id（短链接ID，必填）、target_url（新目标URL，可选）、"
+            + "remark（新备注，可选）、expire_ts（新过期时间戳，可选）")
+    public String editShortUrl(
+            @ToolParam(description = "短链接ID") Integer id,
+            @ToolParam(description = "新目标URL，可选", required = false) String targetUrl,
+            @ToolParam(description = "新备注，可选", required = false) String remark,
+            @ToolParam(description = "新过期时间戳（秒级），可选", required = false) Long expireTs) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("id", id);
+        if (targetUrl != null) {
+            body.put("target_url", targetUrl);
         }
+        if (remark != null) {
+            body.put("remark", remark);
+        }
+        if (expireTs != null) {
+            body.put("expire_ts", expireTs);
+        }
+        return executePut("editShortUrl", "/tdc-short-url", body);
+    }
+
+    // ==================== 微信文章 ====================
+
+    @Tool(description = "查询微信公众号文章列表，支持按公众号、关键词、时间范围搜索。"
+            + "参数：page_num（页码，默认1）、page_size（每页条数，默认20）、"
+            + "account_id（公众号ID，可选）、keyword（搜索关键词，可选）、"
+            + "start_ts（起始时间戳，秒级，可选）、end_ts（结束时间戳，秒级，可选）")
+    public String listWechatArticles(
+            @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
+            @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize,
+            @ToolParam(description = "公众号ID，可选", required = false) String accountId,
+            @ToolParam(description = "搜索关键词，可选", required = false) String keyword,
+            @ToolParam(description = "起始时间戳（秒级），可选", required = false) Long startTs,
+            @ToolParam(description = "结束时间戳（秒级），可选", required = false) Long endTs) {
+        Map<String, String> params = params();
+        putIfNotNull(params, "page_num", pageNum != null ? pageNum : 1);
+        putIfNotNull(params, "page_size", pageSize != null ? pageSize : 20);
+        putIfNotNull(params, "account_id", accountId);
+        putIfNotNull(params, "keyword", keyword);
+        putIfNotNull(params, "start_ts", startTs);
+        putIfNotNull(params, "end_ts", endTs);
+        return executeGet("listWechatArticles", "/wechat/articles", params);
+    }
+
+    @Tool(description = "获取微信公众号文章详情，包括正文内容、阅读数、点赞数等。"
+            + "参数：article_id（文章ID，必填）")
+    public String getWechatArticleDetail(
+            @ToolParam(description = "文章ID") String articleId) {
+        return executeGet("getWechatArticleDetail",
+                "/wechat/articles/" + articleId, null);
+    }
+
+    // ==================== TDC 用户 ====================
+
+    @Tool(description = "按角色名查询 TDC 系统用户列表。"
+            + "当用户想找出某个角色下的所有用户时使用。"
+            + "参数：role_name（角色名，必填，如 admin、operator）")
+    public String queryUserByRoleName(
+            @ToolParam(description = "角色名，如 admin、operator") String roleName) {
+        Map<String, String> params = params();
+        params.put("role_name", roleName);
+        return executeGet("queryUserByRoleName", "/tdc/user/query-by-role-name", params);
     }
 }

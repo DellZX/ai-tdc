@@ -53,7 +53,10 @@ mybatis:
 
 tdc:
   api:
-    base-url: http://127.0.0.1:19999/center-data
+    # 本地开发：直接指定 center-data 测试服务器地址，跳过 Nacos 服务发现
+    # center-data 测试服务器在 10.20.120.173:8088，servlet context-path 为 /center-data
+    # 工具方法路径用 /backend/xxx，拼接后为 http://10.20.120.173:8088/center-data/backend/xxx
+    base-url: http://10.20.120.173:8088/center-data
   redis:
     database: 0
     sentinel-master:

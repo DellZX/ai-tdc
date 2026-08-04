@@ -32,6 +32,7 @@ import {
   GlobalOutlined,
   StarOutlined,
   UserOutlined,
+  DownloadOutlined,
 } from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import {
@@ -42,6 +43,9 @@ import {
   uploadKbDoc,
   getExamplePreview,
   getRagStatus,
+  getDocContent,
+  downloadDoc,
+  deleteKbDoc,
   type KbItem,
   type KbDoc,
   type RagStatus,
@@ -186,6 +190,13 @@ export default function KnowledgePage() {
   const [previewContent, setPreviewContent] = useState('')
   const [previewTitle, setPreviewTitle] = useState('')
   const [previewLoading, setPreviewLoading] = useState(false)
+  // 文档内容预览(查看文档全文)
+  const [docPreviewOpen, setDocPreviewOpen] = useState(false)
+  const [docPreviewTitle, setDocPreviewTitle] = useState('')
+  const [docPreviewContent, setDocPreviewContent] = useState('')
+  const [docPreviewLoading, setDocPreviewLoading] = useState(false)
+  const [docPreviewMeta, setDocPreviewMeta] = useState<{ chunkCount: number; filename: string } | null>(null)
+  const [downloadingFile, setDownloadingFile] = useState<string | null>(null)
   const [createForm] = Form.useForm()
   const [selectedEmoji, setSelectedEmoji] = useState('📚')
 
@@ -283,6 +294,68 @@ export default function KnowledgePage() {
     } finally {
       setPreviewLoading(false)
     }
+  }
+
+  // 查看文档全文:调用后端拼接分块返回
+  const handleViewDoc = async (filename: string) => {
+    if (!detailKb) return
+    setDocPreviewOpen(true)
+    setDocPreviewTitle(filename)
+    setDocPreviewContent('')
+    setDocPreviewLoading(true)
+    setDocPreviewMeta(null)
+    try {
+      const res = await getDocContent(detailKb.id, filename)
+      setDocPreviewContent(res.content || '*文档内容为空*')
+      setDocPreviewMeta({ chunkCount: res.chunkCount, filename: res.filename })
+    } catch (e: any) {
+      setDocPreviewContent(`**加载文档内容失败**：${e.message || '请稍后重试'}`)
+    } finally {
+      setDocPreviewLoading(false)
+    }
+  }
+
+  // 下载文档:触发浏览器下载分块拼接后的文本
+  const handleDownloadDoc = async (filename: string) => {
+    if (!detailKb) return
+    setDownloadingFile(filename)
+    try {
+      downloadDoc(detailKb.id, filename)
+      message.success(`正在下载: ${filename}`)
+    } catch (e: any) {
+      message.error(`下载失败: ${e.message || '请稍后重试'}`)
+    } finally {
+      setDownloadingFile(null)
+    }
+  }
+
+  // 删除知识库中的单个文档(按文件名删除所有分块)
+  const handleDeleteDoc = async (filename: string) => {
+    if (!detailKb) return
+    try {
+      await deleteKbDoc(detailKb.id, filename)
+      message.success(`已删除「${filename}」`)
+      // 刷新文档列表与统计
+      const docs = await listKbDocs(detailKb.id)
+      setDetailDocs(docs)
+      fetchStatus()
+      fetchKbs()
+    } catch {
+      message.error('删除失败')
+    }
+  }
+
+  // 格式化字符数:超过 1000 显示 k
+  const formatChars = (n?: number) => {
+    if (!n) return ''
+    if (n >= 1000) return `${(n / 1000).toFixed(1)}k 字`
+    return `${n} 字`
+  }
+
+  // 格式化时间:只取日期部分
+  const formatDate = (s?: string) => {
+    if (!s) return ''
+    return s.length > 10 ? s.substring(0, 10) : s
   }
 
   const handleCreateKb = async () => {
@@ -438,13 +511,56 @@ export default function KnowledgePage() {
                   ) : (
                     detailDocs.map((doc) => (
                       <div key={doc.id} className="kb-doc-item">
-                        <div className="kb-doc-item-left">
+                        <div
+                          className="kb-doc-item-left kb-doc-clickable"
+                          onClick={() => handleViewDoc(doc.filename)}
+                          title="点击查看文档全文"
+                        >
                           <span className="kb-doc-icon">{getFileIcon(doc.filename)}</span>
-                          <Text className="kb-doc-name">{doc.filename}</Text>
+                          <div className="kb-doc-info">
+                            <Text className="kb-doc-name">{doc.filename}</Text>
+                            <div className="kb-doc-submeta">
+                              {doc.chunkCount != null && <span>{doc.chunkCount} 分块</span>}
+                              {formatChars(doc.totalChars) && <span>· {formatChars(doc.totalChars)}</span>}
+                              {formatDate(doc.updatedAt) && <span>· {formatDate(doc.updatedAt)}</span>}
+                            </div>
+                          </div>
                         </div>
-                        {doc.updatedAt && (
-                          <Text className="kb-doc-meta">{doc.updatedAt}</Text>
-                        )}
+                        <Space size={4} className="kb-doc-actions">
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<EyeOutlined />}
+                            onClick={() => handleViewDoc(doc.filename)}
+                            title="查看全文"
+                          />
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<DownloadOutlined />}
+                            onClick={() => handleDownloadDoc(doc.filename)}
+                            loading={downloadingFile === doc.filename}
+                            title="下载文本"
+                          />
+                          {detailKb.isSeed ? null : (
+                            <Popconfirm
+                              title={`删除「${doc.filename}」？`}
+                              description="将删除该文件的所有分块,不可恢复。"
+                              onConfirm={() => handleDeleteDoc(doc.filename)}
+                              okText="删除"
+                              cancelText="取消"
+                              okButtonProps={{ danger: true }}
+                            >
+                              <Button
+                                type="text"
+                                size="small"
+                                danger
+                                icon={<DeleteOutlined />}
+                                title="删除文档"
+                              />
+                            </Popconfirm>
+                          )}
+                        </Space>
                       </div>
                     ))
                   )}
@@ -537,6 +653,44 @@ export default function KnowledgePage() {
         <Spin spinning={previewLoading}>
           <div className="kb-preview-body">
             <ReactMarkdown>{previewContent}</ReactMarkdown>
+          </div>
+        </Spin>
+      </Modal>
+
+      {/* 文档全文预览:展示该文件所有分块拼接后的完整内容 */}
+      <Modal
+        title={
+          <Space>
+            <FileTextOutlined />
+            <span>{docPreviewTitle}</span>
+            {docPreviewMeta && (
+              <Text type="secondary" style={{ fontSize: 12, fontWeight: 'normal' }}>
+                ({docPreviewMeta.chunkCount} 个分块)
+              </Text>
+            )}
+          </Space>
+        }
+        open={docPreviewOpen}
+        onCancel={() => setDocPreviewOpen(false)}
+        footer={[
+          <Button
+            key="download"
+            icon={<DownloadOutlined />}
+            onClick={() => docPreviewMeta && handleDownloadDoc(docPreviewMeta.filename)}
+            className="press"
+          >
+            下载文本
+          </Button>,
+          <Button key="close" onClick={() => setDocPreviewOpen(false)} className="press">
+            关闭
+          </Button>,
+        ]}
+        width={900}
+        destroyOnHidden
+      >
+        <Spin spinning={docPreviewLoading}>
+          <div className="kb-doc-preview-body">
+            <ReactMarkdown>{docPreviewContent}</ReactMarkdown>
           </div>
         </Spin>
       </Modal>
