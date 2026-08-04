@@ -62,7 +62,7 @@ $BackendJob = Start-Job -ScriptBlock {
     $env:JAVA_HOME = $javaHome
     $env:Path = "$javaHome\bin;$env:Path"
     Set-Location $dir
-    Invoke-Expression "$mvnCmd spring-boot:run 2>&1"
+    Invoke-Expression "$mvnCmd spring-boot:run -Dspring-boot.run.profiles=local 2>&1"
 } -ArgumentList $BackendDir, $JdkPath, $MvnCmd
 
 Write-Host "  后端 Job ID: $($BackendJob.Id)" -ForegroundColor Gray

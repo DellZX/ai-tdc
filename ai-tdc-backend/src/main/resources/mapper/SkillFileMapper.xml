@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.SkillFileMapper">
+
+    <!-- 轻量 resultMap: 不含 content BLOB,用于列表查询 -->
+    <resultMap id="skillFileLiteResultMap" type="com.aitdc.model.SkillFile">
+        <id property="id" column="id"/>
+        <result property="skillId" column="skill_id"/>
+        <result property="relativePath" column="relative_path"/>
+        <result property="fileName" column="file_name"/>
+        <result property="fileExt" column="file_ext"/>
+        <result property="contentText" column="content_text"/>
+        <result property="fileSize" column="file_size"/>
+        <result property="isEntry" column="is_entry"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 完整 resultMap: 含 content BLOB,用于下载打包 -->
+    <resultMap id="skillFileFullResultMap" type="com.aitdc.model.SkillFile">
+        <id property="id" column="id"/>
+        <result property="skillId" column="skill_id"/>
+        <result property="relativePath" column="relative_path"/>
+        <result property="fileName" column="file_name"/>
+        <result property="fileExt" column="file_ext"/>
+        <result property="content" column="content"/>
+        <result property="contentText" column="content_text"/>
+        <result property="fileSize" column="file_size"/>
+        <result property="isEntry" column="is_entry"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 批量插入: 使用 PostgreSQL bytea 与 text 隐式类型处理 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO ai_td_skill_file
+            (skill_id, relative_path, file_name, file_ext, content, content_text, file_size, is_entry, created_at)
+        VALUES
+        <foreach collection="files" item="f" separator=",">
+            (#{f.skillId}, #{f.relativePath}, #{f.fileName}, #{f.fileExt},
+             #{f.content}, #{f.contentText}, #{f.fileSize}, #{f.isEntry}, NOW())
+        </foreach>
+    </insert>
+
+    <!-- 轻量查询: 不含 content BLOB,用于详情页文件列表展示 -->
+    <select id="selectBySkillId" resultMap="skillFileLiteResultMap">
+        SELECT id, skill_id, relative_path, file_name, file_ext, content_text, file_size, is_entry, created_at
+        FROM ai_td_skill_file
+        WHERE skill_id = #{skillId}
+        ORDER BY is_entry DESC, relative_path ASC
+    </select>
+
+    <!-- 完整查询: 含 content BLOB,用于下载打包 -->
+    <select id="selectWithContentBySkillId" resultMap="skillFileFullResultMap">
+        SELECT id, skill_id, relative_path, file_name, file_ext, content, content_text, file_size, is_entry, created_at
+        FROM ai_td_skill_file
+        WHERE skill_id = #{skillId}
+        ORDER BY is_entry DESC, relative_path ASC
+    </select>
+
+    <delete id="deleteBySkillId">
+        DELETE FROM ai_td_skill_file
+        WHERE skill_id = #{skillId}
+    </delete>
+
+</mapper>

@@ -21,6 +21,10 @@
         <result property="ownerId" column="owner_id"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
+        <result property="version" column="version"/>
+        <result property="sizeBytes" column="size_bytes"/>
+        <result property="fileCount" column="file_count"/>
+        <result property="skillType" column="skill_type"/>
     </resultMap>
 
     <resultMap id="skillInstallResultMap" type="com.aitdc.model.SkillInstall">
@@ -32,7 +36,8 @@
 
     <sql id="allColumns">
         id, name, description, author, downloads, tags, is_public, feishu_enabled,
-        system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at
+        system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at,
+        version, size_bytes, file_count, skill_type
     </sql>
 
     <select id="selectAllPublic" resultMap="skillResultMap">
@@ -69,7 +74,8 @@
     <select id="selectInstalledByUserId" resultMap="skillResultMap">
         SELECT s.id, s.name, s.description, s.author, s.downloads, s.tags, s.is_public,
                s.feishu_enabled, s.system_prompt, s.overview, s.catalog, s.content, s.example,
-               s.is_deleted, s.owner_id, s.created_at, s.updated_at
+               s.is_deleted, s.owner_id, s.created_at, s.updated_at,
+               s.version, s.size_bytes, s.file_count, s.skill_type
         FROM ai_td_skill s
         INNER JOIN ai_td_skill_install si ON s.id = si.skill_id
         WHERE si.user_id = #{userId}
@@ -143,5 +149,15 @@
         ORDER BY s.downloads DESC
         LIMIT 10
     </select>
+
+    <update id="updateSkillPackageInfo">
+        UPDATE ai_td_skill
+        SET version = #{version},
+            size_bytes = #{sizeBytes},
+            file_count = #{fileCount},
+            skill_type = #{skillType},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
 
 </mapper>

@@ -30,6 +30,14 @@ public class Skill {
     private Integer ownerId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    /** 语义化版本号。 */
+    private String version;
+    /** 解压后所有文件总大小(字节)。 */
+    private Long sizeBytes;
+    /** 包内文件数量。 */
+    private Integer fileCount;
+    /** Skill 类型: MARKDOWN_ONLY / WITH_SCRIPTS / WITH_ASSETS。 */
+    private String skillType;
 
     public Long getId() {
         return id;
@@ -165,5 +173,37 @@ public class Skill {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getVersion() {
+        return version;
+    }
+
+    public void setVersion(String version) {
+        this.version = version;
+    }
+
+    public Long getSizeBytes() {
+        return sizeBytes;
+    }
+
+    public void setSizeBytes(Long sizeBytes) {
+        this.sizeBytes = sizeBytes;
+    }
+
+    public Integer getFileCount() {
+        return fileCount;
+    }
+
+    public void setFileCount(Integer fileCount) {
+        this.fileCount = fileCount;
+    }
+
+    public String getSkillType() {
+        return skillType;
+    }
+
+    public void setSkillType(String skillType) {
+        this.skillType = skillType;
     }
 }

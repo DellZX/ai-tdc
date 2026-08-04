@@ -3,25 +3,35 @@
     "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aitdc.mapper.ChatHistoryMapper">
 
+    <!-- content 字段用 TypeHandler 完成 JSONB <-> ChatHistoryContent 转换 -->
     <resultMap id="chatHistoryResultMap" type="com.aitdc.model.ChatHistory">
         <id property="id" column="id"/>
         <result property="sessionId" column="session_id"/>
         <result property="role" column="role"/>
-        <result property="content" column="content"/>
+        <result property="content" column="content"
+                typeHandler="com.aitdc.handler.JsonbTypeHandler$ChatHistoryContentHandler"/>
+        <result property="userId" column="user_id"/>
+        <result property="model" column="model"/>
+        <result property="tokens" column="tokens"/>
+        <result property="toolCalls" column="tool_calls"/>
+        <result property="metadata" column="metadata"/>
         <result property="isDeleted" column="is_deleted"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
 
     <sql id="allColumns">
-        id, session_id, role, content, is_deleted, created_at, updated_at
+        id, session_id, role, content, user_id, model, tokens, tool_calls, metadata,
+        is_deleted, created_at, updated_at
     </sql>
 
+    <!-- content 是 JSONB，插入时用 TypeHandler 序列化并指定类型 -->
     <insert id="insert" parameterType="com.aitdc.model.ChatHistory" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_chat_history
-            (session_id, role, content, is_deleted, created_at, updated_at)
+            (session_id, role, content, user_id, model, tokens, tool_calls, metadata, is_deleted, created_at, updated_at)
         VALUES
-            (#{sessionId}, #{role}, #{content}, 0, NOW(), NOW())
+            (#{sessionId}, #{role}, #{content,typeHandler=com.aitdc.handler.JsonbTypeHandler$ChatHistoryContentHandler}::jsonb,
+             #{userId}, #{model}, #{tokens}, #{toolCalls}, #{metadata}::jsonb, 0, NOW(), NOW())
     </insert>
 
     <select id="selectBySessionId" resultMap="chatHistoryResultMap">
@@ -33,6 +43,18 @@
         LIMIT #{limit}
     </select>
 
+    <select id="selectBySessionIdAndUser" resultMap="chatHistoryResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_chat_history
+        WHERE session_id = #{sessionId}
+          AND is_deleted = 0
+        <if test="userId != null">
+          AND (user_id = #{userId} OR user_id IS NULL)
+        </if>
+        ORDER BY created_at ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
     <update id="deleteBySessionId">
         UPDATE ai_td_chat_history
         SET is_deleted = 1,
@@ -40,5 +62,24 @@
         WHERE session_id = #{sessionId}
           AND is_deleted = 0
     </update>
+
+    <!-- 历史列表：按 session 分组取每个会话的第一条 user 消息作为标题，最近 created_at 排序 -->
+    <select id="listUserSessions" resultMap="chatHistoryResultMap">
+        SELECT t.id, t.session_id, t.role, t.content, t.user_id, t.model, t.tokens,
+               t.tool_calls, t.metadata, t.is_deleted, t.created_at, t.updated_at
+        FROM ai_td_chat_history t
+        INNER JOIN (
+            SELECT session_id, MIN(id) AS first_id, MAX(created_at) AS last_time
+            FROM ai_td_chat_history
+            WHERE is_deleted = 0
+            <if test="userId != null">
+              AND (user_id = #{userId} OR user_id IS NULL)
+            </if>
+            GROUP BY session_id
+            ORDER BY last_time DESC
+            LIMIT #{limit}
+        ) s ON t.id = s.first_id
+        ORDER BY s.last_time DESC
+    </select>
 
 </mapper>

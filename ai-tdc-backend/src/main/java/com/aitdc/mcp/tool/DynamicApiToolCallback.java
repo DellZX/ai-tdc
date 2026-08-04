@@ -182,9 +182,15 @@ public class DynamicApiToolCallback implements ToolCallback {
                 sb.append("用于查询歌曲营销KPI相关数据。");
             }
         } else if (pattern.contains("dmh-track-data")) {
-            if (pattern.contains("/songs")) {
-                sb.append("用于搜索歌曲列表，支持按关键词搜索歌曲。");
-                sb.append("参数：keyword（歌曲名关键词）、page_num、page_size。");
+            if (pattern.contains("/songs-list")) {
+                sb.append("用于查询歌曲数据页面的歌曲列表，支持搜索、筛选、排序和关注过滤。");
+                sb.append("当用户问\"我关注的歌曲\"或\"查看关注歌曲\"时，必须调用此接口并传 followFilter=followed。");
+                sb.append("参数：followFilter（关注过滤，followed=只看我关注的歌曲，other=只看未关注的，不传=全部）、");
+                sb.append("keyword（搜索关键词）、searchType（搜索类型：songName/artists/albumName/tsid）、");
+                sb.append("page_num（页码，默认1）、page_size（每页条数，默认20）、");
+                sb.append("sortField（排序字段：dailyPlay/dailyChange/changeRate/releaseDate）、sortOrder（asc/desc）、");
+                sb.append("spIdArr（渠道ID列表）、deptId（部门ID）、trackOwn（歌曲分类：1自有/2共享/0代理）、");
+                sb.append("startDate/endDate（数据区间）、dailyPlayMin（播放量下限）。");
             } else if (pattern.contains("/track-detail")) {
                 sb.append("用于获取歌曲详情。");
                 sb.append("必填参数：tsid（歌曲ID，需先调用 /songs 搜索获取）。");

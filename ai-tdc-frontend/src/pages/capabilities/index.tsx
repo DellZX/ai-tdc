@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Card,
   Tag,
@@ -45,6 +45,8 @@ function CapabilitiesPage() {
   const [loading, setLoading] = useState(false)
   const [searchKeyword, setSearchKeyword] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  // 入场动画只在首次加载播放一次,刷新数据时不重播,避免与 Spin 旋转动画叠加造成卡顿
+  const isFirstLoadRef = useRef(true)
 
   const loadData = async () => {
     setLoading(true)
@@ -59,6 +61,7 @@ function CapabilitiesPage() {
       // ignore
     } finally {
       setLoading(false)
+      isFirstLoadRef.current = false
     }
   }
 
@@ -173,8 +176,8 @@ function CapabilitiesPage() {
                           <Card
                             key={tool.toolName}
                             size="small"
-                            className="cap-card cap-api-card anim-fade-in"
-                            style={{ animationDelay: `${idx * 40}ms` }}
+                            className={isFirstLoadRef.current ? 'cap-card cap-api-card anim-fade-in' : 'cap-card cap-api-card'}
+                            style={isFirstLoadRef.current ? { animationDelay: `${idx * 40}ms` } : undefined}
                           >
                             <div className="cap-api-header">
                               <Tag color={METHOD_COLORS[tool.method] || 'default'} className="cap-method-tag">
@@ -240,8 +243,8 @@ function CapabilitiesPage() {
                 <Card
                   key={tool.name}
                   size="small"
-                  className="cap-card anim-fade-in"
-                  style={{ animationDelay: `${idx * 60}ms` }}
+                  className={isFirstLoadRef.current ? 'cap-card anim-fade-in' : 'cap-card'}
+                  style={isFirstLoadRef.current ? { animationDelay: `${idx * 60}ms` } : undefined}
                 >
                   <div className="cap-card-header">
                     <div className="cap-card-icon"><ThunderboltOutlined /></div>

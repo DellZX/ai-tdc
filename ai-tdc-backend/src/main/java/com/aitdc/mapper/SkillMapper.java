@@ -40,4 +40,20 @@ public interface SkillMapper {
     Skill selectByNameAndOwner(@Param("name") String name, @Param("ownerId") Integer uid);
 
     List<Map<String, Object>> selectLeaderboard();
+
+    /**
+     * 更新 Skill 的压缩包元信息(版本/大小/文件数/类型)。
+     *
+     * @param id Skill 主键
+     * @param version 版本号
+     * @param sizeBytes 解压后总大小
+     * @param fileCount 文件数
+     * @param skillType 类型(MARKDOWN_ONLY / WITH_SCRIPTS / WITH_ASSETS)
+     * @return 更新条数
+     */
+    int updateSkillPackageInfo(@Param("id") Long id,
+                                @Param("version") String version,
+                                @Param("sizeBytes") Long sizeBytes,
+                                @Param("fileCount") Integer fileCount,
+                                @Param("skillType") String skillType);
 }

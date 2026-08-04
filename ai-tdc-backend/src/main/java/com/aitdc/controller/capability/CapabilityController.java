@@ -206,17 +206,37 @@ public class CapabilityController {
 
     /**
      * 用户可访问的 API 信息。
+     *
+     * <p>使用普通静态内部类而非 record，避免 JDK 25 编译的 record 字节码在运行时
+     * 触发 {@link NoSuchMethodError}（与 SecurityConfig.CustomAuthorizationResult 同一问题）。</p>
      */
-    public record MyApiInfo(
-        Integer id,
-        String method,
-        String pattern,
-        String description,
-        List<String> operations
-    ) {}
+    public static final class MyApiInfo {
+        private final Integer id;
+        private final String method;
+        private final String pattern;
+        private final String description;
+        private final List<String> operations;
+
+        public MyApiInfo(Integer id, String method, String pattern, String description, List<String> operations) {
+            this.id = id;
+            this.method = method;
+            this.pattern = pattern;
+            this.description = description;
+            this.operations = operations;
+        }
+
+        public Integer getId() { return id; }
+        public String getMethod() { return method; }
+        public String getPattern() { return pattern; }
+        public String getDescription() { return description; }
+        public List<String> getOperations() { return operations; }
+    }
 
     /**
      * 工具能力描述，用于前端展示。
+     *
+     * <p>使用普通静态内部类而非 record，避免 JDK 25 编译的 record 字节码在运行时
+     * 触发 {@link NoSuchMethodError}。</p>
      *
      * @param toolName      工具名称（从 pattern 生成）
      * @param description   接口描述
@@ -225,12 +245,29 @@ public class CapabilityController {
      * @param pattern       接口路径
      * @param category      分类
      */
-    public record ToolDescription(
-        String toolName,
-        String description,
-        String usageExample,
-        String method,
-        String pattern,
-        String category
-    ) {}
+    public static final class ToolDescription {
+        private final String toolName;
+        private final String description;
+        private final String usageExample;
+        private final String method;
+        private final String pattern;
+        private final String category;
+
+        public ToolDescription(String toolName, String description, String usageExample,
+                               String method, String pattern, String category) {
+            this.toolName = toolName;
+            this.description = description;
+            this.usageExample = usageExample;
+            this.method = method;
+            this.pattern = pattern;
+            this.category = category;
+        }
+
+        public String getToolName() { return toolName; }
+        public String getDescription() { return description; }
+        public String getUsageExample() { return usageExample; }
+        public String getMethod() { return method; }
+        public String getPattern() { return pattern; }
+        public String getCategory() { return category; }
+    }
 }

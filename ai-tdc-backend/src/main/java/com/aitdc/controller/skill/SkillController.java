@@ -1,10 +1,18 @@
 package com.aitdc.controller.skill;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +22,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.aitdc.model.BackendUser;
 import com.aitdc.model.Skill;
+import com.aitdc.model.SkillFile;
+import com.aitdc.service.SkillPackageService;
 import com.aitdc.service.SkillService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -27,10 +38,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class SkillController {
 
     private final SkillService skillService;
+    private final SkillPackageService skillPackageService;
     private final ObjectMapper objectMapper;
 
-    public SkillController(SkillService skillService) {
+    public SkillController(SkillService skillService, SkillPackageService skillPackageService) {
         this.skillService = skillService;
+        this.skillPackageService = skillPackageService;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -170,6 +183,110 @@ public class SkillController {
         return response;
     }
 
+    /**
+     * 压缩包上传: 接收 .zip 文件,解压解析后入库。
+     * <p>要求 ZIP 根目录下含 SKILL.md(全大写),frontmatter 含 name/description 等字段。</p>
+     *
+     * @param file ZIP 压缩包
+     * @return 创建后的 Skill 元信息
+     */
+    @PostMapping("/upload-by-package")
+    public Map<String, Object> uploadByPackage(@RequestParam("file") MultipartFile file) {
+        Integer userId = currentUserId();
+        if (userId == null) {
+            return error(401, "请先登录");
+        }
+        String ownerName = currentUsername(userId);
+        try {
+            Skill skill = skillPackageService.processUpload(file, userId, ownerName);
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("code", 0);
+            response.put("message", "上传成功");
+            response.put("data", toDto(skill));
+            return response;
+        } catch (IllegalArgumentException e) {
+            return error(400, e.getMessage());
+        } catch (IOException e) {
+            return error(500, "解压失败: " + e.getMessage());
+        } catch (Exception e) {
+            return error(500, "上传失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 预解析: 上传 ZIP 后仅解析元信息不入库,供前端预览确认。
+     */
+    @PostMapping("/parse-package")
+    public Map<String, Object> parsePackage(@RequestParam("file") MultipartFile file) {
+        try {
+            Skill skill = skillPackageService.parseSkillPackage(file);
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("code", 0);
+            response.put("data", toDto(skill));
+            return response;
+        } catch (IllegalArgumentException e) {
+            return error(400, e.getMessage());
+        } catch (IOException e) {
+            return error(500, "解析失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 查询 Skill 的文件列表(不含二进制内容)。
+     */
+    @GetMapping("/{id}/files")
+    public Map<String, Object> files(@PathVariable Long id) {
+        List<SkillFile> files = skillPackageService.listFiles(id);
+        List<Map<String, Object>> data = files.stream()
+            .map(this::toFileDto)
+            .toList();
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("code", 0);
+        response.put("data", data);
+        return response;
+    }
+
+    /**
+     * 下载 Skill 压缩包: 把已存储的文件重新打包为 ZIP 返回。
+     */
+    @GetMapping("/{id}/download")
+    public ResponseEntity<ByteArrayResource> download(@PathVariable Long id) {
+        Skill skill = skillService.getSkillById(id);
+        if (skill == null) {
+            return ResponseEntity.notFound().build();
+        }
+        List<SkillFile> files = skillPackageService.listFilesWithContent(id);
+        if (files.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+                for (SkillFile sf : files) {
+                    ZipEntry entry = new ZipEntry(sf.getRelativePath());
+                    zos.putNextEntry(entry);
+                    if (sf.getContent() != null) {
+                        zos.write(sf.getContent());
+                    }
+                    zos.closeEntry();
+                }
+            }
+            byte[] zipBytes = baos.toByteArray();
+            String fileName = skill.getName() + "-v" + (skill.getVersion() != null ? skill.getVersion() : "1.0.0") + ".zip";
+            String contentDisposition = "attachment; filename=\"" + fileName + "\"; filename*=UTF-8''"
+                + java.net.URLEncoder.encode(fileName, java.nio.charset.StandardCharsets.UTF_8);
+
+            return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition)
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .contentLength(zipBytes.length)
+                .body(new ByteArrayResource(zipBytes));
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+
     private Map<String, Object> error(int code, String message) {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", code);
@@ -219,6 +336,23 @@ public class SkillController {
         dto.put("content", skill.getContent());
         dto.put("example", skill.getExample());
         dto.put("owner_id", skill.getOwnerId());
+        dto.put("version", skill.getVersion());
+        dto.put("size_bytes", skill.getSizeBytes());
+        dto.put("file_count", skill.getFileCount());
+        dto.put("skill_type", skill.getSkillType());
+        return dto;
+    }
+
+    /** 文件列表 DTO(不含 BLOB content,只返回元信息)。 */
+    private Map<String, Object> toFileDto(SkillFile sf) {
+        Map<String, Object> dto = new LinkedHashMap<>();
+        dto.put("id", sf.getId());
+        dto.put("skill_id", sf.getSkillId());
+        dto.put("relative_path", sf.getRelativePath());
+        dto.put("file_name", sf.getFileName());
+        dto.put("file_ext", sf.getFileExt());
+        dto.put("file_size", sf.getFileSize());
+        dto.put("is_entry", Integer.valueOf(1).equals(sf.getIsEntry()));
         return dto;
     }
 

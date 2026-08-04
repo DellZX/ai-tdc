@@ -14,18 +14,21 @@ spring:
           model: ${OPENAI_MODEL:abab6.5s-chat}
   datasource:
     tdc:
-      jdbc-url: jdbc:mysql://127.0.0.1:13306/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-      username: root
-      password: REDACTED_PASSWORD
+      # TDC 主库（center-data MySQL，本地 8088 端口的 center-data 服务连接的库）
+      # 实际开发用测试环境 MySQL 10.16.10.82:3306/center_data
+      jdbc-url: jdbc:mysql://10.16.10.82:3306/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: centerdata_wr
+      password: REDACTED_DB_PASSWORD
       driver-class-name: com.mysql.cj.jdbc.Driver
       pool-name: TdcHikariPool
       maximum-pool-size: 5
       minimum-idle: 1
       connection-timeout: 5000
     ai-tdc:
-      jdbc-url: jdbc:postgresql://127.0.0.1:15432/ai_tdc?stringtype=unspecified
-      username: aitdc
-      password: REDACTED_PASSWORD
+      # AI-TDC 业务库（Docker 容器 pg16 @ 192.168.11.128:5432，初始库 dev_db，后续创建 ai_tdc）
+      jdbc-url: jdbc:postgresql://192.168.11.128:5432/ai_tdc?stringtype=unspecified
+      username: admin
+      password: REDACTED_PG_PASSWORD
       driver-class-name: org.postgresql.Driver
       pool-name: AiTdcHikariPool
       maximum-pool-size: 5
@@ -33,9 +36,10 @@ spring:
       connection-timeout: 5000
   data:
     redis:
-      host: 127.0.0.1
-      port: 16379
-      password:
+      # Redis 8.0 Docker 容器 @ 192.168.11.128:6379
+      host: 192.168.11.128
+      port: 6379
+      password: REDACTED_REDIS_PASSWORD
       database: 0
       lettuce:
         pool:

@@ -30,7 +30,20 @@ public interface ChatHistoryMapper {
                                         @Param("limit") int limit);
 
     /**
+     * 查询某会话最近 N 条历史记录（按时间正序，带用户鉴权）。
+     */
+    List<ChatHistory> selectBySessionIdAndUser(@Param("sessionId") String sessionId,
+                                                @Param("userId") Integer userId,
+                                                @Param("limit") int limit);
+
+    /**
      * 清空某会话的历史记录（逻辑删除）。
      */
     int deleteBySessionId(@Param("sessionId") String sessionId);
+
+    /**
+     * 查询用户的所有会话（去重，只返回 session_id 与最近一条消息时间，用于历史列表）。
+     */
+    List<ChatHistory> listUserSessions(@Param("userId") Integer userId,
+                                        @Param("limit") int limit);
 }

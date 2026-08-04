@@ -8,17 +8,26 @@ import org.springframework.stereotype.Service;
 
 import com.aitdc.mapper.ChatHistoryMapper;
 import com.aitdc.model.ChatHistory;
+import com.aitdc.model.ChatHistoryContent;
+import com.aitdc.model.ToolCallRecord;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * 对话历史服务，结合 Redis 缓存与 MySQL 持久化。
+ * 对话历史服务，结合 Redis 缓存与 PostgreSQL 持久化。
  *
  * <p>Redis 用于快速读取最近对话上下文（List 结构，LPUSH/LRANGE），
- * MySQL 用于长期持久化存储。
+ * PostgreSQL 用于长期持久化存储（JSONB 结构化）。
  *
  * <p>Redis Key 设计：{@code ai_tdc:chat:{sessionId}} — List of JSON messages
+ *
+ * <p>对标 OpenAI/Anthropic 标准：
+ * <ul>
+ *   <li>每条消息独立一行</li>
+ *   <li>content 为 JSONB，包含 text + toolCalls</li>
+ *   <li>history 查询返回按时间正序的消息列表</li>
+ * </ul>
  *
  * @author ai-tdc
  * @date 2026-07-06
@@ -42,37 +51,39 @@ public class ChatHistoryService {
     }
 
     /**
-     * 保存一条对话消息（同时写入 Redis 和 MySQL）。
+     * 保存用户消息（纯文本）。
      *
      * @param sessionId 会话ID
-     * @param role      角色（user/assistant/system）
-     * @param content   消息内容
+     * @param userId    用户ID
+     * @param content   用户消息文本
      */
-    public void saveMessage(String sessionId, String role, String content) {
-        ChatHistory record = new ChatHistory();
-        record.setSessionId(sessionId);
-        record.setRole(role);
-        record.setContent(content);
+    public void saveUserMessage(String sessionId, Integer userId, String content) {
+        ChatHistory record = buildRecord(sessionId, "user", userId, content, null, null, null);
         chatHistoryMapper.insert(record);
-
-        try {
-            var msgNode = objectMapper.createObjectNode();
-            msgNode.put("role", role);
-            msgNode.put("content", content);
-            if (record.getCreatedAt() != null) {
-                msgNode.put("timestamp", record.getCreatedAt().toString());
-            }
-            String json = objectMapper.writeValueAsString(msgNode);
-            String key = CHAT_KEY_PREFIX + sessionId;
-            redisTemplate.opsForList().leftPush(key, json);
-            redisTemplate.expire(key, REDIS_TTL_HOURS, TimeUnit.HOURS);
-            redisTemplate.opsForList().trim(key, 0, MAX_RECENT_MESSAGES - 1);
-        } catch (JsonProcessingException e) {
-        }
+        cacheToRedis(sessionId, record);
     }
 
     /**
-     * 获取会话的历史消息（优先从 Redis 读取，回退到 MySQL）。
+     * 保存 AI 助手消息（含工具调用记录、模型信息）。
+     *
+     * @param sessionId  会话ID
+     * @param userId     用户ID
+     * @param text       AI 回复文本
+     * @param toolCalls  工具调用记录（可为 null）
+     * @param model      模型名（可为 null）
+     * @param tokens     token 消耗数（可为 null）
+     */
+    public void saveAssistantMessage(String sessionId, Integer userId, String text,
+                                      List<ToolCallRecord> toolCalls, String model, Integer tokens) {
+        ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens);
+        chatHistoryMapper.insert(record);
+        cacheToRedis(sessionId, record);
+    }
+
+    /**
+     * 获取会话的历史消息（优先从 Redis 读取，回退到 PostgreSQL）。
+     *
+     * <p>返回的消息按时间正序排列，可直接传给 Spring AI 的 messages() API。
      *
      * @param sessionId 会话ID
      * @param limit     最大返回条数
@@ -92,6 +103,20 @@ public class ChatHistoryService {
     }
 
     /**
+     * 获取会话的历史消息（带用户鉴权）。
+     */
+    public List<ChatHistory> getHistoryByUser(String sessionId, Integer userId, int limit) {
+        return chatHistoryMapper.selectBySessionIdAndUser(sessionId, userId, limit);
+    }
+
+    /**
+     * 列出用户的所有会话（用于历史列表展示）。
+     */
+    public List<ChatHistory> listUserSessions(Integer userId, int limit) {
+        return chatHistoryMapper.listUserSessions(userId, limit);
+    }
+
+    /**
      * 清空会话历史。
      */
     public void clearHistory(String sessionId) {
@@ -99,16 +124,75 @@ public class ChatHistoryService {
         redisTemplate.delete(CHAT_KEY_PREFIX + sessionId);
     }
 
+    // ======================== private ========================
+
+    private ChatHistory buildRecord(String sessionId, String role, Integer userId, String text,
+                                     List<ToolCallRecord> toolCalls, String model, Integer tokens) {
+        ChatHistory record = new ChatHistory();
+        record.setSessionId(sessionId);
+        record.setRole(role);
+        record.setUserId(userId);
+        record.setModel(model);
+        record.setTokens(tokens);
+
+        ChatHistoryContent content = new ChatHistoryContent(text);
+        if (toolCalls != null && !toolCalls.isEmpty()) {
+            content.setToolCalls(toolCalls);
+            try {
+                record.setToolCalls(objectMapper.writeValueAsString(toolCalls));
+            } catch (JsonProcessingException e) {
+                // 序列化失败不影响主流程
+            }
+        }
+        record.setContent(content);
+        return record;
+    }
+
+    private void cacheToRedis(String sessionId, ChatHistory record) {
+        try {
+            var msgNode = objectMapper.createObjectNode();
+            msgNode.put("role", record.getRole());
+            msgNode.put("content", objectMapper.writeValueAsString(record.getContent()));
+            if (record.getCreatedAt() != null) {
+                msgNode.put("timestamp", record.getCreatedAt().toString());
+            }
+            String json = objectMapper.writeValueAsString(msgNode);
+            String key = CHAT_KEY_PREFIX + sessionId;
+            redisTemplate.opsForList().leftPush(key, json);
+            redisTemplate.expire(key, REDIS_TTL_HOURS, TimeUnit.HOURS);
+            redisTemplate.opsForList().trim(key, 0, MAX_RECENT_MESSAGES - 1);
+        } catch (JsonProcessingException e) {
+            // Redis 缓存失败不影响主流程
+        }
+    }
+
     private ChatHistory fromJsonToChatHistory(String json) {
         try {
-            JsonNode msgNode = objectMapper.readTree(json);
+            var node = objectMapper.readTree(json);
             ChatHistory history = new ChatHistory();
-            history.setSessionId(null);
-            history.setRole(msgNode.path("role").asText());
-            history.setContent(msgNode.path("content").asText());
+            history.setRole(node.path("role").asText());
+            String contentStr = node.path("content").asText();
+            if (!contentStr.isEmpty()) {
+                history.setContent(objectMapper.readValue(contentStr, ChatHistoryContent.class));
+            }
             return history;
-        } catch (JsonProcessingException e) {
+        } catch (Exception e) {
             return null;
+        }
+    }
+
+    /**
+     * 将工具调用 JSON 字符串解析为 ToolCallRecord 列表（供历史回放使用）。
+     */
+    public List<ToolCallRecord> parseToolCalls(String toolCallsJson) {
+        if (toolCallsJson == null || toolCallsJson.isEmpty()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(toolCallsJson, new TypeReference<List<ToolCallRecord>>() {
+            });
+        } catch (Exception e) {
+            return List.of();
         }
     }
 }

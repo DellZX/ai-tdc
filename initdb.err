@@ -1,0 +1,1 @@
+initdb: 错误: program "postgres" was found by "e:/workSpace/trae-solo/refact/ai-tdc/.tools/pgsql/bin/initdb.exe" but was not the same version as initdb

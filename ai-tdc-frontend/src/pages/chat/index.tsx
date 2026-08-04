@@ -12,7 +12,6 @@ import {
   Tooltip,
   Typography,
   Empty,
-  Spin,
   Alert,
   Popover,
   Checkbox,
@@ -28,15 +27,14 @@ import {
   PlusOutlined,
   ToolOutlined,
   UserOutlined,
-  ThunderboltOutlined,
   TeamOutlined,
   RobotOutlined,
   DeleteOutlined,
   BookOutlined,
 } from '@ant-design/icons'
 import { Bubble, Sender } from '@ant-design/x'
-import { streamMessage } from '../../services/chat'
-import type { ToolCallInfo, ToolCallStatus } from '../../services/chat'
+import { streamMessage, fetchHistory, fetchSessions, clearSession } from '../../services/chat'
+import type { ToolCallInfo, ToolCallStatus, HistoryMessage } from '../../services/chat'
 import { listKbs, type KbItem } from '../../services/rag'
 import './chat.css'
 
@@ -62,8 +60,25 @@ interface Conversation {
   createdAt: number
 }
 
-const STORAGE_KEY = 'aitdc_conversations'
 const ACTIVE_KEY_STORAGE = 'aitdc_active_conv'
+
+/** 生成 UUID（作为会话 session_id，与后端一致性更好） */
+function genSessionId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID()
+  }
+  return `s-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+/** 将后端 HistoryMessage 转为前端 ChatMessage（用于历史回放） */
+function historyToMessage(h: HistoryMessage): ChatMessage {
+  return {
+    key: `hist-${h.id}`,
+    role: h.role === 'assistant' ? 'ai' : 'user',
+    content: h.content || '',
+    toolCalls: h.toolCalls,
+  }
+}
 
 const STREAMING_TYPING = { effect: 'typing', step: 5, interval: 30 } as const
 
@@ -145,33 +160,6 @@ function formatToolName(name: string): string {
     .replace(/\b\w/g, (s) => s.toUpperCase())
 }
 
-function loadConversations(): Conversation[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      return JSON.parse(raw)
-    }
-  } catch {
-    // ignore
-  }
-  return [
-    {
-      key: 'conv-default',
-      label: '新对话',
-      messages: [],
-      createdAt: Date.now(),
-    },
-  ]
-}
-
-function saveConversations(convs: Conversation[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(convs))
-  } catch {
-    // ignore
-  }
-}
-
 function loadActiveKey(): string | null {
   try {
     return localStorage.getItem(ACTIVE_KEY_STORAGE)
@@ -204,12 +192,14 @@ const roles = {
 }
 
 function ChatPage() {
-  const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations())
+  // 会话列表：每条 Conversation 的 key 即为后端 session_id（UUID）
+  // 消息内容不再持久化到 localStorage，切换会话时从后端拉取
+  const [conversations, setConversations] = useState<Conversation[]>([
+    { key: genSessionId(), label: '新对话', messages: [], createdAt: Date.now() },
+  ])
   const [activeKey, setActiveKey] = useState<string>(() => {
     const saved = loadActiveKey()
-    const convs = loadConversations()
-    if (saved && convs.some((c) => c.key === saved)) return saved
-    return convs[0]?.key || 'conv-default'
+    return saved || ''
   })
   const [inputValue, setInputValue] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
@@ -223,10 +213,14 @@ function ChatPage() {
   const [kbList, setKbList] = useState<KbItem[]>([])
   const [selectedKbIds, setSelectedKbIds] = useState<number[]>([])
   const [kbPopoverOpen, setKbPopoverOpen] = useState(false)
+  // 会话历史加载状态（切换会话时显示骨架）
+  const [historyLoading, setHistoryLoading] = useState(false)
 
   const cancelRef = useRef(false)
   const abortControllerRef = useRef<AbortController | null>(null)
   const msgIdRef = useRef(Date.now())
+  // 已加载过历史的会话 key 集合，避免重复拉取
+  const loadedSessionsRef = useRef<Set<string>>(new Set())
 
   const activeConversation = useMemo(
     () => conversations.find((c) => c.key === activeKey),
@@ -234,19 +228,51 @@ function ChatPage() {
   )
   const messages = activeConversation?.messages ?? []
 
+  // 仅持久化 activeKey，不再持久化消息内容
   useEffect(() => {
-    saveConversations(conversations)
-  }, [conversations])
-
-  useEffect(() => {
-    saveActiveKey(activeKey)
+    if (activeKey) {
+      saveActiveKey(activeKey)
+    }
   }, [activeKey])
+
+  // 启动时从后端拉取会话列表
+  useEffect(() => {
+    fetchSessions(50)
+      .then((sessions) => {
+        if (sessions.length === 0) {
+          // 后端没有历史会话，使用本地默认新会话
+          return
+        }
+        const convs: Conversation[] = sessions.map((s) => ({
+          key: s.sessionId,
+          label: s.content ? (s.content.length > 20 ? `${s.content.slice(0, 20)}…` : s.content) : '新对话',
+          messages: [],
+          createdAt: s.createdAt ? new Date(s.createdAt).getTime() : Date.now(),
+        }))
+        setConversations((prev) => {
+          // 合并：后端会话列表 + 本地新会话（仅保留 label 为"新对话"且后端不存在的）
+          const localNew = prev.filter(
+            (c) =>
+              c.label === '新对话' &&
+              c.messages.length === 0 &&
+              !convs.some((cc) => cc.key === c.key),
+          )
+          return [...convs, ...localNew]
+        })
+        // 如果没有 activeKey，选最近的会话
+        setActiveKey((cur) => {
+          if (cur && convs.some((c) => c.key === cur)) return cur
+          return convs[0]?.key || ''
+        })
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     listKbs()
       .then((kbs) => {
         setKbList(kbs)
-        const seedKb = kbs.find((k) => k.isSeed === 1)
+        const seedKb = kbs.find((k) => k.isSeed)
         if (seedKb) {
           setSelectedKbIds([seedKb.id])
         } else if (kbs.length > 0) {
@@ -256,8 +282,30 @@ function ChatPage() {
       .catch(() => {})
   }, [])
 
+  // 切换会话时从后端拉取历史消息（避免本地存大量消息）
+  useEffect(() => {
+    if (!activeKey) return
+    if (loadedSessionsRef.current.has(activeKey)) return
+    // 本地新会话（未发送过任何消息）无需拉取
+    const conv = conversations.find((c) => c.key === activeKey)
+    if (conv && conv.messages.length === 0 && conv.label === '新对话') {
+      // 可能是后端已有会话但本地还没加载，仍尝试拉取一次
+    }
+    setHistoryLoading(true)
+    fetchHistory(activeKey, 50)
+      .then((history) => {
+        loadedSessionsRef.current.add(activeKey)
+        if (history.length === 0) return
+        const msgs = history.map(historyToMessage)
+        setConversations((prev) =>
+          prev.map((c) => (c.key === activeKey ? { ...c, messages: msgs } : c)),
+        )
+      })
+      .catch(() => {})
+      .finally(() => setHistoryLoading(false))
+  }, [activeKey])
+
   const genMsgKey = () => `msg-${++msgIdRef.current}-${Math.random().toString(36).slice(2, 8)}`
-  const genConvKey = () => `conv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
   const updateMessages = useCallback(
     (convKey: string, updater: (msgs: ChatMessage[]) => ChatMessage[]) => {
@@ -269,17 +317,24 @@ function ChatPage() {
   )
 
   const handleNewConversation = useCallback(() => {
-    const emptyConvs = conversations.filter((c) => c.messages.length === 0)
-    if (emptyConvs.length > 0) {
-      const latestEmpty = emptyConvs.sort((a, b) => b.createdAt - a.createdAt)[0]
-      if (latestEmpty.key !== activeKey) {
-        setActiveKey(latestEmpty.key)
+    // 已存在"本地新建且未发送任何消息"的空新会话则切换过去
+    // 必须同时满足:label 是"新对话" + 未曾从后端加载过历史(loadedSessionsRef)
+    // 否则会把"本地 messages 为空但后端有历史的老会话"误判为新会话
+    const emptyConv = conversations.find(
+      (c) =>
+        c.label === '新对话' &&
+        c.messages.length === 0 &&
+        !loadedSessionsRef.current.has(c.key),
+    )
+    if (emptyConv) {
+      if (emptyConv.key !== activeKey) {
+        setActiveKey(emptyConv.key)
       }
       setMode('chat')
       setHistoryDrawerOpen(false)
       return
     }
-    const newKey = genConvKey()
+    const newKey = genSessionId()
     const newConv: Conversation = {
       key: newKey,
       label: '新对话',
@@ -300,10 +355,13 @@ function ChatPage() {
   const handleDeleteConversation = useCallback(
     (key: string, e: React.MouseEvent) => {
       e.stopPropagation()
+      // 调用后端清空会话历史（DB + Redis）
+      clearSession(key).catch(() => {})
+      loadedSessionsRef.current.delete(key)
       setConversations((prev) => {
         const filtered = prev.filter((c) => c.key !== key)
         if (filtered.length === 0) {
-          const newKey = genConvKey()
+          const newKey = genSessionId()
           return [
             { key: newKey, label: '新对话', messages: [], createdAt: Date.now() },
           ]
@@ -350,7 +408,17 @@ function ChatPage() {
       if (!trimmed) return
     }
 
-    const targetKey = activeKey
+    // 确保 activeKey 有值（首次发送时若为空则生成新 session_id）
+    let targetKey = activeKey
+    if (!targetKey) {
+      targetKey = genSessionId()
+      setActiveKey(targetKey)
+      setConversations((prev) => {
+        if (prev.some((c) => c.key === targetKey)) return prev
+        return [{ key: targetKey, label: '新对话', messages: [], createdAt: Date.now() }, ...prev]
+      })
+    }
+
     const userKey = genMsgKey()
     const aiKey = genMsgKey()
     const isFirstMessage = messages.length === 0
@@ -596,7 +664,12 @@ function ChatPage() {
 
       <main className="chat-main">
         <div className="chat-body">
-          {messages.length === 0 ? (
+          {historyLoading ? (
+            <div className="chat-welcome anim-fade-in-scale" style={{ textAlign: 'center' }}>
+              <LoadingOutlined style={{ fontSize: 32, color: '#888' }} />
+              <Paragraph style={{ marginTop: 16, color: '#888' }}>正在加载对话历史...</Paragraph>
+            </div>
+          ) : messages.length === 0 ? (
             <div className="chat-welcome anim-fade-in-scale">
               <img src={AI_AVATAR} alt="AI-TDC" className="chat-welcome-avatar" />
               <Title level={3} className="chat-welcome-title">
@@ -656,7 +729,7 @@ function ChatPage() {
                           <Space size={4}>
                             <span>{kb.icon}</span>
                             <span>{kb.name}</span>
-                            {kb.isSeed === 1 && <Tag color="blue" style={{ margin: 0 }}>企业</Tag>}
+                            {kb.isSeed && <Tag color="blue" style={{ margin: 0 }}>企业</Tag>}
                           </Space>
                         </Checkbox>
                       ))}

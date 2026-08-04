@@ -12,6 +12,9 @@ spring:
       chat:
         options:
           model: ${OPENAI_MODEL:abab6.5s-chat}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:embo-01}
   # 多数据源配置：TDC 主库（权限/RBAC表）+ AI-TDC 新业务库
   datasource:
     tdc:

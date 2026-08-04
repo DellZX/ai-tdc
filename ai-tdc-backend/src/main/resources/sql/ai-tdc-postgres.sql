@@ -36,24 +36,39 @@ COMMENT ON COLUMN ai_td_rag_document.created_at IS '创建时间';
 -- ============================================================================
 -- 对话历史记录表
 -- ============================================================================
+-- content 为 JSONB，对标 OpenAI/Anthropic 消息结构：{"text":"消息文本", "toolCalls":[...]}
+-- 每条消息独立一行，role 区分 user/assistant/system，session_id 维度归并对话
 CREATE TABLE IF NOT EXISTS ai_td_chat_history (
     id          BIGSERIAL PRIMARY KEY,
     session_id  VARCHAR(128) NOT NULL,
     role        VARCHAR(20) NOT NULL,
-    content     TEXT NOT NULL,
+    content     JSONB NOT NULL,
+    user_id     BIGINT,
+    model       VARCHAR(64),
+    tokens      INTEGER,
+    tool_calls  TEXT,
+    metadata    JSONB,
     is_deleted  SMALLINT NOT NULL DEFAULT 0,
     created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 联合索引：按会话查询历史 + 按用户列会话
 CREATE INDEX IF NOT EXISTS idx_chat_session_id ON ai_td_chat_history (session_id);
 CREATE INDEX IF NOT EXISTS idx_chat_created_at ON ai_td_chat_history (created_at);
+CREATE INDEX IF NOT EXISTS idx_chat_user_session ON ai_td_chat_history (user_id, session_id, is_deleted);
+CREATE INDEX IF NOT EXISTS idx_chat_session_created ON ai_td_chat_history (session_id, is_deleted, created_at);
 
 COMMENT ON TABLE ai_td_chat_history IS 'AI对话历史记录';
 COMMENT ON COLUMN ai_td_chat_history.id IS '主键ID';
 COMMENT ON COLUMN ai_td_chat_history.session_id IS '会话ID';
 COMMENT ON COLUMN ai_td_chat_history.role IS '角色：user/assistant/system';
-COMMENT ON COLUMN ai_td_chat_history.content IS '消息内容';
+COMMENT ON COLUMN ai_td_chat_history.content IS '消息内容(JSONB): {"text":"消息文本", "toolCalls":[...]}';
+COMMENT ON COLUMN ai_td_chat_history.user_id IS '用户ID';
+COMMENT ON COLUMN ai_td_chat_history.model IS 'AI模型名';
+COMMENT ON COLUMN ai_td_chat_history.tokens IS 'token消耗';
+COMMENT ON COLUMN ai_td_chat_history.tool_calls IS '工具调用记录JSON(冗余字段,主数据在content.toolCalls)';
+COMMENT ON COLUMN ai_td_chat_history.metadata IS '元数据(JSONB)';
 COMMENT ON COLUMN ai_td_chat_history.is_deleted IS '逻辑删除：0未删除/1已删除';
 COMMENT ON COLUMN ai_td_chat_history.created_at IS '创建时间';
 COMMENT ON COLUMN ai_td_chat_history.updated_at IS '更新时间';

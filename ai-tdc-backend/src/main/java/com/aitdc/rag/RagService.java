@@ -218,12 +218,25 @@ public class RagService {
     // ======================== Retrieve & Chat ========================
 
     public String retrieveContext(String query, int topK, List<Long> kbIds) {
-        float[] q = embeddingModel.embed(query);
+        // 对标大厂容错原则:embedding/向量检索失败时降级为空上下文,不影响主对话流程
+        // (OpenAI Assistants file_search / Anthropic retrieval 失败时同样降级为普通对话)
+        float[] q;
+        try {
+            q = embeddingModel.embed(query);
+        } catch (Exception e) {
+            log.warn("Embedding 调用失败,降级为无上下文检索: {}", e.getMessage());
+            return "";
+        }
         List<TextDocument> results;
-        if (kbIds == null || kbIds.isEmpty()) {
-            results = vectorStore.search(q, topK);
-        } else {
-            results = vectorStore.search(q, topK, kbIds);
+        try {
+            if (kbIds == null || kbIds.isEmpty()) {
+                results = vectorStore.search(q, topK);
+            } else {
+                results = vectorStore.search(q, topK, kbIds);
+            }
+        } catch (Exception e) {
+            log.warn("向量检索失败,降级为无上下文: {}", e.getMessage());
+            return "";
         }
         if (results.isEmpty()) return "";
         return results.stream()
