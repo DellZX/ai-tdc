@@ -3,11 +3,10 @@ import { Alert, Button, Form, Input, Typography, Segmented } from 'antd'
 import { MailOutlined, SafetyCertificateOutlined, LockOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { login, sendCaptcha, localLogin } from '../../services/auth'
+import type { LoginMode } from './data'
 import './login.css'
 
 const { Title, Text } = Typography
-
-type LoginMode = 'password' | 'captcha'
 
 function LoginPage() {
   const navigate = useNavigate()

@@ -10,10 +10,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
 
 import com.aitdc.service.music.MusicService;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
 
 /**
  * AI 音乐生成控制器。
@@ -22,6 +25,7 @@ import jakarta.validation.Valid;
  * @date 2026-07-03
  */
 @RestController
+@Validated
 @RequestMapping("/ai-tdc/music")
 public class MusicController {
 
@@ -64,8 +68,8 @@ public class MusicController {
      */
     @GetMapping("/history")
     public Map<String, Object> history(
-            @RequestParam(name = "page_num", defaultValue = "1") int pageNum,
-            @RequestParam(name = "page_size", defaultValue = "10") int pageSize) {
+            @Positive @RequestParam(name = "page_num", defaultValue = "1") Integer pageNum,
+            @Positive @Max(100) @RequestParam(name = "page_size", defaultValue = "10") Integer pageSize) {
         return musicService.getMusicHistory(pageNum, pageSize);
     }
 }

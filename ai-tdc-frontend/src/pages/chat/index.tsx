@@ -34,33 +34,21 @@ import {
 } from '@ant-design/icons'
 import { Bubble, Sender } from '@ant-design/x'
 import { streamMessage, fetchHistory, fetchSessions, clearSession } from '../../services/chat'
-import type { ToolCallInfo, ToolCallStatus, HistoryMessage } from '../../services/chat'
-import { listKbs, type KbItem } from '../../services/rag'
+import type { HistoryMessage, ToolCallInfo, ToolCallStatus } from '../../services/chat.data'
+import { listKbs } from '../../services/rag'
+import type { KbItem } from '../../services/rag.data'
+import {
+  ACTIVE_KEY_STORAGE,
+  AI_AVATAR,
+  MUSIC_STYLES,
+  SKILLS,
+  STREAMING_TYPING,
+} from './data'
+import type { ChatMessage, ChatMode, Conversation } from './data'
 import './chat.css'
 
 const { Text, Title, Paragraph } = Typography
 const { TextArea } = Input
-
-interface ChatMessage {
-  key: string
-  role: 'user' | 'ai'
-  content: string
-  loading?: boolean
-  streaming?: boolean
-  toolCalls?: ToolCallInfo[]
-  mode?: ChatMode
-  skill?: string
-  error?: boolean
-}
-
-interface Conversation {
-  key: string
-  label: string
-  messages: ChatMessage[]
-  createdAt: number
-}
-
-const ACTIVE_KEY_STORAGE = 'aitdc_active_conv'
 
 /** 生成 UUID（作为会话 session_id，与后端一致性更好） */
 function genSessionId(): string {
@@ -80,8 +68,6 @@ function historyToMessage(h: HistoryMessage): ChatMessage {
   }
 }
 
-const STREAMING_TYPING = { effect: 'typing', step: 5, interval: 30 } as const
-
 const TOOL_STATUS_META: Record<
   ToolCallStatus,
   { icon: ReactNode; color: string; label: string }
@@ -91,33 +77,12 @@ const TOOL_STATUS_META: Record<
   error: { icon: <CloseCircleOutlined />, color: 'error', label: '失败' },
 }
 
-const SKILLS = [
-  { key: 'plan', label: '规划', desc: '优先规划任务执行方向' },
-  { key: 'spec', label: '规范', desc: '根据需求细化规范与任务' },
-  { key: 'brainstorming', label: '头脑风暴', desc: '协作式设计与需求分析' },
-  { key: 'web-design-guidelines', label: 'UI 规范检查', desc: '按 Vercel 规范检查 UI' },
-  { key: 'chart-visualization', label: '图表生成', desc: '自动选择图表并生成可视化' },
-]
-
-const MUSIC_STYLES = [
-  { label: '流行 Pop', value: 'pop' },
-  { label: '摇滚 Rock', value: 'rock' },
-  { label: '电子 Electronic', value: 'electronic' },
-  { label: '古典 Classical', value: 'classical' },
-  { label: '爵士 Jazz', value: 'jazz' },
-  { label: '民谣 Folk', value: 'folk' },
-]
-
-type ChatMode = 'chat' | 'rag' | 'agent' | 'music'
-
 const MODES: { key: ChatMode; label: string; icon: ReactNode }[] = [
   { key: 'chat', label: '普通对话', icon: <MessageOutlined /> },
   { key: 'rag', label: '知识库', icon: <RobotOutlined /> },
   { key: 'agent', label: '智能体', icon: <TeamOutlined /> },
   { key: 'music', label: 'AI 音乐', icon: <CustomerServiceOutlined /> },
 ]
-
-const AI_AVATAR = '/logo-small-red.png'
 
 function ToolCallCard({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
   if (!toolCalls || toolCalls.length === 0) return null
@@ -180,14 +145,14 @@ const roles = {
   ai: {
     placement: 'start' as const,
     variant: 'filled' as const,
-    shape: 'default' as const,
+    shape: 'round' as const,
     avatar: <Avatar src={AI_AVATAR} className="chat-avatar-ai" />,
     classNames: { content: 'chat-bubble-ai-content' },
   },
   user: {
     placement: 'end' as const,
     variant: 'filled' as const,
-    shape: 'default' as const,
+    shape: 'round' as const,
     avatar: <Avatar icon={<UserOutlined />} className="chat-avatar-user" />,
     classNames: { content: 'chat-bubble-user-content' },
   },
@@ -691,7 +656,7 @@ function ChatPage() {
             <div className="chat-messages">
               <Bubble.List
                 items={bubbleItems}
-                role={roles}
+                roles={roles}
                 className="chat-bubble-list"
               />
             </div>

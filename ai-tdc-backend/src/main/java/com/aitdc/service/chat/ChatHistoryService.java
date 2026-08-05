@@ -124,6 +124,14 @@ public class ChatHistoryService {
         redisTemplate.delete(CHAT_KEY_PREFIX + sessionId);
     }
 
+    /**
+     * 按当前用户可访问范围清空会话历史。
+     */
+    public void clearHistoryByUser(String sessionId, Integer userId) {
+        chatHistoryMapper.deleteBySessionIdAndUser(sessionId, userId);
+        redisTemplate.delete(CHAT_KEY_PREFIX + sessionId);
+    }
+
     // ======================== private ========================
 
     private ChatHistory buildRecord(String sessionId, String role, Integer userId, String text,

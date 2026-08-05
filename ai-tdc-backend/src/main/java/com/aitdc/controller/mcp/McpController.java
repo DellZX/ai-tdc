@@ -9,10 +9,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
 
 import com.aitdc.model.McpToolLog;
 import com.aitdc.service.mcp.McpToolLogService;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Positive;
 
 /**
  * MCP 工具管理控制器。
@@ -22,6 +26,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @date 2026-07-03
  */
 @RestController
+@Validated
 @RequestMapping("/ai-tdc/mcp")
 public class McpController {
 
@@ -58,8 +63,8 @@ public class McpController {
      */
     @GetMapping("/tool-logs")
     public List<McpToolLog> toolLogs(
-            @RequestParam(defaultValue = "1") int pageNum,
-            @RequestParam(defaultValue = "20") int pageSize) {
+            @Positive @RequestParam(name = "page_num", defaultValue = "1") Integer pageNum,
+            @Positive @Max(100) @RequestParam(name = "page_size", defaultValue = "20") Integer pageSize) {
         return mcpToolLogService.list(pageNum, pageSize);
     }
 
@@ -74,8 +79,8 @@ public class McpController {
     @GetMapping("/tool-logs/{toolName}")
     public List<McpToolLog> toolLogsByName(
             @PathVariable String toolName,
-            @RequestParam(defaultValue = "1") int pageNum,
-            @RequestParam(defaultValue = "20") int pageSize) {
+            @Positive @RequestParam(name = "page_num", defaultValue = "1") Integer pageNum,
+            @Positive @Max(100) @RequestParam(name = "page_size", defaultValue = "20") Integer pageSize) {
         return mcpToolLogService.listByToolName(toolName, pageNum, pageSize);
     }
 

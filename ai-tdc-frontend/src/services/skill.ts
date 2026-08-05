@@ -1,81 +1,15 @@
 import request from './request'
-
-export interface SkillCatalogItem {
-  title: string
-  description: string
-}
-
-export interface SkillFileItem {
-  id: number
-  skillId: number
-  relativePath: string
-  fileName: string
-  fileExt: string
-  fileSize: number
-  isEntry: boolean
-}
-
-export interface SkillItem {
-  id: number
-  name: string
-  description: string
-  author: string
-  downloads: number
-  tags: string[]
-  isPublic: boolean
-  feishuEnabled: boolean
-  systemPrompt?: string
-  overview: string
-  catalog: SkillCatalogItem[]
-  content: string
-  example?: string
-  ownerId?: number
-  version?: string
-  sizeBytes?: number
-  fileCount?: number
-  skillType?: string
-}
-
-export interface CreateSkillParams {
-  name: string
-  description: string
-  tags: string
-  systemPrompt: string
-  overview: string
-  content: string
-  example: string
-}
-
-interface SkillListResponse {
-  code: number
-  data: SkillItem[]
-}
-
-interface SkillDetailResponse {
-  code: number
-  data: SkillItem
-}
-
-interface SkillFileListResponse {
-  code: number
-  data: SkillFileItem[]
-}
-
-interface SkillInstallResponse {
-  code: number
-  message: string
-}
-
-interface SkillUploadResponse {
-  code: number
-  message: string
-  data: SkillItem
-}
-
-interface LeaderboardResponse {
-  code: number
-  data: Array<{ id: number; name: string; author: string; downloads: number; description: string }>
-}
+import type {
+  CreateSkillParams,
+  LeaderboardResponse,
+  SkillDetailResponse,
+  SkillFileItem,
+  SkillFileListResponse,
+  SkillInstallResponse,
+  SkillItem,
+  SkillListResponse,
+  SkillUploadResponse,
+} from './skill.data'
 
 export async function listSkills(): Promise<SkillItem[]> {
   const res = await request.get<SkillListResponse>('/skills')

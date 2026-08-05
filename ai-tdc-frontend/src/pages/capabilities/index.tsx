@@ -23,21 +23,13 @@ import {
   ExperimentOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { getMcpTools, getMyTools, type ToolInfo, type ToolDescription } from '../../services/mcp'
+import { getMcpTools, getMyTools } from '../../services/mcp'
+import type { ToolDescription, ToolInfo } from '../../services/mcp.data'
+import { METHOD_COLORS, PAGE_SIZE } from './data'
 import './capabilities.css'
 
 const { Title, Text, Paragraph } = Typography
 const { Panel } = Collapse
-
-const PAGE_SIZE = 20
-
-const METHOD_COLORS: Record<string, string> = {
-  GET: 'green',
-  POST: 'blue',
-  PUT: 'orange',
-  DELETE: 'red',
-  PATCH: 'purple',
-}
 
 function CapabilitiesPage() {
   const [tools, setTools] = useState<ToolInfo[]>([])

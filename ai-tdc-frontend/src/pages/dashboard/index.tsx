@@ -4,13 +4,10 @@ import {
   Button,
   Typography,
   Space,
-  Row,
-  Col,
   Modal,
   Select,
   DatePicker,
   Spin,
-  List,
   Tag,
   message,
 } from 'antd'
@@ -36,7 +33,7 @@ import { getMorningBrief, generateWeeklyReport, getOnboardingGuide } from '../..
 import { searchSkills } from '../../services/skill'
 import './dashboard.css'
 
-const { Title, Paragraph, Text } = Typography
+const { Title, Paragraph } = Typography
 const { RangePicker } = DatePicker
 
 function MiniMarkdown({ source }: { source: string }) {

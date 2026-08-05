@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Layout, Menu } from 'antd'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CustomerServiceOutlined,
   MessageOutlined,
   FileSearchOutlined,
   ApiOutlined,

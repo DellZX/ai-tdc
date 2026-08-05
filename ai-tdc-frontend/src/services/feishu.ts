@@ -1,10 +1,5 @@
 import request from './request'
-
-export interface FeishuNotifyResult {
-  code: number
-  message: string
-  message_id?: string
-}
+import type { FeishuNotifyResult } from './feishu.data'
 
 /**
  * 发送飞书通知到默认通知邮箱 (feishu.notify-email)。
@@ -12,7 +7,10 @@ export interface FeishuNotifyResult {
  */
 export async function sendFeishuNotification(text: string): Promise<FeishuNotifyResult> {
   const res = await request.post<FeishuNotifyResult>('/feishu/notify', { text })
-  return res.data
+  return {
+    ...res.data,
+    messageId: res.data.message_id ?? res.data.messageId,
+  }
 }
 
 /**
@@ -32,5 +30,8 @@ export async function sendFeishuMessage(
     receive_id: receiveId,
     text,
   })
-  return res.data
+  return {
+    ...res.data,
+    messageId: res.data.message_id ?? res.data.messageId,
+  }
 }

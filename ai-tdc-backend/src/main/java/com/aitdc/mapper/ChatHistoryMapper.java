@@ -42,6 +42,12 @@ public interface ChatHistoryMapper {
     int deleteBySessionId(@Param("sessionId") String sessionId);
 
     /**
+     * 清空当前用户可访问的某会话历史记录（逻辑删除）。
+     */
+    int deleteBySessionIdAndUser(@Param("sessionId") String sessionId,
+                                 @Param("userId") Integer userId);
+
+    /**
      * 查询用户的所有会话（去重，只返回 session_id 与最近一条消息时间，用于历史列表）。
      */
     List<ChatHistory> listUserSessions(@Param("userId") Integer userId,

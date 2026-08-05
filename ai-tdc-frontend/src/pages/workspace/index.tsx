@@ -7,7 +7,6 @@ import {
   Tabs,
   Table,
   Input,
-  Form,
   message,
   Spin,
   Alert,
@@ -33,8 +32,8 @@ import {
   executeQuery,
   aiQuery,
   deleteTable,
-  type QueryResult,
 } from '../../services/workspace'
+import type { QueryResult } from '../../services/workspace.data'
 import './workspace.css'
 
 const { Title, Text, Paragraph } = Typography

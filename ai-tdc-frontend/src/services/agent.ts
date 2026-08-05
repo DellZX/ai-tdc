@@ -1,17 +1,5 @@
 import request, { getAuthHeaders } from './request'
-
-export interface AgentInfo {
-  name: string
-  displayName: string
-  description: string
-  endpoint: string
-}
-
-export interface WorkflowResult {
-  query: string
-  analysisResult: string
-  strategyResult: string
-}
+import type { AgentInfo, WorkflowResult } from './agent.data'
 
 export async function getAgents() {
   const res = await request.get('/agent/agents')

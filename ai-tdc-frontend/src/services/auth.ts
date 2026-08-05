@@ -1,9 +1,5 @@
 import request from './request'
-
-/** 登录结果 */
-export interface LoginResult {
-  accessToken: string
-}
+import type { LoginResult } from './auth.data'
 
 /**
  * 发送邮箱验证码（代理 TDC 接口）。

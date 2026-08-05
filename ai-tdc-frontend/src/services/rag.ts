@@ -1,31 +1,11 @@
 import request, { getAuthHeaders } from './request'
-
-export interface KbItem {
-  id: number
-  name: string
-  description: string
-  scope: string
-  ownerId: number
-  icon: string
-  isSeed: boolean
-  docCount: number
-  createdAt?: string
-}
-
-export interface KbDoc {
-  id: number
-  filename: string
-  size?: number
-  updatedAt?: string
-  chunkCount?: number
-  totalChars?: number
-}
-
-export interface RagStatus {
-  documentCount: number
-  embeddingDimensions: number
-  kbCount?: number
-}
+import type {
+  CreateKbRequest,
+  KbDoc,
+  KbItem,
+  RagDocContent,
+  RagStatus,
+} from './rag.data'
 
 function mapKb(raw: any): KbItem {
   return {
@@ -47,7 +27,7 @@ export async function listKbs(): Promise<KbItem[]> {
   return Array.isArray(arr) ? arr.map(mapKb) : []
 }
 
-export async function createKb(data: { name: string; description?: string; scope?: string; icon?: string }) {
+export async function createKb(data: CreateKbRequest) {
   const res = await request.post<any>('/rag/kb/create', data)
   return res.data
 }
@@ -73,7 +53,7 @@ export async function listKbDocs(id: number): Promise<KbDoc[]> {
 /**
  * 查看文档全文:返回该文件所有分块拼接后的完整文本
  */
-export async function getDocContent(kbId: number, filename: string): Promise<{ filename: string; content: string; chunkCount: number }> {
+export async function getDocContent(kbId: number, filename: string): Promise<RagDocContent> {
   const res = await request.get<any>(`/rag/kb/${kbId}/doc/content`, {
     params: { filename },
   })

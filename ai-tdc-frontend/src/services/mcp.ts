@@ -1,31 +1,13 @@
 import request from './request'
-
-export interface ToolInfo {
-  name: string
-  description: string
-  input_schema: string
-}
-
-export interface MyApiInfo {
-  id: number
-  method: string
-  pattern: string
-  description: string
-  operations: string[]
-}
-
-export interface ToolDescription {
-  toolName: string
-  description: string
-  usageExample: string
-  method: string
-  pattern: string
-  category: string
-}
+import type { MyApiInfo, ToolDescription, ToolInfo } from './mcp.data'
 
 export async function getMcpTools(): Promise<ToolInfo[]> {
-  const res = await request.get<ToolInfo[]>('/mcp/tools')
-  return res.data
+  const res = await request.get<Array<Record<string, unknown>>>('/mcp/tools')
+  return res.data.map((item) => ({
+    name: String(item.name ?? ''),
+    description: String(item.description ?? ''),
+    inputSchema: String(item.input_schema ?? item.inputSchema ?? ''),
+  }))
 }
 
 /**
@@ -42,6 +24,13 @@ export async function getMyApis(): Promise<MyApiInfo[]> {
  * 包含工具名称、描述、使用示例等前端展示信息。
  */
 export async function getMyTools(): Promise<ToolDescription[]> {
-  const res = await request.get<ToolDescription[]>('/capabilities/my-tools')
-  return res.data
+  const res = await request.get<Array<Record<string, unknown>>>('/capabilities/my-tools')
+  return res.data.map((item) => ({
+    toolName: String(item.toolName ?? item.tool_name ?? ''),
+    description: String(item.description ?? ''),
+    usageExample: String(item.usageExample ?? item.usage_example ?? ''),
+    method: String(item.method ?? ''),
+    pattern: String(item.pattern ?? ''),
+    category: String(item.category ?? ''),
+  }))
 }

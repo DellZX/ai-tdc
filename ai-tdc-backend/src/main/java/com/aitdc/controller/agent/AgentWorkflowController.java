@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.bsc.langgraph4j.CompiledGraph;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +26,7 @@ import jakarta.validation.constraints.Size;
  * @date 2026-07-03
  */
 @RestController
+@Validated
 @RequestMapping("/ai-tdc/agent/workflow")
 public class AgentWorkflowController {
 

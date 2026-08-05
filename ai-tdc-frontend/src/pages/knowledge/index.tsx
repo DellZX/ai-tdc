@@ -46,22 +46,14 @@ import {
   getDocContent,
   downloadDoc,
   deleteKbDoc,
-  type KbItem,
-  type KbDoc,
-  type RagStatus,
 } from '../../services/rag'
+import type { KbDoc, KbItem, RagStatus } from '../../services/rag.data'
+import { EMOJI_OPTIONS } from './data'
 import './knowledge.css'
 
 const { Title, Paragraph, Text } = Typography
 const { TabPane } = Tabs
 const { Dragger } = Upload
-
-const EMOJI_OPTIONS = [
-  '📚', '📖', '📝', '📊', '📋', '📁', '🗂️', '💼',
-  '🏢', '🏭', '⚙️', '🔧', '📈', '📉', '💰', '💡',
-  '🎯', '🚀', '⭐', '🌟', '🔥', '💎', '🎓', '📰',
-  '📑', '🗓️', '⏰', '🌐', '🔍', '🛠️', '🧩', '🎨',
-]
 
 function getFileIcon(filename: string) {
   const ext = filename.split('.').pop()?.toLowerCase()

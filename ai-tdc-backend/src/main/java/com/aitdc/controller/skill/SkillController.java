@@ -13,7 +13,6 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,27 +22,39 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.validation.annotation.Validated;
 
-import com.aitdc.model.BackendUser;
 import com.aitdc.model.Skill;
 import com.aitdc.model.SkillFile;
 import com.aitdc.service.SkillPackageService;
 import com.aitdc.service.SkillService;
+import com.aitdc.service.permission.CurrentUserService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
 @RestController
+@Validated
 @RequestMapping("/ai-tdc/skills")
 public class SkillController {
 
     private final SkillService skillService;
     private final SkillPackageService skillPackageService;
+    private final CurrentUserService currentUserService;
     private final ObjectMapper objectMapper;
 
-    public SkillController(SkillService skillService, SkillPackageService skillPackageService) {
+    public SkillController(SkillService skillService,
+                           SkillPackageService skillPackageService,
+                           CurrentUserService currentUserService) {
         this.skillService = skillService;
         this.skillPackageService = skillPackageService;
+        this.currentUserService = currentUserService;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -60,7 +71,8 @@ public class SkillController {
     }
 
     @GetMapping("/search")
-    public Map<String, Object> search(@RequestParam(required = false) String keyword) {
+    public Map<String, Object> search(
+            @RequestParam(name = "keyword", required = false) @Size(max = 100) String keyword) {
         List<Skill> skills = skillService.searchPublic(keyword);
         List<Map<String, Object>> data = skills.stream()
             .map(this::toDto)
@@ -81,7 +93,7 @@ public class SkillController {
     }
 
     @GetMapping("/{id}")
-    public Map<String, Object> detail(@PathVariable Long id) {
+    public Map<String, Object> detail(@Positive @PathVariable Long id) {
         Skill skill = skillService.getSkillById(id);
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("code", 0);
@@ -90,8 +102,8 @@ public class SkillController {
     }
 
     @PostMapping("/{id}/install")
-    public Map<String, Object> install(@PathVariable Long id) {
-        Integer userId = currentUserId();
+    public Map<String, Object> install(@Positive @PathVariable Long id) {
+        Integer userId = currentUserService.getCurrentUserId();
         if (userId == null) {
             return error(401, "请先登录");
         }
@@ -103,8 +115,8 @@ public class SkillController {
     }
 
     @PostMapping("/{id}/uninstall")
-    public Map<String, Object> uninstall(@PathVariable Long id) {
-        Integer userId = currentUserId();
+    public Map<String, Object> uninstall(@Positive @PathVariable Long id) {
+        Integer userId = currentUserService.getCurrentUserId();
         if (userId == null) {
             return error(401, "请先登录");
         }
@@ -116,8 +128,8 @@ public class SkillController {
     }
 
     @DeleteMapping("/{id}")
-    public Map<String, Object> delete(@PathVariable Long id) {
-        Integer userId = currentUserId();
+    public Map<String, Object> delete(@Positive @PathVariable Long id) {
+        Integer userId = currentUserService.getCurrentUserId();
         if (userId == null) {
             return error(401, "请先登录");
         }
@@ -134,12 +146,12 @@ public class SkillController {
     }
 
     @PostMapping
-    public Map<String, Object> create(@RequestBody SkillDTO dto) {
-        Integer userId = currentUserId();
+    public Map<String, Object> create(@Valid @RequestBody SkillDTO dto) {
+        Integer userId = currentUserService.getCurrentUserId();
         if (userId == null) {
             return error(401, "请先登录");
         }
-        String author = currentUsername(userId);
+        String author = currentUserService.getCurrentUsernameOrDefault(userId);
         if (skillService.findByNameAndOwner(dto.getName(), userId) != null) {
             return error(400, "已存在同名技能");
         }
@@ -166,7 +178,7 @@ public class SkillController {
 
     @GetMapping("/installed")
     public Map<String, Object> installed() {
-        Integer userId = currentUserId();
+        Integer userId = currentUserService.getCurrentUserId();
         if (userId == null) {
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("code", 0);
@@ -191,12 +203,13 @@ public class SkillController {
      * @return 创建后的 Skill 元信息
      */
     @PostMapping("/upload-by-package")
-    public Map<String, Object> uploadByPackage(@RequestParam("file") MultipartFile file) {
-        Integer userId = currentUserId();
+    public Map<String, Object> uploadByPackage(
+            @RequestParam(name = "file") @NotNull(message = "file不能为空") MultipartFile file) {
+        Integer userId = currentUserService.getCurrentUserId();
         if (userId == null) {
             return error(401, "请先登录");
         }
-        String ownerName = currentUsername(userId);
+        String ownerName = currentUserService.getCurrentUsernameOrDefault(userId);
         try {
             Skill skill = skillPackageService.processUpload(file, userId, ownerName);
             Map<String, Object> response = new LinkedHashMap<>();
@@ -217,7 +230,8 @@ public class SkillController {
      * 预解析: 上传 ZIP 后仅解析元信息不入库,供前端预览确认。
      */
     @PostMapping("/parse-package")
-    public Map<String, Object> parsePackage(@RequestParam("file") MultipartFile file) {
+    public Map<String, Object> parsePackage(
+            @RequestParam(name = "file") @NotNull(message = "file不能为空") MultipartFile file) {
         try {
             Skill skill = skillPackageService.parseSkillPackage(file);
             Map<String, Object> response = new LinkedHashMap<>();
@@ -235,7 +249,7 @@ public class SkillController {
      * 查询 Skill 的文件列表(不含二进制内容)。
      */
     @GetMapping("/{id}/files")
-    public Map<String, Object> files(@PathVariable Long id) {
+    public Map<String, Object> files(@Positive @PathVariable Long id) {
         List<SkillFile> files = skillPackageService.listFiles(id);
         List<Map<String, Object>> data = files.stream()
             .map(this::toFileDto)
@@ -250,7 +264,7 @@ public class SkillController {
      * 下载 Skill 压缩包: 把已存储的文件重新打包为 ZIP 返回。
      */
     @GetMapping("/{id}/download")
-    public ResponseEntity<ByteArrayResource> download(@PathVariable Long id) {
+    public ResponseEntity<ByteArrayResource> download(@Positive @PathVariable Long id) {
         Skill skill = skillService.getSkillById(id);
         if (skill == null) {
             return ResponseEntity.notFound().build();
@@ -292,32 +306,6 @@ public class SkillController {
         resp.put("code", code);
         resp.put("message", message);
         return resp;
-    }
-
-    private Integer currentUserId() {
-        var auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            return null;
-        }
-        Object principal = auth.getPrincipal();
-        if (principal instanceof BackendUser user) {
-            return user.getId();
-        }
-        return null;
-    }
-
-    private String currentUsername(Integer userId) {
-        var auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.isAuthenticated()) {
-            Object principal = auth.getPrincipal();
-            if (principal instanceof BackendUser user) {
-                String name = user.getUsername();
-                if (name != null && !name.isBlank()) {
-                    return name;
-                }
-            }
-        }
-        return "员工" + userId;
     }
 
     private Map<String, Object> toDto(Skill skill) {
@@ -378,13 +366,32 @@ public class SkillController {
     }
 
     public static class SkillDTO {
+        @NotBlank(message = "name不能为空")
+        @Size(max = 100, message = "name长度不能超过100")
         private String name;
+
+        @NotBlank(message = "description不能为空")
+        @Size(max = 500, message = "description长度不能超过500")
         private String description;
+
+        @Size(max = 500, message = "tags长度不能超过500")
         private String tags;
+
+        @NotBlank(message = "systemPrompt不能为空")
+        @Size(max = 4000, message = "systemPrompt长度不能超过4000")
         private String systemPrompt;
+
+        @Size(max = 2000, message = "overview长度不能超过2000")
         private String overview;
+
+        @Size(max = 4000, message = "catalog长度不能超过4000")
         private String catalog;
+
+        @NotBlank(message = "content不能为空")
+        @Size(max = 20000, message = "content长度不能超过20000")
         private String content;
+
+        @Size(max = 4000, message = "example长度不能超过4000")
         private String example;
 
         public String getName() { return name; }

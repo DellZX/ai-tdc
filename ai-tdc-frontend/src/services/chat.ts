@@ -1,37 +1,12 @@
 import { getAuthHeaders } from './request'
 import request from './request'
-
-export interface ChatMessage {
-  role: 'user' | 'assistant'
-  content: string
-}
-
-export type ToolCallStatus = 'running' | 'success' | 'error'
-
-export interface ToolCallInfo {
-  toolName: string
-  status: ToolCallStatus
-  args?: string
-  result?: string
-}
-
-export type StreamEvent =
-  | { type: 'text'; content: string }
-  | { type: 'tool_call'; toolCall: ToolCallInfo }
-
-/** 后端 ChatHistoryVo 经 snake_case→camelCase 转换后的结构 */
-export interface HistoryMessage {
-  id: number
-  sessionId: string
-  role: 'user' | 'assistant' | 'system'
-  content: string
-  toolCalls?: ToolCallInfo[]
-  model?: string
-  tokens?: number
-  createdAt?: string
-}
-
-const TOOL_CALL_PREFIX = 'tool_call:'
+import type {
+  HistoryMessage,
+  StreamEvent,
+  ToolCallInfo,
+  ToolCallStatus,
+} from './chat.data'
+import { TOOL_CALL_PREFIX } from './chat.constants'
 
 function parseStreamEvent(data: string): StreamEvent {
   if (data.startsWith(TOOL_CALL_PREFIX)) {

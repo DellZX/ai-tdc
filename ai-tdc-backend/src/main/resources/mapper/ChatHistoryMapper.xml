@@ -63,6 +63,22 @@
           AND is_deleted = 0
     </update>
 
+    <update id="deleteBySessionIdAndUser">
+        UPDATE ai_td_chat_history
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE session_id = #{sessionId}
+          AND is_deleted = 0
+        <choose>
+            <when test="userId != null">
+              AND (user_id = #{userId} OR user_id IS NULL)
+            </when>
+            <otherwise>
+              AND user_id IS NULL
+            </otherwise>
+        </choose>
+    </update>
+
     <!-- 历史列表：按 session 分组取每个会话的第一条 user 消息作为标题，最近 created_at 排序 -->
     <select id="listUserSessions" resultMap="chatHistoryResultMap">
         SELECT t.id, t.session_id, t.role, t.content, t.user_id, t.model, t.tokens,

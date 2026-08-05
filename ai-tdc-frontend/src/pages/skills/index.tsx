@@ -28,7 +28,6 @@ import {
   UserOutlined,
   StarOutlined,
   TeamOutlined,
-  BookOutlined,
   ExperimentOutlined,
   BellOutlined,
   ReloadOutlined,
@@ -48,9 +47,8 @@ import {
   uploadSkillPackage,
   parseSkillPackage,
   downloadSkillPackage,
-  type SkillItem,
-  type CreateSkillParams,
 } from '../../services/skill'
+import type { CreateSkillParams, SkillItem } from '../../services/skill.data'
 import './skills.css'
 
 const { Title, Text, Paragraph } = Typography

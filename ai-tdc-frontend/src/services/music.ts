@@ -1,33 +1,7 @@
 import request from './request'
+import type { MusicGenerateRequest, MusicHistoryResult } from './music.data'
 
-export interface MusicHistoryItem {
-  id: number
-  prompt: string
-  lyrics?: string
-  title?: string
-  style?: string
-  mode?: string
-  taskId?: string
-  audioUrl?: string
-  status: string
-  createdAt: string
-  updatedAt: string
-}
-
-export interface MusicHistoryResult {
-  list: MusicHistoryItem[]
-  total: number
-  pageNum: number
-  pageSize: number
-}
-
-export async function generateMusic(data: {
-  prompt: string
-  lyrics?: string
-  title?: string
-  style?: string
-  mode?: string
-}) {
+export async function generateMusic(data: MusicGenerateRequest) {
   const res = await request.post('/music/generate', data)
   return res.data
 }

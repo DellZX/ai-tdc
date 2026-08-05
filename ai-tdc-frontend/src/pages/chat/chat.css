@@ -280,17 +280,17 @@
   --sender-textarea-min-height: auto;
 }
 
-.chat-sender :global(.ant-x-sender) {
+.chat-sender .ant-x-sender {
   border: none;
   box-shadow: none;
 }
 
-.chat-sender :global(.ant-x-sender-textarea) {
+.chat-sender .ant-x-sender-textarea {
   min-height: 44px;
   font-size: 14px;
 }
 
-.chat-sender :global(.ant-x-sender-header) {
+.chat-sender .ant-x-sender-header {
   padding: 8px 12px 0;
   border-bottom: none;
 }
@@ -367,12 +367,12 @@
   z-index: 100;
 }
 
-.chat-history-drawer :global(.ant-drawer-header) {
+.chat-history-drawer .ant-drawer-header {
   padding: 16px 20px;
   border-bottom: 1px solid #e5e8ef;
 }
 
-.chat-history-drawer :global(.ant-drawer-body) {
+.chat-history-drawer .ant-drawer-body {
   padding: 16px;
   display: flex;
   flex-direction: column;
