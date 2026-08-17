@@ -1,0 +1,57 @@
+{
+  "suiteName" : "rag-smoke.jsonl",
+  "generatedAt" : "2026-08-15T14:22:57.1686486",
+  "totalCases" : 4,
+  "passedCases" : 0,
+  "averageCoverage" : 0.0,
+  "averageLatencyMs" : 2461.0,
+  "results" : [ {
+    "id" : "kb_upload_guide",
+    "passed" : false,
+    "keywordCoverage" : 0.0,
+    "missingKeywords" : [ "我的知识库", "新建知识库", "TXT/Markdown/PDF/Word" ],
+    "answer" : "",
+    "errorMessage" : "402: insufficient balance (1008)",
+    "metrics" : {
+      "presetName" : null,
+      "latencyMs" : 6866,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "kb_format_advice",
+    "passed" : false,
+    "keywordCoverage" : 0.0,
+    "missingKeywords" : [ "Markdown", ".md", "knowledge-example.md" ],
+    "answer" : "",
+    "errorMessage" : "402: insufficient balance (1008)",
+    "metrics" : {
+      "presetName" : null,
+      "latencyMs" : 1379,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "campaign_phases",
+    "passed" : false,
+    "keywordCoverage" : 0.0,
+    "missingKeywords" : [ "预热期", "爆发期", "长尾期" ],
+    "answer" : "",
+    "errorMessage" : "402: insufficient balance (1008)",
+    "metrics" : {
+      "presetName" : null,
+      "latencyMs" : 871,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "douyin_promotion",
+    "passed" : false,
+    "keywordCoverage" : 0.0,
+    "missingKeywords" : [ "舞蹈挑战", "剧情 BGM", "翻唱挑战" ],
+    "answer" : "",
+    "errorMessage" : "402: insufficient balance (1008)",
+    "metrics" : {
+      "presetName" : null,
+      "latencyMs" : 728,
+      "toolCallCount" : 0
+    }
+  } ]
+}

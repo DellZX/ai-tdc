@@ -1,0 +1,21 @@
+# AI-TDC Eval Suites
+
+当前评测集先按 P0 目标保持轻量，优先覆盖两类基线：
+
+- `chat-smoke.jsonl`：纯聊天基础能力，适合快速冒烟
+- `rag-smoke.jsonl`：种子知识库问答，适合验证 RAG 基线
+- `core-regression.jsonl`：混合回归集，适合改 runtime / prompt 后做一次回归
+
+每条 case 可选携带 `mockAnswer`，用于离线回归模式：
+
+- CLI：`eval --suite rag-smoke --offline`
+- 脚本：`.\run-eval.ps1 -Suite rag-smoke -Offline`
+
+离线模式会直接使用 `mockAnswer` 做关键词覆盖率校验，不调用外部模型，适合余额不足或需要稳定回归基线时使用。
+
+## 约定
+
+- `kbIds=[1]` 对应企业知识库 `enterprise-handbook.md`
+- `kbIds=[2]` 对应示例知识库 `knowledge-example.md`
+
+这两个知识库由 `RagService` 在启动时自动检查并初始化；如果本地库已被人工改动，RAG 类 case 的结果可能随之变化。

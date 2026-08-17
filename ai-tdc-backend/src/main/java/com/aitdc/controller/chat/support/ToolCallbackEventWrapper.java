@@ -10,6 +10,8 @@ import org.springframework.ai.tool.ToolCallback;
 
 import com.aitdc.context.AuthContextHolder;
 import com.aitdc.model.ToolCallRecord;
+import com.aitdc.service.chat.SessionEventService;
+import com.aitdc.service.mcp.McpToolLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import reactor.core.publisher.Sinks;
@@ -27,17 +29,30 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private final ToolCallback delegate;
     private final Sinks.Many<String> sink;
     private final ObjectMapper objectMapper;
+    private final SessionEventService sessionEventService;
+    private final McpToolLogService mcpToolLogService;
+    private final String sessionId;
+    private final String turnId;
     private final String bearerToken;
     private final String userEmail;
+    private final Integer userId;
     private final List<ToolCallRecord> records = new ArrayList<>();
 
     public ToolCallbackEventWrapper(ToolCallback delegate, Sinks.Many<String> sink,
-                                    ObjectMapper objectMapper, String bearerToken, String userEmail) {
+                                    ObjectMapper objectMapper, SessionEventService sessionEventService,
+                                    McpToolLogService mcpToolLogService, String sessionId, String turnId,
+                                    String bearerToken, String userEmail,
+                                    Integer userId) {
         this.delegate = delegate;
         this.sink = sink;
         this.objectMapper = objectMapper;
+        this.sessionEventService = sessionEventService;
+        this.mcpToolLogService = mcpToolLogService;
+        this.sessionId = sessionId;
+        this.turnId = turnId;
         this.bearerToken = bearerToken;
         this.userEmail = userEmail;
+        this.userId = userId;
     }
 
     @Override
@@ -48,10 +63,11 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     @Override
     public String call(String toolInput) {
         String toolName = getToolDefinition().name();
+        long startedAt = System.currentTimeMillis();
         log.info("Tool called: {}, input: {}", toolName, toolInput);
+        sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
         emitEvent(toolName, "running", toolInput, null);
         try {
-            Integer userId = AuthContextHolder.getUserId();
             if (bearerToken != null) {
                 AuthContextHolder.setBearerToken(bearerToken);
             }
@@ -65,16 +81,40 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             String summary = result != null && result.length() > 200
                 ? result.substring(0, 200) + "..."
                 : result;
+            long durationMs = System.currentTimeMillis() - startedAt;
             log.info("Tool result: {}, status: success, length: {}",
                 toolName, result != null ? result.length() : 0);
             emitEvent(toolName, "success", null, summary);
-            addRecord(toolName, toolInput, summary, "success");
+            addRecord(toolName, toolInput, summary, "success", durationMs);
+            logToolTrace(toolName, toolInput, summary, "success", durationMs, null);
+            sessionEventService.logToolResult(
+                sessionId,
+                turnId,
+                userId,
+                toolName,
+                "success",
+                summary,
+                durationMs,
+                null
+            );
             return result;
         } catch (RuntimeException e) {
             log.error("Tool error: {}, error: {}", toolName, e.getMessage(), e);
             String errorMsg = e.getMessage() != null ? e.getMessage() : "未知错误";
+            long durationMs = System.currentTimeMillis() - startedAt;
             emitEvent(toolName, "error", null, errorMsg);
-            addRecord(toolName, toolInput, errorMsg, "error");
+            addRecord(toolName, toolInput, errorMsg, "error", durationMs);
+            logToolTrace(toolName, toolInput, errorMsg, "error", durationMs, errorMsg);
+            sessionEventService.logToolResult(
+                sessionId,
+                turnId,
+                userId,
+                toolName,
+                "error",
+                errorMsg,
+                durationMs,
+                errorMsg
+            );
             return "{\"error\": \"" + errorMsg.replace("\"", "'") + "\"}";
         } finally {
             AuthContextHolder.clear();
@@ -85,16 +125,26 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         return records;
     }
 
-    private void addRecord(String name, String args, String result, String status) {
+    private void addRecord(String name, String args, String result, String status, long durationMs) {
         ToolCallRecord record = new ToolCallRecord();
         record.setName(name);
         record.setArgs(args);
         record.setResult(result);
         record.setStatus(status);
+        record.setDurationMs(durationMs);
         records.add(record);
     }
 
+    private void logToolTrace(String toolName, String toolInput, String outputResult,
+                              String status, long durationMs, String errorMessage) {
+        String caller = userEmail != null ? userEmail : (userId == null ? null : String.valueOf(userId));
+        mcpToolLogService.log(toolName, toolInput, outputResult, status, durationMs, caller, errorMessage);
+    }
+
     private void emitEvent(String toolName, String status, String args, String result) {
+        if (sink == null) {
+            return;
+        }
         try {
             var event = objectMapper.createObjectNode();
             event.put("tool_name", toolName);

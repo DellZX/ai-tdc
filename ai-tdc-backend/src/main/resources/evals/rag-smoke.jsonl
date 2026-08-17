@@ -1,0 +1,4 @@
+{"id":"kb_upload_guide","message":"如何把自己部门的资料上传到 AI 知识库？","kbIds":[1],"expectedKeywords":["我的知识库","新建知识库","TXT/Markdown/PDF/Word"],"mockAnswer":"在 AI-TDC 中先进入「我的知识库」，点击「新建知识库」，再上传 TXT/Markdown/PDF/Word 等资料即可。"}
+{"id":"kb_format_advice","message":"上传知识库文档有什么格式建议？","kbIds":[1],"expectedKeywords":["Markdown",".md","knowledge-example.md"],"mockAnswer":"建议优先使用 Markdown（.md）格式，示例可参考 knowledge-example.md。"}
+{"id":"campaign_phases","message":"新歌宣发的一般节奏是怎样的？","kbIds":[2],"expectedKeywords":["预热期","爆发期","长尾期"],"mockAnswer":"新歌宣发一般分为预热期、爆发期、长尾期。"}
+{"id":"douyin_promotion","message":"抖音 BGM 推广有哪些常见玩法？","kbIds":[2],"expectedKeywords":["舞蹈挑战","剧情 BGM","翻唱挑战"],"mockAnswer":"抖音 BGM 推广常见玩法包括舞蹈挑战、剧情 BGM、翻唱挑战。"}

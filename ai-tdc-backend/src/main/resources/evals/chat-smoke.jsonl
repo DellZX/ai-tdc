@@ -1,0 +1,2 @@
+{"id":"greeting","message":"你好，请用一句话介绍你自己","kbIds":[],"expectedKeywords":["AI-TDC","音乐"],"mockAnswer":"我是 AI-TDC，一个服务于音乐业务场景的 AI 助手。"}
+{"id":"platform_help","message":"告诉我腾讯音乐的平台ID是什么","kbIds":[],"expectedKeywords":["86","腾讯音乐"],"mockAnswer":"腾讯音乐的平台ID是 86。"}

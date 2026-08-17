@@ -1,0 +1,31 @@
+{
+  "suiteName" : "ai-tdc-eval-suite-9220574534080766296.jsonl",
+  "generatedAt" : "2026-08-15T14:15:32.8318692",
+  "totalCases" : 2,
+  "passedCases" : 2,
+  "averageCoverage" : 1.0,
+  "averageLatencyMs" : 13308.0,
+  "results" : [ {
+    "id" : "greeting",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "你好，我是AI-TDC一边专注于音乐行业的数据分析与洞察，能够帮助用户查询音乐榜单数据、监控曲目表现、分析抖音传播数据、管理版权信息、生成AI音乐等。",
+    "metrics" : {
+      "presetName" : "chat-standard",
+      "latencyMs" : 13839,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "platform_help",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "腾讯音乐的平台ID是86。",
+    "metrics" : {
+      "presetName" : "chat-standard",
+      "latencyMs" : 12777,
+      "toolCallCount" : 0
+    }
+  } ]
+}

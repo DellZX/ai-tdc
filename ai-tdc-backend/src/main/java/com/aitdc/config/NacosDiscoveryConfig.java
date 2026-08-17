@@ -7,10 +7,13 @@ import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
+import org.springframework.web.context.WebApplicationContext;
 
 import com.alibaba.nacos.api.NacosFactory;
 import com.alibaba.nacos.api.exception.NacosException;
@@ -32,6 +35,7 @@ import jakarta.annotation.PreDestroy;
  * @date 2026-07-29
  */
 @Configuration
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class NacosDiscoveryConfig {
 
     private static final Logger log = LoggerFactory.getLogger(NacosDiscoveryConfig.class);
@@ -48,8 +52,13 @@ public class NacosDiscoveryConfig {
     @Value("${server.port:0}")
     private int serverPort;
 
+    private final ApplicationContext applicationContext;
     private NamingService namingService;
     private boolean registered = false;
+
+    public NacosDiscoveryConfig(ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
+    }
 
     /**
      * 初始化 NamingService(1.3.0 API).
@@ -78,6 +87,10 @@ public class NacosDiscoveryConfig {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void registerSelf() {
+        if (!(applicationContext instanceof WebApplicationContext)) {
+            log.info("CLI 模式(非 WebApplicationContext),跳过 Nacos 注册");
+            return;
+        }
         if (serverPort <= 0) {
             log.info("CLI 模式(server.port={}),跳过 Nacos 注册", serverPort);
             return;

@@ -17,7 +17,7 @@ import picocli.CommandLine.Spec;
     name = "ai-tdc",
     mixinStandardHelpOptions = true,
     description = "AI-TDC command line tool",
-    subcommands = {ChatCommand.class, QueryCommand.class, AgentCommand.class}
+    subcommands = {ChatCommand.class, QueryCommand.class, AgentCommand.class, EvalCommand.class}
 )
 @Component
 public class AiTdcCommand implements Runnable {

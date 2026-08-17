@@ -56,6 +56,7 @@ public class AiTdcDataSourceConfig {
         factory.setDataSource(dataSource);
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         List<Resource> locations = new ArrayList<>();
+        locations.addAll(List.of(resolver.getResources("classpath:mapper/Agent*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Music*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Mcp*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Chat*.xml")));

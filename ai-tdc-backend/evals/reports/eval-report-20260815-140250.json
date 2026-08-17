@@ -1,0 +1,20 @@
+{
+  "suiteName" : "ai-tdc-eval-suite-14011540333620988968.jsonl",
+  "generatedAt" : [ 2026, 8, 15, 14, 2, 50, 737587200 ],
+  "totalCases" : 1,
+  "passedCases" : 1,
+  "averageCoverage" : 1.0,
+  "averageLatencyMs" : 13236.0,
+  "results" : [ {
+    "id" : "greeting",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "我是AI-TDC智能助手，专注于音乐行业的数据分析与洞察，可以帮助用户查询音乐榜单数据、监控曲目表现、分析抖音传播数据、管理版权信息、生成AI音乐等。",
+    "metrics" : {
+      "presetName" : "chat-standard",
+      "latencyMs" : 13236,
+      "toolCallCount" : 0
+    }
+  } ]
+}

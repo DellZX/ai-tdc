@@ -2,6 +2,8 @@ package com.aitdc.service.mcp;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.mapper.McpToolLogMapper;
@@ -18,6 +20,8 @@ import com.aitdc.model.McpToolLog;
  */
 @Service
 public class McpToolLogService {
+
+    private static final Logger log = LoggerFactory.getLogger(McpToolLogService.class);
 
     private final McpToolLogMapper mcpToolLogMapper;
 
@@ -46,7 +50,11 @@ public class McpToolLogService {
         record.setDurationMs(durationMs);
         record.setCaller(caller);
         record.setErrorMsg(errorMsg);
-        mcpToolLogMapper.insert(record);
+        try {
+            mcpToolLogMapper.insert(record);
+        } catch (Exception error) {
+            log.warn("Write mcp tool log failed: toolName={}, error={}", toolName, error.getMessage());
+        }
     }
 
     /**

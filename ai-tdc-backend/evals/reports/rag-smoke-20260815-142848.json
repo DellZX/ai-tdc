@@ -1,0 +1,61 @@
+{
+  "suiteName" : "rag-smoke.jsonl",
+  "generatedAt" : "2026-08-15T14:28:48.9302843",
+  "totalCases" : 4,
+  "passedCases" : 4,
+  "averageCoverage" : 1.0,
+  "averageLatencyMs" : 0.0,
+  "results" : [ {
+    "id" : "kb_upload_guide",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "在 AI-TDC 中先进入「我的知识库」，点击「新建知识库」，再上传 TXT/Markdown/PDF/Word 等资料即可。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "kb_format_advice",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "建议优先使用 Markdown（.md）格式，示例可参考 knowledge-example.md。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "campaign_phases",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "新歌宣发一般分为预热期、爆发期、长尾期。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "douyin_promotion",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "抖音 BGM 推广常见玩法包括舞蹈挑战、剧情 BGM、翻唱挑战。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0
+    }
+  } ]
+}

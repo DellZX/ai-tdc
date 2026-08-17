@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.AgentSessionEventMapper">
+
+    <resultMap id="agentSessionEventResultMap" type="com.aitdc.model.AgentSessionEvent">
+        <id property="id" column="id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="turnId" column="turn_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="eventType" column="event_type"/>
+        <result property="eventPayload" column="event_payload"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, session_id, turn_id, user_id, event_type, event_payload,
+        is_deleted, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.AgentSessionEvent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_agent_session_event
+            (session_id, turn_id, user_id, event_type, event_payload, is_deleted, created_at, updated_at)
+        VALUES
+            (#{sessionId}, #{turnId}, #{userId}, #{eventType}, #{eventPayload}::jsonb, 0, NOW(), NOW())
+    </insert>
+
+    <select id="selectBySessionId" resultMap="agentSessionEventResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_agent_session_event
+        WHERE session_id = #{sessionId}
+          AND is_deleted = 0
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

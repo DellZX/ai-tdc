@@ -23,6 +23,9 @@ public class ToolCallRecord {
     /** 调用状态：running/success/error */
     private String status;
 
+    /** 工具执行耗时（毫秒） */
+    private Long durationMs;
+
     public ToolCallRecord() {
     }
 
@@ -56,5 +59,13 @@ public class ToolCallRecord {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Long getDurationMs() {
+        return durationMs;
+    }
+
+    public void setDurationMs(Long durationMs) {
+        this.durationMs = durationMs;
     }
 }

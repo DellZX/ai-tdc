@@ -1,8 +1,9 @@
 package com.aitdc;
 
 import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -24,17 +25,34 @@ import picocli.CommandLine;
  * @date 2026-07-03
  */
 @SpringBootApplication
-@MapperScan("com.aitdc.mapper")
 public class Application {
 
     private static final Set<String> CLI_COMMANDS =
-        Set.of("chat", "query", "agent", "-h", "--help", "-V", "--version");
+        Set.of("chat", "query", "agent", "eval", "-h", "--help", "-V", "--version");
+    private static final String OFFLINE_EVAL_EXCLUDES = String.join(",",
+        "org.springframework.ai.mcp.server.common.autoconfigure.McpServerAutoConfiguration",
+        "org.springframework.ai.mcp.server.common.autoconfigure.McpServerStatelessAutoConfiguration",
+        "org.springframework.ai.mcp.server.common.autoconfigure.ToolCallbackConverterAutoConfiguration",
+        "org.springframework.ai.mcp.server.common.autoconfigure.StatelessToolCallbackConverterAutoConfiguration",
+        "org.springframework.ai.mcp.server.common.autoconfigure.annotations.McpServerAnnotationScannerAutoConfiguration",
+        "org.springframework.ai.mcp.server.common.autoconfigure.annotations.McpServerSpecificationFactoryAutoConfiguration",
+        "org.springframework.ai.mcp.server.common.autoconfigure.annotations.StatelessServerSpecificationFactoryAutoConfiguration",
+        "org.springframework.ai.mcp.server.webmvc.autoconfigure.McpServerStreamableHttpWebMvcAutoConfiguration",
+        "org.springframework.ai.mcp.server.webmvc.autoconfigure.McpServerSseWebMvcAutoConfiguration",
+        "org.springframework.ai.mcp.server.webmvc.autoconfigure.McpServerStatelessWebMvcAutoConfiguration",
+        "org.springframework.ai.mcp.client.common.autoconfigure.McpClientAutoConfiguration",
+        "org.springframework.ai.mcp.client.common.autoconfigure.McpToolCallbackAutoConfiguration",
+        "org.springframework.ai.mcp.client.common.autoconfigure.annotations.McpClientAnnotationScannerAutoConfiguration",
+        "org.springframework.ai.mcp.client.httpclient.autoconfigure.SseHttpClientTransportAutoConfiguration",
+        "org.springframework.ai.mcp.client.httpclient.autoconfigure.StreamableHttpHttpClientTransportAutoConfiguration"
+    );
 
     public static void main(String[] args) {
         // 首个参数为已知 CLI 命令时进入 CLI 模式，否则启动 Web 服务器
         if (args.length > 0 && isCliCommand(args[0])) {
             var context = new SpringApplicationBuilder(Application.class)
                 .web(WebApplicationType.NONE)
+                .properties(buildCliProperties(args))
                 .headless(false)
                 .run(args);
             int exitCode = context.getBean(CommandLine.class).execute(args);
@@ -46,5 +64,30 @@ public class Application {
 
     private static boolean isCliCommand(String arg) {
         return CLI_COMMANDS.contains(arg);
+    }
+
+    private static boolean isOfflineEval(String[] args) {
+        if (args.length == 0 || !"eval".equals(args[0])) {
+            return false;
+        }
+        for (String arg : args) {
+            if ("--offline".equals(arg)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Map<String, Object> buildCliProperties(String[] args) {
+        boolean offlineEval = isOfflineEval(args);
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("server.port", 0);
+        properties.put("spring.main.lazy-initialization", true);
+        properties.put("ai.tdc.cli-mode", true);
+        properties.put("ai.tdc.eval.offline", offlineEval);
+        if (offlineEval) {
+            properties.put("spring.autoconfigure.exclude", OFFLINE_EVAL_EXCLUDES);
+        }
+        return properties;
     }
 }

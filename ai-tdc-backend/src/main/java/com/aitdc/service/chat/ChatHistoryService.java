@@ -58,7 +58,7 @@ public class ChatHistoryService {
      * @param content   用户消息文本
      */
     public void saveUserMessage(String sessionId, Integer userId, String content) {
-        ChatHistory record = buildRecord(sessionId, "user", userId, content, null, null, null);
+        ChatHistory record = buildRecord(sessionId, "user", userId, content, null, null, null, null);
         chatHistoryMapper.insert(record);
         cacheToRedis(sessionId, record);
     }
@@ -74,8 +74,9 @@ public class ChatHistoryService {
      * @param tokens     token 消耗数（可为 null）
      */
     public void saveAssistantMessage(String sessionId, Integer userId, String text,
-                                      List<ToolCallRecord> toolCalls, String model, Integer tokens) {
-        ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens);
+                                      List<ToolCallRecord> toolCalls, String model, Integer tokens,
+                                      String metadata) {
+        ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens, metadata);
         chatHistoryMapper.insert(record);
         cacheToRedis(sessionId, record);
     }
@@ -135,13 +136,15 @@ public class ChatHistoryService {
     // ======================== private ========================
 
     private ChatHistory buildRecord(String sessionId, String role, Integer userId, String text,
-                                     List<ToolCallRecord> toolCalls, String model, Integer tokens) {
+                                     List<ToolCallRecord> toolCalls, String model, Integer tokens,
+                                     String metadata) {
         ChatHistory record = new ChatHistory();
         record.setSessionId(sessionId);
         record.setRole(role);
         record.setUserId(userId);
         record.setModel(model);
         record.setTokens(tokens);
+        record.setMetadata(metadata);
 
         ChatHistoryContent content = new ChatHistoryContent(text);
         if (toolCalls != null && !toolCalls.isEmpty()) {
