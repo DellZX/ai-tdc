@@ -8,7 +8,6 @@ import org.apache.ibatis.annotations.Param;
 
 import com.aitdc.config.datasource.AiTdcDataSource;
 import com.aitdc.model.Skill;
-import com.aitdc.model.SkillInstall;
 
 @Mapper
 @AiTdcDataSource
@@ -21,15 +20,6 @@ public interface SkillMapper {
     int incrementDownloads(@Param("id") Long id);
 
     int decrementDownloads(@Param("id") Long id);
-
-    List<Skill> selectInstalledByUserId(@Param("userId") Integer userId);
-
-    int insertInstall(SkillInstall record);
-
-    int uninstall(@Param("skillId") Long skillId, @Param("userId") Integer userId);
-
-    SkillInstall selectInstallBySkillIdAndUserId(@Param("skillId") Long skillId,
-                                                  @Param("userId") Integer userId);
 
     List<Skill> searchPublic(@Param("keyword") String keyword);
 

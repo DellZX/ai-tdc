@@ -2,6 +2,8 @@ package com.aitdc.mcp.tool;
 
 import java.util.function.Supplier;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,8 @@ import com.aitdc.service.music.MusicService;
  */
 @Component
 public class MusicTools {
+
+    private static final Logger log = LoggerFactory.getLogger(MusicTools.class);
 
     private final MusicService musicService;
     private final McpToolLogService mcpToolLogService;
@@ -74,6 +78,7 @@ public class MusicTools {
             mcpToolLogService.log(toolName, input, output, status, durationMs, "ChatClient", errorMsg);
         } catch (RuntimeException ignored) {
             // 日志记录失败不影响工具调用
+            log.warn("tool log failed,不影响主流程", ignored);
         }
     }
 }

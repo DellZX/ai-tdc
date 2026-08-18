@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aitdc.vo.CapabilityApiInfo;
+import com.aitdc.vo.CapabilityToolDescription;
 import com.aitdc.service.permission.CapabilityApplicationService;
 
 @RestController

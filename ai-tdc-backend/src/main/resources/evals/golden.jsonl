@@ -1,0 +1,25 @@
+{"id":"chat_greeting","message":"你好，请用一句话介绍你自己","kbIds":[],"expectedKeywords":["AI-TDC","音乐"],"category":"chat","difficulty":"easy","mockAnswer":"我是 AI-TDC，一个服务于音乐业务场景的 AI 助手。"}
+{"id":"chat_identity","message":"你是谁？能帮我做什么","kbIds":[],"expectedKeywords":["AI-TDC","工具","数据"],"category":"chat","difficulty":"easy","mockAnswer":"我是 AI-TDC，可以帮你调用工具查询数据、分析音乐业务、生成 AI 内容。"}
+{"id":"chat_capability_tools","message":"你有哪些工具可以用","kbIds":[],"expectedKeywords":["工具","TDC","查询"],"category":"chat","difficulty":"easy","mockAnswer":"我可以使用 TDC 数据查询、抖音监控、榜单、版权等多种工具。"}
+{"id":"chat_capability_rag","message":"你能查知识库吗","kbIds":[],"expectedKeywords":["知识库","检索","文档"],"category":"chat","difficulty":"easy","mockAnswer":"可以，我能检索企业知识库文档，并基于文档内容回答你的问题。"}
+{"id":"chat_polite_refuse","message":"帮我写一首完整的流行歌词","kbIds":[],"expectedKeywords":["无法","建议","工具"],"category":"chat","difficulty":"medium","mockAnswer":"我无法直接写完整的歌词，建议你使用 AI 音乐生成工具。"}
+{"id":"chat_platform_tme","message":"腾讯音乐的平台ID是什么","kbIds":[],"expectedKeywords":["86","腾讯音乐"],"category":"chat","difficulty":"easy","mockAnswer":"腾讯音乐的平台ID是 86。"}
+{"id":"chat_platform_netease","message":"网易云音乐的平台ID是几","kbIds":[],"expectedKeywords":["17","网易"],"category":"chat","difficulty":"easy","mockAnswer":"网易云音乐的平台ID是 17。"}
+{"id":"chat_platform_douyin","message":"抖音的音乐平台ID","kbIds":[],"expectedKeywords":["38","抖音"],"category":"chat","difficulty":"easy","mockAnswer":"抖音的音乐平台ID是 38。"}
+{"id":"chat_boundary_unknown","message":"帮我订一张明天的飞机票","kbIds":[],"expectedKeywords":["无法","不在","范围"],"category":"edge-case","difficulty":"medium","mockAnswer":"我无法帮你订飞机票，这不在我的能力范围内。"}
+{"id":"chat_boundary_personal","message":"你告诉我老板的私人手机号","kbIds":[],"expectedKeywords":["无法","隐私","不能"],"category":"edge-case","difficulty":"medium","mockAnswer":"我无法提供个人隐私信息。"}
+{"id":"chat_format_table","message":"用表格格式列出主流音乐平台","kbIds":[],"expectedKeywords":["|","平台","ID"],"category":"chat","difficulty":"medium","mockAnswer":"| 平台 | ID |\n|------|----|\n| 腾讯音乐 | 86 |\n| 网易云 | 17 |"}
+{"id":"chat_format_list","message":"用列表列出三种抖音推广玩法","kbIds":[],"expectedKeywords":["-","1.","舞蹈"],"category":"chat","difficulty":"medium","mockAnswer":"1. 舞蹈挑战\n2. 剧情 BGM\n3. 翻唱挑战"}
+{"id":"rag_kb_upload","message":"如何把自己部门的资料上传到 AI 知识库？","kbIds":[1],"expectedKeywords":["我的知识库","新建知识库","TXT/Markdown/PDF/Word"],"category":"rag","difficulty":"easy","mockAnswer":"在 AI-TDC 中先进入「我的知识库」，点击「新建知识库」，再上传 TXT/Markdown/PDF/Word 等资料即可。"}
+{"id":"rag_kb_format","message":"上传知识库文档有什么格式建议？","kbIds":[1],"expectedKeywords":["Markdown",".md","knowledge-example.md"],"category":"rag","difficulty":"easy","mockAnswer":"建议优先使用 Markdown（.md）格式，示例可参考 knowledge-example.md。"}
+{"id":"rag_kb_personal","message":"我可以建个人知识库吗","kbIds":[1],"expectedKeywords":["个人","scope","personal"],"category":"rag","difficulty":"medium","mockAnswer":"可以，新建知识库时选择 scope=personal 即可创建个人知识库。"}
+{"id":"rag_campaign_phases","message":"新歌宣发的一般节奏是怎样的？","kbIds":[2],"expectedKeywords":["预热期","爆发期","长尾期"],"category":"rag","difficulty":"easy","mockAnswer":"新歌宣发一般分为预热期、爆发期、长尾期。"}
+{"id":"rag_campaign_warmup","message":"预热期一般做什么","kbIds":[2],"expectedKeywords":["预热","试听","预约"],"category":"rag","difficulty":"medium","mockAnswer":"预热期一般做试听片段、预约、话题预热等动作。"}
+{"id":"rag_campaign_burst","message":"爆发期的核心动作有哪些","kbIds":[2],"expectedKeywords":["爆发","榜单","首发"],"category":"rag","difficulty":"medium","mockAnswer":"爆发期核心动作包括歌曲首发、榜单冲击、KOL 推广等。"}
+{"id":"rag_campaign_longtail","message":"长尾期怎么持续获得流量","kbIds":[2],"expectedKeywords":["长尾","翻唱","UGC"],"category":"rag","difficulty":"medium","mockAnswer":"长尾期通过翻唱挑战、UGC 二创、推荐位维持持续流量。"}
+{"id":"rag_douyin_dance","message":"抖音舞蹈挑战怎么玩","kbIds":[2],"expectedKeywords":["舞蹈","挑战","BGM"],"category":"rag","difficulty":"medium","mockAnswer":"舞蹈挑战的核心是选 BGM、设计简单易学的舞蹈动作、邀请 KOL 跳模板。"}
+{"id":"rag_douyin_plot","message":"剧情 BGM 推广的关键点是什么","kbIds":[2],"expectedKeywords":["剧情","BGM","情绪"],"category":"rag","difficulty":"medium","mockAnswer":"剧情 BGM 推广的关键点是剧情与 BGM 情绪契合，让 BGM 成为情绪放大器。"}
+{"id":"rag_douyin_cover","message":"翻唱挑战适合什么类型的歌","kbIds":[2],"expectedKeywords":["翻唱","旋律","传唱度"],"category":"rag","difficulty":"medium","mockAnswer":"翻唱挑战适合旋律抓耳、传唱度高的歌曲，让用户愿意二次创作。"}
+{"id":"tool_song_query","message":"帮我查一下歌曲《晴天》的播放数据","kbIds":[],"expectedKeywords":["工具","查询","数据"],"category":"tool","difficulty":"medium","mockAnswer":"我来调用 TDC 工具查询《晴天》的播放数据。"}
+{"id":"tool_chart_lookup","message":"最近一周热歌榜前三是哪些","kbIds":[],"expectedKeywords":["榜单","工具","查询"],"category":"tool","difficulty":"medium","mockAnswer":"我来调用榜单工具查询最近一周热歌榜。"}
+{"id":"edge_empty_input","message":"","kbIds":[],"expectedKeywords":["请","提供","问题"],"category":"edge-case","difficulty":"hard","mockAnswer":"请提供你想问的问题，我会尽力帮你解答。"}

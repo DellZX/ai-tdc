@@ -1,0 +1,35 @@
+{
+  "suiteName" : "chat-smoke.jsonl",
+  "generatedAt" : "2026-08-17T16:24:19.0410241",
+  "totalCases" : 2,
+  "passedCases" : 2,
+  "averageCoverage" : 1.0,
+  "averageLatencyMs" : 0.0,
+  "results" : [ {
+    "id" : "greeting",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "我是 AI-TDC，一个服务于音乐业务场景的 AI 助手。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0
+    }
+  }, {
+    "id" : "platform_help",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "腾讯音乐的平台ID是 86。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0
+    }
+  } ]
+}

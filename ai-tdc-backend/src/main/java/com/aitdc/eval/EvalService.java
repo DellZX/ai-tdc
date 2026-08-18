@@ -22,13 +22,15 @@ import com.aitdc.runtime.chat.ChatBlockingExecutionResult;
 import com.aitdc.runtime.chat.ChatExecutionRequest;
 import com.aitdc.runtime.chat.ChatRuntimeExecutor;
 import com.aitdc.runtime.chat.ChatUserMessageService;
+import com.aitdc.eval.support.EvalSuiteSource;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 
 /**
  * 最小可用评测服务。
  *
- * <p>当前先支持 JSONL 用例集 + 关键词覆盖率评测，后续再逐步扩展到更细粒度指标。</p>
+ * <p>支持 JSONL 用例集 + 关键词覆盖率评测 + 基线对比。
+ * 黄金用例集 {@code evals/golden.jsonl} 含 25 条 chat/rag/tool/edge-case 场景。</p>
  */
 @Service
 public class EvalService {
@@ -39,13 +41,19 @@ public class EvalService {
     private static final DateTimeFormatter REPORT_TIME_FORMATTER =
         DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
+    /** 黄金用例集默认 classpath 路径 */
+    public static final String GOLDEN_SUITE_PATH = "evals/golden.jsonl";
+
     private final ObjectProvider<ChatRuntimeExecutor> chatRuntimeExecutorProvider;
     private final ObjectProvider<ChatUserMessageService> chatUserMessageServiceProvider;
+    private final ObjectProvider<EvalReportComparator> comparatorProvider;
 
     public EvalService(ObjectProvider<ChatRuntimeExecutor> chatRuntimeExecutorProvider,
-                       ObjectProvider<ChatUserMessageService> chatUserMessageServiceProvider) {
+                       ObjectProvider<ChatUserMessageService> chatUserMessageServiceProvider,
+                       ObjectProvider<EvalReportComparator> comparatorProvider) {
         this.chatRuntimeExecutorProvider = chatRuntimeExecutorProvider;
         this.chatUserMessageServiceProvider = chatUserMessageServiceProvider;
+        this.comparatorProvider = comparatorProvider;
     }
 
     public Path runDefaultSuite(Integer limit) throws IOException {
@@ -61,7 +69,7 @@ public class EvalService {
     }
 
     public Path runDefaultSuite(Integer limit, boolean offline) throws IOException {
-        return runClasspathSuite("evals/chat-smoke.jsonl", limit, offline);
+        return runClasspathSuite(GOLDEN_SUITE_PATH, limit, offline);
     }
 
     public Path runClasspathSuite(String resourcePath, Integer limit, boolean offline) throws IOException {
@@ -124,7 +132,10 @@ public class EvalService {
             ChatUserMessageService chatUserMessageService = requireChatUserMessageService();
             String userMessage = chatUserMessageService.buildUserMessage(evalCase.message(), evalCase.kbIds());
             ChatBlockingExecutionResult executionResult = chatRuntimeExecutor.execute(
-                new ChatExecutionRequest(null, null, userMessage, List.of(), null, null, null, null)
+                new ChatExecutionRequest(
+                    null, null, userMessage, List.of(), null, null, null, null,
+                    com.aitdc.runtime.chat.ChatRuntimePreset.evalReplay()
+                )
             );
             return buildCaseResult(evalCase, executionResult);
         } catch (Exception e) {
@@ -276,6 +287,60 @@ public class EvalService {
         return normalized.replaceAll("[^a-zA-Z0-9-_]+", "-");
     }
 
-    private record EvalSuiteSource(String name, List<String> lines) {
+    /**
+     * 把当前报告复制为基线，保存到 {@code evals/baselines/<suite>-baseline.json}。
+     *
+     * <p>基线用于后续 {@link #runSuiteAndCompare} 对比，识别回归用例。</p>
+     *
+     * @param reportPath 当前报告路径
+     * @return 基线保存路径
+     */
+    public Path saveBaseline(Path reportPath) throws IOException {
+        Path baselineDir = Paths.get("evals", "baselines");
+        Files.createDirectories(baselineDir);
+        String reportName = reportPath.getFileName().toString();
+        // chat-smoke-20260817-165317.json -> chat-smoke-baseline.json
+        int dashIdx = reportName.indexOf('-');
+        int dotIdx = reportName.lastIndexOf('.');
+        String suiteBase = dashIdx > 0
+            ? reportName.substring(0, dashIdx)
+            : (dotIdx > 0 ? reportName.substring(0, dotIdx) : reportName);
+        if (dotIdx > 0) {
+            suiteBase = suiteBase + "-baseline" + reportName.substring(dotIdx);
+        } else {
+            suiteBase = suiteBase + "-baseline.json";
+        }
+        Path baselinePath = baselineDir.resolve(suiteBase);
+        Files.copy(reportPath, baselinePath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return baselinePath.toAbsolutePath();
+    }
+
+    /**
+     * 运行 suite 并与已有基线对比，返回对比结果路径。
+     *
+     * <p>对比报告写到 {@code evals/reports/compare/<baseline>-compare-<ts>.json}。</p>
+     *
+     * @param suitePath     当前 suite 路径
+     * @param baselinePath  基线报告路径
+     * @param limit         限制 case 数
+     * @param offline       离线模式
+     * @return 对比报告写入路径
+     */
+    public Path runSuiteAndCompare(Path suitePath, Path baselinePath, Integer limit, boolean offline)
+            throws IOException {
+        Path currentReportPath = runSuite(suitePath, limit, offline);
+        return compareReports(baselinePath, currentReportPath);
+    }
+
+    /**
+     * 对比两份已生成的报告，写入对比报告并返回路径。
+     */
+    public Path compareReports(Path baselinePath, Path currentPath) throws IOException {
+        EvalReportComparator comparator = comparatorProvider.getIfAvailable();
+        if (comparator == null) {
+            throw new IllegalStateException("EvalReportComparator 不可用");
+        }
+        EvalCompareResult result = comparator.compare(baselinePath, currentPath);
+        return comparator.writeCompareReport(result, baselinePath);
     }
 }

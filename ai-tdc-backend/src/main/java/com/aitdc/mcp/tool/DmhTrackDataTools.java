@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -24,6 +26,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class DmhTrackDataTools {
 
+    private static final Logger log = LoggerFactory.getLogger(DmhTrackDataTools.class);
+
     private final TdcApiClient tdcApiClient;
     private final McpToolLogService mcpToolLogService;
 
@@ -42,11 +46,11 @@ public class DmhTrackDataTools {
 
     @Tool(description = "查询歌曲数据工作台的汇总数据，包括总播放量、歌曲数、艺人数等概览指标。"
             + "当用户想看歌曲数据总览或工作台概况时使用。"
-            + "参数：start_date（起始日期，格式YYYY-MM-DD，可选）、end_date（结束日期，格式YYYY-MM-DD，可选）、"
+            + "参数：start_date（起始日期，格式yyyy-MM-dd，可选）、end_date（结束日期，格式yyyy-MM-dd，可选）、"
             + "sp_id_arr（渠道ID列表，如86=腾讯,112=网易云，可选）")
     public String getWorkbenchSummary(
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，如86,112。86=腾讯,112=网易云,可选", required = false) String spIdArr) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
         return executeWithLog("getWorkbenchSummary", params.toString(), () ->
@@ -56,8 +60,8 @@ public class DmhTrackDataTools {
     @Tool(description = "查询歌曲数据各渠道播放量分布统计。当用户想知道各平台（腾讯/网易云等）播放量占比时使用。"
             + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道ID列表，可选）")
     public String getPlatformStats(
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选", required = false) String spIdArr) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
         return executeWithLog("getPlatformStats", params.toString(), () ->
@@ -67,8 +71,8 @@ public class DmhTrackDataTools {
     @Tool(description = "查询播放量最高的头部歌曲排行榜。当用户想知道哪些歌曲播放量最高、最热门时使用。"
             + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、limit（返回条数，默认10）")
     public String getTopSongs(
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选", required = false) String spIdArr,
             @ToolParam(description = "返回条数，默认10", required = false) Integer limit) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
@@ -83,8 +87,8 @@ public class DmhTrackDataTools {
             + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、"
             + "metric（指标类型，可选）、limit（返回条数，默认10）、change_rate_threshold（变化率阈值，可选）")
     public String getSoaringSongs(
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选", required = false) String spIdArr,
             @ToolParam(description = "指标类型，可选", required = false) Integer metric,
             @ToolParam(description = "返回条数，默认10", required = false) Integer limit,
@@ -106,8 +110,8 @@ public class DmhTrackDataTools {
     @Tool(description = "查询播放量最高的头部艺人排行榜。当用户想知道哪些艺人播放量最高时使用。"
             + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、limit（返回条数，默认10）")
     public String getTopArtists(
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选", required = false) String spIdArr,
             @ToolParam(description = "返回条数，默认10", required = false) Integer limit) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
@@ -140,8 +144,8 @@ public class DmhTrackDataTools {
             @ToolParam(description = "渠道ID列表，逗号分隔，如86,112", required = false) String spIdArr,
             @ToolParam(description = "部门ID：1=内容拓展/2=秀动发行/3=版权演出/99=其他", required = false) Integer deptId,
             @ToolParam(description = "歌曲分类：1=自有/2=共享/0=代理", required = false) Integer trackOwn,
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd", required = false) String endDate,
             @ToolParam(description = "播放量下限，只返回播放量大于此值的歌曲", required = false) Long dailyPlayMin) {
         Map<String, String> params = new HashMap<>();
         if (followFilter != null) {
@@ -201,8 +205,8 @@ public class DmhTrackDataTools {
     public String getTrackTrend(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选", required = false) String spIdArr,
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate) {
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate) {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
         if (spIdArr != null) {
@@ -222,10 +226,10 @@ public class DmhTrackDataTools {
             + "参数：tsid（歌曲TSID，必填）、data_date（指定日期，可选）、sp_id_arr（渠道，可选）、start_date/end_date（日期范围，可选）")
     public String getPlatformPlays(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
-            @ToolParam(description = "指定日期，格式：YYYY-MM-DD，可选", required = false) String dataDate,
+            @ToolParam(description = "指定日期，格式：yyyy-MM-dd，可选", required = false) String dataDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选", required = false) String spIdArr,
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate) {
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate) {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
         if (dataDate != null) {
@@ -253,8 +257,8 @@ public class DmhTrackDataTools {
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
             @ToolParam(description = "平台ID，默认all", required = false) String platId,
             @ToolParam(description = "榜单ID，默认all", required = false) String chartId,
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
             @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize) {
         Map<String, String> params = new HashMap<>();
@@ -277,8 +281,8 @@ public class DmhTrackDataTools {
             + "参数：tsid（歌曲TSID，必填）、start_date/end_date（日期范围，可选）")
     public String getSongDouyinUsage(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate) {
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate) {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
         if (startDate != null) {
@@ -404,6 +408,7 @@ public class DmhTrackDataTools {
             mcpToolLogService.log(toolName, input, output, status, durationMs, "ChatClient", errorMsg);
         } catch (RuntimeException ignored) {
             // 日志记录失败不影响工具调用
+            log.warn("tool log failed,不影响主流程", ignored);
         }
     }
 }

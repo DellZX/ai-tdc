@@ -1,0 +1,79 @@
+name: eval-regression
+
+# 触发条件：所有 PR + main 分支 push
+# 目标：PR 合入前强制跑离线 eval smoke，确保关键用例不回归
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'ai-tdc/ai-tdc-backend/**'
+      - '.github/workflows/eval.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ai-tdc/ai-tdc-backend/**'
+
+jobs:
+  offline-eval:
+    name: Offline Eval Smoke
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Cache Maven repo
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('ai-tdc/ai-tdc-backend/pom.xml') }}
+          restore-keys: ${{ runner.os }}-maven-
+
+      - name: Compile backend
+        working-directory: ai-tdc/ai-tdc-backend
+        run: mvn -B -DskipTests compile
+
+      - name: Package backend (skip tests)
+        working-directory: ai-tdc/ai-tdc-backend
+        run: mvn -B -DskipTests package
+
+      - name: Run offline eval smoke (chat-smoke, limit 5)
+        working-directory: ai-tdc/ai-tdc-backend
+        run: |
+          java -Dspring.profiles.active=local -Dfile.encoding=UTF-8 \
+            -jar target/ai-tdc-backend-0.0.1-SNAPSHOT.jar \
+            eval --suite chat-smoke --limit 5 --offline
+
+      - name: Run offline eval smoke (golden, limit 5)
+        working-directory: ai-tdc/ai-tdc-backend
+        run: |
+          java -Dspring.profiles.active=local -Dfile.encoding=UTF-8 \
+            -jar target/ai-tdc-backend-0.0.1-SNAPSHOT.jar \
+            eval --suite golden --limit 5 --offline
+
+      - name: Compare with baseline (if exists)
+        working-directory: ai-tdc/ai-tdc-backend
+        run: |
+          BASELINE=evals/baselines/golden-baseline.json
+          if [ -f "$BASELINE" ]; then
+            echo "Found baseline: $BASELINE"
+            java -Dspring.profiles.active=local -Dfile.encoding=UTF-8 \
+              -jar target/ai-tdc-backend-0.0.1-SNAPSHOT.jar \
+              eval --suite golden --limit 5 --offline --baseline "$BASELINE"
+          else
+            echo "No baseline found at $BASELINE, skip compare"
+          fi
+
+      - name: Upload eval reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports
+          path: ai-tdc/ai-tdc-backend/evals/reports/*.json
+          retention-days: 14

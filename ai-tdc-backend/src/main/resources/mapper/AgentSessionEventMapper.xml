@@ -36,4 +36,16 @@
         LIMIT #{limit}
     </select>
 
+    <!--
+        按 turnId 查询全部事件，按 created_at 升序返回，便于按时间顺序回放。
+        复用 idx_agent_session_event_turn (turn_id, created_at) 索引。
+    -->
+    <select id="selectByTurnId" resultMap="agentSessionEventResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_agent_session_event
+        WHERE turn_id = #{turnId}
+          AND is_deleted = 0
+        ORDER BY created_at ASC, id ASC
+    </select>
+
 </mapper>

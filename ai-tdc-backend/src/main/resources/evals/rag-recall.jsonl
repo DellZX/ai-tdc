@@ -1,0 +1,12 @@
+{"id":"rag_company_intro","query":"太合音乐集团是做什么的？主要业务有哪些？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["音乐厂牌","版权代理","数字发行","演出主办"],"category":"single-kb"}
+{"id":"rag_org_structure","query":"TDC 数据中心在集团里负责什么工作？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["数据中枢","DSP","数据接口"],"category":"single-kb"}
+{"id":"rag_tdc_api_auth","query":"调用 TDC 接口需要带什么认证信息？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["X-User-Email","企业邮箱"],"category":"single-kb"}
+{"id":"rag_plat_id_tme","query":"查询腾讯音乐整体数据应该用哪个 plat_id？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["86","TME"],"category":"single-kb"}
+{"id":"rag_plat_id_douyin","query":"抖音在 TDC 里的 plat_id 是多少？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["149","抖音"],"category":"single-kb"}
+{"id":"rag_error_401","query":"TDC 接口返回 401 未认证怎么处理？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["X-User-Email","企业邮箱"],"category":"single-kb"}
+{"id":"rag_isrc_term","query":"ISRC 是什么意思？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["国际标准录音录像制品代码"],"category":"single-kb"}
+{"id":"rag_data_latency","query":"TDC 返回的 Spotify 数据延迟多久？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["T+2","T+3","海外"],"category":"single-kb"}
+{"id":"rag_kb_upload","query":"如何把自己部门的资料上传到 AI 知识库？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md"],"expectedKeywordsInAnswer":["我的知识库","新建知识库","上传"],"category":"single-kb"}
+{"id":"rag_kb_format","query":"上传知识库文档推荐什么格式？","kbIds":[1],"topK":4,"expectedFileNames":["enterprise-handbook.md","knowledge-example.md"],"expectedKeywordsInAnswer":["Markdown",".md"],"category":"single-kb"}
+{"id":"rag_campaign_phases","query":"新歌宣发的三个阶段分别是什么？","kbIds":[1],"topK":4,"expectedFileNames":["knowledge-example.md"],"expectedKeywordsInAnswer":["预热期","爆发期","长尾期"],"category":"single-kb"}
+{"id":"rag_douyin_promotion","query":"抖音 BGM 推广有哪些常见玩法？","kbIds":[1],"topK":4,"expectedFileNames":["knowledge-example.md"],"expectedKeywordsInAnswer":["舞蹈挑战","剧情","翻唱"],"category":"single-kb"}

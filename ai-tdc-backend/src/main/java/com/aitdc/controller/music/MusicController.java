@@ -12,11 +12,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
 
+import com.aitdc.dto.MusicGenerateRequest;
 import com.aitdc.service.music.MusicService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 /**
  * AI 音乐生成控制器。
@@ -55,7 +58,7 @@ public class MusicController {
      * @return 任务状态和音频 URL
      */
     @GetMapping("/status/{taskId}")
-    public ResponseEntity<String> status(@PathVariable String taskId) {
+    public ResponseEntity<String> status(@PathVariable @Size(max = 100) String taskId) {
         return ResponseEntity.ok(musicService.getMusicStatus(taskId));
     }
 
@@ -69,7 +72,7 @@ public class MusicController {
     @GetMapping("/history")
     public Map<String, Object> history(
             @Positive @RequestParam(name = "page_num", defaultValue = "1") Integer pageNum,
-            @Positive @Max(100) @RequestParam(name = "page_size", defaultValue = "10") Integer pageSize) {
+            @Min(1) @Max(100) @RequestParam(name = "page_size", defaultValue = "10") Integer pageSize) {
         return musicService.getMusicHistory(pageNum, pageSize);
     }
 }

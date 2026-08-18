@@ -20,4 +20,14 @@
         where api_id = #{apiId}
     </select>
 
+    <!-- 批量按 apiId IN 查询;空集合由 Mapper 接口实现/Service 兜底,XML 这里用 foreach 处理 -->
+    <select id="selectByApiIds" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_api_operation
+        where api_id in
+        <foreach collection="apiIds" item="apiId" open="(" close=")" separator="," nullable="false">
+            #{apiId}
+        </foreach>
+    </select>
+
 </mapper>

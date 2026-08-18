@@ -80,7 +80,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         try {
             String token = resolveBearerToken(request);
-            log.info("BearerTokenAuthenticationFilter: URI={}, token resolved={}", request.getRequestURI(), token != null ? "yes" : "no");
+            // 降为 debug:是否解析到 token 属于调试信息,生产环境无需在 info 级别输出
+            log.debug("BearerTokenAuthenticationFilter: URI={}, token resolved={}", request.getRequestURI(), token != null ? "yes" : "no");
             if (token == null) {
                 filterChain.doFilter(request, response);
                 return;
@@ -94,9 +95,11 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 
             // 查 Redis 获取 user_id（center-data BackendUserServiceImpl#getByCredentials）
             String redisKey = TOKEN_KEY_PREFIX + token;
-            log.info("BearerTokenAuthenticationFilter: looking up redis key = {}", redisKey);
+            // redisKey 包含完整 token,直接打印等同于泄露 token;降为 debug 并对 key 做脱敏处理
+            log.debug("BearerTokenAuthenticationFilter: looking up redis key = {}", maskKey(redisKey));
             String userIdStr = stringRedisTemplate.opsForValue().get(redisKey);
-            log.info("BearerTokenAuthenticationFilter: userIdStr = {}", userIdStr);
+            // userIdStr 为认证用户标识,属于敏感信息;降为 debug 避免生产环境暴露
+            log.debug("BearerTokenAuthenticationFilter: userIdStr = {}", userIdStr);
             if (!StringUtils.hasText(userIdStr)) {
                 filterChain.doFilter(request, response);
                 return;
@@ -125,6 +128,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
                         .map(SimpleGrantedAuthority::new)
                         .toList();
             } catch (Exception e) {
+                // 此 warn 为降级提示,userId 保留(非 token 本身),用于定位权限加载失败用户
                 log.warn("BearerTokenAuthenticationFilter: failed to load authorities for userId={}, fallback to empty: {}", userId, e.getMessage());
                 authorities = List.of();
             }
@@ -170,5 +174,21 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
         }
         String token = parts[1].trim();
         return token.isEmpty() ? null : token;
+    }
+
+    /**
+     * 对 redis key(包含 token)做脱敏处理,仅保留前 8 位与后 4 位,中间以 ... 占位。
+     *
+     * <p>redis key 形如 {@code center_data:token:<token>},直接打印会暴露完整 token,
+     * 按日志安全规约("日志中敏感信息脱敏")对 token 部分做掩码处理。</p>
+     *
+     * @param key 原始 redis key
+     * @return 脱敏后的字符串;长度不足或为 null 时返回 "***"
+     */
+    private static String maskKey(String key) {
+        if (key == null || key.length() <= 12) {
+            return "***";
+        }
+        return key.substring(0, 8) + "..." + key.substring(key.length() - 4);
     }
 }

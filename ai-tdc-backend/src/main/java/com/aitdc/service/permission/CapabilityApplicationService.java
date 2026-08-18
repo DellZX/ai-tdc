@@ -1,7 +1,9 @@
 package com.aitdc.service.permission;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -11,12 +13,19 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 
-import com.aitdc.controller.capability.CapabilityApiInfo;
-import com.aitdc.controller.capability.CapabilityToolDescription;
+import com.aitdc.vo.CapabilityApiInfo;
+import com.aitdc.vo.CapabilityToolDescription;
 import com.aitdc.model.BackendApi;
 import com.aitdc.model.BackendApiOperation;
+import com.aitdc.model.BackendOperation;
 import com.aitdc.model.HttpMethod;
 
+/**
+ * Capability 层应用服务。
+ *
+ * <p>重构说明:listMyApis 中按 api 循环查 apiOp、按 apiOp 循环查 operation 的 N+1
+ * 全部改为循环外批量预查 + 内存 Map join。</p>
+ */
 @Service
 public class CapabilityApplicationService {
 
@@ -37,14 +46,19 @@ public class CapabilityApplicationService {
             return List.of();
         }
         Set<String> authoritySet = extractAuthorities(authentication);
-        Map<Integer, String> operationNameCache = new LinkedHashMap<>();
+
+        List<BackendApi> allApis = backendApiService.queryAll();
+        // 一次性预查 apiOp 与 operation,避免循环单查形成 N+1
+        Map<Integer, List<BackendApiOperation>> apiOpsByApiId = loadApiOpsIndex(allApis);
+        Map<Integer, BackendOperation> operationById = loadOperationIndex(apiOpsByApiId);
+
         List<CapabilityApiInfo> result = new ArrayList<>();
-        for (BackendApi api : backendApiService.queryAll()) {
+        for (BackendApi api : allApis) {
             HttpMethod httpMethod = resolveHttpMethod(api);
             if (httpMethod == null) {
                 continue;
             }
-            List<String> matchedOperations = findMatchedOperations(api.getId(), authoritySet, operationNameCache);
+            List<String> matchedOperations = findMatchedOperations(api.getId(), authoritySet, apiOpsByApiId, operationById);
             if (matchedOperations.isEmpty()) {
                 continue;
             }
@@ -89,30 +103,84 @@ public class CapabilityApplicationService {
         return HttpMethod.fromId(api.getHttpMethodId());
     }
 
+    /**
+     * 在内存中查找用户拥有权限且该 api 关联的 operation 名称列表。
+     *
+     * <p>重构后数据源从 Mapper 切换为预查的内存 Map,避免循环单查。</p>
+     *
+     * @param apiId api id
+     * @param authoritySet 用户 authorities
+     * @param apiOpsByApiId 按 apiId 索引的 apiOp 列表(替代循环 queryByApiId)
+     * @param operationById 按 operationId 索引的 operation 对象(替代循环 queryById)
+     * @return 命中的 operation 名称列表
+     */
     private List<String> findMatchedOperations(Integer apiId,
-                                               Set<String> authoritySet,
-                                               Map<Integer, String> operationNameCache) {
+                                                Set<String> authoritySet,
+                                                Map<Integer, List<BackendApiOperation>> apiOpsByApiId,
+                                                Map<Integer, BackendOperation> operationById) {
+        List<BackendApiOperation> apiOps = apiOpsByApiId.get(apiId);
+        if (apiOps == null || apiOps.isEmpty()) {
+            return List.of();
+        }
         List<String> matched = new ArrayList<>();
-        for (BackendApiOperation apiOperation : backendApiOperationService.queryByApiId(apiId)) {
-            String operationName = resolveOperationName(apiOperation.getOperationId(), operationNameCache);
-            if (operationName != null && authoritySet.contains(operationName)) {
-                matched.add(operationName);
+        for (BackendApiOperation apiOp : apiOps) {
+            BackendOperation operation = operationById.get(apiOp.getOperationId());
+            if (operation == null || operation.getName() == null) {
+                continue;
+            }
+            if (authoritySet.contains(operation.getName())) {
+                matched.add(operation.getName());
             }
         }
         return matched;
     }
 
-    private String resolveOperationName(Integer operationId, Map<Integer, String> operationNameCache) {
-        if (operationId == null) {
-            return null;
+    /**
+     * 一次性批量查所有 api 关联的 apiOp,按 apiId 分组为 Map。
+     * 替代 listMyApis 中循环 queryByApiId。
+     */
+    private Map<Integer, List<BackendApiOperation>> loadApiOpsIndex(List<BackendApi> allApis) {
+        List<Integer> apiIds = new ArrayList<>(allApis.size());
+        for (BackendApi api : allApis) {
+            if (api.getId() != null) {
+                apiIds.add(api.getId());
+            }
         }
-        if (operationNameCache.containsKey(operationId)) {
-            return operationNameCache.get(operationId);
+        if (apiIds.isEmpty()) {
+            return Collections.emptyMap();
         }
-        var operation = backendOperationService.queryById(operationId);
-        String operationName = operation == null ? null : operation.getName();
-        operationNameCache.put(operationId, operationName);
-        return operationName;
+        List<BackendApiOperation> allApiOps = backendApiOperationService.queryByApiIds(apiIds);
+        Map<Integer, List<BackendApiOperation>> result = new LinkedHashMap<>(apiIds.size());
+        for (BackendApiOperation apiOp : allApiOps) {
+            result.computeIfAbsent(apiOp.getApiId(), k -> new ArrayList<>()).add(apiOp);
+        }
+        return result;
+    }
+
+    /**
+     * 一次性批量查所有 operationId 对应的 operation,按 id 索引为 Map。
+     * 替代 findMatchedOperations 中循环 queryById。
+     */
+    private Map<Integer, BackendOperation> loadOperationIndex(Map<Integer, List<BackendApiOperation>> apiOpsByApiId) {
+        Set<Integer> operationIds = new LinkedHashSet<>();
+        for (List<BackendApiOperation> apiOps : apiOpsByApiId.values()) {
+            for (BackendApiOperation apiOp : apiOps) {
+                if (apiOp.getOperationId() != null) {
+                    operationIds.add(apiOp.getOperationId());
+                }
+            }
+        }
+        if (operationIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<BackendOperation> operations = backendOperationService.queryByIds(operationIds);
+        Map<Integer, BackendOperation> result = new LinkedHashMap<>(operations.size());
+        for (BackendOperation op : operations) {
+            if (op.getId() != null) {
+                result.put(op.getId(), op);
+            }
+        }
+        return result;
     }
 
     private String defaultDescription(String description) {

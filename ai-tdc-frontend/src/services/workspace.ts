@@ -51,5 +51,6 @@ export async function aiQuery(question: string): Promise<QueryResult> {
 }
 
 export async function deleteTable(tableName: string): Promise<void> {
-  await request.delete(`/workspace/tables/${tableName}`)
+  // 表名可能含特殊字符(如点号、斜杠),必须 encodeURIComponent 防止路径注入与路由解析异常
+  await request.delete(`/workspace/tables/${encodeURIComponent(tableName)}`)
 }

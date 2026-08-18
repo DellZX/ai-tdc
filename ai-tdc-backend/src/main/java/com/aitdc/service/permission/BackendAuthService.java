@@ -3,6 +3,7 @@ package com.aitdc.service.permission;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -25,6 +26,9 @@ import com.aitdc.model.BackendUserRole;
  * Aggregates all {@link BackendAuth} records granted to a user through three
  * assignment paths: direct user-auth, group-auth (via user-group), and
  * role-auth (via user-role and group-role).
+ *
+ * <p>重构说明:整条权限链路改为批量 IN 查询 + 内存 join,
+ * 避免对每个 user_auth / group_auth / group_role / role_auth / authId 都触发一次 Mapper 单查。</p>
  *
  * @author ai-tdc
  * @date 2026-07-03
@@ -67,53 +71,70 @@ public class BackendAuthService {
      * </ol>
      * Auth records are deduplicated by id before returning.
      *
+     * <p>重构后:三条链路所有 IN 查询都在循环外一次性发起,
+     * 最后再用一次 selectAuthsByIds 回填 auth 对象,避免逐条 selectById。</p>
+     *
      * @param userId user id
      * @return deduplicated set of all auths granted to the user
      */
     public Set<BackendAuth> queryRelByUserId(Integer userId) {
         Set<Integer> authIds = new LinkedHashSet<>();
 
-        // Path a: direct user_auth → auth
+        // Path a: 直接 user_auth → 收集 authId
         List<BackendUserAuth> userAuths = backendUserAuthMapper.selectByUserId(userId);
         for (BackendUserAuth ua : userAuths) {
-            authIds.add(ua.getAuthId());
+            if (ua.getAuthId() != null) {
+                authIds.add(ua.getAuthId());
+            }
         }
 
-        // Path b: user_group → group_auth → auth; group_role → collect roleIds
+        // Path b: user_group → 一次性批量查 group_auth 与 group_role
         Set<Integer> roleIds = new LinkedHashSet<>();
         List<BackendUserGroup> userGroups = backendUserGroupMapper.selectByUserId(userId);
-        for (BackendUserGroup ug : userGroups) {
-            Integer groupId = ug.getGroupId();
-            List<BackendGroupAuth> groupAuths = backendGroupAuthMapper.selectByGroupId(groupId);
+        Set<Integer> groupIds = userGroups.stream()
+            .map(BackendUserGroup::getGroupId)
+            .filter(java.util.Objects::nonNull)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        // 批量查所有 group 的 group_auth(替代循环 selectByGroupId)
+        if (!groupIds.isEmpty()) {
+            List<BackendGroupAuth> groupAuths = backendGroupAuthMapper.selectByGroupIds(groupIds);
             for (BackendGroupAuth ga : groupAuths) {
-                authIds.add(ga.getAuthId());
+                if (ga.getAuthId() != null) {
+                    authIds.add(ga.getAuthId());
+                }
             }
-            List<BackendGroupRole> groupRoles = backendGroupRoleMapper.selectByGroupId(groupId);
+            // 批量查所有 group 的 group_role,收集 roleId(替代循环 selectByGroupId)
+            List<BackendGroupRole> groupRoles = backendGroupRoleMapper.selectByGroupIds(groupIds);
             for (BackendGroupRole gr : groupRoles) {
-                roleIds.add(gr.getRoleId());
+                if (gr.getRoleId() != null) {
+                    roleIds.add(gr.getRoleId());
+                }
             }
         }
 
-        // Path c: user_role + group_role roleIds → role_auth → auth
+        // Path c: user_role 收集 roleId + 一次性查所有 role_auth
         List<BackendUserRole> userRoles = backendUserRoleMapper.selectByUserId(userId);
         for (BackendUserRole ur : userRoles) {
-            roleIds.add(ur.getRoleId());
+            if (ur.getRoleId() != null) {
+                roleIds.add(ur.getRoleId());
+            }
         }
-        for (Integer roleId : roleIds) {
-            List<BackendRoleAuth> roleAuths = backendRoleAuthMapper.selectByRoleId(roleId);
+        // 批量查所有 role 的 role_auth(替代循环 selectByRoleId)
+        if (!roleIds.isEmpty()) {
+            List<BackendRoleAuth> roleAuths = backendRoleAuthMapper.selectByRoleIds(roleIds);
             for (BackendRoleAuth ra : roleAuths) {
-                authIds.add(ra.getAuthId());
+                if (ra.getAuthId() != null) {
+                    authIds.add(ra.getAuthId());
+                }
             }
         }
 
-        // Load unique auths (authIds set already deduplicates by value)
-        Set<BackendAuth> result = new LinkedHashSet<>();
-        for (Integer authId : authIds) {
-            BackendAuth auth = backendAuthMapper.selectById(authId);
-            if (auth != null) {
-                result.add(auth);
-            }
+        // 一次性按 id 批量回填 auth 对象(替代循环 selectById)
+        if (authIds.isEmpty()) {
+            return new LinkedHashSet<>();
         }
-        return result;
+        List<BackendAuth> authList = backendAuthMapper.selectByIds(authIds);
+        return new LinkedHashSet<>(authList);
     }
 }

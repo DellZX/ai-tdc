@@ -2,7 +2,9 @@ package com.aitdc.config;
 
 import java.util.Properties;
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,11 +71,17 @@ public class NacosDiscoveryConfig {
         Properties props = new Properties();
         props.put("serverAddr", serverAddr);
         props.put("namespace", namespace);
-        Executor executor = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "nacos-callback");
-            t.setDaemon(true);
-            return t;
-        });
+        // 用 ThreadPoolExecutor 显式构造,避免 Executors 隐式使用无界队列导致 OOM 风险
+        Executor executor = new ThreadPoolExecutor(
+                1, 1,
+                0L, TimeUnit.MILLISECONDS,
+                new LinkedBlockingQueue<>(128),
+                r -> {
+                    Thread t = new Thread(r, "nacos-callback");
+                    t.setDaemon(true);
+                    return t;
+                },
+                new ThreadPoolExecutor.AbortPolicy());
         props.put("executor", executor);
         NamingService service = NacosFactory.createNamingService(props);
         log.info("NamingService 初始化完成: server-addr={}, namespace={}", serverAddr, namespace);

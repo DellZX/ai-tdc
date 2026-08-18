@@ -56,12 +56,12 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
 
     @Tool(description = "查询网易付费歌曲生命周期数据，返回某首歌曲在指定时间段内的付费播放、收藏等生命周期指标。"
             + "当用户想分析某首付费歌曲在一段时间内的表现时使用。"
-            + "参数：song_id（网易歌曲ID，必填）、start_date（起始日期YYYY-MM-DD，必填）、"
-            + "end_date（结束日期YYYY-MM-DD，必填）")
+            + "参数：song_id（网易歌曲ID，必填）、start_date（起始日期yyyy-MM-dd，必填）、"
+            + "end_date（结束日期yyyy-MM-dd，必填）")
     public String getPaidSongLifecycle(
             @ToolParam(description = "网易歌曲ID") String songId,
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD") String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD") String endDate) {
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd") String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd") String endDate) {
         Map<String, String> params = params();
         params.put("song_id", songId);
         params.put("start_date", startDate);
@@ -228,8 +228,8 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
     public String getNeteaseTrackCompareData(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
             @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize,
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "歌曲名，可选", required = false) String trackName,
             @ToolParam(description = "专辑名，可选", required = false) String albumName,
             @ToolParam(description = "艺人名，可选", required = false) String artistName,
@@ -275,8 +275,8 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "is_only_wy_id/is_only_dmh_code（仅看有网易ID/DMH编码，可选）、is_summary（是否汇总，可选）、"
             + "cp_id/sub_cp_id（CP/子CP ID，可选）、track_own（版权归属，可选）")
     public String exportNeteaseTrackCompare(
-            @ToolParam(description = "起始日期，格式：YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "歌曲名，可选", required = false) String trackName,
             @ToolParam(description = "专辑名，可选", required = false) String albumName,
             @ToolParam(description = "艺人名，可选", required = false) String artistName,

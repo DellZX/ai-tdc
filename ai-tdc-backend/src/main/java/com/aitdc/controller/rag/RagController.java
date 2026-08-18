@@ -1,14 +1,8 @@
 package com.aitdc.controller.rag;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.validation.annotation.Validated;
 
+import com.aitdc.dto.CreateKbRequest;
+import com.aitdc.dto.RagChatRequest;
+import com.aitdc.dto.UploadTextRequest;
 import com.aitdc.model.Kb;
 import com.aitdc.rag.RagService;
 import com.aitdc.service.permission.CurrentUserService;
@@ -51,24 +48,9 @@ public class RagController {
     @GetMapping("/kb/list")
     public Map<String, Object> listKbs() {
         Integer uid = currentUserService.getCurrentUserId();
-        List<Kb> kbs = ragService.listAvailableKbs(uid);
-        List<Map<String, Object>> data = new ArrayList<>();
-        for (Kb k : kbs) {
-            Map<String, Object> dto = new LinkedHashMap<>();
-            dto.put("id", k.getId());
-            dto.put("name", k.getName());
-            dto.put("description", k.getDescription());
-            dto.put("scope", k.getScope());
-            dto.put("owner_id", k.getOwnerId());
-            dto.put("icon", k.getIcon());
-            dto.put("is_seed", k.getIsSeed());
-            dto.put("doc_count", ragService.countKbDocuments(k.getId()));
-            dto.put("created_at", k.getCreatedAt());
-            data.add(dto);
-        }
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", 0);
-        resp.put("data", data);
+        resp.put("data", ragService.listKbItems(uid));
         return resp;
     }
 
@@ -117,44 +99,21 @@ public class RagController {
     public Map<String, Object> docContent(
             @Positive @PathVariable Long id,
             @RequestParam(name = "filename") @NotBlank @Size(max = 255) String filename) {
-        Map<String, Object> data = ragService.getDocContent(id, filename);
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", 0);
-        resp.put("data", data);
+        resp.put("data", ragService.getDocContent(id, filename));
         return resp;
     }
 
     /**
-     * 下载文档:把分块拼接后的全文以文本附件形式下载
-     * - PDF/Word 等原始二进制文件未存储,这里下载的是提取后的纯文本
-     * - 根据原文件扩展名决定 Content-Type(.md 用 markdown,其他用 text/plain)
+     * 下载文档:把分块拼接后的全文以文本附件形式下载。
+     * 业务逻辑(取全文/决定 Content-Type/编码文件名)下沉到 RagService.buildDocDownloadResponse。
      */
     @GetMapping("/kb/{id}/doc/download")
     public ResponseEntity<byte[]> downloadDoc(
             @Positive @PathVariable Long id,
             @RequestParam(name = "filename") @NotBlank @Size(max = 255) String filename) {
-        Map<String, Object> data = ragService.getDocContent(id, filename);
-        String content = String.valueOf(data.getOrDefault("content", ""));
-        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
-
-        // 根据扩展名决定 Content-Type
-        String contentType = "text/plain; charset=UTF-8";
-        String lower = filename == null ? "" : filename.toLowerCase();
-        if (lower.endsWith(".md")) {
-            contentType = "text/markdown; charset=UTF-8";
-        } else if (lower.endsWith(".html") || lower.endsWith(".htm")) {
-            contentType = "text/html; charset=UTF-8";
-        }
-
-        // RFC 5987: 文件名含非 ASCII 字符时用 filename* 编码
-        String encodedName = java.net.URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
-        String disposition = String.format("attachment; filename=\"%s\"; filename*=UTF-8''%s",
-            encodedName, encodedName);
-
-        return ResponseEntity.ok()
-            .header("Content-Type", contentType)
-            .header("Content-Disposition", disposition)
-            .body(bytes);
+        return ragService.buildDocDownloadResponse(id, filename);
     }
 
     /**
@@ -188,7 +147,7 @@ public class RagController {
 
     @GetMapping("/kb/example/preview")
     public Map<String, Object> examplePreview() {
-        String content = loadClasspathText("seed/knowledge-example.md");
+        String content = ragService.loadClasspathText("seed/knowledge-example.md");
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", 0);
         resp.put("data", Map.of("content", content == null ? "" : content, "filename", "knowledge-example.md"));
@@ -228,7 +187,7 @@ public class RagController {
         return ResponseEntity.ok(ragService.clear());
     }
 
-    // ===================== helpers =====================
+    // ===================== 响应封装辅助方法 =====================
 
     private Map<String, Object> err(int code, String msg) {
         Map<String, Object> r = new LinkedHashMap<>();
@@ -242,47 +201,5 @@ public class RagController {
         r.put("code", 0);
         r.put("message", msg);
         return r;
-    }
-
-    private String loadClasspathText(String path) {
-        try {
-            ClassPathResource res = new ClassPathResource(path);
-            if (!res.exists()) return null;
-            StringBuilder sb = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(res.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) sb.append(line).append("\n");
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    public record CreateKbRequest(
-            @NotBlank(message = "name不能为空")
-            @Size(max = 100, message = "name长度不能超过100")
-            String name,
-            @Size(max = 500, message = "description长度不能超过500")
-            String description,
-            @Size(max = 20, message = "scope长度不能超过20")
-            String scope,
-            @Size(max = 20, message = "icon长度不能超过20")
-            String icon) {
-    }
-
-    public record UploadTextRequest(
-            @NotBlank(message = "content不能为空")
-            @Size(max = 20000, message = "content长度不能超过20000")
-            String content,
-            @NotBlank(message = "filename不能为空")
-            @Size(max = 255, message = "filename长度不能超过255")
-            String filename) {
-    }
-
-    public record RagChatRequest(
-            @NotBlank(message = "query不能为空")
-            @Size(max = 500, message = "query长度不能超过500")
-            String query) {
     }
 }

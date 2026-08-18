@@ -1,11 +1,13 @@
 package com.aitdc.service.mcp;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import com.aitdc.vo.ToolTraceStat;
 import com.aitdc.mapper.McpToolLogMapper;
 import com.aitdc.model.McpToolLog;
 
@@ -87,5 +89,21 @@ public class McpToolLogService {
      */
     public long count() {
         return mcpToolLogMapper.countAll();
+    }
+
+    /**
+     * 按时间窗口聚合工具调用统计：调用数、失败率、平均/P95 耗时、参数缺失率。
+     *
+     * <p>时间窗口为半开区间 {@code [startTime, endTime)}。
+     * 若 startTime 为 null 则不设下界，若 endTime 为 null 则不设上界。</p>
+     *
+     * @param startTime 开始时间（含），可空
+     * @param endTime   结束时间（不含），可空
+     * @return 按 tool_name 聚合的统计列表，按 total_calls 倒序
+     */
+    public List<ToolTraceStat> toolStats(LocalDateTime startTime, LocalDateTime endTime) {
+        LocalDateTime safeStart = startTime != null ? startTime : LocalDateTime.of(1970, 1, 1, 0, 0);
+        LocalDateTime safeEnd = endTime != null ? endTime : LocalDateTime.now().plusYears(1);
+        return mcpToolLogMapper.selectToolStats(safeStart, safeEnd);
     }
 }

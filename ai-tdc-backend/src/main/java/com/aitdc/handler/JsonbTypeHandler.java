@@ -7,7 +7,8 @@ import java.sql.SQLException;
 
 import org.apache.ibatis.type.BaseTypeHandler;
 import org.apache.ibatis.type.JdbcType;
-import org.apache.ibatis.type.MappedTypes;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -28,6 +29,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class JsonbTypeHandler<T> extends BaseTypeHandler<T> {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final Logger log = LoggerFactory.getLogger(JsonbTypeHandler.class);
 
     private final Class<T> type;
 
@@ -99,18 +101,10 @@ public class JsonbTypeHandler<T> extends BaseTypeHandler<T> {
             try {
                 return MAPPER.readValue("{\"text\":" + MAPPER.writeValueAsString(json) + "}", type);
             } catch (Exception ignored) {
+                // 兜底解析失败,返回 null,不影响主流程
+                log.warn("parse jsonb fallback failed,不影响主流程", ignored);
                 return null;
             }
-        }
-    }
-
-    /**
-     * 专门处理 ChatHistoryContent 的 TypeHandler。
-     */
-    @MappedTypes(com.aitdc.model.ChatHistoryContent.class)
-    public static class ChatHistoryContentHandler extends JsonbTypeHandler<com.aitdc.model.ChatHistoryContent> {
-        public ChatHistoryContentHandler() {
-            super(com.aitdc.model.ChatHistoryContent.class);
         }
     }
 }

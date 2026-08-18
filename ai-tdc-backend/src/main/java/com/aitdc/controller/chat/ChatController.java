@@ -3,6 +3,7 @@ package com.aitdc.controller.chat;
 import java.util.List;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +15,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aitdc.dto.ChatRequest;
+import com.aitdc.dto.SessionForkRequest;
+import com.aitdc.dto.TurnReplayRequest;
+import com.aitdc.vo.ChatHistoryVo;
+import com.aitdc.vo.SessionForkResultVo;
+import com.aitdc.vo.SessionTraceVo;
+import com.aitdc.vo.TurnReplayResultVo;
 import com.aitdc.service.chat.ChatApplicationService;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import reactor.core.publisher.Flux;
@@ -27,9 +36,12 @@ import reactor.core.publisher.Flux;
 public class ChatController {
 
     private final ChatApplicationService chatApplicationService;
+    private final com.aitdc.service.chat.TurnReplayService turnReplayService;
 
-    public ChatController(ChatApplicationService chatApplicationService) {
+    public ChatController(ChatApplicationService chatApplicationService,
+                          com.aitdc.service.chat.TurnReplayService turnReplayService) {
         this.chatApplicationService = chatApplicationService;
+        this.turnReplayService = turnReplayService;
     }
 
     @PostMapping(value = "/send", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -42,7 +54,7 @@ public class ChatController {
     @GetMapping("/history")
     public List<ChatHistoryVo> history(
             @RequestParam(name = "session_id") @Size(max = 100) String sessionId,
-            @RequestParam(name = "limit", defaultValue = "50") @Positive Integer limit) {
+            @RequestParam(name = "limit", defaultValue = "50") @Positive @Max(200) Integer limit) {
         return chatApplicationService.history(sessionId, limit).stream()
             .map(ChatHistoryVo::from)
             .toList();
@@ -50,7 +62,7 @@ public class ChatController {
 
     @GetMapping("/sessions")
     public List<ChatHistoryVo> sessions(
-            @RequestParam(name = "limit", defaultValue = "50") @Positive Integer limit) {
+            @RequestParam(name = "limit", defaultValue = "50") @Positive @Max(200) Integer limit) {
         return chatApplicationService.sessions(limit).stream()
             .map(ChatHistoryVo::from)
             .toList();
@@ -60,5 +72,70 @@ public class ChatController {
     public void clearSession(
             @PathVariable @Size(max = 100) String sessionId) {
         chatApplicationService.clearSession(sessionId);
+    }
+
+    /**
+     * 查询会话事件轨迹（调试用）。
+     *
+     * <p>返回一次会话所有 turn 的关键运行事件：
+     * turn_started / message_user / rag_retrieval / tool_call / tool_result /
+     * assistant_message / turn_finished / history_compaction。
+     * 供前端调试面板按 turn_id 分组展示完整链路。</p>
+     *
+     * @param sessionId 会话 id
+     * @param limit     最大返回条数，默认 200
+     */
+    @GetMapping("/trace/{sessionId}")
+    public List<SessionTraceVo> trace(
+            @PathVariable @Size(max = 100) String sessionId,
+            @RequestParam(name = "limit", defaultValue = "200") @Positive @Max(200) Integer limit) {
+        return chatApplicationService.trace(sessionId, limit).stream()
+            .map(SessionTraceVo::from)
+            .toList();
+    }
+
+    /**
+     * 按 turnId 重放某次 turn，对比新旧回答差异。
+     *
+     * <p>用途：
+     * <ul>
+     *   <li>排障：用户反馈"刚才那次回答不对"，直接 replay 看 LLM 是不是稳定输出</li>
+     *   <li>评测：对比"同输入不同 preset"下的输出差异（presetOverride）</li>
+     *   <li>回归：改 prompt/工具后看同输入是否还能产生相同输出</li>
+     * </ul>
+     *
+     * <p>注意：重放不会写 chat_history，也不会写新的事件流，避免污染原会话。
+     * 新生成的 replayTurnId 是临时的，不入库。</p>
+     *
+     * @param request 重放请求（turnId 必填，presetOverride 可选）
+     * @return 重放结果；若 turnId 不存在返回 404
+     */
+    @PostMapping("/replay")
+    public ResponseEntity<TurnReplayResultVo> replay(@Valid @RequestBody TurnReplayRequest request) {
+        TurnReplayResultVo result = turnReplayService.replay(request.turnId(), request.presetOverride());
+        if (result == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * 会话 fork：从已有会话分叉出新会话，保留最新 N 条历史。
+     *
+     * <p>用途：
+     * <ul>
+     *   <li>假设性追问：从某次对话分叉，探索不同方向</li>
+     *   <li>对比实验：同一上下文下跑不同 preset/工具，看输出差异</li>
+     *   <li>回滚重试：回到 N 轮前重新开始</li>
+     * </ul>
+     *
+     * <p>注意：fork 不复制事件流，新会话的事件从 fork 那一刻起独立写入。
+     *
+     * @param request fork 请求（sourceSessionId 必填，keepCount 可选默认 10，targetSessionId 可选）
+     * @return fork 结果，含新会话 id 与实际复制行数
+     */
+    @PostMapping("/fork")
+    public SessionForkResultVo fork(@Valid @RequestBody SessionForkRequest request) {
+        return chatApplicationService.forkSession(request.sourceSessionId(), request.keepCount(), request.targetSessionId());
     }
 }

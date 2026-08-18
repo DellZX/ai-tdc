@@ -5,17 +5,47 @@ import java.util.List;
 
 import javax.sql.DataSource;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PgVectorStore {
 
+    private static final Logger log = LoggerFactory.getLogger(PgVectorStore.class);
+
     private final JdbcTemplate jdbcTemplate;
 
     public PgVectorStore(@Qualifier("aiTdcDataSource") DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
+    }
+
+    /**
+     * 启动时执行 RAG 分块升级 SQL：补 heading / start_offset / end_offset 字段。
+     *
+     * <p>用 IF NOT EXISTS 保证幂等，老数据这些字段为默认值（空串/0），不影响检索。</p>
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void onApplicationReady() {
+        try {
+            jdbcTemplate.execute(
+                "ALTER TABLE ai_td_rag_document "
+                    + "ADD COLUMN IF NOT EXISTS heading VARCHAR(500) DEFAULT '', "
+                    + "ADD COLUMN IF NOT EXISTS start_offset INTEGER DEFAULT 0, "
+                    + "ADD COLUMN IF NOT EXISTS end_offset INTEGER DEFAULT 0"
+            );
+            jdbcTemplate.execute(
+                "CREATE INDEX IF NOT EXISTS idx_rag_kb_file_chunk "
+                    + "ON ai_td_rag_document(kb_id, file_name, chunk_index)"
+            );
+            log.info("[PgVectorStore] RAG 分块字段升级完成（heading/start_offset/end_offset）");
+        } catch (Exception e) {
+            log.warn("[PgVectorStore] RAG 分块字段升级失败(可忽略,字段可能已存在): {}", e.getMessage());
+        }
     }
 
     public void add(TextDocument document, Long kbId, Integer ownerId, String fileName) {
@@ -26,11 +56,21 @@ public class PgVectorStore {
             ? document.metadata().getOrDefault("source", "unknown") : "unknown";
         String chunkIndexStr = document.metadata() != null
             ? document.metadata().getOrDefault("chunk_index", "0") : "0";
+        String heading = document.metadata() != null
+            ? document.metadata().getOrDefault("heading", "") : "";
+        String startOffsetStr = document.metadata() != null
+            ? document.metadata().getOrDefault("start_offset", "0") : "0";
+        String endOffsetStr = document.metadata() != null
+            ? document.metadata().getOrDefault("end_offset", "0") : "0";
         int chunkIndex = safeInt(chunkIndexStr);
+        int startOffset = safeInt(startOffsetStr);
+        int endOffset = safeInt(endOffsetStr);
         jdbcTemplate.update(
-            "INSERT INTO ai_td_rag_document (content, source, chunk_index, embedding, kb_id, owner_id, file_name) "
-                + "VALUES (?, ?, ?, ?::vector, ?, ?, ?)",
-            document.content(), source, chunkIndex, toPgVector(document.embedding()), kbId, ownerId, fileName
+            "INSERT INTO ai_td_rag_document "
+                + "(content, source, chunk_index, embedding, kb_id, owner_id, file_name, heading, start_offset, end_offset) "
+                + "VALUES (?, ?, ?, ?::vector, ?, ?, ?, ?, ?, ?)",
+            document.content(), source, chunkIndex, toPgVector(document.embedding()),
+            kbId, ownerId, fileName, heading, startOffset, endOffset
         );
     }
 
@@ -64,13 +104,19 @@ public class PgVectorStore {
             return search(queryEmbedding, topK);
         }
         String placeholders = String.join(",", kbIds.stream().map(id -> "?").toArray(String[]::new));
+        // params 顺序：kbIds → query vector (SELECT) → query vector (ORDER BY) → topK
         List<Object> params = new ArrayList<>();
         params.addAll(kbIds);
-        params.add(toPgVector(queryEmbedding));
+        String qv = toPgVector(queryEmbedding);
+        params.add(qv);
+        params.add(qv);
         params.add(topK);
         // embedding 列可能是 text 类型(建表时 pgvector 未安装),需显式 cast 为 vector
+        // 同时 select 距离 distance 写入 metadata,供上层用作 score/轨迹
+        // heading/start_offset/end_offset 也带出来,便于在事件流里完整记录命中 chunk 的位置
         return jdbcTemplate.query(
-            "SELECT content, source, chunk_index, file_name FROM ai_td_rag_document "
+            "SELECT content, source, chunk_index, file_name, heading, start_offset, end_offset, "
+                + "embedding::vector <=> ?::vector AS distance FROM ai_td_rag_document "
                 + "WHERE kb_id IN (" + placeholders + ") "
                 + "ORDER BY embedding::vector <=> ?::vector LIMIT ?::int",
             (rs, rowNum) -> TextDocument.of(
@@ -78,7 +124,11 @@ public class PgVectorStore {
                 java.util.Map.of(
                     "source", nz(rs.getString("source")),
                     "chunk_index", String.valueOf(rs.getInt("chunk_index")),
-                    "file_name", nz(rs.getString("file_name"))
+                    "file_name", nz(rs.getString("file_name")),
+                    "heading", nz(rs.getString("heading")),
+                    "start_offset", String.valueOf(rs.getInt("start_offset")),
+                    "end_offset", String.valueOf(rs.getInt("end_offset")),
+                    "distance", String.valueOf(rs.getDouble("distance"))
                 )
             ),
             params.toArray()
@@ -89,17 +139,22 @@ public class PgVectorStore {
         if (queryEmbedding == null) return List.of();
         // embedding 列可能是 text 类型(建表时 pgvector 未安装),需显式 cast 为 vector
         return jdbcTemplate.query(
-            "SELECT content, source, chunk_index, file_name FROM ai_td_rag_document "
+            "SELECT content, source, chunk_index, file_name, heading, start_offset, end_offset, "
+                + "embedding::vector <=> ?::vector AS distance FROM ai_td_rag_document "
                 + "ORDER BY embedding::vector <=> ?::vector LIMIT ?::int",
             (rs, rowNum) -> TextDocument.of(
                 rs.getString("content"),
                 java.util.Map.of(
                     "source", nz(rs.getString("source")),
                     "chunk_index", String.valueOf(rs.getInt("chunk_index")),
-                    "file_name", nz(rs.getString("file_name"))
+                    "file_name", nz(rs.getString("file_name")),
+                    "heading", nz(rs.getString("heading")),
+                    "start_offset", String.valueOf(rs.getInt("start_offset")),
+                    "end_offset", String.valueOf(rs.getInt("end_offset")),
+                    "distance", String.valueOf(rs.getDouble("distance"))
                 )
             ),
-            toPgVector(queryEmbedding), topK
+            toPgVector(queryEmbedding), toPgVector(queryEmbedding), topK
         );
     }
 
@@ -146,3 +201,4 @@ public class PgVectorStore {
 
     private String nz(String s) { return s == null ? "" : s; }
 }
+

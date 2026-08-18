@@ -1,11 +1,13 @@
 package com.aitdc.mapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.aitdc.config.datasource.AiTdcDataSource;
+import com.aitdc.vo.ToolTraceStat;
 import com.aitdc.model.McpToolLog;
 
 /**
@@ -39,4 +41,24 @@ public interface McpToolLogMapper {
     List<McpToolLog> selectByToolName(@Param("toolName") String toolName,
                                       @Param("offset") int offset,
                                       @Param("pageSize") int pageSize);
+
+    /**
+     * 按工具名称查询调用日志总数。
+     *
+     * <p>与 {@link #selectByToolName} 的过滤条件（tool_name + is_deleted）同口径,
+     * 用于该分页查询的 count。</p>
+     */
+    long countByToolName(@Param("toolName") String toolName);
+
+    /**
+     * 按时间窗口聚合工具调用统计：调用数、失败数、平均/最大耗时、P95 耗时、参数缺失率。
+     *
+     * <p>时间窗口为半开区间 {@code [startTime, endTime)}。</p>
+     *
+     * @param startTime 开始时间（含）
+     * @param endTime   结束时间（不含）
+     * @return 按 tool_name 聚合的统计列表，按 total_calls 倒序
+     */
+    List<ToolTraceStat> selectToolStats(@Param("startTime") LocalDateTime startTime,
+                                        @Param("endTime") LocalDateTime endTime);
 }

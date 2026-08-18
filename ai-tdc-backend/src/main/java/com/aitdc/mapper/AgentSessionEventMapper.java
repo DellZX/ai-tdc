@@ -25,4 +25,11 @@ public interface AgentSessionEventMapper {
      */
     List<AgentSessionEvent> selectBySessionId(@Param("sessionId") String sessionId,
                                               @Param("limit") int limit);
+
+    /**
+     * 按 turnId 查询全部事件（按 created_at 升序，便于按时间顺序回放）。
+     *
+     * <p>复用 {@code idx_agent_session_event_turn} 索引。</p>
+     */
+    List<AgentSessionEvent> selectByTurnId(@Param("turnId") String turnId);
 }

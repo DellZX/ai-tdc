@@ -46,7 +46,8 @@
         <foreach collection="kbIds" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        ORDER BY created_at DESC
+        <!-- 补充 id DESC 作为稳定分页排序的 tiebreaker,避免相同 created_at 时翻页漂移 -->
+        ORDER BY created_at DESC, id DESC
         LIMIT #{limit}
     </select>
 
@@ -77,8 +78,9 @@
     </select>
 
     <select id="listSourcesByKbId" resultType="string">
+        <!-- 用列名替代列序号 ORDER BY 1,提升可读性与可维护性 -->
         SELECT DISTINCT COALESCE(file_name, source) FROM ai_td_rag_document
-        WHERE kb_id = #{kbId} ORDER BY 1
+        WHERE kb_id = #{kbId} ORDER BY COALESCE(file_name, source)
     </select>
 
     <!-- 按知识库列出每个文件的元信息:文件名、分块数、总字符数、首块创建时间

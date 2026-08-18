@@ -9,12 +9,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aitdc.dto.NotifyRequest;
+import com.aitdc.dto.SendMessageRequest;
 import com.aitdc.service.feishu.FeishuService;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 
 /**
  * 飞书通知接口。
@@ -93,35 +92,5 @@ public class FeishuController {
                 "message", "发送失败: " + e.getMessage()
             ));
         }
-    }
-
-    /**
-     * 默认通知请求(发送到 feishu.notify-email)。
-     *
-     * @param text 文本内容
-     */
-    public record NotifyRequest(
-            @NotBlank(message = "text不能为空")
-            @Size(max = 4000, message = "text长度不能超过4000")
-            String text) {
-    }
-
-    /**
-     * 发送消息请求。
-     *
-     * @param receiveIdType 接收者 ID 类型: open_id / user_id / email
-     * @param receiveId     接收者 ID
-     * @param text          文本内容
-     */
-    public record SendMessageRequest(
-            @NotBlank(message = "receiveIdType不能为空")
-            @Pattern(regexp = "^(open_id|user_id|email)$", message = "receiveIdType只支持 open_id、user_id、email")
-            String receiveIdType,
-            @NotBlank(message = "receiveId不能为空")
-            @Size(max = 100, message = "receiveId长度不能超过100")
-            String receiveId,
-            @NotBlank(message = "text不能为空")
-            @Size(max = 4000, message = "text长度不能超过4000")
-            String text) {
     }
 }

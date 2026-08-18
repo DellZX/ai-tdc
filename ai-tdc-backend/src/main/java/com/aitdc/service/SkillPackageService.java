@@ -12,6 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,10 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.aitdc.dto.SkillPackageDownload;
 import com.aitdc.mapper.SkillFileMapper;
 import com.aitdc.mapper.SkillMapper;
 import com.aitdc.model.Skill;
 import com.aitdc.model.SkillFile;
+import com.aitdc.service.support.dto.ParsedFile;
+import com.aitdc.service.support.dto.ParsedPackage;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -172,6 +176,42 @@ public class SkillPackageService {
         return skillFileMapper.selectWithContentBySkillId(skillId);
     }
 
+    /**
+     * 构建 Skill 下载压缩包: 把已存储的文件重新打包为 ZIP。
+     * <p>从 SkillController.download 下沉的完整 ZIP 打包逻辑,包含:
+     * 1) 查 Skill 元信息与文件列表;2) 校验存在性;
+     * 3) 用 ZipOutputStream 重新打包;4) 拼装下载文件名。</p>
+     *
+     * @param skillId Skill id
+     * @return 下载对象(含 ZIP 字节流与文件名);skill 不存在或无文件返回 null
+     * @throws IOException 打包过程发生 IO 异常
+     */
+    public SkillPackageDownload buildSkillPackageDownload(Long skillId) throws IOException {
+        Skill skill = skillMapper.selectById(skillId);
+        if (skill == null) {
+            return null;
+        }
+        List<SkillFile> files = skillFileMapper.selectWithContentBySkillId(skillId);
+        if (files.isEmpty()) {
+            return null;
+        }
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            for (SkillFile sf : files) {
+                ZipEntry entry = new ZipEntry(sf.getRelativePath());
+                zos.putNextEntry(entry);
+                if (sf.getContent() != null) {
+                    zos.write(sf.getContent());
+                }
+                zos.closeEntry();
+            }
+        }
+        byte[] zipBytes = baos.toByteArray();
+        String fileName = skill.getName() + "-v" + (skill.getVersion() != null ? skill.getVersion() : "1.0.0") + ".zip";
+        return new SkillPackageDownload(zipBytes, fileName);
+    }
+
     // ------------------ 私有方法 ------------------
 
     /** 校验 ZIP 文件基本属性。 */
@@ -191,15 +231,40 @@ public class SkillPackageService {
     }
 
     /**
-     * 执行 ZIP 解压与解析。
-     * <p>遍历 ZIP 条目,校验路径安全,读取文件内容,定位 SKILL.md 入口。</p>
+     * 执行 ZIP 解析: 解压条目 -> 定位入口 -> 解析 frontmatter -> 组装 ParsedPackage。
+     * <p>主流程只做编排, 各阶段逻辑在独立私有方法内完成。</p>
      */
     private ParsedPackage doParse(byte[] zipBytes) throws IOException {
-        ParsedPackage pkg = new ParsedPackage();
+        // 阶段1: 解压 ZIP, 校验路径安全与大小限制, 产出 ParsedFile 列表
+        List<ParsedFile> files = unzipEntries(zipBytes);
+        if (files.isEmpty()) {
+            throw new IllegalArgumentException("压缩包内无文件");
+        }
+
+        // 阶段2: 定位 SKILL.md 入口文件
+        ParsedFile entryFile = locateEntryFile(files);
+
+        // 阶段3: 解析 frontmatter 并组装 ParsedPackage (一次性设置完所有字段)
+        // rootDir 作为 frontmatter 缺 name 时的兜底, 从已解压文件中提取
+        String rootDir = extractRootDir(files);
+        return parseFrontmatterToPackage(entryFile.textContent, files, rootDir);
+    }
+
+    /**
+     * 解压 ZIP 字节流为 ParsedFile 列表。
+     *
+     * <p>遍历 ZIP 条目, 跳过目录; 对每个文件:
+     * <ol>
+     *   <li>路径穿越检查 (禁止 ../ 和绝对路径)</li>
+     *   <li>读取内容并校验单文件大小(≤1MB)与累计总大小(≤50MB)</li>
+     *   <li>校验文件数上限(≤100)</li>
+     *   <li>构造 ParsedFile 并标记是否为入口文件 SKILL.md</li>
+     * </ol>
+     */
+    private List<ParsedFile> unzipEntries(byte[] zipBytes) throws IOException {
         List<ParsedFile> files = new ArrayList<>();
         long totalSize = 0;
         int count = 0;
-        String rootDir = null;
 
         try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(zipBytes), StandardCharsets.UTF_8)) {
             ZipEntry entry;
@@ -216,33 +281,16 @@ public class SkillPackageService {
                 if (name.contains("..") || name.startsWith("/") || name.startsWith("\\")) {
                     throw new IllegalArgumentException("非法路径: " + name);
                 }
-                // 标准化路径分隔符为 /
                 String normalized = name.replace('\\', '/');
 
-                // 提取根目录(第一个 / 之前的部分)
-                int slashIdx = normalized.indexOf('/');
-                String entryRoot = slashIdx > 0 ? normalized.substring(0, slashIdx) : "";
-                if (rootDir == null && !entryRoot.isEmpty()) {
-                    rootDir = entryRoot;
-                }
-
-                // 读取文件内容
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                byte[] buffer = new byte[4096];
-                int len;
-                while ((len = zis.read(buffer)) > 0) {
-                    baos.write(buffer, 0, len);
-                    if (baos.size() > MAX_SINGLE_FILE_SIZE) {
-                        throw new IllegalArgumentException("文件 " + name + " 超过单文件大小限制 1MB");
-                    }
-                }
-                byte[] content = baos.toByteArray();
+                // 读取文件内容 (校验单文件大小与累计总大小)
+                byte[] content = readEntryContent(zis, name);
                 totalSize += content.length;
                 if (totalSize > MAX_TOTAL_SIZE) {
                     throw new IllegalArgumentException("解压后总大小超过限制 50MB");
                 }
 
-                // 构造 ParsedFile
+                // 构造 ParsedFile 并标记入口
                 ParsedFile pf = buildParsedFile(normalized, content);
                 if (ENTRY_FILE_NAME.equals(pf.fileName)) {
                     pf.isEntry = true;
@@ -250,12 +298,31 @@ public class SkillPackageService {
                 files.add(pf);
             }
         }
+        return files;
+    }
 
-        if (files.isEmpty()) {
-            throw new IllegalArgumentException("压缩包内无文件");
+    /**
+     * 读取单个 ZIP 条目内容, 校验单文件大小上限(≤1MB)。
+     */
+    private byte[] readEntryContent(ZipInputStream zis, String name) throws IOException {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int len;
+        while ((len = zis.read(buffer)) > 0) {
+            baos.write(buffer, 0, len);
+            if (baos.size() > MAX_SINGLE_FILE_SIZE) {
+                throw new IllegalArgumentException("文件 " + name + " 超过单文件大小限制 1MB");
+            }
         }
+        return baos.toByteArray();
+    }
 
-        // 定位入口文件 SKILL.md
+    /**
+     * 定位入口文件 SKILL.md。
+     *
+     * @throws IllegalArgumentException 压缩包根目录下未找到 SKILL.md 入口文件
+     */
+    private ParsedFile locateEntryFile(List<ParsedFile> files) {
         ParsedFile entryFile = files.stream()
             .filter(f -> f.isEntry)
             .findFirst()
@@ -263,9 +330,32 @@ public class SkillPackageService {
         if (entryFile == null) {
             throw new IllegalArgumentException("压缩包根目录下未找到 SKILL.md 入口文件");
         }
+        return entryFile;
+    }
 
-        // 解析 frontmatter
-        Map<String, String> frontmatter = parseFrontmatter(entryFile.textContent);
+    /**
+     * 从文件列表提取根目录名 (第一个含子目录的文件的顶层目录)。
+     * 用于 frontmatter 缺 name 字段时的兜底。
+     */
+    private String extractRootDir(List<ParsedFile> files) {
+        for (ParsedFile pf : files) {
+            int slashIdx = pf.relativePath.indexOf('/');
+            if (slashIdx > 0) {
+                return pf.relativePath.substring(0, slashIdx);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 解析 SKILL.md frontmatter 并一次性组装 ParsedPackage 所有字段。
+     *
+     * <p>组装顺序: frontmatter -> 正文 -> 目录 -> 文件列表 -> name 兜底校验。
+     * 若 frontmatter 缺 name 且 rootDir 也为空, 抛 IllegalArgumentException。
+     */
+    private ParsedPackage parseFrontmatterToPackage(String entryText, List<ParsedFile> files, String rootDir) {
+        ParsedPackage pkg = new ParsedPackage();
+        Map<String, String> frontmatter = parseFrontmatter(entryText);
         pkg.name = frontmatter.get("name");
         pkg.description = frontmatter.get("description");
         pkg.version = frontmatter.getOrDefault("version", "1.0.0");
@@ -274,12 +364,12 @@ public class SkillPackageService {
         pkg.overview = frontmatter.get("overview");
         pkg.example = frontmatter.get("example");
         pkg.systemPrompt = frontmatter.get("system_prompt");
-        pkg.content = extractMarkdownBody(entryFile.textContent);
+        pkg.content = extractMarkdownBody(entryText);
         pkg.catalog = buildCatalogFromMarkdown(pkg.content);
         pkg.files = files;
 
+        // frontmatter 缺 name 时用根目录名兜底
         if (pkg.name == null || pkg.name.isBlank()) {
-            // 如果 frontmatter 没有 name,用根目录名
             pkg.name = rootDir;
             if (pkg.name == null || pkg.name.isBlank()) {
                 throw new IllegalArgumentException("SKILL.md frontmatter 缺少 name 字段");
@@ -400,30 +490,5 @@ public class SkillPackageService {
             return "WITH_ASSETS";
         }
         return "MARKDOWN_ONLY";
-    }
-
-    /** 解析过程中的临时数据结构。 */
-    private static class ParsedPackage {
-        String name;
-        String description;
-        String version = "1.0.0";
-        String author;
-        String tags;
-        String overview;
-        String example;
-        String systemPrompt;
-        String content;
-        String catalog;
-        List<ParsedFile> files;
-    }
-
-    /** 单个文件的解析结果。 */
-    private static class ParsedFile {
-        String relativePath;
-        String fileName;
-        String ext;
-        byte[] content;
-        String textContent;
-        boolean isEntry;
     }
 }

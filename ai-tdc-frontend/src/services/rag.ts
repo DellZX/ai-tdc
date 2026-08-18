@@ -3,11 +3,22 @@ import type {
   CreateKbRequest,
   KbDoc,
   KbItem,
+  KbItemRaw,
+  RagApiResponse,
+  RagChatRequestBody,
   RagDocContent,
+  RagDocContentRaw,
+  RagDocumentRaw,
+  RagExamplePreviewRaw,
   RagStatus,
+  RagStatusRaw,
 } from './rag.data'
 
-function mapKb(raw: any): KbItem {
+/**
+ * 将后端原始响应(可能 snake_case 也可能 camelCase)映射为前端统一 KbItem。
+ */
+function mapKb(raw: KbItemRaw): KbItem {
+  const seedRaw = raw.is_seed ?? raw.isSeed
   return {
     id: raw.id,
     name: raw.name,
@@ -15,49 +26,63 @@ function mapKb(raw: any): KbItem {
     scope: raw.scope || 'public',
     ownerId: raw.owner_id ?? raw.ownerId ?? 0,
     icon: raw.icon || '📚',
-    isSeed: !!raw.is_seed || raw.isSeed === true || raw.isSeed === 1,
+    // isSeed 兼容 boolean / number 两种后端序列化
+    isSeed: seedRaw === true || seedRaw === 1,
     docCount: raw.doc_count ?? raw.docCount ?? 0,
     createdAt: raw.created_at ?? raw.createdAt,
   }
 }
 
+/** 统一提取 axios 响应中的 data 数组,兼容两种外层结构 */
+function unwrapData<T>(res: { data: RagApiResponse<T> | T }): T {
+  const outer = res.data as RagApiResponse<T> | T
+  // 若外层含 code 字段,说明是 { code, data, message } 结构
+  if (outer && typeof outer === 'object' && 'code' in (outer as RagApiResponse<T>)) {
+    return (outer as RagApiResponse<T>).data
+  }
+  return outer as T
+}
+
 export async function listKbs(): Promise<KbItem[]> {
-  const res = await request.get<any>('/rag/kb/list')
-  const arr = res.data?.data ?? res.data ?? []
+  const res = await request.get<RagApiResponse<KbItemRaw[]> | KbItemRaw[]>('/rag/kb/list')
+  const arr = unwrapData<KbItemRaw[]>(res)
   return Array.isArray(arr) ? arr.map(mapKb) : []
 }
 
 export async function createKb(data: CreateKbRequest) {
-  const res = await request.post<any>('/rag/kb/create', data)
+  const res = await request.post<RagApiResponse<KbItem>>('/rag/kb/create', data)
   return res.data
 }
 
 export async function deleteKb(id: number) {
-  const res = await request.delete<any>(`/rag/kb/${id}`)
+  const res = await request.delete<RagApiResponse<unknown>>(`/rag/kb/${id}`)
   return res.data
 }
 
 export async function listKbDocs(id: number): Promise<KbDoc[]> {
-  const res = await request.get<any>(`/rag/kb/${id}/docs`)
-  const arr = res.data?.data ?? res.data ?? []
-  return Array.isArray(arr) ? arr.map((d: any, idx: number) => ({
-    id: d.id ?? idx,
-    filename: d.filename || d.name || '',
-    size: d.size,
-    updatedAt: d.updated_at ?? d.updatedAt,
-    chunkCount: d.chunk_count ?? d.chunkCount,
-    totalChars: d.total_chars ?? d.totalChars,
-  })) : []
+  const res = await request.get<RagApiResponse<RagDocumentRaw[]> | RagDocumentRaw[]>(`/rag/kb/${id}/docs`)
+  const arr = unwrapData<RagDocumentRaw[]>(res)
+  return Array.isArray(arr)
+    ? arr.map((d: RagDocumentRaw, idx: number) => ({
+        id: d.id ?? idx,
+        filename: d.filename || d.name || '',
+        size: d.size,
+        updatedAt: d.updated_at ?? d.updatedAt,
+        chunkCount: d.chunk_count ?? d.chunkCount,
+        totalChars: d.total_chars ?? d.totalChars,
+      }))
+    : []
 }
 
 /**
  * 查看文档全文:返回该文件所有分块拼接后的完整文本
  */
 export async function getDocContent(kbId: number, filename: string): Promise<RagDocContent> {
-  const res = await request.get<any>(`/rag/kb/${kbId}/doc/content`, {
-    params: { filename },
-  })
-  const d = res.data?.data ?? res.data ?? {}
+  const res = await request.get<RagApiResponse<RagDocContentRaw> | RagDocContentRaw>(
+    `/rag/kb/${kbId}/doc/content`,
+    { params: { filename } },
+  )
+  const d = unwrapData<RagDocContentRaw>(res)
   return {
     filename: d.filename || filename,
     content: d.content || '',
@@ -108,14 +133,14 @@ export function downloadDoc(kbId: number, filename: string): void {
 /**
  * 删除知识库中指定文件名的所有分块
  */
-export async function deleteKbDoc(kbId: number, filename: string): Promise<any> {
-  const res = await request.delete<any>(`/rag/kb/${kbId}/doc`, {
+export async function deleteKbDoc(kbId: number, filename: string): Promise<unknown> {
+  const res = await request.delete<RagApiResponse<unknown>>(`/rag/kb/${kbId}/doc`, {
     params: { filename },
   })
   return res.data
 }
 
-export async function uploadKbDoc(id: number, file: File): Promise<any> {
+export async function uploadKbDoc(id: number, file: File): Promise<unknown> {
   const formData = new FormData()
   formData.append('file', file)
   const token = localStorage.getItem('token')
@@ -129,14 +154,16 @@ export async function uploadKbDoc(id: number, file: File): Promise<any> {
 }
 
 export async function getExamplePreview(): Promise<{ content: string; filename: string }> {
-  const res = await request.get<any>('/rag/kb/example/preview')
-  const d = res.data?.data ?? res.data ?? {}
+  const res = await request.get<RagApiResponse<RagExamplePreviewRaw> | RagExamplePreviewRaw>(
+    '/rag/kb/example/preview',
+  )
+  const d = unwrapData<RagExamplePreviewRaw>(res)
   return { content: d.content || '', filename: d.filename || 'example.md' }
 }
 
 export async function getRagStatus(): Promise<RagStatus> {
-  const res = await request.get<any>('/rag/status')
-  const d = res.data?.data ?? res.data ?? {}
+  const res = await request.get<RagApiResponse<RagStatusRaw> | RagStatusRaw>('/rag/status')
+  const d = unwrapData<RagStatusRaw>(res)
   return {
     documentCount: d.document_count ?? d.documentCount ?? 0,
     embeddingDimensions: d.embedding_dimensions ?? d.embeddingDimensions ?? 0,
@@ -164,7 +191,8 @@ export async function clearRag() {
 }
 
 export async function* ragChat(query: string, kbIds?: number[]): AsyncGenerator<string> {
-  const body: any = { query }
+  // 构造请求体:query 必填,kb_ids 仅在非空时携带
+  const body: RagChatRequestBody = { query }
   if (kbIds && kbIds.length > 0) body.kb_ids = kbIds
   const response = await fetch('/api/ai-tdc/rag/chat', {
     method: 'POST',

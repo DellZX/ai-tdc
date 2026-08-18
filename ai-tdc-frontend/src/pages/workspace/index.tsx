@@ -34,6 +34,7 @@ import {
   deleteTable,
 } from '../../services/workspace'
 import type { QueryResult } from '../../services/workspace.data'
+import { getErrorMessage } from '../../utils/error'
 import './workspace.css'
 
 const { Title, Text, Paragraph } = Typography
@@ -67,7 +68,7 @@ function WorkspacePage() {
       const t = await listTables()
       setTables(t)
       setInitialized(true)
-    } catch (e: any) {
+    } catch {
       setInitialized(false)
     }
   }
@@ -82,8 +83,8 @@ function WorkspacePage() {
       await initWorkspace()
       message.success('数据沙箱初始化成功')
       await refreshTables()
-    } catch (e: any) {
-      message.error(e.message || '初始化失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '初始化失败'))
     } finally {
       setLoading(false)
     }
@@ -101,8 +102,8 @@ function WorkspacePage() {
       setImportResult(res)
       message.success(`导入成功，共 ${res.rowCount} 行`)
       await refreshTables()
-    } catch (e: any) {
-      message.error(e.message || '导入失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '导入失败'))
     } finally {
       setImporting(false)
     }
@@ -118,8 +119,8 @@ function WorkspacePage() {
     try {
       const res = await executeQuery(sqlText)
       setQueryResult(res)
-    } catch (e: any) {
-      message.error(e.message || '查询失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '查询失败'))
     } finally {
       setQuerying(false)
     }
@@ -135,8 +136,8 @@ function WorkspacePage() {
     try {
       const res = await aiQuery(aiQuestion)
       setAiResult(res)
-    } catch (e: any) {
-      message.error(e.message || '查询失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '查询失败'))
     } finally {
       setAiQuerying(false)
     }
@@ -148,8 +149,8 @@ function WorkspacePage() {
     try {
       const res = await executeQuery(`SELECT * FROM "${tableName}" LIMIT 100`)
       setPreviewData(res)
-    } catch (e: any) {
-      message.error(e.message || '预览失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '预览失败'))
     }
   }
 
@@ -158,8 +159,8 @@ function WorkspacePage() {
       await deleteTable(tableName)
       message.success('删除成功')
       await refreshTables()
-    } catch (e: any) {
-      message.error(e.message || '删除失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '删除失败'))
     }
   }
 
@@ -169,7 +170,6 @@ function WorkspacePage() {
       dataIndex: c,
       key: c,
       ellipsis: true,
-      width: 150,
     }))
 
   if (!initialized) {

@@ -1,0 +1,260 @@
+package com.aitdc.runtime.chat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.tool.definition.ToolDefinition;
+import org.springframework.ai.tool.ToolCallback;
+
+import com.aitdc.config.ToolExecutionProperties;
+import com.aitdc.context.AuthContextHolder;
+import com.aitdc.model.ToolCallRecord;
+import com.aitdc.service.chat.SessionEventService;
+import com.aitdc.service.mcp.McpToolLogService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import reactor.core.publisher.Sinks;
+
+/**
+ * 工具回调事件包装器：在调用工具前后发送 SSE 事件，并记录调用历史。
+ *
+ * <p>关键设计：
+ * <ol>
+ *   <li><b>认证上下文</b>：调用工具前会把本次请求的认证信息重新写入 {@link AuthContextHolder}
+ *       （ThreadLocal），调用结束清理。即便 Spring AI 在 Reactor 异步线程下调用工具，
+ *       认证信息也不会丢失。</li>
+ *   <li><b>超时控制</b>：通过 {@code CompletableFuture.supplyAsync + get(timeout)} 限制单次工具调用时长，
+ *       超时返回结构化错误，避免下游挂掉时整条流卡死。</li>
+ *   <li><b>结果截断</b>：超过 {@link ToolExecutionProperties#getMaxResultChars()} 字符时截断并追加提示，
+ *       防止 center-data 大返回打爆模型 token。</li>
+ *   <li><b>结构化错误</b>：失败时返回 {@code {"error_code":"...","error_message":"...","tool_name":"..."}}
+ *       而不是裸字符串，便于模型和事件流识别。</li>
+ * </ol>
+ *
+ * @author ai-tdc
+ * @date 2026-08-04
+ */
+public class ToolCallbackEventWrapper implements ToolCallback {
+
+    private static final Logger log = LoggerFactory.getLogger(ToolCallbackEventWrapper.class);
+
+    private final ToolCallback delegate;
+    private final Sinks.Many<String> sink;
+    private final ObjectMapper objectMapper;
+    private final SessionEventService sessionEventService;
+    private final McpToolLogService mcpToolLogService;
+    private final ToolExecutionProperties toolProperties;
+    private final String sessionId;
+    private final String turnId;
+    // 认证上下文：每次工具调用前会重新写入 AuthContextHolder
+    private final String bearerToken;
+    private final String userEmail;
+    private final Integer userId;
+    private final List<ToolCallRecord> records = new ArrayList<>();
+
+    public ToolCallbackEventWrapper(ToolCallback delegate, Sinks.Many<String> sink,
+                                    ObjectMapper objectMapper, SessionEventService sessionEventService,
+                                    McpToolLogService mcpToolLogService, ToolExecutionProperties toolProperties,
+                                    String sessionId, String turnId,
+                                    String bearerToken, String userEmail,
+                                    Integer userId) {
+        this.delegate = delegate;
+        this.sink = sink;
+        this.objectMapper = objectMapper;
+        this.sessionEventService = sessionEventService;
+        this.mcpToolLogService = mcpToolLogService;
+        this.toolProperties = toolProperties;
+        this.sessionId = sessionId;
+        this.turnId = turnId;
+        this.bearerToken = bearerToken;
+        this.userEmail = userEmail;
+        this.userId = userId;
+    }
+
+    @Override
+    public ToolDefinition getToolDefinition() {
+        return delegate.getToolDefinition();
+    }
+
+    @Override
+    public String call(String toolInput) {
+        String toolName = getToolDefinition().name();
+        long startedAt = System.currentTimeMillis();
+        log.info("Tool called: {}, input: {}", toolName, toolInput);
+        sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
+        emitEvent(toolName, "running", toolInput, null);
+
+        try {
+            // 关键：在工具调用线程内重新注入认证上下文，解决 Reactor 异步线程 ThreadLocal 丢失问题
+            populateAuthContext();
+            String rawResult = invokeWithTimeout(toolInput, toolName);
+            String truncated = truncateResult(rawResult);
+            long durationMs = System.currentTimeMillis() - startedAt;
+            String summary = buildSummary(truncated);
+            log.info("Tool result: {}, status: success, length: {}/{}",
+                toolName, truncated != null ? truncated.length() : 0,
+                rawResult != null ? rawResult.length() : 0);
+            emitEvent(toolName, "success", null, summary);
+            addRecord(toolName, toolInput, summary, "success", durationMs);
+            logToolTrace(toolName, toolInput, summary, "success", durationMs, null);
+            sessionEventService.logToolResult(
+                sessionId, turnId, userId, toolName, "success", summary, durationMs, null
+            );
+            return truncated;
+        } catch (TimeoutException e) {
+            long durationMs = System.currentTimeMillis() - startedAt;
+            String msg = "工具调用超时（>" + toolProperties.getCallTimeoutMs() + "ms）";
+            log.warn("Tool timeout: {}, timeoutMs={}", toolName, toolProperties.getCallTimeoutMs());
+            return handleToolFailure(toolName, toolInput, "timeout", msg, durationMs);
+        } catch (ExecutionException e) {
+            long durationMs = System.currentTimeMillis() - startedAt;
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            String errorMsg = cause.getMessage() != null ? cause.getMessage() : "未知工具执行异常";
+            log.error("Tool error: {}, error: {}", toolName, errorMsg, cause);
+            return handleToolFailure(toolName, toolInput, "execution_error", errorMsg, durationMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            long durationMs = System.currentTimeMillis() - startedAt;
+            log.warn("Tool interrupted: {}", toolName);
+            return handleToolFailure(toolName, toolInput, "interrupted", "工具调用被中断", durationMs);
+        } catch (RuntimeException e) {
+            long durationMs = System.currentTimeMillis() - startedAt;
+            String errorMsg = e.getMessage() != null ? e.getMessage() : "未知工具执行异常";
+            log.error("Tool error: {}, error: {}", toolName, errorMsg, e);
+            return handleToolFailure(toolName, toolInput, "execution_error", errorMsg, durationMs);
+        } finally {
+            // 调用结束清理本线程的 ThreadLocal，避免线程池复用导致的认证串号
+            AuthContextHolder.clear();
+        }
+    }
+
+    /**
+     * 带超时地执行工具调用。
+     *
+     * <p>用 {@link CompletableFuture#supplyAsync} 在 ForkJoinPool 上执行实际工具调用，
+     * 主线程通过 {@link CompletableFuture#get(long, TimeUnit)} 限时等待。
+     * 超时不强制中断后台任务（工具调用可能已下发到下游），但本次结果以 timeout 错误返回。</p>
+     */
+    private String invokeWithTimeout(String toolInput, String toolName) throws TimeoutException, ExecutionException, InterruptedException {
+        CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> delegate.call(toolInput));
+        return future.get(toolProperties.getCallTimeoutMs(), TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * 截断工具结果，超过阈值时追加截断提示。
+     * 截断后模型能从提示中知道结果被裁剪，会主动调整查询策略（如分页、缩小范围）。
+     */
+    private String truncateResult(String result) {
+        if (result == null) {
+            return null;
+        }
+        int max = toolProperties.getMaxResultChars();
+        if (result.length() <= max) {
+            return result;
+        }
+        return result.substring(0, max) + toolProperties.getTruncationNotice();
+    }
+
+    /**
+     * 统一处理工具调用失败：发送 SSE 错误事件、记录历史、写事件流、返回结构化错误 JSON。
+     *
+     * @return 结构化错误 JSON 字符串，会作为工具结果回传给模型
+     */
+    private String handleToolFailure(String toolName, String toolInput, String errorCode,
+                                     String errorMessage, long durationMs) {
+        String errorJson = buildErrorJson(toolName, errorCode, errorMessage);
+        emitEvent(toolName, "error", null, errorMessage);
+        addRecord(toolName, toolInput, errorMessage, "error", durationMs);
+        logToolTrace(toolName, toolInput, errorMessage, "error", durationMs, errorMessage);
+        sessionEventService.logToolResult(
+            sessionId, turnId, userId, toolName, "error", errorMessage, durationMs, errorMessage
+        );
+        return errorJson;
+    }
+
+    /**
+     * 构造结构化错误 JSON。
+     * <p>不再返回裸 {@code {"error":"..."}} 字符串，改为带 error_code/error_message/tool_name 的 JSON，
+     * 让模型能区分"业务失败"和"系统失败"，事件流也能据此分类统计。</p>
+     */
+    private String buildErrorJson(String toolName, String errorCode, String errorMessage) {
+        try {
+            var node = objectMapper.createObjectNode();
+            node.put("error_code", errorCode);
+            node.put("error_message", errorMessage != null ? errorMessage : "未知错误");
+            node.put("tool_name", toolName);
+            return objectMapper.writeValueAsString(node);
+        } catch (Exception ignored) {
+            // 兜底：JSON 序列化失败时返回最小错误结构
+            log.warn("serialize error json failed,不影响主流程", ignored);
+            return "{\"error_code\":\"" + errorCode + "\",\"error_message\":\"" + errorMessage + "\"}";
+        }
+    }
+
+    /**
+     * 把本次请求的认证信息写入当前线程的 AuthContextHolder。
+     *
+     * <p>Reactor 在异步线程池里执行工具调用，原 HTTP 请求线程的 ThreadLocal 不会自动传递。
+     * 这里在调用前显式注入，调用结束在 finally 中清理。</p>
+     */
+    private void populateAuthContext() {
+        if (userId != null) {
+            AuthContextHolder.setUserId(userId);
+        }
+        if (bearerToken != null) {
+            AuthContextHolder.setBearerToken(bearerToken);
+        }
+        if (userEmail != null) {
+            AuthContextHolder.setUserEmail(userEmail);
+        }
+    }
+
+    public List<ToolCallRecord> getToolCallRecords() {
+        return records;
+    }
+
+    private void addRecord(String name, String args, String result, String status, long durationMs) {
+        ToolCallRecord record = new ToolCallRecord();
+        record.setName(name);
+        record.setArgs(args);
+        record.setResult(result);
+        record.setStatus(status);
+        record.setDurationMs(durationMs);
+        records.add(record);
+    }
+
+    private void logToolTrace(String toolName, String toolInput, String outputResult,
+                              String status, long durationMs, String errorMessage) {
+        String caller = userEmail != null ? userEmail : (userId == null ? null : String.valueOf(userId));
+        mcpToolLogService.log(toolName, toolInput, outputResult, status, durationMs, caller, errorMessage);
+    }
+
+    private String buildSummary(String result) {
+        if (result == null) return null;
+        return result.length() > 200 ? result.substring(0, 200) + "..." : result;
+    }
+
+    private void emitEvent(String toolName, String status, String args, String result) {
+        if (sink == null) {
+            return;
+        }
+        try {
+            var event = objectMapper.createObjectNode();
+            event.put("tool_name", toolName);
+            event.put("status", status);
+            if (args != null) event.put("args", args);
+            if (result != null) event.put("result", result);
+            String json = objectMapper.writeValueAsString(event);
+            sink.tryEmitNext("tool_call:" + json);
+        } catch (Exception ignored) {
+            // emit 失败不影响主流程
+            log.warn("emit tool event failed,不影响主流程", ignored);
+        }
+    }
+}

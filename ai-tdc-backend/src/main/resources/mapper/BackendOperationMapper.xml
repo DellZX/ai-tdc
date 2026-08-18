@@ -33,4 +33,10 @@
         where parent_id = #{parentId}
     </select>
 
+    <!-- 一次性加载整张操作表,用于内存构建父子树递归遍历 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_operation
+    </select>
+
 </mapper>

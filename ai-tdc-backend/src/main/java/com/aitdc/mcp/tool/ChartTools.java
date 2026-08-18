@@ -37,11 +37,11 @@ public class ChartTools extends BaseTdcTools {
     @Tool(description = "查询指定平台某天某榜单的详情列表（日榜）。"
             + "当用户想看某个平台（如 QQ音乐、网易云音乐）某一天榜单上的歌曲列表时使用。"
             + "参数：plat_id（平台ID，必填，如 1=QQ音乐/2=网易云音乐等）、"
-            + "chart_id（榜单ID，必填）、chart_date（榜单日期，格式 YYYY-MM-DD，必填）")
+            + "chart_id（榜单ID，必填）、chart_date（榜单日期，格式 yyyy-MM-dd，必填）")
     public String queryChartDetailByDaily(
             @ToolParam(description = "平台ID，如 1=QQ音乐、2=网易云音乐") Integer platId,
             @ToolParam(description = "榜单ID") String chartId,
-            @ToolParam(description = "榜单日期，格式 YYYY-MM-DD") String chartDate) {
+            @ToolParam(description = "榜单日期，格式 yyyy-MM-dd") String chartDate) {
         Map<String, String> params = params();
         params.put("plat_id", String.valueOf(platId));
         params.put("chart_id", chartId);
@@ -67,11 +67,11 @@ public class ChartTools extends BaseTdcTools {
     @Tool(description = "查询指定平台某天 QQ 专属榜单的详情列表（QQ 日榜）。"
             + "QQ 榜单字段结构与通用榜单不同（含排名变化等 QQ 专属字段），需单独接口。"
             + "参数：plat_id（平台ID，必填，通常为 QQ 音乐对应 ID）、"
-            + "chart_id（榜单ID，必填）、chart_date（榜单日期，格式 YYYY-MM-DD，必填）")
+            + "chart_id（榜单ID，必填）、chart_date（榜单日期，格式 yyyy-MM-dd，必填）")
     public String queryQqChartDetailByDaily(
             @ToolParam(description = "平台ID，通常为 QQ 音乐对应 ID") Integer platId,
             @ToolParam(description = "榜单ID") String chartId,
-            @ToolParam(description = "榜单日期，格式 YYYY-MM-DD") String chartDate) {
+            @ToolParam(description = "榜单日期，格式 yyyy-MM-dd") String chartDate) {
         Map<String, String> params = params();
         params.put("plat_id", String.valueOf(platId));
         params.put("chart_id", chartId);
@@ -121,14 +121,14 @@ public class ChartTools extends BaseTdcTools {
             + "当用户想看太合歌曲在某段时间内整体上榜表现时使用。"
             + "参数：plat_id（平台ID，默认 all 表示全部）、chart_id（榜单ID，默认 all 表示全部）、"
             + "track_own（版权归属，逗号分隔：0=代理,1=自有,2=共享，默认 1,0,2）、"
-            + "track_name（歌曲名筛选，可选）、start（开始日期 YYYY-MM-DD，必填）、end（结束日期 YYYY-MM-DD，必填）")
+            + "track_name（歌曲名筛选，可选）、start（开始日期 yyyy-MM-dd，必填）、end（结束日期 yyyy-MM-dd，必填）")
     public String queryTaiheChartSummary(
             @ToolParam(description = "平台ID，all 表示全部平台", required = false) String platId,
             @ToolParam(description = "榜单ID，all 表示全部榜单", required = false) String chartId,
             @ToolParam(description = "版权归属，逗号分隔：0=代理,1=自有,2=共享，默认 1,0,2", required = false) String trackOwn,
             @ToolParam(description = "歌曲名筛选关键词，可选", required = false) String trackName,
-            @ToolParam(description = "开始日期，格式 YYYY-MM-DD") String start,
-            @ToolParam(description = "结束日期，格式 YYYY-MM-DD") String end) {
+            @ToolParam(description = "开始日期，格式 yyyy-MM-dd") String start,
+            @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String end) {
         Map<String, String> params = params();
         putIfNotNull(params, "plat_id", platId != null ? platId : "all");
         putIfNotNull(params, "chart_id", chartId != null ? chartId : "all");
@@ -150,8 +150,8 @@ public class ChartTools extends BaseTdcTools {
             @ToolParam(description = "榜单ID，all 表示全部", required = false) String chartId,
             @ToolParam(description = "版权归属，逗号分隔：0=代理,1=自有,2=共享，默认 1,0,2", required = false) String trackOwn,
             @ToolParam(description = "歌曲名筛选关键词，可选", required = false) String trackName,
-            @ToolParam(description = "开始日期，格式 YYYY-MM-DD") String start,
-            @ToolParam(description = "结束日期，格式 YYYY-MM-DD") String end,
+            @ToolParam(description = "开始日期，格式 yyyy-MM-dd") String start,
+            @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String end,
             @ToolParam(description = "每页条数，默认 40", required = false) Integer limit,
             @ToolParam(description = "页码，从 0 开始，默认 0", required = false) Integer page) {
         Map<String, String> params = params();
@@ -175,8 +175,8 @@ public class ChartTools extends BaseTdcTools {
     public String queryTaiheChartTrackTrend(
             @ToolParam(description = "平台ID（整数）") Integer platform,
             @ToolParam(description = "歌曲ID") String id,
-            @ToolParam(description = "开始日期，格式 YYYY-MM-DD") String start,
-            @ToolParam(description = "结束日期，格式 YYYY-MM-DD") String end,
+            @ToolParam(description = "开始日期，格式 yyyy-MM-dd") String start,
+            @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String end,
             @ToolParam(description = "榜单类型：day=日榜/week=周榜，默认 day", required = false) String chartType,
             @ToolParam(description = "榜单ID，默认 all 表示该平台所有榜单", required = false) String chart) {
         Map<String, String> params = params();
@@ -193,12 +193,12 @@ public class ChartTools extends BaseTdcTools {
             + "当用户想看某首歌在某榜单上的实际截图时使用。"
             + "注意：此接口返回的是图片二进制数据，不适合在对话中直接分析，通常用于展示或下载。"
             + "参数：plat_id（平台ID，必填）、third_id（歌曲第三方ID，必填）、"
-            + "chart_id（榜单ID，必填）、chart_date（榜单日期 YYYY-MM-DD，必填）")
+            + "chart_id（榜单ID，必填）、chart_date（榜单日期 yyyy-MM-dd，必填）")
     public String queryTaiheChartScreenshot(
             @ToolParam(description = "平台ID") Integer platId,
             @ToolParam(description = "歌曲第三方ID") String thirdId,
             @ToolParam(description = "榜单ID") String chartId,
-            @ToolParam(description = "榜单日期，格式 YYYY-MM-DD") String chartDate) {
+            @ToolParam(description = "榜单日期，格式 yyyy-MM-dd") String chartDate) {
         Map<String, String> params = params();
         params.put("plat_id", String.valueOf(platId));
         params.put("third_id", thirdId);
@@ -221,8 +221,8 @@ public class ChartTools extends BaseTdcTools {
             @ToolParam(description = "歌曲名筛选关键词，可选", required = false) String trackName,
             @ToolParam(description = "指定歌曲第三方ID，可选", required = false) String thirdId,
             @ToolParam(description = "导出目标平台ID，可选", required = false) Integer exportPlatId,
-            @ToolParam(description = "开始日期，格式 YYYY-MM-DD") String start,
-            @ToolParam(description = "结束日期，格式 YYYY-MM-DD") String end) {
+            @ToolParam(description = "开始日期，格式 yyyy-MM-dd") String start,
+            @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String end) {
         Map<String, String> params = params();
         putIfNotNull(params, "plat_id", platId != null ? platId : "all");
         putIfNotNull(params, "chart_id", chartId != null ? chartId : "all");
@@ -257,8 +257,8 @@ public class ChartTools extends BaseTdcTools {
     public String queryTaiheChartDashboardTrend(
             @ToolParam(description = "平台ID，可为 all 表示全部") String platId,
             @ToolParam(description = "榜单ID，可为 all 表示全部") String chartId,
-            @ToolParam(description = "开始日期，格式 YYYY-MM-DD") String start,
-            @ToolParam(description = "结束日期，格式 YYYY-MM-DD") String end,
+            @ToolParam(description = "开始日期，格式 yyyy-MM-dd") String start,
+            @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String end,
             @ToolParam(description = "X 轴类型，如 day=按日/week=按周") String xaxisType) {
         Map<String, String> params = params();
         params.put("plat_id", platId);

@@ -9,7 +9,7 @@
         <result property="sessionId" column="session_id"/>
         <result property="role" column="role"/>
         <result property="content" column="content"
-                typeHandler="com.aitdc.handler.JsonbTypeHandler$ChatHistoryContentHandler"/>
+                typeHandler="com.aitdc.handler.ChatHistoryContentHandler"/>
         <result property="userId" column="user_id"/>
         <result property="model" column="model"/>
         <result property="tokens" column="tokens"/>
@@ -30,7 +30,7 @@
         INSERT INTO ai_td_chat_history
             (session_id, role, content, user_id, model, tokens, tool_calls, metadata, is_deleted, created_at, updated_at)
         VALUES
-            (#{sessionId}, #{role}, #{content,typeHandler=com.aitdc.handler.JsonbTypeHandler$ChatHistoryContentHandler}::jsonb,
+            (#{sessionId}, #{role}, #{content,typeHandler=com.aitdc.handler.ChatHistoryContentHandler}::jsonb,
              #{userId}, #{model}, #{tokens}, #{toolCalls}, #{metadata}::jsonb, 0, NOW(), NOW())
     </insert>
 
@@ -92,10 +92,34 @@
               AND (user_id = #{userId} OR user_id IS NULL)
             </if>
             GROUP BY session_id
-            ORDER BY last_time DESC
+            <!-- 补充 session_id DESC 作为稳定分页排序的 tiebreaker,避免相同 last_time 时翻页漂移 -->
+            ORDER BY last_time DESC, session_id DESC
             LIMIT #{limit}
         ) s ON t.id = s.first_id
-        ORDER BY s.last_time DESC
+        <!-- 主查询排序补充 s.session_id DESC,与子查询排序口径保持一致 -->
+        ORDER BY s.last_time DESC, s.session_id DESC
     </select>
+
+    <!--
+        会话 fork：把源会话最新 N 条历史复制到目标会话。
+        内层子查询按 DESC LIMIT N 取最新 N 条，外层按 ASC 排序保证写入顺序与原会话一致。
+        INSERT 时 session_id / user_id / is_deleted / created_at / updated_at 用新值，
+        其余字段（role/content/model/tokens/tool_calls/metadata）原样复制。
+    -->
+    <insert id="forkSession">
+        INSERT INTO ai_td_chat_history
+            (session_id, role, content, user_id, model, tokens, tool_calls, metadata, is_deleted, created_at, updated_at)
+        SELECT
+            #{targetSessionId}, t.role, t.content, #{userId}, t.model, t.tokens, t.tool_calls, t.metadata, 0, NOW(), NOW()
+        FROM (
+            SELECT id, created_at, role, content, model, tokens, tool_calls, metadata
+            FROM ai_td_chat_history
+            WHERE session_id = #{sourceSessionId}
+              AND is_deleted = 0
+            ORDER BY created_at DESC, id DESC
+            LIMIT #{keepCount}
+        ) t
+        ORDER BY t.created_at ASC, t.id ASC
+    </insert>
 
 </mapper>

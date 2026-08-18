@@ -4,6 +4,7 @@ import { MailOutlined, SafetyCertificateOutlined, LockOutlined } from '@ant-desi
 import { useNavigate } from 'react-router-dom'
 import { login, sendCaptcha, localLogin } from '../../services/auth'
 import type { LoginMode } from './data'
+import { getErrorMessage } from '../../utils/error'
 import './login.css'
 
 const { Title, Text } = Typography
@@ -43,9 +44,8 @@ function LoginPage() {
     try {
       await sendCaptcha(email)
       setCountdown(60)
-    } catch (err) {
-      const errData = (err as { response?: { data?: { message?: string } } })?.response?.data
-      setLoginError(errData?.message || '验证码发送失败')
+    } catch (err: unknown) {
+      setLoginError(getErrorMessage(err, '验证码发送失败'))
     } finally {
       setCaptchaLoading(false)
     }
@@ -67,9 +67,8 @@ function LoginPage() {
       }
       localStorage.setItem('token', result.accessToken)
       navigate('/')
-    } catch (err) {
-      const errData = (err as { response?: { data?: { message?: string } } })?.response?.data
-      setLoginError(errData?.message || '登录失败')
+    } catch (err: unknown) {
+      setLoginError(getErrorMessage(err, '登录失败'))
     } finally {
       setLoading(false)
     }
@@ -111,7 +110,7 @@ function LoginPage() {
           onFinish={handleSubmit}
           className="login-form"
           size="large"
-          initialValues={{ email: 'fanzongxuan@taihe.com' }}
+          initialValues={{ email: import.meta.env.DEV ? 'fanzongxuan@taihe.com' : '' }}
         >
           <Form.Item
             name="email"

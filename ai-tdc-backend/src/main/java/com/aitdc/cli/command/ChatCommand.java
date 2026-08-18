@@ -2,6 +2,8 @@ package com.aitdc.cli.command;
 
 import java.util.Scanner;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +26,9 @@ import picocli.CommandLine.Option;
 )
 @Component
 public class ChatCommand implements Runnable {
+
+    // REPL 中 catch 异常时使用 SLF4J 输出，保留堆栈
+    private static final Logger log = LoggerFactory.getLogger(ChatCommand.class);
 
     private final ChatClient chatClient;
 
@@ -69,7 +74,8 @@ public class ChatCommand implements Runnable {
                     System.out.println(response);
                 }
             } catch (Exception e) {
-                System.err.println("调用失败：" + e.getMessage());
+                // 调用失败：保留原 message 语义并附带完整堆栈
+                log.error("调用失败：{}", e.getMessage(), e);
             }
         }
     }

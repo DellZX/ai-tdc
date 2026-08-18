@@ -52,4 +52,26 @@ public interface ChatHistoryMapper {
      */
     List<ChatHistory> listUserSessions(@Param("userId") Integer userId,
                                         @Param("limit") int limit);
+
+    /**
+     * 会话 fork：把源会话最新 keepCount 条历史复制到目标会话。
+     *
+     * <p>复制规则：
+     * <ul>
+     *   <li>子查询按 created_at DESC, id DESC LIMIT keepCount 取最新 N 条，再外层按 ASC 排序保证写入顺序</li>
+     *   <li>INSERT 时把 session_id 替换为目标 sessionId，user_id 替换为当前用户</li>
+     *   <li>其余字段（role/content/model/tokens/tool_calls/metadata）原样复制</li>
+     *   <li>is_deleted 强制为 0，created_at/updated_at 用 NOW()</li>
+     * </ul>
+     *
+     * @param sourceSessionId 源会话 id
+     * @param targetSessionId 目标会话 id
+     * @param userId          当前用户 id（用于权限隔离，新行 user_id 写为该值）
+     * @param keepCount       保留的最新 N 条历史
+     * @return 实际复制的行数
+     */
+    int forkSession(@Param("sourceSessionId") String sourceSessionId,
+                    @Param("targetSessionId") String targetSessionId,
+                    @Param("userId") Integer userId,
+                    @Param("keepCount") int keepCount);
 }

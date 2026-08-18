@@ -40,4 +40,12 @@ public interface BackendOperationMapper {
      * @return list of child operations
      */
     List<BackendOperation> selectByParentId(Integer parentId);
+
+    /**
+     * 查询全部 operation 记录,用于在内存中构建父子树完成递归遍历,
+     * 避免 {@code collectLeafOperations} 递归每层都查 Mapper 形成 N+1。
+     *
+     * @return 全部 operation 列表
+     */
+    List<BackendOperation> selectAll();
 }

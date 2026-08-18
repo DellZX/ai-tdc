@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import com.aitdc.dto.AuthActionResult;
 import com.aitdc.mapper.BackendUserMapper;
 import com.aitdc.model.BackendUser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -203,8 +204,5 @@ public class AuthApplicationService {
 
     private AuthActionResult serverError(String message) {
         return new AuthActionResult(HttpStatus.INTERNAL_SERVER_ERROR, Map.of("message", message));
-    }
-
-    public record AuthActionResult(HttpStatus status, Map<String, Object> body) {
     }
 }

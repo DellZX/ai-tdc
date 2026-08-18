@@ -1,0 +1,74 @@
+/* ===== 极简 Markdown 渲染样式 =====
+ * 与 skills.css 中 .md-* 规则保持一致,便于跨页面复用。
+ * CSS 变量(--text-primary 等)由调用页面所在的全局样式提供。
+ */
+
+.md-body {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-secondary, #595959);
+}
+
+.md-h1 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary, #262626);
+  margin: 0 0 8px;
+}
+
+.md-h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #262626);
+  margin: 14px 0 6px;
+}
+
+.md-p {
+  margin: 0 0 8px;
+}
+
+.md-ul,
+.md-ol {
+  margin: 0 0 8px;
+  padding-left: 22px;
+}
+
+.md-ul li,
+.md-ol li {
+  margin-bottom: 4px;
+}
+
+.md-quote {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--border-secondary, #f0f0f0);
+  background: #fafafa;
+  color: var(--text-tertiary, #8c8c8c);
+  font-size: 12px;
+  border-radius: 0 6px 6px 0;
+}
+
+.md-inline-code {
+  background: #f5f5f5;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  color: var(--accent, #ee3f2f);
+}
+
+.md-code-block {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 12px 14px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+  line-height: 1.6;
+}
+
+.md-code-block code {
+  font-family: inherit;
+}

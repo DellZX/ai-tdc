@@ -27,13 +27,6 @@
         <result property="skillType" column="skill_type"/>
     </resultMap>
 
-    <resultMap id="skillInstallResultMap" type="com.aitdc.model.SkillInstall">
-        <id property="id" column="id"/>
-        <result property="skillId" column="skill_id"/>
-        <result property="userId" column="user_id"/>
-        <result property="installedAt" column="installed_at"/>
-    </resultMap>
-
     <sql id="allColumns">
         id, name, description, author, downloads, tags, is_public, feishu_enabled,
         system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at,
@@ -71,49 +64,28 @@
           AND is_deleted = 0
     </update>
 
-    <select id="selectInstalledByUserId" resultMap="skillResultMap">
-        SELECT s.id, s.name, s.description, s.author, s.downloads, s.tags, s.is_public,
-               s.feishu_enabled, s.system_prompt, s.overview, s.catalog, s.content, s.example,
-               s.is_deleted, s.owner_id, s.created_at, s.updated_at,
-               s.version, s.size_bytes, s.file_count, s.skill_type
-        FROM ai_td_skill s
-        INNER JOIN ai_td_skill_install si ON s.id = si.skill_id
-        WHERE si.user_id = #{userId}
-          AND s.is_deleted = 0
-        ORDER BY si.installed_at DESC
-    </select>
-
-    <insert id="insertInstall" parameterType="com.aitdc.model.SkillInstall" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO ai_td_skill_install
-            (skill_id, user_id, installed_at)
-        VALUES
-            (#{skillId}, #{userId}, NOW())
-    </insert>
-
-    <delete id="uninstall">
-        DELETE FROM ai_td_skill_install
-        WHERE skill_id = #{skillId}
-          AND user_id = #{userId}
-    </delete>
-
-    <select id="selectInstallBySkillIdAndUserId" resultMap="skillInstallResultMap">
-        SELECT id, skill_id, user_id, installed_at
-        FROM ai_td_skill_install
-        WHERE skill_id = #{skillId}
-          AND user_id = #{userId}
-    </select>
-
+    <!--
+        searchPublic: 关键词全模糊搜索
+        性能方案: 依赖 db/migration/V20260817__skill_trgm_gin_index.sql 中
+                  在 name/description/tags 上建立的 pg_trgm GIN 索引,
+                  ILIKE CONCAT('%', ?, '%') 全模糊搜索可走 GIN trigram 索引,
+                  避免 B-Tree 失效导致全表扫描,满足 database-rules.md 第 5 节
+                  "禁止左模糊/全模糊搜索,走搜索引擎"的等价替代方案。
+        安全:    keyword 的 % _ \ 通配符转义在 SkillService#escapeLikePattern 中完成,
+                  SQL 层通过 ILIKE ... ESCAPE '\' 应用转义,防止用户输入 % _ 改变匹配语义。
+    -->
     <select id="searchPublic" resultMap="skillResultMap">
         SELECT <include refid="allColumns"/>
         FROM ai_td_skill
         WHERE is_public = 1
           AND is_deleted = 0
           AND (
-            name ILIKE CONCAT('%', #{keyword}, '%')
-            OR description ILIKE CONCAT('%', #{keyword}, '%')
-            OR tags ILIKE CONCAT('%', #{keyword}, '%')
+            name ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
+            OR description ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
+            OR tags ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
           )
-        ORDER BY downloads DESC
+        <!-- 补充 id ASC 作为稳定分页排序的 tiebreaker,避免相同 downloads 时翻页漂移 -->
+        ORDER BY downloads DESC, id ASC
         LIMIT 20
     </select>
 
@@ -146,7 +118,8 @@
         SELECT s.id, s.name, s.author, s.downloads, s.description
         FROM ai_td_skill s
         WHERE s.is_public = 1 AND s.is_deleted = 0
-        ORDER BY s.downloads DESC
+        <!-- 补充 s.id ASC 作为稳定分页排序的 tiebreaker,避免相同 s.downloads 时翻页漂移 -->
+        ORDER BY s.downloads DESC, s.id ASC
         LIMIT 10
     </select>
 

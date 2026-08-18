@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Card,
   Button,
@@ -31,56 +31,13 @@ import { useNavigate } from 'react-router-dom'
 import dayjs, { type Dayjs } from 'dayjs'
 import { getMorningBrief, generateWeeklyReport, getOnboardingGuide } from '../../services/innovation'
 import { searchSkills } from '../../services/skill'
+import type { SkillItem } from '../../services/skill.data'
+import { getErrorMessage } from '../../utils/error'
+import { MiniMarkdown } from '../../components/MiniMarkdown'
 import './dashboard.css'
 
 const { Title, Paragraph } = Typography
 const { RangePicker } = DatePicker
-
-function MiniMarkdown({ source }: { source: string }) {
-  const lines = source.split('\n')
-  const blocks: ReactNode[] = []
-  let i = 0
-  let key = 0
-
-  while (i < lines.length) {
-    const line = lines[i]
-    if (line.trim().startsWith('```')) {
-      const codeLines: string[] = []
-      i++
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
-        codeLines.push(lines[i])
-        i++
-      }
-      i++
-      blocks.push(
-        <pre key={key++} style={{ background: '#f6f8fa', padding: 12, borderRadius: 6, overflow: 'auto', fontSize: 13 }}>
-          <code>{codeLines.join('\n')}</code>
-        </pre>
-      )
-      continue
-    }
-    if (line.trim() === '') { i++; continue }
-    if (line.startsWith('# ')) { blocks.push(<h3 key={key++} style={{ fontSize: 18, fontWeight: 600, margin: '16px 0 8px' }}>{line.slice(2)}</h3>); i++; continue }
-    if (line.startsWith('## ')) { blocks.push(<h4 key={key++} style={{ fontSize: 16, fontWeight: 600, margin: '12px 0 6px' }}>{line.slice(3)}</h4>); i++; continue }
-    if (line.startsWith('### ')) { blocks.push(<h5 key={key++} style={{ fontSize: 14, fontWeight: 600, margin: '8px 0 4px' }}>{line.slice(4)}</h5>); i++; continue }
-    if (line.startsWith('- ') || line.startsWith('* ')) {
-      const items: string[] = []
-      while (i < lines.length && (lines[i].startsWith('- ') || lines[i].startsWith('* '))) {
-        items.push(lines[i].slice(2))
-        i++
-      }
-      blocks.push(
-        <ul key={key++} style={{ paddingLeft: 20, margin: '8px 0' }}>
-          {items.map((it, idx) => <li key={idx} style={{ marginBottom: 4, fontSize: 14 }}>{it}</li>)}
-        </ul>
-      )
-      continue
-    }
-    blocks.push(<p key={key++} style={{ margin: '4px 0', fontSize: 14, lineHeight: 1.7 }}>{line}</p>)
-    i++
-  }
-  return <div>{blocks}</div>
-}
 
 function DashboardPage() {
   const navigate = useNavigate()
@@ -100,7 +57,7 @@ function DashboardPage() {
   const [guideLoading, setGuideLoading] = useState(false)
   const [selectedTopic, setSelectedTopic] = useState('ai-tdc')
 
-  const [leaderboard, setLeaderboard] = useState<any[]>([])
+  const [leaderboard, setLeaderboard] = useState<SkillItem[]>([])
   const [leaderboardLoading, setLeaderboardLoading] = useState(false)
 
   useEffect(() => {
@@ -118,8 +75,8 @@ function DashboardPage() {
       const data = await getMorningBrief()
       setMorningContent(data.content)
       setMorningDate(data.date)
-    } catch (e: any) {
-      message.error(e.message || '生成失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '生成失败'))
       setMorningOpen(false)
     } finally {
       setMorningLoading(false)
@@ -140,8 +97,8 @@ function DashboardPage() {
         dateRange[1].format('YYYY-MM-DD')
       )
       setWeeklyContent(data.content)
-    } catch (e: any) {
-      message.error(e.message || '生成失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '生成失败'))
       setWeeklyOpen(false)
     } finally {
       setWeeklyLoading(false)
@@ -156,8 +113,8 @@ function DashboardPage() {
       const data = await getOnboardingGuide(selectedTopic)
       setGuideContent(data.content)
       setGuideLabel(data.topicLabel)
-    } catch (e: any) {
-      message.error(e.message || '获取失败')
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '获取失败'))
       setGuideOpen(false)
     } finally {
       setGuideLoading(false)

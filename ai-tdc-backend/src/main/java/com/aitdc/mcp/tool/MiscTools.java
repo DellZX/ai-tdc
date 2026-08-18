@@ -790,12 +790,12 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "按关键词与时间范围查询外部曲目播放统计。"
-            + "参数：keyword（关键词，必填）、startDate（开始日期 YYYY-MM-DD，必填）、"
-            + "endDate（结束日期 YYYY-MM-DD，必填）、platform（平台，默认43，可选）")
+            + "参数：keyword（关键词，必填）、startDate（开始日期 yyyy-MM-dd，必填）、"
+            + "endDate（结束日期 yyyy-MM-dd，必填）、platform（平台，默认43，可选）")
     public String getExternalStatistics(
             @ToolParam(description = "关键词") String keyword,
-            @ToolParam(description = "开始日期 YYYY-MM-DD") String startDate,
-            @ToolParam(description = "结束日期 YYYY-MM-DD") String endDate,
+            @ToolParam(description = "开始日期 yyyy-MM-dd") String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd") String endDate,
             @ToolParam(description = "平台，默认43=网易云，可选", required = false) String platform) {
         Map<String, String> params = params();
         params.put("keyword", keyword);
@@ -810,8 +810,8 @@ public class MiscTools extends BaseTdcTools {
             + "endDate（结束日期，必填）、platform（平台，默认43，可选）")
     public String getExternalChartData(
             @ToolParam(description = "关键词") String keyword,
-            @ToolParam(description = "开始日期 YYYY-MM-DD") String startDate,
-            @ToolParam(description = "结束日期 YYYY-MM-DD") String endDate,
+            @ToolParam(description = "开始日期 yyyy-MM-dd") String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd") String endDate,
             @ToolParam(description = "平台，默认43，可选", required = false) String platform) {
         Map<String, String> params = params();
         params.put("keyword", keyword);
@@ -826,8 +826,8 @@ public class MiscTools extends BaseTdcTools {
             + "platform（平台，必填）、current（当前页，必填）、pageSize（每页条数，必填）")
     public String getExternalTableData(
             @ToolParam(description = "关键词") String keyword,
-            @ToolParam(description = "开始日期 YYYY-MM-DD") String startDate,
-            @ToolParam(description = "结束日期 YYYY-MM-DD") String endDate,
+            @ToolParam(description = "开始日期 yyyy-MM-dd") String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd") String endDate,
             @ToolParam(description = "平台") String platform,
             @ToolParam(description = "当前页码") Integer current,
             @ToolParam(description = "每页条数") Integer pageSize) {
@@ -878,14 +878,14 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "分页查询 MCP 调用历史。"
             + "参数：service（服务名，默认 all）、tool（工具名，可选）、"
-            + "status（状态，默认 all）、start_date（开始日期 YYYY-MM-DD，可选）、"
-            + "end_date（结束日期 YYYY-MM-DD，可选）、page_num（页码，默认1）、page_size（每页条数，默认20）")
+            + "status（状态，默认 all）、start_date（开始日期 yyyy-MM-dd，可选）、"
+            + "end_date（结束日期 yyyy-MM-dd，可选）、page_num（页码，默认1）、page_size（每页条数，默认20）")
     public String queryMcpHistory(
             @ToolParam(description = "服务名，默认 all", required = false) String service,
             @ToolParam(description = "工具名，可选", required = false) String tool,
             @ToolParam(description = "状态，默认 all", required = false) String status,
-            @ToolParam(description = "开始日期 YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
             @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize) {
         Map<String, String> params = params();
@@ -957,14 +957,14 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "管理员分页查询 MCP 用量明细。"
             + "参数：email（邮箱，可选）、token_type（令牌类型，默认 all）、tool（工具名，可选）、"
-            + "start_date（开始日期 YYYY-MM-DD，可选）、end_date（结束日期 YYYY-MM-DD，可选）、"
+            + "start_date（开始日期 yyyy-MM-dd，可选）、end_date（结束日期 yyyy-MM-dd，可选）、"
             + "page_num（页码，默认1）、page_size（每页条数，默认40）")
     public String queryMcpAdminUsage(
             @ToolParam(description = "邮箱，可选", required = false) String email,
             @ToolParam(description = "令牌类型，默认 all", required = false) String tokenType,
             @ToolParam(description = "工具名，可选", required = false) String tool,
-            @ToolParam(description = "开始日期 YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
             @ToolParam(description = "每页条数，默认40", required = false) Integer pageSize) {
         Map<String, String> params = params();
@@ -1035,12 +1035,12 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "新增子 CP 引入记录。"
             + "参数：cp_id（CP ID，必填）、sub_cp_id（子 CP ID，必填）、lvl（层级，必填）、"
-            + "import_date（引入日期 YYYY-MM-DD，必填）、dept_type（部门类型，必填）、user_id（用户ID，必填）")
+            + "import_date（引入日期 yyyy-MM-dd，必填）、dept_type（部门类型，必填）、user_id（用户ID，必填）")
     public String addSubCpImport(
             @ToolParam(description = "CP ID") Integer cpId,
             @ToolParam(description = "子 CP ID") Integer subCpId,
             @ToolParam(description = "层级") Integer lvl,
-            @ToolParam(description = "引入日期 YYYY-MM-DD") String importDate,
+            @ToolParam(description = "引入日期 yyyy-MM-dd") String importDate,
             @ToolParam(description = "部门类型") Integer deptType,
             @ToolParam(description = "用户ID") Integer userId) {
         Map<String, Object> body = new HashMap<>();
@@ -1204,8 +1204,8 @@ public class MiscTools extends BaseTdcTools {
             + "pay_mode/launch_status/hide_reason/record_copyright/word_copyright/song_copyright"
             + "/is_query（业务字段筛选，可选）、sort_fields/sort_orders（排序，可选）")
     public String queryTmeTrackData(
-            @ToolParam(description = "开始日期 YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "歌曲名，可选", required = false) String trackName,
             @ToolParam(description = "专辑名，可选", required = false) String albumName,
             @ToolParam(description = "艺人名，可选", required = false) String artistName,
@@ -1269,8 +1269,8 @@ public class MiscTools extends BaseTdcTools {
     @Tool(description = "导出 TME 版权歌曲比对数据（异步任务，返回任务ID）。"
             + "参数同 queryTmeTrackData；导出任务创建后需到任务中心查看进度。")
     public String exportTmeTrackData(
-            @ToolParam(description = "开始日期 YYYY-MM-DD，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 YYYY-MM-DD，可选", required = false) String endDate,
+            @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "歌曲名，可选", required = false) String trackName,
             @ToolParam(description = "专辑名，可选", required = false) String albumName,
             @ToolParam(description = "艺人名，可选", required = false) String artistName,
@@ -1338,9 +1338,9 @@ public class MiscTools extends BaseTdcTools {
     // ==================== TrackDataDailyAuditController：日数据审计 ====================
 
     @Tool(description = "按日期查询歌曲日数据审计信息。"
-            + "参数：use_date（使用日期 YYYY-MM-DD，必填）")
+            + "参数：use_date（使用日期 yyyy-MM-dd，必填）")
     public String queryTrackDataAudit(
-            @ToolParam(description = "使用日期 YYYY-MM-DD") String useDate) {
+            @ToolParam(description = "使用日期 yyyy-MM-dd") String useDate) {
         Map<String, String> params = params();
         params.put("use_date", useDate);
         return executeGet("queryTrackDataAudit", "/backend/track-data-daily-audit/query-track-data-audit", params);
@@ -1357,9 +1357,9 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "提交歌曲日数据审计。"
-            + "参数：use_date（使用日期 YYYY-MM-DD，必填）、audit_type（审计类型 PASS/REJECT，必填）")
+            + "参数：use_date（使用日期 yyyy-MM-dd，必填）、audit_type（审计类型 PASS/REJECT，必填）")
     public String auditTrackData(
-            @ToolParam(description = "使用日期 YYYY-MM-DD") String useDate,
+            @ToolParam(description = "使用日期 yyyy-MM-dd") String useDate,
             @ToolParam(description = "审计类型，PASS 或 REJECT") String auditType) {
         Map<String, Object> body = new HashMap<>();
         body.put("use_date", useDate);

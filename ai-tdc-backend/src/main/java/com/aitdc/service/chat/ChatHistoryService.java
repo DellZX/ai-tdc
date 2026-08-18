@@ -133,6 +133,66 @@ public class ChatHistoryService {
         redisTemplate.delete(CHAT_KEY_PREFIX + sessionId);
     }
 
+    /**
+     * 会话 fork：把源会话最新 N 条历史复制到目标会话。
+     *
+     * <p>实现：
+     * <ol>
+     *   <li>调 {@link ChatHistoryMapper#forkSession} 在 DB 层 INSERT...SELECT 批量复制</li>
+     *   <li>从源会话读 forkedCount 条历史，LPUSH 到目标会话的 Redis List</li>
+     * </ol>
+     *
+     * <p>注意：不复制事件流（ai_td_agent_session_event），新会话的事件从 fork 那一刻起独立写入。
+     *
+     * @param sourceSessionId 源会话 id
+     * @param targetSessionId 目标会话 id
+     * @param userId          当前用户 id
+     * @param keepCount       保留的最新 N 条历史
+     * @return 实际复制行数
+     */
+    public int forkSession(String sourceSessionId, String targetSessionId, Integer userId, int keepCount) {
+        // 1. DB 批量复制
+        int forkedCount = chatHistoryMapper.forkSession(sourceSessionId, targetSessionId, userId, keepCount);
+        if (forkedCount <= 0) {
+            return 0;
+        }
+        // 2. Redis 缓存重建：读目标会话最新 forkedCount 条历史，LPUSH 到目标 key
+        //    用 selectBySessionIdAndUser 限定权限，避免读到其它用户私有数据
+        List<ChatHistory> forkedHistory = chatHistoryMapper.selectBySessionIdAndUser(targetSessionId, userId, forkedCount);
+        cacheForkedToRedis(targetSessionId, forkedHistory);
+        return forkedCount;
+    }
+
+    /**
+     * 把 fork 出来的历史按时间正序 LPUSH 到目标会话的 Redis List。
+     *
+     * <p>LPUSH 是栈语义（后插在前），所以要先按时间正序遍历再 push，
+     * 这样最新的一条会落在 List 头部，与 cacheToRedis 的语义保持一致。</p>
+     */
+    private void cacheForkedToRedis(String sessionId, List<ChatHistory> forkedHistory) {
+        String key = CHAT_KEY_PREFIX + sessionId;
+        try {
+            // 先清掉目标 key 残留数据，避免与 fork 内容混入
+            redisTemplate.delete(key);
+            for (ChatHistory record : forkedHistory) {
+                var msgNode = objectMapper.createObjectNode();
+                msgNode.put("role", record.getRole());
+                msgNode.put("content", objectMapper.writeValueAsString(record.getContent()));
+                if (record.getCreatedAt() != null) {
+                    msgNode.put("timestamp", record.getCreatedAt().toString());
+                }
+                String json = objectMapper.writeValueAsString(msgNode);
+                redisTemplate.opsForList().leftPush(key, json);
+            }
+            if (!forkedHistory.isEmpty()) {
+                redisTemplate.expire(key, REDIS_TTL_HOURS, TimeUnit.HOURS);
+                redisTemplate.opsForList().trim(key, 0, MAX_RECENT_MESSAGES - 1);
+            }
+        } catch (JsonProcessingException e) {
+            // Redis 缓存失败不影响 fork 主流程，DB 已写入
+        }
+    }
+
     // ======================== private ========================
 
     private ChatHistory buildRecord(String sessionId, String role, Integer userId, String text,

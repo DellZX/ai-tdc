@@ -27,4 +27,14 @@
           and type = #{type}
     </select>
 
+    <!-- 批量按主键 IN 查询;空集合由 Service 兜底不调用本 SQL -->
+    <select id="selectByIds" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_auth
+        where id in
+        <foreach collection="ids" item="id" open="(" close=")" separator="," nullable="false">
+            #{id}
+        </foreach>
+    </select>
+
 </mapper>

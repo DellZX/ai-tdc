@@ -1,13 +1,11 @@
 package com.aitdc.controller.skill;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Arrays;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
@@ -24,17 +22,15 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.validation.annotation.Validated;
 
+import com.aitdc.dto.SkillDTO;
+import com.aitdc.dto.SkillPackageDownload;
 import com.aitdc.model.Skill;
 import com.aitdc.model.SkillFile;
 import com.aitdc.service.SkillPackageService;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.permission.CurrentUserService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -47,7 +43,6 @@ public class SkillController {
     private final SkillService skillService;
     private final SkillPackageService skillPackageService;
     private final CurrentUserService currentUserService;
-    private final ObjectMapper objectMapper;
 
     public SkillController(SkillService skillService,
                            SkillPackageService skillPackageService,
@@ -55,14 +50,13 @@ public class SkillController {
         this.skillService = skillService;
         this.skillPackageService = skillPackageService;
         this.currentUserService = currentUserService;
-        this.objectMapper = new ObjectMapper();
     }
 
     @GetMapping
     public Map<String, Object> list() {
         List<Skill> skills = skillService.listPublicSkills();
         List<Map<String, Object>> data = skills.stream()
-            .map(this::toDto)
+            .map(skillService::toSkillDto)
             .toList();
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("code", 0);
@@ -75,7 +69,7 @@ public class SkillController {
             @RequestParam(name = "keyword", required = false) @Size(max = 100) String keyword) {
         List<Skill> skills = skillService.searchPublic(keyword);
         List<Map<String, Object>> data = skills.stream()
-            .map(this::toDto)
+            .map(skillService::toSkillDto)
             .toList();
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("code", 0);
@@ -97,7 +91,7 @@ public class SkillController {
         Skill skill = skillService.getSkillById(id);
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("code", 0);
-        response.put("data", skill != null ? toDto(skill) : null);
+        response.put("data", skill != null ? skillService.toSkillDto(skill) : null);
         return response;
     }
 
@@ -145,6 +139,10 @@ public class SkillController {
         return response;
     }
 
+    /**
+     * 创建技能。字段组装逻辑下沉到 SkillService.createSkillFromDto,
+     * Controller 仅负责取 userId/author 与同名校验。
+     */
     @PostMapping
     public Map<String, Object> create(@Valid @RequestBody SkillDTO dto) {
         Integer userId = currentUserService.getCurrentUserId();
@@ -155,24 +153,11 @@ public class SkillController {
         if (skillService.findByNameAndOwner(dto.getName(), userId) != null) {
             return error(400, "已存在同名技能");
         }
-        Skill skill = new Skill();
-        skill.setName(dto.getName());
-        skill.setDescription(dto.getDescription());
-        skill.setAuthor(author);
-        skill.setTags(dto.getTags());
-        skill.setSystemPrompt(dto.getSystemPrompt());
-        skill.setOverview(dto.getOverview());
-        skill.setContent(dto.getContent());
-        skill.setExample(dto.getExample());
-        skill.setOwnerId(userId);
-        if (dto.getCatalog() != null) {
-            skill.setCatalog(dto.getCatalog());
-        }
-        Skill created = skillService.createSkill(skill);
+        Skill created = skillService.createSkillFromDto(dto, userId, author);
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("code", 0);
         response.put("message", "创建成功");
-        response.put("data", toDto(created));
+        response.put("data", skillService.toSkillDto(created));
         return response;
     }
 
@@ -187,7 +172,7 @@ public class SkillController {
         }
         List<Skill> skills = skillService.listInstalledSkills(userId);
         List<Map<String, Object>> data = skills.stream()
-            .map(this::toDto)
+            .map(skillService::toSkillDto)
             .toList();
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("code", 0);
@@ -215,7 +200,7 @@ public class SkillController {
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("code", 0);
             response.put("message", "上传成功");
-            response.put("data", toDto(skill));
+            response.put("data", skillService.toSkillDto(skill));
             return response;
         } catch (IllegalArgumentException e) {
             return error(400, e.getMessage());
@@ -236,7 +221,7 @@ public class SkillController {
             Skill skill = skillPackageService.parseSkillPackage(file);
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("code", 0);
-            response.put("data", toDto(skill));
+            response.put("data", skillService.toSkillDto(skill));
             return response;
         } catch (IllegalArgumentException e) {
             return error(400, e.getMessage());
@@ -252,7 +237,7 @@ public class SkillController {
     public Map<String, Object> files(@Positive @PathVariable Long id) {
         List<SkillFile> files = skillPackageService.listFiles(id);
         List<Map<String, Object>> data = files.stream()
-            .map(this::toFileDto)
+            .map(skillService::toFileDto)
             .toList();
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("code", 0);
@@ -261,44 +246,30 @@ public class SkillController {
     }
 
     /**
-     * 下载 Skill 压缩包: 把已存储的文件重新打包为 ZIP 返回。
+     * 下载 Skill 压缩包: ZIP 打包与文件名拼装下沉到 SkillPackageService.buildSkillPackageDownload,
+     * Controller 仅负责把结果包装为 ResponseEntity。
      */
     @GetMapping("/{id}/download")
     public ResponseEntity<ByteArrayResource> download(@Positive @PathVariable Long id) {
-        Skill skill = skillService.getSkillById(id);
-        if (skill == null) {
-            return ResponseEntity.notFound().build();
-        }
-        List<SkillFile> files = skillPackageService.listFilesWithContent(id);
-        if (files.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
+        SkillPackageDownload pkg;
         try {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-                for (SkillFile sf : files) {
-                    ZipEntry entry = new ZipEntry(sf.getRelativePath());
-                    zos.putNextEntry(entry);
-                    if (sf.getContent() != null) {
-                        zos.write(sf.getContent());
-                    }
-                    zos.closeEntry();
-                }
-            }
-            byte[] zipBytes = baos.toByteArray();
-            String fileName = skill.getName() + "-v" + (skill.getVersion() != null ? skill.getVersion() : "1.0.0") + ".zip";
-            String contentDisposition = "attachment; filename=\"" + fileName + "\"; filename*=UTF-8''"
-                + java.net.URLEncoder.encode(fileName, java.nio.charset.StandardCharsets.UTF_8);
-
-            return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition)
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .contentLength(zipBytes.length)
-                .body(new ByteArrayResource(zipBytes));
+            pkg = skillPackageService.buildSkillPackageDownload(id);
         } catch (IOException e) {
             return ResponseEntity.internalServerError().build();
         }
+        if (pkg == null) {
+            return ResponseEntity.notFound().build();
+        }
+        byte[] zipBytes = pkg.getData();
+        String fileName = pkg.getFileName();
+        String encodedName = URLEncoder.encode(fileName, StandardCharsets.UTF_8);
+        String contentDisposition = "attachment; filename=\"" + fileName + "\"; filename*=UTF-8''" + encodedName;
+
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition)
+            .contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .contentLength(zipBytes.length)
+            .body(new ByteArrayResource(zipBytes));
     }
 
     private Map<String, Object> error(int code, String message) {
@@ -306,109 +277,5 @@ public class SkillController {
         resp.put("code", code);
         resp.put("message", message);
         return resp;
-    }
-
-    private Map<String, Object> toDto(Skill skill) {
-        Map<String, Object> dto = new LinkedHashMap<>();
-        dto.put("id", skill.getId());
-        dto.put("name", skill.getName());
-        dto.put("description", skill.getDescription());
-        dto.put("author", skill.getAuthor());
-        dto.put("downloads", skill.getDownloads());
-        dto.put("tags", parseTags(skill.getTags()));
-        dto.put("is_public", Integer.valueOf(1).equals(skill.getIsPublic()));
-        dto.put("feishu_enabled", Integer.valueOf(1).equals(skill.getFeishuEnabled()));
-        dto.put("system_prompt", skill.getSystemPrompt());
-        dto.put("overview", skill.getOverview());
-        dto.put("catalog", parseCatalog(skill.getCatalog()));
-        dto.put("content", skill.getContent());
-        dto.put("example", skill.getExample());
-        dto.put("owner_id", skill.getOwnerId());
-        dto.put("version", skill.getVersion());
-        dto.put("size_bytes", skill.getSizeBytes());
-        dto.put("file_count", skill.getFileCount());
-        dto.put("skill_type", skill.getSkillType());
-        return dto;
-    }
-
-    /** 文件列表 DTO(不含 BLOB content,只返回元信息)。 */
-    private Map<String, Object> toFileDto(SkillFile sf) {
-        Map<String, Object> dto = new LinkedHashMap<>();
-        dto.put("id", sf.getId());
-        dto.put("skill_id", sf.getSkillId());
-        dto.put("relative_path", sf.getRelativePath());
-        dto.put("file_name", sf.getFileName());
-        dto.put("file_ext", sf.getFileExt());
-        dto.put("file_size", sf.getFileSize());
-        dto.put("is_entry", Integer.valueOf(1).equals(sf.getIsEntry()));
-        return dto;
-    }
-
-    private List<String> parseTags(String tags) {
-        if (tags == null || tags.isBlank()) {
-            return List.of();
-        }
-        return Arrays.stream(tags.split(","))
-            .map(String::trim)
-            .filter(s -> !s.isEmpty())
-            .toList();
-    }
-
-    private List<Map<String, String>> parseCatalog(String catalog) {
-        if (catalog == null || catalog.isBlank()) {
-            return List.of();
-        }
-        try {
-            return objectMapper.readValue(catalog, new TypeReference<List<Map<String, String>>>() {});
-        } catch (JsonProcessingException e) {
-            return List.of();
-        }
-    }
-
-    public static class SkillDTO {
-        @NotBlank(message = "name不能为空")
-        @Size(max = 100, message = "name长度不能超过100")
-        private String name;
-
-        @NotBlank(message = "description不能为空")
-        @Size(max = 500, message = "description长度不能超过500")
-        private String description;
-
-        @Size(max = 500, message = "tags长度不能超过500")
-        private String tags;
-
-        @NotBlank(message = "systemPrompt不能为空")
-        @Size(max = 4000, message = "systemPrompt长度不能超过4000")
-        private String systemPrompt;
-
-        @Size(max = 2000, message = "overview长度不能超过2000")
-        private String overview;
-
-        @Size(max = 4000, message = "catalog长度不能超过4000")
-        private String catalog;
-
-        @NotBlank(message = "content不能为空")
-        @Size(max = 20000, message = "content长度不能超过20000")
-        private String content;
-
-        @Size(max = 4000, message = "example长度不能超过4000")
-        private String example;
-
-        public String getName() { return name; }
-        public void setName(String name) { this.name = name; }
-        public String getDescription() { return description; }
-        public void setDescription(String description) { this.description = description; }
-        public String getTags() { return tags; }
-        public void setTags(String tags) { this.tags = tags; }
-        public String getSystemPrompt() { return systemPrompt; }
-        public void setSystemPrompt(String systemPrompt) { this.systemPrompt = systemPrompt; }
-        public String getOverview() { return overview; }
-        public void setOverview(String overview) { this.overview = overview; }
-        public String getCatalog() { return catalog; }
-        public void setCatalog(String catalog) { this.catalog = catalog; }
-        public String getContent() { return content; }
-        public void setContent(String content) { this.content = content; }
-        public String getExample() { return example; }
-        public void setExample(String example) { this.example = example; }
     }
 }

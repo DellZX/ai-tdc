@@ -20,4 +20,14 @@
         where role_id = #{roleId}
     </select>
 
+    <!-- 批量按 roleId IN 查询;空集合由 Service 兜底不调用本 SQL -->
+    <select id="selectByRoleIds" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_role_auth
+        where role_id in
+        <foreach collection="roleIds" item="roleId" open="(" close=")" separator="," nullable="false">
+            #{roleId}
+        </foreach>
+    </select>
+
 </mapper>

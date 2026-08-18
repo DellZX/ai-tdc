@@ -54,4 +54,51 @@
         LIMIT #{pageSize} OFFSET #{offset}
     </select>
 
+    <!-- 与 selectByToolName 过滤条件(tool_name + is_deleted)同口径的 count,用于分页总数 -->
+    <select id="countByToolName" resultType="long">
+        SELECT COUNT(*) FROM ai_td_mcp_tool_log
+        WHERE tool_name = #{toolName} AND is_deleted = 0
+    </select>
+
+    <!--
+        按时间窗口聚合工具调用统计。
+        - 半开区间 [startTime, endTime)：startTime 含、endTime 不含
+        - failure_rate / param_missing_rate：ROUND(..., 2) 保留 2 位小数的百分比
+        - p95_duration_ms：PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms)，需 PostgreSQL 9.4+
+        - param_missing：input_params 为 NULL / 空串 / '{}' / 'null' 视为参数缺失
+    -->
+    <resultMap id="toolTraceStatResultMap" type="com.aitdc.vo.ToolTraceStat">
+        <result property="toolName" column="tool_name"/>
+        <result property="totalCalls" column="total_calls"/>
+        <result property="failedCalls" column="failed_calls"/>
+        <result property="failureRate" column="failure_rate"/>
+        <result property="avgDurationMs" column="avg_duration_ms"/>
+        <result property="maxDurationMs" column="max_duration_ms"/>
+        <result property="p95DurationMs" column="p95_duration_ms"/>
+        <result property="paramMissingRate" column="param_missing_rate"/>
+    </resultMap>
+
+    <select id="selectToolStats" resultMap="toolTraceStatResultMap">
+        SELECT
+            tool_name,
+            COUNT(*) AS total_calls,
+            <!-- COALESCE 包裹 SUM,避免无数据时 SUM 返回 NULL -->
+            COALESCE(SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END), 0) AS failed_calls,
+            COALESCE(ROUND(100.0 * SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) / COUNT(*), 2), 0) AS failure_rate,
+            COALESCE(ROUND(AVG(duration_ms), 2), 0) AS avg_duration_ms,
+            COALESCE(MAX(duration_ms), 0) AS max_duration_ms,
+            COALESCE(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms), 0) AS p95_duration_ms,
+            COALESCE(ROUND(100.0 * SUM(CASE WHEN input_params IS NULL
+                                        OR input_params = ''
+                                        OR input_params = '{}'
+                                        OR input_params = 'null'
+                                   THEN 1 ELSE 0 END) / COUNT(*), 2), 0) AS param_missing_rate
+        FROM ai_td_mcp_tool_log
+        WHERE created_at &gt;= #{startTime}
+          AND created_at &lt; #{endTime}
+          AND is_deleted = 0
+        GROUP BY tool_name
+        ORDER BY total_calls DESC
+    </select>
+
 </mapper>

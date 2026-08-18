@@ -11,12 +11,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
 
+import com.aitdc.vo.ToolInfo;
 import com.aitdc.model.McpToolLog;
 import com.aitdc.service.mcp.McpToolLogService;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 /**
  * MCP 工具管理控制器。
@@ -64,7 +66,7 @@ public class McpController {
     @GetMapping("/tool-logs")
     public List<McpToolLog> toolLogs(
             @Positive @RequestParam(name = "page_num", defaultValue = "1") Integer pageNum,
-            @Positive @Max(100) @RequestParam(name = "page_size", defaultValue = "20") Integer pageSize) {
+            @Min(1) @Max(100) @RequestParam(name = "page_size", defaultValue = "20") Integer pageSize) {
         return mcpToolLogService.list(pageNum, pageSize);
     }
 
@@ -78,9 +80,9 @@ public class McpController {
      */
     @GetMapping("/tool-logs/{toolName}")
     public List<McpToolLog> toolLogsByName(
-            @PathVariable String toolName,
+            @PathVariable @Size(max = 100) String toolName,
             @Positive @RequestParam(name = "page_num", defaultValue = "1") Integer pageNum,
-            @Positive @Max(100) @RequestParam(name = "page_size", defaultValue = "20") Integer pageSize) {
+            @Min(1) @Max(100) @RequestParam(name = "page_size", defaultValue = "20") Integer pageSize) {
         return mcpToolLogService.listByToolName(toolName, pageNum, pageSize);
     }
 
@@ -96,17 +98,4 @@ public class McpController {
             "registered_tools", toolCallbacks.size()
         );
     }
-
-    /**
-     * 工具信息记录。
-     *
-     * @param name        工具名称
-     * @param description 工具描述
-     * @param inputSchema 输入参数 Schema
-     */
-    public record ToolInfo(
-        String name,
-        String description,
-        @JsonProperty("input_schema") String inputSchema
-    ) {}
 }

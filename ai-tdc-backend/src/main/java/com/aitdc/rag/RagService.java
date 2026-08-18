@@ -2,6 +2,7 @@ package com.aitdc.rag;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,6 +18,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +37,6 @@ import reactor.core.scheduler.Schedulers;
 public class RagService {
 
     private static final Logger log = LoggerFactory.getLogger(RagService.class);
-    private static final int CHUNK_SIZE = 500;
     private static final int DEFAULT_TOP_K = 4;
 
     private final EmbeddingModel embeddingModel;
@@ -44,19 +45,27 @@ public class RagService {
     private final KbMapper kbMapper;
     private final RagDocumentMapper docMapper;
     private final JdbcTemplate aiTdcJdbc;
+    private final RagChunkProperties chunkProperties;
+    private final MarkdownChunker chunker;
 
     public RagService(EmbeddingModel embeddingModel,
                       PgVectorStore vectorStore,
                       ChatClient chatClient,
                       KbMapper kbMapper,
                       RagDocumentMapper docMapper,
-                      @org.springframework.beans.factory.annotation.Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbc) {
+                      @org.springframework.beans.factory.annotation.Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbc,
+                      RagChunkProperties chunkProperties) {
         this.embeddingModel = embeddingModel;
         this.vectorStore = vectorStore;
         this.chatClient = chatClient;
         this.kbMapper = kbMapper;
         this.docMapper = docMapper;
         this.aiTdcJdbc = aiTdcJdbc;
+        this.chunkProperties = chunkProperties;
+        this.chunker = new MarkdownChunker(chunkProperties);
+        log.info("[RAG] Chunker 初始化: chunkSize={}, overlap={}, headingAware={}, maxSize={}",
+            chunkProperties.getSize(), chunkProperties.getOverlap(),
+            chunkProperties.isHeadingAware(), chunkProperties.getMaxSize());
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -194,19 +203,18 @@ public class RagService {
         if (kb.getOwnerId() != null && kb.getOwnerId() > 0) {
             effOwner = kb.getOwnerId();
         }
-        List<String> chunks = splitText(content);
+        List<Chunk> chunks = chunker.split(content);
         if (chunks.isEmpty()) {
             return "文件内容为空,未入库";
         }
-        List<TextDocument> docs = new ArrayList<>();
-        List<float[]> embeddings = embeddingModel.embed(chunks);
-        for (int i = 0; i < chunks.size(); i++) {
-            docs.add(TextDocument.of(
-                chunks.get(i),
-                Map.of("source", filename != null ? filename : "unknown", "chunk_index", String.valueOf(i))
-            ).withEmbedding(embeddings.get(i)));
+        List<TextDocument> docs = buildDocsFromChunks(chunks, filename);
+        List<float[]> embeddings = embeddingModel.embed(docs.stream().map(TextDocument::content).toList());
+        for (int i = 0; i < docs.size(); i++) {
+            docs.get(i).withEmbedding(embeddings.get(i));
         }
         vectorStore.addAll(docs, kbId, effOwner, filename);
+        log.info("[RAG] 上传成功: kbId={}, file={}, chunks={}, chunkSize={}, overlap={}",
+            kbId, filename, chunks.size(), chunkProperties.getSize(), chunkProperties.getOverlap());
         return "已上传 " + chunks.size() + " 个文本块到知识库「" + kb.getName() + "」";
     }
 
@@ -280,16 +288,29 @@ public class RagService {
 
     // ======================== Retrieve & Chat ========================
 
-    public String retrieveContext(String query, int topK, List<Long> kbIds) {
-        // 对标大厂容错原则:embedding/向量检索失败时降级为空上下文,不影响主对话流程
-        // (OpenAI Assistants file_search / Anthropic retrieval 失败时同样降级为普通对话)
+    /**
+     * 执行向量检索并返回带命中轨迹的结果对象。
+     *
+     * <p>对标方案：检索失败不抛异常，返回 {@link RagRetrievalResult#error(String)} 由调用方决定降级策略。
+     * 这样既能保证主链路稳定，也能把检索失败原因写入事件流，方便排障。</p>
+     *
+     * @param query 用户问题
+     * @param topK  召回条数
+     * @param kbIds 限定的知识库 id 列表，null/empty 表示不限制
+     */
+    public RagRetrievalResult retrieve(String query, int topK, List<Long> kbIds) {
+        if (query == null || query.isBlank()) {
+            return RagRetrievalResult.empty();
+        }
+        // 1. embedding
         float[] q;
         try {
             q = embeddingModel.embed(query);
         } catch (Exception e) {
-            log.warn("Embedding 调用失败,降级为无上下文检索: {}", e.getMessage());
-            return "";
+            log.warn("[RAG] Embedding 调用失败,降级为无上下文检索: {}", e.getMessage());
+            return RagRetrievalResult.error("embedding_failed: " + e.getMessage());
         }
+        // 2. 向量检索
         List<TextDocument> results;
         try {
             if (kbIds == null || kbIds.isEmpty()) {
@@ -298,32 +319,64 @@ public class RagService {
                 results = vectorStore.search(q, topK, kbIds);
             }
         } catch (Exception e) {
-            // 打印完整堆栈,便于定位 SQL 语法/索引缺失等问题
-            log.warn("向量检索失败,降级为无上下文", e);
-            return "";
+            log.warn("[RAG] 向量检索失败,降级为无上下文", e);
+            return RagRetrievalResult.error("retrieval_failed: " + e.getMessage());
         }
         if (results.isEmpty()) {
             log.info("[RAG] 向量检索命中 0 条, query={}", query);
-            return "";
+            return RagRetrievalResult.empty();
         }
-        // 打印命中条数与每条片段前 80 字,便于验证检索质量
+        // 3. 组装 chunks + 拼接 context（带 [来源] 标识，便于模型引用）
         log.info("[RAG] 向量检索命中 {} 条, query={}", results.size(), query);
+        List<RagRetrievalChunk> chunks = new ArrayList<>(results.size());
+        StringBuilder contextBuilder = new StringBuilder();
         for (int i = 0; i < results.size(); i++) {
             TextDocument d = results.get(i);
-            String src = d.metadata() == null ? "" : d.metadata().getOrDefault("file_name", d.metadata().getOrDefault("source", ""));
+            String fileName = extractFileName(d);
             String preview = d.content() == null ? "" : d.content().substring(0, Math.min(80, d.content().length())).replaceAll("\\s+", " ");
-            log.info("[RAG] #{} 来源={} 片段={}", i + 1, src, preview);
+            log.info("[RAG] #{} 来源={} 距离={} 片段={}", i + 1, fileName, d.metadata() == null ? null : d.metadata().get("distance"), preview);
+
+            String chunkContent = d.content() == null ? "" : d.content();
+            int chunkIndex = parseChunkIndex(d);
+            Double distance = parseDistance(d);
+            chunks.add(new RagRetrievalChunk(chunkContent, "kb", fileName, chunkIndex, distance));
+
+            if (contextBuilder.length() > 0) contextBuilder.append("\n\n---\n\n");
+            contextBuilder.append("【来源:").append(fileName == null ? "" : fileName).append("】\n").append(chunkContent);
         }
-        return results.stream()
-            .map(d -> {
-                String src = d.metadata() == null ? "" : d.metadata().getOrDefault("file_name", d.metadata().getOrDefault("source", ""));
-                return "【来源:" + (src == null ? "" : src) + "】\n" + d.content();
-            })
-            .collect(Collectors.joining("\n\n---\n\n"));
+        return new RagRetrievalResult(contextBuilder.toString(), chunks, null);
+    }
+
+    public RagRetrievalResult retrieve(String query, int topK) {
+        return retrieve(query, topK, null);
+    }
+
+    /** 兼容老调用方：只返回拼好的 context 字符串 */
+    public String retrieveContext(String query, int topK, List<Long> kbIds) {
+        return retrieve(query, topK, kbIds).getContext();
     }
 
     public String retrieveContext(String query, int topK) {
-        return retrieveContext(query, topK, null);
+        return retrieve(query, topK, null).getContext();
+    }
+
+    private String extractFileName(TextDocument d) {
+        if (d.metadata() == null) return "";
+        return d.metadata().getOrDefault("file_name", d.metadata().getOrDefault("source", ""));
+    }
+
+    private int parseChunkIndex(TextDocument d) {
+        if (d.metadata() == null) return 0;
+        String v = d.metadata().get("chunk_index");
+        if (v == null) return 0;
+        try { return Integer.parseInt(v); } catch (NumberFormatException e) { return 0; }
+    }
+
+    private Double parseDistance(TextDocument d) {
+        if (d.metadata() == null) return null;
+        String v = d.metadata().get("distance");
+        if (v == null) return null;
+        try { return Double.parseDouble(v); } catch (NumberFormatException e) { return null; }
     }
 
     public Flux<String> ragChat(String query, List<Long> kbIds) {
@@ -346,17 +399,40 @@ public class RagService {
     }
 
     public String uploadText(String content, String filename) {
-        List<String> chunks = splitText(content);
-        List<float[]> embeddings = embeddingModel.embed(chunks);
-        List<TextDocument> documents = new ArrayList<>();
-        for (int i = 0; i < chunks.size(); i++) {
-            documents.add(TextDocument.of(
-                chunks.get(i),
-                Map.of("source", filename != null ? filename : "unknown", "chunk_index", String.valueOf(i))
-            ).withEmbedding(embeddings.get(i)));
+        List<Chunk> chunks = chunker.split(content);
+        if (chunks.isEmpty()) {
+            return "文件内容为空,未入库";
         }
-        vectorStore.addAll(documents);
+        List<TextDocument> docs = buildDocsFromChunks(chunks, filename);
+        List<float[]> embeddings = embeddingModel.embed(docs.stream().map(TextDocument::content).toList());
+        for (int i = 0; i < docs.size(); i++) {
+            docs.get(i).withEmbedding(embeddings.get(i));
+        }
+        vectorStore.addAll(docs);
         return "已上传 " + chunks.size() + " 个文本块(来源:" + filename + "),总计:" + vectorStore.size();
+    }
+
+    /**
+     * 把 chunker 切块结果转成 TextDocument，并带上 heading/startOffset/endOffset/chunk_index 元信息。
+     */
+    private List<TextDocument> buildDocsFromChunks(List<Chunk> chunks, String filename) {
+        List<TextDocument> docs = new ArrayList<>(chunks.size());
+        String source = filename != null ? filename : "unknown";
+        for (int i = 0; i < chunks.size(); i++) {
+            Chunk c = chunks.get(i);
+            // 块文本前置标题路径，让 embedding 和检索都能感知上下文
+            String content = c.heading().isEmpty()
+                ? c.content()
+                : "【" + c.heading() + "】\n" + c.content();
+            Map<String, String> metadata = new LinkedHashMap<>();
+            metadata.put("source", source);
+            metadata.put("chunk_index", String.valueOf(i));
+            metadata.put("heading", c.heading());
+            metadata.put("start_offset", String.valueOf(c.startOffset()));
+            metadata.put("end_offset", String.valueOf(c.endOffset()));
+            docs.add(TextDocument.of(content, metadata));
+        }
+        return docs;
     }
 
     public Map<String, Object> getStatus() {
@@ -385,37 +461,93 @@ public class RagService {
         return "已清空 " + count + " 条文档记录";
     }
 
+    // ======================== Controller 业务下沉 ========================
+
+    /**
+     * 列出用户可见的知识库并组装为前端 DTO(含 doc_count)。
+     * <p>从 Controller 下沉的字段映射逻辑,返回 snake_case key 的 Map,
+     * 保证 Jackson 序列化后响应字段名与原接口一致。</p>
+     *
+     * @param ownerId 当前用户 id,null/<=0 视为匿名用户(只看 public)
+     * @return 知识库列表 DTO(每个元素为 snake_case key 的 Map)
+     */
+    public List<Map<String, Object>> listKbItems(Integer ownerId) {
+        List<Kb> kbs = listAvailableKbs(ownerId);
+        List<Map<String, Object>> data = new ArrayList<>(kbs.size());
+        for (Kb k : kbs) {
+            Map<String, Object> dto = new LinkedHashMap<>();
+            dto.put("id", k.getId());
+            dto.put("name", k.getName());
+            dto.put("description", k.getDescription());
+            dto.put("scope", k.getScope());
+            dto.put("owner_id", k.getOwnerId());
+            dto.put("icon", k.getIcon());
+            dto.put("is_seed", k.getIsSeed());
+            dto.put("doc_count", countKbDocuments(k.getId()));
+            dto.put("created_at", k.getCreatedAt());
+            data.add(dto);
+        }
+        return data;
+    }
+
+    /**
+     * 构建文档下载响应:把分块拼接后的全文以文本附件形式返回。
+     * <p>从 Controller 下沉的下载逻辑,包含:
+     * 1) 取文档全文;2) 按扩展名决定 Content-Type;
+     * 3) RFC 5987 编码文件名并拼 Content-Disposition。</p>
+     *
+     * @param kbId     知识库 id
+     * @param filename 文件名(用于决定 Content-Type 与下载文件名)
+     * @return Spring ResponseEntity(含 header 与 body)
+     */
+    public ResponseEntity<byte[]> buildDocDownloadResponse(Long kbId, String filename) {
+        Map<String, Object> data = getDocContent(kbId, filename);
+        String content = String.valueOf(data.getOrDefault("content", ""));
+        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+
+        // 根据扩展名决定 Content-Type
+        String contentType = "text/plain; charset=UTF-8";
+        String lower = filename == null ? "" : filename.toLowerCase();
+        if (lower.endsWith(".md")) {
+            contentType = "text/markdown; charset=UTF-8";
+        } else if (lower.endsWith(".html") || lower.endsWith(".htm")) {
+            contentType = "text/html; charset=UTF-8";
+        }
+
+        // RFC 5987: 文件名含非 ASCII 字符时用 filename* 编码
+        String encodedName = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
+        String disposition = String.format("attachment; filename=\"%s\"; filename*=UTF-8''%s",
+            encodedName, encodedName);
+
+        return ResponseEntity.ok()
+            .header("Content-Type", contentType)
+            .header("Content-Disposition", disposition)
+            .body(bytes);
+    }
+
+    /**
+     * 读取 classpath 下的文本文件内容(供示例预览接口使用)。
+     * <p>从 Controller 下沉的 IO 逻辑。文件不存在或读取失败返回 null。</p>
+     *
+     * @param path classpath 路径(如 "seed/knowledge-example.md")
+     * @return 文件文本内容;不存在/失败返回 null
+     */
+    public String loadClasspathText(String path) {
+        try {
+            ClassPathResource res = new ClassPathResource(path);
+            if (!res.exists()) return null;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(res.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) sb.append(line).append("\n");
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     // ======================== Chunking ========================
-
-    private List<String> splitText(String text) {
-        if (text == null || text.isBlank()) return List.of();
-        String[] paragraphs = text.split("\n\n");
-        List<String> chunks = new ArrayList<>();
-        for (String para : paragraphs) {
-            String trimmed = para.trim();
-            if (trimmed.isEmpty()) continue;
-            if (trimmed.length() <= CHUNK_SIZE) {
-                chunks.add(trimmed);
-            } else {
-                chunks.addAll(splitLongParagraph(trimmed));
-            }
-        }
-        return chunks;
-    }
-
-    private List<String> splitLongParagraph(String paragraph) {
-        String[] sentences = paragraph.split("(?<=[。.!?！？\\n])\\s*");
-        List<String> chunks = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        for (String sentence : sentences) {
-            if (current.length() + sentence.length() > CHUNK_SIZE && current.length() > 0) {
-                chunks.add(current.toString().trim());
-                current = new StringBuilder(sentence);
-            } else {
-                current.append(sentence);
-            }
-        }
-        if (current.length() > 0) chunks.add(current.toString().trim());
-        return chunks;
-    }
+    // 老的 splitText/splitLongParagraph 已被 MarkdownChunker 替代，逻辑见 MarkdownChunker.java
 }

@@ -49,7 +49,12 @@ import {
 } from '../../services/rag'
 import type { KbDoc, KbItem, RagStatus } from '../../services/rag.data'
 import { EMOJI_OPTIONS } from './data'
+import { getErrorMessage } from '../../utils/error'
+import type { UploadProps } from 'antd'
 import './knowledge.css'
+
+/** antd Upload.customRequest 回调参数类型 */
+type UploadRequestOption = Parameters<NonNullable<UploadProps['customRequest']>>[0]
 
 const { Title, Paragraph, Text } = Typography
 const { TabPane } = Tabs
@@ -241,21 +246,28 @@ export default function KnowledgePage() {
     setDetailDocs([])
   }
 
-  const handleUpload = async (options: any) => {
+  const handleUpload = async (options: UploadRequestOption) => {
     const { file, onSuccess, onError } = options
+    // file 在自定义上传场景下始终是 RcFile(File 子类),用类型守卫收敛类型
+    if (!(file instanceof File)) {
+      message.error('上传失败:文件格式不正确')
+      return
+    }
     if (!detailKb) return
     setUploading(true)
     try {
       await uploadKbDoc(detailKb.id, file)
       message.success(`${file.name} 上传成功`)
-      onSuccess?.()
+      // onSuccess 第一个参数为响应体,这里无返回体,传 undefined
+      onSuccess?.(undefined, file)
       const docs = await listKbDocs(detailKb.id)
       setDetailDocs(docs)
       fetchStatus()
       fetchKbs()
-    } catch (e: any) {
-      message.error(`上传失败: ${e.message || '请检查文件格式'}`)
-      onError?.(e)
+    } catch (e: unknown) {
+      message.error(`上传失败: ${getErrorMessage(e, '请检查文件格式')}`)
+      // onError 期望 Error 类型,这里安全转换
+      onError?.(e instanceof Error ? e : new Error(getErrorMessage(e)))
     } finally {
       setUploading(false)
     }
@@ -300,8 +312,8 @@ export default function KnowledgePage() {
       const res = await getDocContent(detailKb.id, filename)
       setDocPreviewContent(res.content || '*文档内容为空*')
       setDocPreviewMeta({ chunkCount: res.chunkCount, filename: res.filename })
-    } catch (e: any) {
-      setDocPreviewContent(`**加载文档内容失败**：${e.message || '请稍后重试'}`)
+    } catch (e: unknown) {
+      setDocPreviewContent(`**加载文档内容失败**:${getErrorMessage(e, '请稍后重试')}`)
     } finally {
       setDocPreviewLoading(false)
     }
@@ -314,8 +326,8 @@ export default function KnowledgePage() {
     try {
       downloadDoc(detailKb.id, filename)
       message.success(`正在下载: ${filename}`)
-    } catch (e: any) {
-      message.error(`下载失败: ${e.message || '请稍后重试'}`)
+    } catch (e: unknown) {
+      message.error(`下载失败: ${getErrorMessage(e, '请稍后重试')}`)
     } finally {
       setDownloadingFile(null)
     }

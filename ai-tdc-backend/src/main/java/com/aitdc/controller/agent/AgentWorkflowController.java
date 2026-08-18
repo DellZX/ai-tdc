@@ -14,10 +14,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.aitdc.agent.graph.WorkflowState;
+import com.aitdc.dto.WorkflowRequest;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 
 /**
  * Agent 工作流控制器，支持顺序工作流和监督者工作流。
@@ -65,19 +64,4 @@ public class AgentWorkflowController {
         }
         return ResponseEntity.ok(response);
     }
-
-    /**
-     * 工作流请求体。
-     *
-     * @param query        用户查询
-     * @param workflowType 工作流类型：sequential（默认）或 supervisor
-     */
-    public record WorkflowRequest(
-        @NotBlank(message = "查询内容不能为空")
-        @Size(max = 500, message = "查询内容不超过500字符")
-        String query,
-
-        @Size(max = 20, message = "工作流类型不超过20字符")
-        String workflowType
-    ) {}
 }

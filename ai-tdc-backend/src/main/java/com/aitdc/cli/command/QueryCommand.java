@@ -4,6 +4,8 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.mcp.tool.TdcTools;
@@ -28,6 +30,9 @@ import picocli.CommandLine.Parameters;
 )
 @Component
 public class QueryCommand implements Runnable {
+
+    // 反射调用失败时使用 SLF4J 输出，保留堆栈
+    private static final Logger log = LoggerFactory.getLogger(QueryCommand.class);
 
     private static final String AVAILABLE_TOOLS =
         "queryChartData, queryTrackMonitor, queryDouyinData, queryCopyrightData";
@@ -59,8 +64,10 @@ public class QueryCommand implements Runnable {
             String result = (String) method.invoke(tdcTools, invokeArgs);
             System.out.println(result);
         } catch (Exception e) {
+            // 反射调用通常包装为 InvocationTargetException，解包取真实异常
             Throwable cause = e.getCause() != null ? e.getCause() : e;
-            System.err.println("Tool invocation failed: " + cause.getMessage());
+            // 工具调用失败：保留原 message 语义并附带完整堆栈（用 cause 而非 e，保证堆栈指向真实失败点）
+            log.error("Tool invocation failed: {}", cause.getMessage(), cause);
         }
     }
 

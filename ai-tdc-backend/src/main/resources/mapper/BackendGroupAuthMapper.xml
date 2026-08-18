@@ -20,4 +20,14 @@
         where group_id = #{groupId}
     </select>
 
+    <!-- 批量按 groupId IN 查询;空集合由 Service 兜底不调用本 SQL -->
+    <select id="selectByGroupIds" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from backend_group_auth
+        where group_id in
+        <foreach collection="groupIds" item="groupId" open="(" close=")" separator="," nullable="false">
+            #{groupId}
+        </foreach>
+    </select>
+
 </mapper>

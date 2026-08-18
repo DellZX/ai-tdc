@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.SkillInstallMapper">
+
+    <!-- Skill 完整字段映射(JOIN ai_td_skill 时使用) -->
+    <resultMap id="skillResultMap" type="com.aitdc.model.Skill">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="author" column="author"/>
+        <result property="downloads" column="downloads"/>
+        <result property="tags" column="tags"/>
+        <result property="isPublic" column="is_public"/>
+        <result property="feishuEnabled" column="feishu_enabled"/>
+        <result property="systemPrompt" column="system_prompt"/>
+        <result property="overview" column="overview"/>
+        <result property="catalog" column="catalog"/>
+        <result property="content" column="content"/>
+        <result property="example" column="example"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="version" column="version"/>
+        <result property="sizeBytes" column="size_bytes"/>
+        <result property="fileCount" column="file_count"/>
+        <result property="skillType" column="skill_type"/>
+    </resultMap>
+
+    <!-- SkillInstall 单表字段映射 -->
+    <resultMap id="skillInstallResultMap" type="com.aitdc.model.SkillInstall">
+        <id property="id" column="id"/>
+        <result property="skillId" column="skill_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="installedAt" column="installed_at"/>
+    </resultMap>
+
+    <!-- 插入安装记录 -->
+    <insert id="insertInstall" parameterType="com.aitdc.model.SkillInstall" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_skill_install
+            (skill_id, user_id, installed_at)
+        VALUES
+            (#{skillId}, #{userId}, NOW())
+    </insert>
+
+    <!-- 卸载:按 skill_id + user_id 删除安装记录 -->
+    <delete id="uninstall">
+        DELETE FROM ai_td_skill_install
+        WHERE skill_id = #{skillId}
+          AND user_id = #{userId}
+    </delete>
+
+    <!-- 按 skill_id + user_id 查询安装记录(防重复安装) -->
+    <select id="selectInstallBySkillIdAndUserId" resultMap="skillInstallResultMap">
+        SELECT id, skill_id, user_id, installed_at
+        FROM ai_td_skill_install
+        WHERE skill_id = #{skillId}
+          AND user_id = #{userId}
+    </select>
+
+    <!-- 查询用户已安装的 Skill 列表(JOIN ai_td_skill) -->
+    <select id="selectInstalledByUserId" resultMap="skillResultMap">
+        SELECT s.id, s.name, s.description, s.author, s.downloads, s.tags, s.is_public,
+               s.feishu_enabled, s.system_prompt, s.overview, s.catalog, s.content, s.example,
+               s.is_deleted, s.owner_id, s.created_at, s.updated_at,
+               s.version, s.size_bytes, s.file_count, s.skill_type
+        FROM ai_td_skill s
+        INNER JOIN ai_td_skill_install si ON s.id = si.skill_id
+        WHERE si.user_id = #{userId}
+          AND s.is_deleted = 0
+        <!-- 补充 si.id DESC 作为稳定分页排序的 tiebreaker,避免相同 installed_at 时翻页漂移 -->
+        ORDER BY si.installed_at DESC, si.id DESC
+    </select>
+
+</mapper>

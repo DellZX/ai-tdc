@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ReactNode } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   Card,
   Input,
@@ -49,131 +49,15 @@ import {
   downloadSkillPackage,
 } from '../../services/skill'
 import type { CreateSkillParams, SkillItem } from '../../services/skill.data'
+import { FORM_VALIDATION_ERROR, getErrorMessage } from '../../utils/error'
+import type { RcFile } from 'antd/es/upload/interface'
+import { MiniMarkdown } from '../../components/MiniMarkdown'
 import './skills.css'
 
 const { Title, Text, Paragraph } = Typography
 const { TabPane } = Tabs
 const { Search } = Input
 const { TextArea } = Input
-
-function MiniMarkdown({ source }: { source: string }) {
-  const lines = source.split('\n')
-  const blocks: ReactNode[] = []
-  let i = 0
-  let key = 0
-
-  while (i < lines.length) {
-    const line = lines[i]
-
-    if (line.trim().startsWith('```')) {
-      const codeLines: string[] = []
-      i++
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
-        codeLines.push(lines[i])
-        i++
-      }
-      i++
-      blocks.push(
-        <pre className="md-code-block" key={key++}>
-          <code>{codeLines.join('\n')}</code>
-        </pre>,
-      )
-      continue
-    }
-
-    if (line.trim() === '') {
-      i++
-      continue
-    }
-
-    if (line.startsWith('# ')) {
-      blocks.push(
-        <h3 className="md-h1" key={key++}>
-          {renderInline(line.slice(2))}
-        </h3>,
-      )
-      i++
-      continue
-    }
-    if (line.startsWith('## ')) {
-      blocks.push(
-        <h4 className="md-h2" key={key++}>
-          {renderInline(line.slice(3))}
-        </h4>,
-      )
-      i++
-      continue
-    }
-
-    if (line.startsWith('> ')) {
-      blocks.push(
-        <blockquote className="md-quote" key={key++}>
-          {renderInline(line.slice(2))}
-        </blockquote>,
-      )
-      i++
-      continue
-    }
-
-    if (line.startsWith('- ')) {
-      const items: ReactNode[] = []
-      while (i < lines.length && lines[i].startsWith('- ')) {
-        items.push(
-          <li key={items.length}>{renderInline(lines[i].slice(2))}</li>,
-        )
-        i++
-      }
-      blocks.push(<ul className="md-ul" key={key++}>{items}</ul>)
-      continue
-    }
-
-    const orderedMatch = line.match(/^(\d+)\.\s(.*)/)
-    if (orderedMatch) {
-      const items: ReactNode[] = []
-      while (i < lines.length) {
-        const m = lines[i].match(/^(\d+)\.\s(.*)/)
-        if (!m) break
-        items.push(<li key={items.length}>{renderInline(m[2])}</li>)
-        i++
-      }
-      blocks.push(<ol className="md-ol" key={key++}>{items}</ol>)
-      continue
-    }
-
-    blocks.push(
-      <p className="md-p" key={key++}>
-        {renderInline(line)}
-      </p>,
-    )
-    i++
-  }
-
-  return <div className="md-body">{blocks}</div>
-}
-
-function renderInline(text: string): ReactNode[] {
-  const nodes: ReactNode[] = []
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g
-  let lastIndex = 0
-  let match: RegExpExecArray | null
-  let key = 0
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index))
-    }
-    const token = match[0]
-    if (token.startsWith('**')) {
-      nodes.push(<strong key={key++}>{token.slice(2, -2)}</strong>)
-    } else if (token.startsWith('`')) {
-      nodes.push(<code className="md-inline-code" key={key++}>{token.slice(1, -1)}</code>)
-    }
-    lastIndex = match.index + token.length
-  }
-  if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex))
-  }
-  return nodes
-}
 
 function SkillCard({
   skill,
@@ -262,7 +146,7 @@ function SkillsPage() {
   const [uploading, setUploading] = useState(false)
   const [tagInput, setTagInput] = useState<string[]>([])
   // ZIP 上传相关状态
-  const [packageFile, setPackageFile] = useState<File | null>(null)
+  const [packageFile, setPackageFile] = useState<RcFile | null>(null)
   const [packageParsing, setPackageParsing] = useState(false)
   const [packagePreview, setPackagePreview] = useState<{
     name: string
@@ -362,7 +246,7 @@ function SkillsPage() {
   }
 
   // ZIP 文件选择回调:选择后立即预解析,展示元信息供用户确认
-  const handlePackageSelect = async (file: File) => {
+  const handlePackageSelect = async (file: RcFile) => {
     setPackageFile(file)
     setPackagePreview(null)
     setPackageParsing(true)
@@ -380,8 +264,8 @@ function SkillsPage() {
         sizeBytes: parsed.sizeBytes,
         skillType: parsed.skillType,
       })
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || '解析失败'
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, '解析失败')
       message.error(`ZIP 解析失败: ${msg}`)
       setPackageFile(null)
     } finally {
@@ -424,9 +308,10 @@ function SkillsPage() {
         closeUploadModal()
         loadSkills(searchText)
       }
-    } catch (err: any) {
-      if (err?.errorFields) return // 表单校验失败,antd 自动提示
-      const msg = err?.response?.data?.message || err?.message || '上传失败'
+    } catch (err: unknown) {
+      // 表单校验失败:antd 自动提示,这里直接吞掉错误
+      if (getErrorMessage(err) === FORM_VALIDATION_ERROR) return
+      const msg = getErrorMessage(err, '上传失败')
       message.error(msg)
     } finally {
       setUploading(false)
@@ -439,8 +324,8 @@ function SkillsPage() {
     try {
       await downloadSkillPackage(skill.id, skill.name, skill.version)
       message.success(`已开始下载 ${skill.name}`)
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || '下载失败'
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, '下载失败')
       message.error(msg)
     } finally {
       setDownloadingId(null)
@@ -589,7 +474,7 @@ function SkillsPage() {
                   message.error('压缩包不能超过 10MB')
                   return Upload.LIST_IGNORE
                 }
-                handlePackageSelect(file as unknown as File)
+                handlePackageSelect(file)
                 return false
               }}
             >

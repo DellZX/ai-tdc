@@ -1,5 +1,6 @@
 package com.aitdc.service.chat;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Service;
 import com.aitdc.mapper.AgentSessionEventMapper;
 import com.aitdc.model.AgentSessionEvent;
 import com.aitdc.model.ToolCallRecord;
+import com.aitdc.rag.RagRetrievalChunk;
+import com.aitdc.rag.RagRetrievalResult;
 import com.aitdc.runtime.chat.ChatExecutionMetrics;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -82,6 +85,40 @@ public class SessionEventService {
         logEvent(sessionId, turnId, userId, "message_user", payload);
     }
 
+    /**
+     * 记录 RAG 检索轨迹。
+     *
+     * <p>无论检索命中、未命中、失败都写一条事件，方便：
+     * <ul>
+     *   <li>排障：知道为什么这次回答没用上知识库</li>
+     *   <li>评测：算 Recall@K、引用命中率</li>
+     *   <li>回放：知道模型当时看到了哪些 chunk</li>
+     * </ul>
+     */
+    public void logRagRetrieval(String sessionId, String turnId, Integer userId, RagRetrievalResult result) {
+        if (result == null) {
+            return;
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("status", result.getErrorMessage() != null
+            ? "error"
+            : (result.hasContext() ? "hit" : "empty"));
+        payload.put("error_message", truncate(result.getErrorMessage(), 1000));
+        payload.put("chunk_count", result.getChunks().size());
+        // 每条 chunk 只记元信息（fileName/chunkIndex/distance）+ 片段预览，避免事件表爆炸
+        List<Map<String, Object>> chunkTraces = new java.util.ArrayList<>(result.getChunks().size());
+        for (RagRetrievalChunk chunk : result.getChunks()) {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("file_name", chunk.getFileName());
+            c.put("chunk_index", chunk.getChunkIndex());
+            c.put("distance", chunk.getDistance());
+            c.put("preview", truncate(chunk.getContent(), 200));
+            chunkTraces.add(c);
+        }
+        payload.put("chunks", chunkTraces);
+        logEvent(sessionId, turnId, userId, "rag_retrieval", payload);
+    }
+
     public void logStepStarted(String sessionId, String turnId, Integer userId,
                                String presetName, int historySize, int toolCount) {
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -114,9 +151,41 @@ public class SessionEventService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("content", truncate(content, 6000));
         payload.put("tool_call_count", toolCalls == null ? 0 : toolCalls.size());
+        // 把工具调用明细结构化塞进 payload，便于前端调试面板按 turn 渲染工具调用链
+        // 不依赖 tool_call/tool_result 事件回放，单条 assistant_message 即可还原完整调用轨迹
+        payload.put("tool_call_records", buildToolCallRecords(toolCalls));
         payload.put("latency_ms", metrics == null ? null : metrics.latencyMs());
         payload.put("preset", metrics == null ? null : metrics.presetName());
         logEvent(sessionId, turnId, userId, "assistant_message", payload);
+    }
+
+    /**
+     * 把 ToolCallRecord 列表转成 payload 中的结构化 JSON 节点。
+     *
+     * <p>每条记录字段：
+     * <ul>
+     *   <li>name：工具名</li>
+     *   <li>args：入参 JSON（截断到 2000 字符，避免 payload 过大）</li>
+     *   <li>result：返回结果（截断到 500 字符，完整结果在 mcp_tool_log 表）</li>
+     *   <li>status：success / error / running</li>
+     *   <li>duration_ms：耗时</li>
+     * </ul>
+     */
+    private List<Map<String, Object>> buildToolCallRecords(List<ToolCallRecord> toolCalls) {
+        if (toolCalls == null || toolCalls.isEmpty()) {
+            return List.of();
+        }
+        List<Map<String, Object>> records = new ArrayList<>(toolCalls.size());
+        for (ToolCallRecord record : toolCalls) {
+            Map<String, Object> node = new LinkedHashMap<>();
+            node.put("name", record.getName());
+            node.put("args", truncate(record.getArgs(), 2000));
+            node.put("result", truncate(record.getResult(), 500));
+            node.put("status", record.getStatus());
+            node.put("duration_ms", record.getDurationMs());
+            records.add(node);
+        }
+        return records;
     }
 
     public void logTurnFinished(String sessionId, String turnId, Integer userId,
@@ -130,8 +199,35 @@ public class SessionEventService {
         logEvent(sessionId, turnId, userId, "turn_finished", payload);
     }
 
+    /**
+     * 记录长会话压缩事件。
+     *
+     * <p>触发时机：历史条数超过阈值，把前 N 条压成摘要。
+     * payload 含原始条数、被压缩条数、剩余条数、摘要字符数，便于排查压缩是否生效。</p>
+     */
+    public void logHistoryCompaction(String sessionId, String turnId, Integer userId,
+                                     int originalSize, int compactedSize, int remainingSize,
+                                     int summaryLength) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("original_size", originalSize);
+        payload.put("compacted_size", compactedSize);
+        payload.put("remaining_size", remainingSize);
+        payload.put("summary_length", summaryLength);
+        logEvent(sessionId, turnId, userId, "history_compaction", payload);
+    }
+
     public List<AgentSessionEvent> listBySessionId(String sessionId, int limit) {
         return agentSessionEventMapper.selectBySessionId(sessionId, limit);
+    }
+
+    /**
+     * 按 turnId 查询全部事件，按时间升序返回，便于回放。
+     */
+    public List<AgentSessionEvent> listByTurnId(String turnId) {
+        if (turnId == null || turnId.isBlank()) {
+            return List.of();
+        }
+        return agentSessionEventMapper.selectByTurnId(turnId);
     }
 
     private void logEvent(String sessionId, String turnId, Integer userId,
