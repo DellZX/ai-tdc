@@ -4,6 +4,9 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import { CheckOutlined, CopyOutlined } from '@ant-design/icons'
+import ChatEChart from './ChatEChart'
+import ChatHtmlPreview from './ChatHtmlPreview'
+import type { EChartsOption } from 'echarts'
 import './ChatMarkdown.css'
 
 interface ChatMarkdownProps {
@@ -16,6 +19,8 @@ interface ChatMarkdownProps {
  * 支持的语法：
  *  - GFM 表格（含对齐、横向滚动）
  *  - 围栏代码块 + highlight.js 语法高亮 + 语言标签 + 一键复制
+ *  - 数据图表：```echarts 代码块（内部为 ECharts option 的 JSON）→ 渲染为图表
+ *  - HTML 预览：```html-preview 代码块（内部为 HTML）→ 正文展示 card，点击弹 Drawer 预览
  *  - 标题 / 引用 / 有序无序列表 / 任务列表
  *  - 行内代码 / 加粗 / 斜体 / 删除线 / 链接
  */
@@ -32,9 +37,9 @@ export function ChatMarkdown({ source }: ChatMarkdownProps) {
               <table {...props} />
             </div>
           ),
-          // 代码块：右上角语言标签 + 复制按钮
+          // 代码块：按语言分流 —— echarts 渲染数据图表 / html-preview 渲染预览 / 其余走代码块
           pre: (props: ComponentPropsWithoutRef<'pre'>) => (
-            <CodeBlock {...props} />
+            <BlockCode {...props} />
           ),
           a: (props: ComponentPropsWithoutRef<'a'>) => (
             <a {...props} target="_blank" rel="noreferrer" />
@@ -47,21 +52,43 @@ export function ChatMarkdown({ source }: ChatMarkdownProps) {
   )
 }
 
-/** 代码块包装：提取语言名展示，并提供复制按钮 */
-function CodeBlock({ children, ...rest }: ComponentPropsWithoutRef<'pre'>) {
-  const [copied, setCopied] = useState(false)
+/** 代码块分发：根据围栏语言决定渲染方式，兜底为带复制功能的普通代码块 */
+function BlockCode(props: ComponentPropsWithoutRef<'pre'>) {
+  const { children, ...rest } = props
+  const { language, codeText } = extractCodeMeta(children)
 
-  // 从子元素 className 中提取语言名（rehype-highlight 会写成 language-xxx）
-  let language = ''
-  let codeText = ''
-  const child: unknown = children
-  if (child && typeof child === 'object' && 'props' in (child as Record<string, unknown>)) {
-    const childProps = (child as { props?: { className?: string; children?: unknown } }).props
-    const className = childProps?.className ?? ''
-    const match = className.match(/language-([\w-]+)/)
-    if (match) language = match[1]
-    codeText = extractText(childProps?.children)
+  // 数据图表：`echarts` + 合法 JSON → 渲染真实图表；解析失败则回退代码块，内容不丢失
+  if (language === 'echarts') {
+    try {
+      const parsed = JSON.parse(codeText) as unknown
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return <ChatEChart option={parsed as EChartsOption} />
+      }
+    } catch {
+      /* 回退到普通代码块 */
+    }
   }
+
+  // HTML 预览：正文展示 card，点击弹出 Drawer 渲染
+  if (language === 'html-preview') {
+    return <ChatHtmlPreview html={codeText} />
+  }
+
+  return (
+    <CodeBlock language={language} codeText={codeText} {...rest}>
+      {children}
+    </CodeBlock>
+  )
+}
+
+/** 代码块包装：提取语言名展示，并提供复制按钮 */
+function CodeBlock({
+  language,
+  codeText,
+  children,
+  ...rest
+}: ComponentPropsWithoutRef<'pre'> & { language: string; codeText: string }) {
+  const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
     try {
@@ -87,7 +114,21 @@ function CodeBlock({ children, ...rest }: ComponentPropsWithoutRef<'pre'>) {
   )
 }
 
-/** 递归提取 React 子节点中的纯文本（用于复制代码内容） */
+/** 从代码块子元素中提取语言名与纯文本（rehype-highlight 会把语言写成 language-xxx） */
+function extractCodeMeta(children: unknown): { language: string; codeText: string } {
+  let language = ''
+  let codeText = ''
+  if (children && typeof children === 'object' && 'props' in (children as Record<string, unknown>)) {
+    const childProps = (children as { props?: { className?: string; children?: unknown } }).props
+    const className = childProps?.className ?? ''
+    const match = className.match(/language-([\w-]+)/)
+    if (match) language = match[1]
+    codeText = extractText(childProps?.children)
+  }
+  return { language, codeText }
+}
+
+/** 递归提取 React 子节点中的纯文本（用于复制代码内容 / 解析图表 JSON） */
 function extractText(node: unknown): string {
   if (node == null) return ''
   if (typeof node === 'string') return node
