@@ -4,7 +4,6 @@ import {
   Avatar,
   Button,
   Drawer,
-  Dropdown,
   Input,
   Select,
   Space,
@@ -16,19 +15,21 @@ import {
   Popover,
   Checkbox,
 } from 'antd'
-import type { MenuProps } from 'antd'
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
   CustomerServiceOutlined,
+  DownOutlined,
   HistoryOutlined,
   LoadingOutlined,
   MessageOutlined,
+  NodeIndexOutlined,
   PlusOutlined,
   ToolOutlined,
+  UpOutlined,
   UserOutlined,
-  TeamOutlined,
   RobotOutlined,
+  BulbOutlined,
   DeleteOutlined,
   BookOutlined,
 } from '@ant-design/icons'
@@ -38,13 +39,15 @@ import type { HistoryMessage, ToolCallInfo, ToolCallStatus } from '../../service
 import { listKbs } from '../../services/rag'
 import type { KbItem } from '../../services/rag.data'
 import {
-  ACTIVE_KEY_STORAGE,
   AI_AVATAR,
+  CHAT_MODELS,
   MUSIC_STYLES,
   SKILLS,
-  STREAMING_TYPING,
 } from './data'
 import type { ChatMessage, ChatMode, Conversation } from './data'
+import ChatDebugPanel from './ChatDebugPanel'
+import { formatToolName } from './trace-utils'
+import ChatMarkdown from '../../components/ChatMarkdown'
 import './chat.css'
 
 const { Text, Title, Paragraph } = Typography
@@ -77,68 +80,153 @@ const TOOL_STATUS_META: Record<
   error: { icon: <CloseCircleOutlined />, color: 'error', label: '失败' },
 }
 
-const MODES: { key: ChatMode; label: string; icon: ReactNode }[] = [
-  { key: 'chat', label: '普通对话', icon: <MessageOutlined /> },
-  { key: 'rag', label: '知识库', icon: <RobotOutlined /> },
-  { key: 'agent', label: '智能体', icon: <TeamOutlined /> },
-  { key: 'music', label: 'AI 音乐', icon: <CustomerServiceOutlined /> },
-]
+// AI 音乐模式的 Tooltip 说明（对话模式已改为 Dropdown 按钮，不在此定义）
+const MUSIC_MODE = {
+  key: 'music' as ChatMode,
+  label: 'AI 音乐',
+  icon: <CustomerServiceOutlined />,
+  tip: '一句话生成歌曲：AI 自动写词编曲，可指定音乐风格',
+}
 
-function ToolCallCard({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
+/**
+ * 工具调用链展示：整体一个可展开/收起的块（类似"思考过程"样式），
+ * 收起时只显示一行摘要（工具数 + 总体状态），展开后显示每个工具的
+ * 调用明细，点击单个工具可再展开参数/结果详情。
+ */
+function ToolCallChain({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const [activeToolIdx, setActiveToolIdx] = useState<number | null>(null)
   if (!toolCalls || toolCalls.length === 0) return null
+
+  const runningCount = toolCalls.filter((t) => t.status === 'running').length
+  const errorCount = toolCalls.filter((t) => t.status === 'error').length
+  // 摘要文案：调用中显示进度，全部结束显示结果统计
+  const summary = runningCount > 0
+    ? `正在调用工具…（${runningCount} 个进行中，共 ${toolCalls.length} 个）`
+    : errorCount > 0
+      ? `工具调用完成（${toolCalls.length} 个，${errorCount} 个失败）`
+      : `已调用 ${toolCalls.length} 个工具`
+
   return (
-    <Space size={[6, 4]} wrap className="tool-call-space">
-      {toolCalls.map((tc, idx) => {
-        const meta = TOOL_STATUS_META[tc.status] ?? TOOL_STATUS_META.running
-        const displayName = formatToolName(tc.toolName)
-        const tipContent = tc.result || tc.args
-        const tag = (
-          <Tag color={meta.color} bordered={false} className="tool-call-tag">
-            <ToolOutlined className="tool-call-icon" />
-            <span className="tool-call-name">{displayName}</span>
-            <span className="tool-call-dot">·</span>
-            {meta.icon}
-            <span className="tool-call-label">{meta.label}</span>
-          </Tag>
-        )
-        return tipContent ? (
-          <Tooltip
-            key={`${tc.toolName}-${idx}`}
-            title={<div className="tool-tip-content">{tipContent}</div>}
-            placement="topLeft"
-          >
-            {tag}
-          </Tooltip>
+    <div className="tool-chain">
+      <button
+        type="button"
+        className="tool-chain-header"
+        onClick={() => setExpanded((v) => !v)}
+      >
+        {runningCount > 0 ? (
+          <LoadingOutlined spin className="tool-chain-state-icon running" />
+        ) : errorCount > 0 ? (
+          <CloseCircleOutlined className="tool-chain-state-icon error" />
         ) : (
-          <span key={`${tc.toolName}-${idx}`}>{tag}</span>
-        )
-      })}
-    </Space>
+          <CheckCircleOutlined className="tool-chain-state-icon success" />
+        )}
+        <ToolOutlined className="tool-chain-tool-icon" />
+        <span className="tool-chain-summary">{summary}</span>
+        <span className={`tool-chain-arrow ${expanded ? 'open' : ''}`}>
+          {expanded ? <UpOutlined /> : <DownOutlined />}
+        </span>
+      </button>
+      {expanded && (
+        <div className="tool-chain-body">
+          {toolCalls.map((tc, idx) => {
+            const meta = TOOL_STATUS_META[tc.status] ?? TOOL_STATUS_META.running
+            const detail = activeToolIdx === idx
+            return (
+              <div key={`${tc.toolName}-${idx}`} className="tool-chain-item">
+                <button
+                  type="button"
+                  className="tool-chain-item-head"
+                  onClick={() => setActiveToolIdx(detail ? null : idx)}
+                >
+                  <span className={`tool-chain-item-status ${tc.status}`}>
+                    {meta.icon}
+                  </span>
+                  <span className="tool-chain-item-name">{formatToolName(tc.toolName)}</span>
+                  <span className="tool-chain-item-label">{meta.label}</span>
+                  {(tc.result || tc.args) && (
+                    <span className={`tool-chain-item-arrow ${detail ? 'open' : ''}`}>
+                      {detail ? <UpOutlined /> : <DownOutlined />}
+                    </span>
+                  )}
+                </button>
+                {detail && (
+                  <div className="tool-chain-item-detail">
+                    {tc.args && (
+                      <div className="tool-chain-detail-section">
+                        <div className="tool-chain-detail-title">参数</div>
+                        <pre className="tool-chain-detail-pre">{tc.args}</pre>
+                      </div>
+                    )}
+                    {tc.result && (
+                      <div className="tool-chain-detail-section">
+                        <div className="tool-chain-detail-title">结果</div>
+                        <pre className="tool-chain-detail-pre">{tc.result}</pre>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
   )
 }
 
-function formatToolName(name: string): string {
-  if (!name) return ''
-  return name
-    .replace(/^tdc_/, '')
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (s) => s.toUpperCase())
-}
+/**
+ * 轻量下拉选择：纯 CSS 绝对定位实现。
+ * 不用 antd Dropdown/Select —— 其弹层依赖 rc-trigger 全局坐标计算，
+ * 在浏览器缩放非 100% 时水平定位会错乱到视口外（弹窗"看不见"、位置跳变）。
+ */
+function ChatDropdown(props: {
+  triggerLabel: ReactNode
+  triggerClassName: string
+  options: { key: string; label: ReactNode; icon?: ReactNode }[]
+  value: string
+  onChange: (key: string) => void
+}) {
+  const { triggerLabel, triggerClassName, options, value, onChange } = props
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
 
-function loadActiveKey(): string | null {
-  try {
-    return localStorage.getItem(ACTIVE_KEY_STORAGE)
-  } catch {
-    return null
-  }
-}
+  // 点击组件外部时关闭菜单
+  useEffect(() => {
+    if (!open) return
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocMouseDown)
+    return () => document.removeEventListener('mousedown', onDocMouseDown)
+  }, [open])
 
-function saveActiveKey(key: string) {
-  try {
-    localStorage.setItem(ACTIVE_KEY_STORAGE, key)
-  } catch {
-    // ignore
-  }
+  return (
+    <div className="chat-dd" ref={rootRef}>
+      <button type="button" className={triggerClassName} onClick={() => setOpen((v) => !v)}>
+        {triggerLabel}
+      </button>
+      {open && (
+        <div className="chat-dd-menu">
+          {options.map((opt) => (
+            <div
+              key={opt.key}
+              className={`chat-dd-item ${value === opt.key ? 'active' : ''}`}
+              onClick={() => {
+                onChange(opt.key)
+                setOpen(false)
+              }}
+            >
+              {opt.icon}
+              <span>{opt.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 const roles = {
@@ -160,23 +248,28 @@ const roles = {
 
 function ChatPage() {
   // 会话列表：每条 Conversation 的 key 即为后端 session_id（UUID）
-  // 消息内容不再持久化到 localStorage，切换会话时从后端拉取
-  const [conversations, setConversations] = useState<Conversation[]>([
+  // 消息内容不持久化到 localStorage，切换会话时从后端拉取
+  // 首次进入始终选中本地"新对话"欢迎页，不自动跳回历史会话
+  const [conversations, setConversations] = useState<Conversation[]>(() => [
     { key: genSessionId(), label: '新对话', messages: [], createdAt: Date.now() },
   ])
-  const [activeKey, setActiveKey] = useState<string>(() => {
-    const saved = loadActiveKey()
-    return saved || ''
-  })
+  // activeKey 初始指向本地新会话（无历史、无消息 → 显示欢迎页）
+  const [activeKey, setActiveKey] = useState<string>(conversations[0].key)
   const [inputValue, setInputValue] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
   const [mode, setMode] = useState<ChatMode>('chat')
+  // 深度思考是对话框上的独立开关（不受模型选择影响）：请求携带 thinking=true，
+  // 后端通过 DeepSeek 请求的 thinking 参数（enabled/disabled）控制，不再切换到
+  // 独立的 deepseek-reasoner 模型（该模型已随旧 deepseek-chat 于 2026-07-24 停用）
+  const [deepThinking, setDeepThinking] = useState(false)
+  // 用户选择的模型（默认 DeepSeek V4-Flash：费用低、效果稳定，适合日常测试）
+  const [model, setModel] = useState<string>('deepseek-v4-flash')
   const [activeSkill, setActiveSkill] = useState<string | null>(null)
-  const [agentWorkflow, setAgentWorkflow] = useState<'sequential' | 'supervisor'>('sequential')
   const [musicStyle, setMusicStyle] = useState<string>('pop')
   const [musicLyrics, setMusicLyrics] = useState('')
   const [musicMode, setMusicMode] = useState<'auto' | 'custom'>('auto')
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false)
+  const [traceDrawerOpen, setTraceDrawerOpen] = useState(false)
   const [kbList, setKbList] = useState<KbItem[]>([])
   const [selectedKbIds, setSelectedKbIds] = useState<number[]>([])
   const [kbPopoverOpen, setKbPopoverOpen] = useState(false)
@@ -203,14 +296,7 @@ function ChatPage() {
     }
   }, [messages, isStreaming])
 
-  // 仅持久化 activeKey，不再持久化消息内容
-  useEffect(() => {
-    if (activeKey) {
-      saveActiveKey(activeKey)
-    }
-  }, [activeKey])
-
-  // 启动时从后端拉取会话列表
+  // 启动时从后端拉取会话列表（仅填充侧边抽屉，不改变当前选中的新会话）
   useEffect(() => {
     fetchSessions(50)
       .then((sessions) => {
@@ -234,28 +320,21 @@ function ChatPage() {
           )
           return [...convs, ...localNew]
         })
-        // 如果没有 activeKey，选最近的会话
-        setActiveKey((cur) => {
-          if (cur && convs.some((c) => c.key === cur)) return cur
-          return convs[0]?.key || ''
-        })
       })
       .catch(() => {})
   }, [])
 
   useEffect(() => {
+    // 只加载知识库列表，不预勾选：由用户主动选择是否引用知识库
     listKbs()
-      .then((kbs) => {
-        setKbList(kbs)
-        const seedKb = kbs.find((k) => k.isSeed)
-        if (seedKb) {
-          setSelectedKbIds([seedKb.id])
-        } else if (kbs.length > 0) {
-          setSelectedKbIds([kbs[0].id])
-        }
-      })
+      .then((kbs) => setKbList(kbs))
       .catch(() => {})
   }, [])
+
+  /** 勾选知识库后随请求下发 kbIds，后端自动走 RAG 检索预设 */
+  const handleKbChange = (vals: number[]) => {
+    setSelectedKbIds(vals)
+  }
 
   // 切换会话时从后端拉取历史消息（避免本地存大量消息）
   useEffect(() => {
@@ -430,11 +509,28 @@ function ChatPage() {
     }
 
     try {
-      for await (const event of streamMessage(trimmed, targetKey, controller.signal, selectedKbIds)) {
+      // 勾选了知识库即随请求下发 kbIds（后端自动走 RAG 检索），不再依赖独立模式
+      const kbIdsForRequest = selectedKbIds.length > 0 ? selectedKbIds : undefined
+      // 用户显式选择的模型随请求下发（空串时不传，走后端默认模型）
+      const modelForRequest = model || undefined
+      // 音乐模式走 MiniMax 音乐模型，thinking 参数无意义，不下发
+      const thinkingForRequest = mode === 'music' ? false : deepThinking
+      for await (const event of streamMessage(
+        trimmed, targetKey, controller.signal, kbIdsForRequest, modelForRequest, thinkingForRequest,
+      )) {
         if (cancelRef.current) break
         updateMessages(targetKey, (prev) =>
           prev.map((m) => {
             if (m.key !== aiKey) return m
+            // 后端明确返回的错误事件：展示友好提示并标记错误态，不中断后续事件处理
+            if (event.type === 'error') {
+              return {
+                ...m,
+                content: m.content || event.message,
+                loading: false,
+                error: true,
+              }
+            }
             if (event.type === 'text') {
               return { ...m, content: m.content + event.content, loading: false }
             }
@@ -512,16 +608,17 @@ function ChatPage() {
     }
   }
 
-  const skillMenuItems: MenuProps['items'] = SKILLS.map((s) => ({
-    key: s.key,
-    label: (
-      <div className="skill-menu-item">
-        <div className="skill-menu-title">/{s.key}</div>
-        <div className="skill-menu-desc">{s.desc}</div>
-      </div>
-    ),
-    onClick: () => handleSelectSkill(s.key),
-  }))
+  // 会话分叉成功：新会话加入列表并切换（分叉来源为当前会话，label 沿用）
+  const handleForked = useCallback((newSessionId: string) => {
+    loadedSessionsRef.current.delete(newSessionId)
+    setConversations((prev) => {
+      if (prev.some((c) => c.key === newSessionId)) return prev
+      const source = prev.find((c) => c.key === activeKey)
+      const label = source && source.label !== '新对话' ? `${source.label}（分叉）` : '分叉会话'
+      return [{ key: newSessionId, label, messages: [], createdAt: Date.now() }, ...prev]
+    })
+    setActiveKey(newSessionId)
+  }, [activeKey])
 
   const sortedConversations = useMemo(
     () => [...conversations].sort((a, b) => b.createdAt - a.createdAt),
@@ -542,10 +639,12 @@ function ChatPage() {
       content: displayContent,
       loading: m.role === 'ai' ? m.loading : undefined,
       streaming: m.role === 'ai' ? m.streaming : undefined,
-      typing: m.role === 'ai' && m.streaming ? STREAMING_TYPING : undefined,
+      // AI 回复用完整 Markdown 渲染（表格/代码高亮/引用等）；用户消息保持纯文本
+      messageRender: (content: ReactNode) =>
+        m.role === 'ai' ? <ChatMarkdown source={String(content ?? '')} /> : content,
       header:
         m.role === 'ai' && m.toolCalls && m.toolCalls.length > 0 ? (
-          <ToolCallCard toolCalls={m.toolCalls} />
+          <ToolCallChain toolCalls={m.toolCalls} />
         ) : undefined,
       footer:
         m.role === 'ai' && m.error ? (
@@ -553,7 +652,11 @@ function ChatPage() {
             type="error"
             showIcon
             message={hasErrorTool ? '工具调用失败' : '请求失败'}
-            description={errorTool?.result}
+            description={
+              hasErrorTool
+                ? errorTool?.result
+                : `${m.content || '模型服务调用失败'}。可在下方「模型」中切换其他模型后重新发送试试。`
+            }
             className="chat-error-alert"
           />
         ) : undefined,
@@ -561,29 +664,13 @@ function ChatPage() {
   })
 
   const getWelcomeTitle = () => {
-    switch (mode) {
-      case 'rag':
-        return '基于知识库提问'
-      case 'agent':
-        return '多智能体协作'
-      case 'music':
-        return 'AI 音乐生成'
-      default:
-        return '有什么可以帮你?'
-    }
+    return mode === 'music' ? 'AI 音乐生成' : '有什么可以帮你?'
   }
 
   const getWelcomeDesc = () => {
-    switch (mode) {
-      case 'rag':
-        return '在「知识库」菜单上传文档后，在此提问获取基于文档的回答'
-      case 'agent':
-        return '多个 AI 智能体按顺序或监督者模式协作完成复杂任务'
-      case 'music':
-        return '输入音乐描述，选择风格，即可生成 AI 音乐'
-      default:
-        return '基于 Spring AI 与 TDC 业务能力的智能助手，可查询音乐榜单、抖音传播、版权信息等'
-    }
+    return mode === 'music'
+      ? '输入音乐描述，选择风格，即可生成 AI 音乐'
+      : '基于 Spring AI 与 TDC 业务能力的智能助手，可查询音乐榜单、抖音传播、版权信息等'
   }
 
   return (
@@ -593,7 +680,8 @@ function ChatPage() {
         placement="right"
         open={historyDrawerOpen}
         onClose={() => setHistoryDrawerOpen(false)}
-        width={300}
+        // 侧边抽屉宽度全局固定为 400，与事件轨迹抽屉保持一致
+        width={400}
         className="chat-history-drawer"
         rootClassName="chat-history-drawer-root"
       >
@@ -637,6 +725,14 @@ function ChatPage() {
         </div>
       </Drawer>
 
+      {/* 事件轨迹调试面板：轨迹查看 / 回放对比 / 会话分叉 */}
+      <ChatDebugPanel
+        open={traceDrawerOpen}
+        onClose={() => setTraceDrawerOpen(false)}
+        sessionId={activeKey || null}
+        onForked={handleForked}
+      />
+
       <main className="chat-main">
         <div className="chat-body" ref={chatBodyRef}>
           {historyLoading ? (
@@ -666,17 +762,38 @@ function ChatPage() {
         <div className="chat-footer">
           <div className="chat-input-stack anim-fade-in">
             <div className="chat-mode-bar">
-              {MODES.map((m) => (
+              {/* 对话模式（普通对话 / 深度思考 二选一）：合并为一个下拉选择按钮 */}
+              <ChatDropdown
+                value={deepThinking ? 'thinking' : 'normal'}
+                onChange={(key) => {
+                  setMode('chat')
+                  setDeepThinking(key === 'thinking')
+                }}
+                options={[
+                  { key: 'normal', label: '普通对话', icon: <MessageOutlined /> },
+                  { key: 'thinking', label: '深度思考', icon: <BulbOutlined /> },
+                ]}
+                triggerClassName={`chat-mode-btn ${mode === 'chat' ? 'active' : ''} ${deepThinking ? 'chat-thinking-btn' : ''}`}
+                triggerLabel={
+                  <>
+                    {deepThinking ? <BulbOutlined /> : <MessageOutlined />}
+                    <span>{deepThinking ? '深度思考' : '普通对话'}</span>
+                    <DownOutlined className="chat-mode-caret" />
+                  </>
+                }
+              />
+
+              {/* AI 音乐模式 */}
+              <Tooltip title={MUSIC_MODE.tip}>
                 <button
-                  key={m.key}
                   type="button"
-                  className={`chat-mode-btn ${mode === m.key ? 'active' : ''} press`}
-                  onClick={() => setMode(m.key)}
+                  className={`chat-mode-btn ${mode === MUSIC_MODE.key ? 'active' : ''}`}
+                  onClick={() => setMode(MUSIC_MODE.key)}
                 >
-                  {m.icon}
-                  <span>{m.label}</span>
+                  {MUSIC_MODE.icon}
+                  <span>{MUSIC_MODE.label}</span>
                 </button>
-              ))}
+              </Tooltip>
               {activeSkill && (
                 <Tag
                   className="chat-active-skill"
@@ -687,15 +804,18 @@ function ChatPage() {
                 </Tag>
               )}
               <Popover
-                title="选择知识库"
+                title="引用知识库"
                 trigger="click"
                 open={kbPopoverOpen}
                 onOpenChange={setKbPopoverOpen}
                 content={
                   <div style={{ maxWidth: 280, maxHeight: 300, overflowY: 'auto' }}>
+                    <Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                      勾选后，AI 回答将检索这些知识库中的文档并附来源引用
+                    </Text>
                     <Checkbox.Group
                       value={selectedKbIds}
-                      onChange={(vals) => setSelectedKbIds(vals as number[])}
+                      onChange={(vals) => handleKbChange(vals as number[])}
                       style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
                     >
                       {kbList.map((kb) => (
@@ -712,31 +832,36 @@ function ChatPage() {
                   </div>
                 }
               >
-                <button
-                  type="button"
-                  className={`chat-mode-btn ${selectedKbIds.length > 0 ? 'active' : ''} press`}
-                >
-                  <BookOutlined />
-                  <span>知识库{selectedKbIds.length > 0 ? `(${selectedKbIds.length})` : ''}</span>
-                </button>
+                <Tooltip title="选择参与回答的知识库，勾选后 AI 将基于文档内容回答">
+                  <button
+                    type="button"
+                    className={`chat-mode-btn ${selectedKbIds.length > 0 ? 'active' : ''}`}
+                  >
+                    <BookOutlined />
+                    <span>
+                      引用知识库{selectedKbIds.length > 0 ? `(${selectedKbIds.length})` : ''}
+                    </span>
+                  </button>
+                </Tooltip>
               </Popover>
+              {/* 模型选择：轻量下拉（antd Dropdown/Select 弹层在非 100% 缩放下定位错乱） */}
+              <ChatDropdown
+                value={model}
+                onChange={setModel}
+                options={CHAT_MODELS.map((m) => ({
+                  key: m.value,
+                  label: m.label,
+                }))}
+                triggerClassName={`chat-mode-btn chat-model-btn ${model ? 'active' : ''}`}
+                triggerLabel={
+                  <>
+                    <RobotOutlined />
+                    <span>{CHAT_MODELS.find((m) => m.value === model)?.label || 'DeepSeek V4-Flash（默认）'}</span>
+                    <DownOutlined className="chat-mode-caret" />
+                  </>
+                }
+              />
             </div>
-
-            {mode === 'agent' && (
-              <div className="chat-option-bar anim-fade-in">
-                <span className="chat-option-label">工作流:</span>
-                <Select
-                  value={agentWorkflow}
-                  onChange={setAgentWorkflow}
-                  options={[
-                    { label: '顺序工作流', value: 'sequential' },
-                    { label: '监督者工作流', value: 'supervisor' },
-                  ]}
-                  size="small"
-                  className="chat-option-select"
-                />
-              </div>
-            )}
 
             {mode === 'music' && (
               <div className="chat-option-bar anim-fade-in">
@@ -772,13 +897,24 @@ function ChatPage() {
             )}
 
             <div className="chat-input-card">
-              <Dropdown
-                menu={{ items: skillMenuItems }}
-                open={inputValue.startsWith('/') && !activeSkill}
-                placement="topLeft"
-                arrow={false}
-                getPopupContainer={(node) => node.parentElement || document.body}
-              >
+              {/* 输入 / 时的 skill 提示菜单：纯 CSS 定位（antd Dropdown 弹层在非 100% 缩放下定位错乱） */}
+              <div className="chat-skill-dd">
+                {inputValue.startsWith('/') && !activeSkill && (
+                  <div className="chat-dd-menu">
+                    {SKILLS.map((s) => (
+                      <div
+                        key={s.key}
+                        className="chat-dd-item"
+                        onClick={() => handleSelectSkill(s.key)}
+                      >
+                        <div className="skill-menu-item">
+                          <div className="skill-menu-title">/{s.key}</div>
+                          <div className="skill-menu-desc">{s.desc}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <Sender
                   value={inputValue}
                   onChange={handleInputChange}
@@ -786,53 +922,55 @@ function ChatPage() {
                   onSubmit={handleSend}
                   onCancel={handleCancel}
                   placeholder={
-                    mode === 'rag'
-                      ? '基于知识库提问...'
-                      : mode === 'agent'
-                        ? '输入分析需求，多智能体将协作处理...'
-                        : mode === 'music'
-                          ? '描述你想要的音乐，如：一首轻快的夏日流行歌曲'
-                          : '输入问题，输入 / 选择 skill，Enter 发送'
+                    mode === 'music'
+                      ? '描述你想要的音乐，如：一首轻快的夏日流行歌曲'
+                      : '输入问题，输入 / 选择 skill，Enter 发送'
                   }
                   autoSize={{ minRows: 1, maxRows: 6 }}
                   className="chat-sender"
                 />
-              </Dropdown>
+              </div>
             </div>
             <div className="chat-input-hint">
-              {mode === 'rag'
-                ? '知识库模式基于已上传文档回答'
-                : mode === 'agent'
-                  ? '智能体会自动调用 TDC 数据工具完成分析'
-                  : mode === 'music'
-                    ? '基于 MiniMax 音乐大模型生成'
-                    : 'AI 生成内容可能不准确，请验证重要信息。'}
+              {mode === 'music'
+                ? '基于 MiniMax 音乐大模型生成'
+                : deepThinking
+                  ? '深度思考模式：回答更严谨，耗时更长；AI 生成内容可能不准确，请验证重要信息。'
+                  : 'AI 生成内容可能不准确，请验证重要信息。'}
             </div>
           </div>
         </div>
       </main>
 
+      {/* 用原生 title 代替 antd Tooltip：Tooltip 弹层的滑入动画会使页面产生视觉抖动 */}
       <div className="chat-fab-group">
-        <Tooltip title="新对话" placement="left">
-          <button
-            type="button"
-            className="chat-fab chat-fab-new press"
-            onClick={handleNewConversation}
-            aria-label="新对话"
-          >
-            <PlusOutlined />
-          </button>
-        </Tooltip>
-        <Tooltip title="历史对话" placement="left">
-          <button
-            type="button"
-            className={`chat-fab chat-fab-history press ${historyDrawerOpen ? 'active' : ''}`}
-            onClick={() => setHistoryDrawerOpen(true)}
-            aria-label="历史对话"
-          >
-            <HistoryOutlined />
-          </button>
-        </Tooltip>
+        <button
+          type="button"
+          title="新对话"
+          className="chat-fab chat-fab-new"
+          onClick={handleNewConversation}
+          aria-label="新对话"
+        >
+          <PlusOutlined />
+        </button>
+        <button
+          type="button"
+          title="历史对话"
+          className={`chat-fab chat-fab-history ${historyDrawerOpen ? 'active' : ''}`}
+          onClick={() => setHistoryDrawerOpen(true)}
+          aria-label="历史对话"
+        >
+          <HistoryOutlined />
+        </button>
+        <button
+          type="button"
+          title="事件轨迹调试"
+          className={`chat-fab chat-fab-trace ${traceDrawerOpen ? 'active' : ''}`}
+          onClick={() => setTraceDrawerOpen(true)}
+          aria-label="事件轨迹调试"
+        >
+          <NodeIndexOutlined />
+        </button>
       </div>
     </div>
   )

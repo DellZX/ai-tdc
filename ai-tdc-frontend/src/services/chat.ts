@@ -2,13 +2,47 @@ import { getAuthHeaders } from './request'
 import request from './request'
 import type {
   HistoryMessage,
+  SessionForkResult,
   StreamEvent,
   ToolCallInfo,
   ToolCallStatus,
+  TraceEvent,
+  TurnReplayResult,
 } from './chat.data'
-import { TOOL_CALL_PREFIX } from './chat.constants'
+import { TOOL_CALL_PREFIX, ERROR_PREFIX } from './chat.constants'
+
+/**
+ * 将后端 error 事件的技术性错误信息转换为用户可读的中文提示。
+ */
+function toFriendlyError(rawMessage: string): string {
+  if (rawMessage.includes('insufficient balance')) {
+    return 'AI 服务调用失败：模型账户余额不足（402），请联系管理员充值后重试。'
+  }
+  if (rawMessage.includes('401') || rawMessage.toLowerCase().includes('unauthorized')) {
+    return 'AI 服务调用失败：API Key 无效或已过期（401），请检查模型服务配置。'
+  }
+  if (rawMessage.includes('timeout') || rawMessage.toLowerCase().includes('timed out')) {
+    return 'AI 服务调用失败：请求超时，请稍后重试。'
+  }
+  if (rawMessage.includes('Connection refused') || rawMessage.includes('connect')) {
+    return 'AI 服务调用失败：无法连接模型服务，请确认网络或服务状态。'
+  }
+  return `AI 服务调用失败：${rawMessage}`
+}
 
 function parseStreamEvent(data: string): StreamEvent {
+  // 后端错误事件：data:error:{"error_code":"...","error_message":"..."}
+  // 解析后转为友好中文提示，避免把原始 JSON 直接展示给用户
+  if (data.startsWith(ERROR_PREFIX)) {
+    const raw = data.slice(ERROR_PREFIX.length)
+    try {
+      const obj = JSON.parse(raw) as Record<string, unknown>
+      const errorMessage = typeof obj.error_message === 'string' ? obj.error_message : ''
+      return { type: 'error', message: toFriendlyError(errorMessage || raw) }
+    } catch {
+      return { type: 'error', message: toFriendlyError(raw) }
+    }
+  }
   if (data.startsWith(TOOL_CALL_PREFIX)) {
     const raw = data.slice(TOOL_CALL_PREFIX.length)
     try {
@@ -35,11 +69,17 @@ export async function* streamMessage(
   conversationId?: string,
   signal?: AbortSignal,
   kbIds?: number[],
+  model?: string,
+  thinking?: boolean,
 ): AsyncGenerator<StreamEvent> {
   // send 请求只携带用户当前问题（不再传历史），历史由后端按 session_id 从 DB 取
   const body: Record<string, unknown> = { message }
   if (conversationId) body.conversationId = conversationId
   if (kbIds && kbIds.length > 0) body.kbIds = kbIds
+  // 用户选择的模型覆盖（用于调用失败后切换模型重试）
+  if (model) body.model = model
+  // 深度思考模式：后端路由到 deepseek-reasoner，失败自动降级 deepseek-chat
+  if (thinking) body.thinking = true
 
   const response = await fetch('/api/chat/send', {
     method: 'POST',
@@ -140,4 +180,43 @@ export async function fetchSessions(limit = 50): Promise<HistoryMessage[]> {
  */
 export async function clearSession(sessionId: string): Promise<void> {
   await request.delete(`/chat/sessions/${encodeURIComponent(sessionId)}`)
+}
+
+/**
+ * 查询会话事件轨迹（调试面板用）。
+ * 返回该会话所有 turn 的运行事件：turn_started / rag_retrieval / tool_call /
+ * assistant_message（内嵌 toolCallRecords 工具调用链）/ turn_finished 等。
+ */
+export async function fetchTrace(sessionId: string, limit = 200): Promise<TraceEvent[]> {
+  const res = await request.get(`/chat/trace/${encodeURIComponent(sessionId)}`, {
+    params: { limit },
+  })
+  return (res.data ?? []) as TraceEvent[]
+}
+
+/**
+ * 按 turnId 重放某次 turn，返回新旧回答对比。
+ * 不写 chat_history、不产生新事件，不污染原会话。
+ */
+export async function replayTurn(turnId: string, presetOverride?: string): Promise<TurnReplayResult> {
+  const res = await request.post('/chat/replay', {
+    turnId,
+    ...(presetOverride ? { presetOverride } : {}),
+  })
+  return res.data as TurnReplayResult
+}
+
+/**
+ * 会话分叉：从源会话复制最新 N 条历史到新会话。
+ * 事件流不复制，新会话事件从分叉时刻起独立写入。
+ */
+export async function forkSession(
+  sourceSessionId: string,
+  keepCount = 10,
+): Promise<SessionForkResult> {
+  const res = await request.post('/chat/fork', {
+    sourceSessionId,
+    keepCount,
+  })
+  return res.data as SessionForkResult
 }

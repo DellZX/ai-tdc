@@ -1,5 +1,7 @@
 package com.aitdc.config;
 
+import java.util.List;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -51,6 +53,25 @@ public class ToolExecutionProperties {
      * 默认 5 秒，避免限流时让整条 SSE 流长时间卡住。</p>
      */
     private long acquireTimeoutMs = 5_000L;
+
+    /**
+     * Hybrid 分层挂载：直接挂载真实 schema 的高频工具名白名单。
+     *
+     * <p>白名单内的静态工具以真实 ToolDefinition 直接下发给模型（可原生调用，
+     * 省一轮 search_tools 交互）；白名单外的全部工具仍走
+     * search_tools / call_tool 元工具按需检索调用。
+     * 白名单内的工具同时保留在目录中，call_tool 仍可按名调用（双通道幂等）。
+     * 留空则退化为纯元工具模式。</p>
+     */
+    private List<String> directMountTools = List.of();
+
+    public List<String> getDirectMountTools() {
+        return directMountTools;
+    }
+
+    public void setDirectMountTools(List<String> directMountTools) {
+        this.directMountTools = directMountTools;
+    }
 
     public long getCallTimeoutMs() {
         return callTimeoutMs;

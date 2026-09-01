@@ -1,0 +1,186 @@
+@import 'highlight.js/styles/github.css';
+
+/* ===== 聊天 Markdown 渲染（AI 气泡内，浅色主题） ===== */
+.chat-md-body {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #1d2129;
+  word-break: break-word;
+}
+
+.chat-md-body > :first-child {
+  margin-top: 0;
+}
+
+.chat-md-body > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-md-body p {
+  margin: 8px 0;
+}
+
+/* 标题：气泡内整体缩小一档，避免喧宾夺主 */
+.chat-md-body h1,
+.chat-md-body h2,
+.chat-md-body h3,
+.chat-md-body h4 {
+  margin: 14px 0 8px;
+  font-weight: 600;
+  color: #1d2129;
+}
+
+.chat-md-body h1 { font-size: 18px; }
+.chat-md-body h2 { font-size: 16px; }
+.chat-md-body h3 { font-size: 15px; }
+.chat-md-body h4 { font-size: 14px; }
+
+/* 列表 */
+.chat-md-body ul,
+.chat-md-body ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.chat-md-body li {
+  margin: 4px 0;
+}
+
+/* 任务列表（GFM checkbox）：去掉默认圆点 */
+.chat-md-body li.task-list-item {
+  list-style: none;
+  margin-left: -18px;
+}
+
+/* 引用：左侧色条 + 浅底 */
+.chat-md-body blockquote {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 3px solid #7b8cff;
+  background: #f7f8fc;
+  border-radius: 4px;
+  color: #4e5969;
+}
+
+/* 行内代码 */
+.chat-md-body :not(pre) > code {
+  padding: 2px 6px;
+  background: #f2f3f5;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #d63384;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+/* 表格：GFM 表格带边框 + 斑马纹，列多时横向滚动 */
+.chat-md-table-wrap {
+  overflow-x: auto;
+  margin: 10px 0;
+  border: 1px solid #e5e8ef;
+  border-radius: 8px;
+}
+
+.chat-md-body table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+.chat-md-body th,
+.chat-md-body td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e8ef;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.chat-md-body th {
+  background: #f7f8fc;
+  font-weight: 600;
+  color: #4e5969;
+}
+
+.chat-md-body tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.chat-md-body tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+
+/* 代码块：深色头栏 + 语言标签 + 复制按钮 */
+.chat-md-code-block {
+  margin: 10px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e8ef;
+  background: #f7f8fc;
+}
+
+.chat-md-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #f2f3f5;
+  border-bottom: 1px solid #e5e8ef;
+}
+
+.chat-md-code-lang {
+  font-size: 12px;
+  color: #86909c;
+  text-transform: lowercase;
+}
+
+.chat-md-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  color: #4e5969;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.chat-md-copy-btn:hover {
+  background: #e5e8ef;
+}
+
+.chat-md-code-block pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: #ffffff;
+}
+
+.chat-md-code-block pre code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  background: transparent;
+  padding: 0;
+}
+
+/* 分割线 / 链接 / 删除线 */
+.chat-md-body hr {
+  border: none;
+  border-top: 1px solid #e5e8ef;
+  margin: 12px 0;
+}
+
+.chat-md-body a {
+  color: #1652f0;
+  text-decoration: none;
+}
+
+.chat-md-body a:hover {
+  text-decoration: underline;
+}
+
+.chat-md-body del {
+  color: #86909c;
+}

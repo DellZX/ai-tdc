@@ -2,14 +2,18 @@ package com.aitdc.runtime.chat;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.mcp.tool.ChartTools;
 import com.aitdc.mcp.tool.CopyrightKpiTools;
 import com.aitdc.mcp.tool.DashiTrackTools;
@@ -21,6 +25,9 @@ import com.aitdc.mcp.tool.NeteaseCrawlerTools;
 import com.aitdc.mcp.tool.ShowstartTools;
 import com.aitdc.mcp.tool.SkillTools;
 import com.aitdc.mcp.tool.TdcTools;
+import com.aitdc.mcp.tool.ToolCallMetaTool;
+import com.aitdc.mcp.tool.ToolCatalog;
+import com.aitdc.mcp.tool.ToolSearchMetaTool;
 import com.aitdc.mcp.tool.TmeRadarTools;
 import com.aitdc.mcp.tool.TrackMktKpiTools;
 import com.aitdc.mcp.tool.TrendHotspotTools;
@@ -33,6 +40,8 @@ import com.aitdc.service.mcp.DynamicToolService;
  */
 @Service
 public class ChatToolRegistry {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatToolRegistry.class);
 
     private final TdcTools tdcTools;
     private final DmhTrackDataTools dmhTrackDataTools;
@@ -49,6 +58,7 @@ public class ChatToolRegistry {
     private final ShowstartTools showstartTools;
     private final MiscTools miscTools;
     private final DynamicToolService dynamicToolService;
+    private final ToolExecutionProperties toolProperties;
 
     public ChatToolRegistry(TdcTools tdcTools,
                             DmhTrackDataTools dmhTrackDataTools,
@@ -64,7 +74,8 @@ public class ChatToolRegistry {
                             TrackMktKpiTools trackMktKpiTools,
                             ShowstartTools showstartTools,
                             MiscTools miscTools,
-                            DynamicToolService dynamicToolService) {
+                            DynamicToolService dynamicToolService,
+                            ToolExecutionProperties toolProperties) {
         this.tdcTools = tdcTools;
         this.dmhTrackDataTools = dmhTrackDataTools;
         this.musicTools = musicTools;
@@ -80,39 +91,75 @@ public class ChatToolRegistry {
         this.showstartTools = showstartTools;
         this.miscTools = miscTools;
         this.dynamicToolService = dynamicToolService;
+        this.toolProperties = toolProperties;
     }
 
+    /**
+     * 按预设装配聊天工具（Hybrid 分层挂载）。
+     *
+     * <p>两层结构：
+     * <ol>
+     *   <li><b>直挂层</b>：{@code ai.tdc.tool.direct-mount-tools} 白名单内的高频静态工具
+     *       直接挂载真实 schema，模型可原生调用，省一轮 search_tools 交互；</li>
+     *   <li><b>元工具层</b>：白名单外的全部工具（含动态权限工具）通过
+     *       search_tools / call_tool 按需检索调用，避免数百个 schema 撑爆上下文。</li>
+     * </ol>
+     * 直挂工具同时保留在目录中，call_tool 仍可按名调用（双通道幂等）。</p>
+     */
     public List<ToolCallback> resolveTools(Authentication authentication, ChatRuntimePreset preset) {
-        LinkedHashMap<String, ToolCallback> toolMap = new LinkedHashMap<>();
-        if (preset.enableStaticTools()) {
-            addCallbacks(toolMap, tdcTools);
-            addCallbacks(toolMap, dmhTrackDataTools);
-            addCallbacks(toolMap, musicTools);
-            addCallbacks(toolMap, skillTools);
-            addCallbacks(toolMap, tmeRadarTools);
-            addCallbacks(toolMap, douyinMonitorTools);
-            addCallbacks(toolMap, copyrightKpiTools);
-            addCallbacks(toolMap, neteaseCrawlerTools);
-            addCallbacks(toolMap, dashiTrackTools);
-            addCallbacks(toolMap, chartTools);
-            addCallbacks(toolMap, trendHotspotTools);
-            addCallbacks(toolMap, trackMktKpiTools);
-            addCallbacks(toolMap, showstartTools);
-            addCallbacks(toolMap, miscTools);
+        List<ToolCallback> staticCallbacks =
+            preset.enableStaticTools() ? collectStaticCallbacks() : List.of();
+        List<ToolCallback> dynamicCallbacks =
+            preset.enableDynamicTools() && authentication != null
+                ? dynamicToolService.getToolCallbacksForUser(authentication)
+                : List.of();
+
+        if (staticCallbacks.isEmpty() && dynamicCallbacks.isEmpty()) {
+            return List.of();
         }
 
-        if (preset.enableDynamicTools() && authentication != null) {
-            for (ToolCallback callback : dynamicToolService.getToolCallbacksForUser(authentication)) {
-                toolMap.putIfAbsent(callback.getToolDefinition().name(), callback);
+        // 白名单内的高频工具直接挂载，模型可原生调用
+        List<ToolCallback> directMountCallbacks = pickDirectMountCallbacks(staticCallbacks);
+
+        // 目录仍包含全部工具（含直挂），长尾工具靠元工具检索调用
+        ToolCatalog catalog = new ToolCatalog(staticCallbacks, dynamicCallbacks);
+
+        log.debug("resolveTools: directMount={}, catalogSize={}, dynamic={}",
+            directMountCallbacks.stream().map(c -> c.getToolDefinition().name()).toList(),
+            catalog.size(), dynamicCallbacks.size());
+
+        List<ToolCallback> tools = new ArrayList<>(directMountCallbacks.size() + 2);
+        tools.addAll(directMountCallbacks);
+        tools.add(new ToolSearchMetaTool(catalog));
+        tools.add(new ToolCallMetaTool(catalog));
+        return tools;
+    }
+
+    /** 从静态工具中挑出白名单内的高频工具（保持定义顺序，便于日志与排查稳定） */
+    private List<ToolCallback> pickDirectMountCallbacks(List<ToolCallback> staticCallbacks) {
+        Set<String> allowlist = new HashSet<>(toolProperties.getDirectMountTools());
+        if (allowlist.isEmpty()) {
+            return List.of();
+        }
+
+        List<ToolCallback> picked = new ArrayList<>();
+        for (ToolCallback callback : staticCallbacks) {
+            if (allowlist.contains(callback.getToolDefinition().name())) {
+                picked.add(callback);
             }
         }
-
-        return new ArrayList<>(toolMap.values());
+        return picked;
     }
 
-    private void addCallbacks(LinkedHashMap<String, ToolCallback> toolMap, Object toolBean) {
-        for (ToolCallback callback : Arrays.asList(ToolCallbacks.from(toolBean))) {
-            toolMap.putIfAbsent(callback.getToolDefinition().name(), callback);
+    /** 收集全部静态工具回调（14 个 *Tools bean） */
+    private List<ToolCallback> collectStaticCallbacks() {
+        List<ToolCallback> callbacks = new ArrayList<>();
+        for (Object toolBean : Arrays.asList(
+                tdcTools, dmhTrackDataTools, musicTools, skillTools, tmeRadarTools,
+                douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
+                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, miscTools)) {
+            callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
+        return callbacks;
     }
 }

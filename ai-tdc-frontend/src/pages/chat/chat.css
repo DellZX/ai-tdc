@@ -137,38 +137,224 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03) !important;
 }
 
-.tool-call-space {
-  margin-bottom: 8px !important;
+/* ===== 工具调用链（整体可展开收起，类似"思考过程"样式） ===== */
+.tool-chain {
+  margin-bottom: 8px;
+  border: 1px solid #e5e8ef;
+  border-radius: 10px;
+  background: #fafbfc;
+  overflow: hidden;
 }
 
-.tool-call-tag {
-  display: inline-flex !important;
+.tool-chain-header {
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
   font-size: 12px;
-  padding: 2px 8px !important;
-  margin: 0 !important;
-  border-radius: 6px !important;
+  color: #4e5969;
+  transition: background-color 0.15s ease;
+}
+
+.tool-chain-header:hover {
+  background: #f2f3f5;
+}
+
+.tool-chain-state-icon {
+  font-size: 13px;
+}
+
+.tool-chain-state-icon.running {
+  color: #1652f0;
+}
+
+.tool-chain-state-icon.success {
+  color: #00b42a;
+}
+
+.tool-chain-state-icon.error {
+  color: #f53f3f;
+}
+
+.tool-chain-tool-icon {
+  font-size: 12px;
+  color: #86909c;
+}
+
+.tool-chain-summary {
+  flex: 1;
+  text-align: left;
   line-height: 18px;
 }
 
-.tool-call-icon {
-  font-size: 12px;
-  opacity: 0.8;
+.tool-chain-arrow {
+  font-size: 11px;
+  color: #86909c;
+  transition: transform 0.2s ease;
 }
 
-.tool-call-name {
+.tool-chain-body {
+  border-top: 1px solid #eef0f4;
+  padding: 6px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tool-chain-item {
+  border-radius: 8px;
+}
+
+.tool-chain-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  color: #1d2129;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+
+.tool-chain-item-head:hover {
+  background: #f2f3f5;
+}
+
+.tool-chain-item-status {
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tool-chain-item-status.running {
+  color: #1652f0;
+}
+
+.tool-chain-item-status.success {
+  color: #00b42a;
+}
+
+.tool-chain-item-status.error {
+  color: #f53f3f;
+}
+
+.tool-chain-item-name {
   font-weight: 500;
 }
 
-.tool-call-dot {
-  opacity: 0.5;
-  margin: 0 2px;
+.tool-chain-item-label {
+  font-size: 11px;
+  color: #86909c;
 }
 
-.tool-call-label {
+.tool-chain-item-arrow {
+  margin-left: auto;
+  font-size: 10px;
+  color: #a9aeb8;
+  transition: transform 0.2s ease;
+}
+
+.tool-chain-item-detail {
+  padding: 0 8px 8px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tool-chain-detail-title {
   font-size: 11px;
-  opacity: 0.9;
+  color: #86909c;
+  margin-bottom: 4px;
+}
+
+.tool-chain-detail-pre {
+  margin: 0;
+  padding: 8px 10px;
+  background: #f7f8fa;
+  border: 1px solid #eef0f4;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #4e5969;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 200px;
+  overflow-y: auto;
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+}
+
+/* 模型选择按钮（模式栏右侧，替代 antd Select —— 其弹层在本页定位异常） */
+.chat-model-btn {
+  margin-left: auto;
+}
+
+/* 下拉按钮中的小箭头 */
+.chat-mode-caret {
+  font-size: 10px;
+  color: #a9aeb8;
+}
+
+/* 轻量下拉容器：纯 CSS 定位，绕开 antd Trigger 在浏览器非 100% 缩放下弹层定位飞出的问题 */
+.chat-dd {
+  position: relative;
+}
+
+.chat-dd-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  min-width: 150px;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e5e8ef;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+  z-index: 1000;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.chat-dd-menu.right {
+  left: auto;
+  right: 0;
+}
+
+.chat-dd-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #4e5566;
+  white-space: nowrap;
+}
+
+.chat-dd-item:hover {
+  background: #f5f6fa;
+}
+
+.chat-dd-item.active {
+  color: #e51717;
+  font-weight: 500;
+  background: #fdf0f0;
+}
+
+/* skill 输入提示菜单（挂输入卡片上方，两行结构） */
+.chat-skill-dd {
+  position: relative;
+}
+
+.chat-skill-dd .chat-dd-menu {
+  min-width: 260px;
 }
 
 .tool-tip-content {
@@ -215,7 +401,13 @@
   color: #4e5969;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  user-select: none;
+  /* 只对颜色过渡，不做位移/缩放，避免下拉选择类触发点击"动"的观感 */
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.chat-mode-btn:active {
+  transform: none !important;
 }
 
 .chat-mode-btn:hover {
@@ -228,6 +420,14 @@
   border-color: transparent;
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(229, 23, 23, 0.25);
+}
+
+/* 深度思考开关：与模式按钮区分，用紫色高亮 */
+.chat-thinking-btn.active {
+  background: linear-gradient(135deg, #722ed1 0%, #9254de 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(114, 46, 209, 0.25);
 }
 
 .chat-active-skill {
@@ -343,14 +543,18 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  transition: all 0.2s ease;
+  /* 只做颜色/阴影过渡，不做位移/缩放，避免悬浮与点击造成页面抖动 */
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .chat-fab:hover {
-  transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
   color: #e51717;
   border-color: #ffd9d9;
+}
+
+.chat-fab:active {
+  transform: none !important;
 }
 
 .chat-fab.active {
@@ -365,6 +569,13 @@
 
 .chat-history-drawer-root {
   z-index: 100;
+  /* 关闭抽屉开关滑入/淡入动画，避免点击按钮时弹层动画造成画面抖动 */
+  .ant-drawer-content-wrapper {
+    transition: none !important;
+  }
+  .ant-drawer-mask {
+    transition: none !important;
+  }
 }
 
 .chat-history-drawer .ant-drawer-header {
@@ -388,6 +599,148 @@
 
 .chat-new-btn:hover {
   opacity: 0.92;
+}
+
+/* ===== 事件轨迹调试面板 ===== */
+.chat-trace-drawer-root {
+  z-index: 100;
+}
+
+.chat-trace-drawer .ant-drawer-body {
+  padding: 16px;
+}
+
+.trace-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.trace-turns {
+  background: transparent;
+}
+
+.trace-turn-preview {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trace-turn-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trace-event {
+  border: 1px solid #e5e8ef;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fafbfc;
+}
+
+.trace-event-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.trace-payload {
+  margin: 8px 0 0;
+}
+
+.trace-payload-json {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #4e5969;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.trace-tool-chain {
+  margin-top: 8px;
+}
+
+.trace-tool-chain-title {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.trace-tool-chain-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.trace-tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: #f2f3f5;
+  color: #4e5969;
+  border: 1px solid #e5e8ef;
+  cursor: default;
+}
+
+.trace-tool-chip.success {
+  background: #f6ffed;
+  border-color: #b7eb8f;
+}
+
+.trace-tool-chip.error {
+  background: #fff2f0;
+  border-color: #ffccc7;
+}
+
+.trace-tool-chip-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trace-tool-chip-ms {
+  color: #86909c;
+  font-size: 11px;
+}
+
+.trace-replay-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trace-replay-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.trace-replay-block {
+  border: 1px solid #e5e8ef;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fafbfc;
+}
+
+.trace-replay-text {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
 }
 
 .chat-history-label {

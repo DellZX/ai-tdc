@@ -31,6 +31,8 @@ import reactor.core.publisher.Sinks;
  *       认证信息也不会丢失。</li>
  *   <li><b>超时控制</b>：通过 {@code CompletableFuture.supplyAsync + get(timeout)} 限制单次工具调用时长，
  *       超时返回结构化错误，避免下游挂掉时整条流卡死。</li>
+ *   <li><b>并发限流</b>：通过 {@link ToolConcurrencyLimiter} 按 tool_name 维度限流 + 全局兜底，
+ *       单 turn 内多工具并发时避免热点工具（如榜单查询）被打爆。</li>
  *   <li><b>结果截断</b>：超过 {@link ToolExecutionProperties#getMaxResultChars()} 字符时截断并追加提示，
  *       防止 center-data 大返回打爆模型 token。</li>
  *   <li><b>结构化错误</b>：失败时返回 {@code {"error_code":"...","error_message":"...","tool_name":"..."}}
@@ -50,17 +52,20 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private final SessionEventService sessionEventService;
     private final McpToolLogService mcpToolLogService;
     private final ToolExecutionProperties toolProperties;
+    private final ToolConcurrencyLimiter concurrencyLimiter;
     private final String sessionId;
     private final String turnId;
     // 认证上下文：每次工具调用前会重新写入 AuthContextHolder
     private final String bearerToken;
     private final String userEmail;
     private final Integer userId;
-    private final List<ToolCallRecord> records = new ArrayList<>();
+    // 并发限流生效后，同一 wrapper 的 call() 可能在多线程并发进入，必须用线程安全容器
+    private final List<ToolCallRecord> records = java.util.Collections.synchronizedList(new ArrayList<>());
 
     public ToolCallbackEventWrapper(ToolCallback delegate, Sinks.Many<String> sink,
                                     ObjectMapper objectMapper, SessionEventService sessionEventService,
                                     McpToolLogService mcpToolLogService, ToolExecutionProperties toolProperties,
+                                    ToolConcurrencyLimiter concurrencyLimiter,
                                     String sessionId, String turnId,
                                     String bearerToken, String userEmail,
                                     Integer userId) {
@@ -70,6 +75,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         this.sessionEventService = sessionEventService;
         this.mcpToolLogService = mcpToolLogService;
         this.toolProperties = toolProperties;
+        this.concurrencyLimiter = concurrencyLimiter;
         this.sessionId = sessionId;
         this.turnId = turnId;
         this.bearerToken = bearerToken;
@@ -90,9 +96,16 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
         emitEvent(toolName, "running", toolInput, null);
 
+        // 并发治理：拿不到 permit 视为限流失败，直接返回结构化错误，不再执行下游调用
+        boolean acquired = concurrencyLimiter.tryAcquire(toolName, toolProperties.getAcquireTimeoutMs());
+        if (!acquired) {
+            long durationMs = System.currentTimeMillis() - startedAt;
+            String msg = "工具并发超限（等待 " + toolProperties.getAcquireTimeoutMs() + "ms 未获得执行许可），请稍后重试";
+            return handleToolFailure(toolName, toolInput, "rate_limited", msg, durationMs);
+        }
+
         try {
-            // 关键：在工具调用线程内重新注入认证上下文，解决 Reactor 异步线程 ThreadLocal 丢失问题
-            populateAuthContext();
+            // 认证上下文注入已移入 invokeWithTimeout 的执行线程内（见该方法注释）
             String rawResult = invokeWithTimeout(toolInput, toolName);
             String truncated = truncateResult(rawResult);
             long durationMs = System.currentTimeMillis() - startedAt;
@@ -129,8 +142,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             log.error("Tool error: {}, error: {}", toolName, errorMsg, e);
             return handleToolFailure(toolName, toolInput, "execution_error", errorMsg, durationMs);
         } finally {
-            // 调用结束清理本线程的 ThreadLocal，避免线程池复用导致的认证串号
-            AuthContextHolder.clear();
+            // 无论成功失败都要释放并发许可，否则会造成许可泄漏
+            concurrencyLimiter.release(toolName);
         }
     }
 
@@ -140,9 +153,20 @@ public class ToolCallbackEventWrapper implements ToolCallback {
      * <p>用 {@link CompletableFuture#supplyAsync} 在 ForkJoinPool 上执行实际工具调用，
      * 主线程通过 {@link CompletableFuture#get(long, TimeUnit)} 限时等待。
      * 超时不强制中断后台任务（工具调用可能已下发到下游），但本次结果以 timeout 错误返回。</p>
+     *
+     * <p>认证上下文注入必须在 supplyAsync 的 lambda 内执行：AuthContextHolder 基于 ThreadLocal，
+     * 在 wrapper 线程上 populate 不会被 ForkJoinPool 的执行线程看到（曾导致工具调用
+     * 不带任何认证头访问 center-data 而 401）。ForkJoinPool 线程会被复用，finally 中必须清理。</p>
      */
     private String invokeWithTimeout(String toolInput, String toolName) throws TimeoutException, ExecutionException, InterruptedException {
-        CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> delegate.call(toolInput));
+        CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
+            populateAuthContext();
+            try {
+                return delegate.call(toolInput);
+            } finally {
+                AuthContextHolder.clear();
+            }
+        });
         return future.get(toolProperties.getCallTimeoutMs(), TimeUnit.MILLISECONDS);
     }
 

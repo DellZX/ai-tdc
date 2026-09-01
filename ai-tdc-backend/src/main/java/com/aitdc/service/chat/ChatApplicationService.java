@@ -48,9 +48,15 @@ public class ChatApplicationService {
     private static final Logger log = LoggerFactory.getLogger(ChatApplicationService.class);
     private static final String TOKEN_EMAIL_KEY_PREFIX = "ai-tdc:token-email:";
     private static final int HISTORY_LIMIT = 20;
+    /** DeepSeek 模型失败时的降级兜底默认模型（V4 最新）。
+     *  注意：深度思考（thinking）不是独立模型，通过请求里的 thinking 参数控制（见 attemptStream），
+     *  旧的 deepseek-chat / deepseek-reasoner 已于 2026-07-24 官方停用。 */
+    private static final String DEEPSEEK_CHAT = "deepseek-v4-flash";
     private static final com.fasterxml.jackson.databind.ObjectMapper ERROR_MAPPER = new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final ChatClient chatClient;
+    /** 备用模型客户端（DeepSeek）：主模型失败时自动降级 / 深度思考模式使用 */
+    private final ChatClient fallbackChatClient;
     private final ChatHistoryService chatHistoryService;
     private final ChatRuntimeExecutor chatRuntimeExecutor;
     private final ChatUserMessageService chatUserMessageService;
@@ -61,6 +67,8 @@ public class ChatApplicationService {
     private final com.aitdc.runtime.workflow.WorkflowRuntimeExecutor workflowRuntimeExecutor;
 
     public ChatApplicationService(ChatClient chatClient,
+                                  @org.springframework.beans.factory.annotation.Qualifier("fallbackChatClient")
+                                  ChatClient fallbackChatClient,
                                   ChatHistoryService chatHistoryService,
                                   ChatRuntimeExecutor chatRuntimeExecutor,
                                   ChatUserMessageService chatUserMessageService,
@@ -70,6 +78,7 @@ public class ChatApplicationService {
                                   com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor,
                                   com.aitdc.runtime.workflow.WorkflowRuntimeExecutor workflowRuntimeExecutor) {
         this.chatClient = chatClient;
+        this.fallbackChatClient = fallbackChatClient;
         this.chatHistoryService = chatHistoryService;
         this.chatRuntimeExecutor = chatRuntimeExecutor;
         this.chatUserMessageService = chatUserMessageService;
@@ -132,7 +141,9 @@ public class ChatApplicationService {
             );
 
             // 阶段5: 订阅 ChatClient 流式输出, 绑定完成/错误/取消回调
-            return subscribeStream(prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink);
+            return subscribeStream(
+                prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
+                request.model(), Boolean.TRUE.equals(request.thinking()));
         } catch (RuntimeException error) {
             return Flux.error(error);
         }
@@ -193,9 +204,17 @@ public class ChatApplicationService {
     /**
      * 订阅 ChatClient 流式输出, 绑定完成/错误/取消回调, 返回 sink 的 Flux。
      *
+     * <p>模型路由与自动降级（用户无感知）：
+     * <ul>
+     *   <li>用户手动选择 DeepSeek 系模型 → 备用客户端 + 该模型，失败自动退到默认 DeepSeek 模型</li>
+     *   <li>用户选择 MiniMax 系模型 → 主客户端，失败自动降级到默认 DeepSeek 模型重发</li>
+     * </ul>
+     *
+     * <p>“深度思考”（thinking）是与模型解耦的开关，通过 DeepSeek 请求的 thinking 参数（enabled/disabled）
+     * 控制，不再切换模型（见 attemptStream）。
+     *
      * <p>流式链路构造集中在这里, 主方法只做编排。
-     * 前端断开时显式 dispose 上游 ChatClient 流, 避免后端继续烧 token
-     * (之前是 fire-and-forget, 前端关浏览器后端还在生成直到流自然结束)。
+     * 前端断开时显式 dispose 上游 ChatClient 流, 避免后端继续烧 token。
      */
     private Flux<String> subscribeStream(PreparedChatRuntime prepared,
                                          StringBuilder responseBuilder,
@@ -203,11 +222,59 @@ public class ChatApplicationService {
                                          String turnId,
                                          Integer userId,
                                          long startedAt,
-                                         Sinks.Many<String> sink) {
-        var promptSpec = chatClient.prompt().messages(prepared.messages());
+                                         Sinks.Many<String> sink,
+                                         String modelOverride,
+                                         boolean thinking) {
+        boolean deepSeekOverride = modelOverride != null
+            && modelOverride.toLowerCase().startsWith("deepseek");
+
+        java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef =
+            new java.util.concurrent.atomic.AtomicReference<>();
+
+        // 深度思考通过 thinking 参数控制，不再强制切到某个"推理模型"；
+        // 路由只看用户选的模型属于哪个客户端（deepseek 开头 → 备用客户端，其余 → 主客户端）
+        boolean firstUseFallback = deepSeekOverride;
+        String firstModel = modelOverride;
+
+        attemptStream(0, firstUseFallback, firstModel, thinking, prepared, responseBuilder,
+            sessionId, turnId, userId, startedAt, sink, upstreamRef);
+
+        return sink.asFlux().doOnCancel(() -> {
+            log.info("Client disconnected, cancelling upstream ChatClient stream: sessionId={}, turnId={}",
+                sessionId, turnId);
+            reactor.core.Disposable upstream = upstreamRef.get();
+            if (upstream != null && !upstream.isDisposed()) {
+                upstream.dispose();
+            }
+            handleClientDisconnect(prepared, sessionId, turnId, userId, startedAt);
+        });
+    }
+
+    /**
+     * 发起一次流式调用尝试。
+     *
+     * @param attemptNo 尝试序号（0 起）；失败时若 attemptNo=0 统一降级到默认 DeepSeek 模型再试一次
+     * @param useFallback true=备用客户端（DeepSeek），false=主客户端（MiniMax）
+     * @param model      模型名；null 表示用客户端默认模型
+     * @param thinking   深度思考开关：true=enabled，false=disabled。仅对 DeepSeek 请求注入 thinking 参数
+     */
+    private void attemptStream(int attemptNo,
+                               boolean useFallback,
+                               String model,
+                               boolean thinking,
+                               PreparedChatRuntime prepared,
+                               StringBuilder responseBuilder,
+                               String sessionId,
+                               String turnId,
+                               Integer userId,
+                               long startedAt,
+                               Sinks.Many<String> sink,
+                               java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef) {
+        ChatClient client = useFallback ? fallbackChatClient : chatClient;
+        var promptSpec = client.prompt().messages(prepared.messages());
+        applyModelOptions(promptSpec, useFallback, model, thinking);
         if (!prepared.wrappedTools().isEmpty()) {
-            Object[] toolArguments = prepared.wrappedTools().toArray();
-            promptSpec.tools(toolArguments);
+            promptSpec.tools(prepared.wrappedTools().toArray());
         }
 
         reactor.core.Disposable upstream = promptSpec.stream().content()
@@ -220,15 +287,51 @@ public class ChatApplicationService {
             .doOnComplete(() -> handleCompletion(
                 prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink
             ))
-            .doOnError(error -> handleError(prepared, sessionId, turnId, userId, startedAt, error, sink))
+            .doOnError(error -> {
+                // 首次失败 → 统一降级到默认 DeepSeek 模型重发（用户无感知）
+                if (attemptNo == 0) {
+                    log.warn("Model call failed, degrading to default DeepSeek model: sessionId={}, turnId={}, error={}",
+                        sessionId, turnId, error.getMessage());
+                    if (!useFallback) {
+                        String notice = "\n\n> ⚠️ 主模型调用失败，已自动切换备用模型重新回答…\n\n";
+                        responseBuilder.append(notice);
+                        sink.tryEmitNext(notice);
+                    }
+                    attemptStream(1, true, DEEPSEEK_CHAT, thinking, prepared, responseBuilder,
+                        sessionId, turnId, userId, startedAt, sink, upstreamRef);
+                    return;
+                }
+                handleError(prepared, sessionId, turnId, userId, startedAt, error, sink);
+            })
             .subscribe();
+        upstreamRef.set(upstream);
+    }
 
-        return sink.asFlux().doOnCancel(() -> {
-            log.info("Client disconnected, cancelling upstream ChatClient stream: sessionId={}, turnId={}",
-                sessionId, turnId);
-            upstream.dispose();
-            handleClientDisconnect(prepared, sessionId, turnId, userId, startedAt);
-        });
+    /**
+     * 把模型名与深度思考开关落到 ChatClient 的请求 options 上。
+     *
+     * <p>DeepSeek（备用客户端）通过 openai-java SDK 的 extraBody 注入 thinking 参数
+     * （官方认 thinking={"type":"enabled/disabled"}），与模型选择解耦；
+     * MiniMax（主客户端）不支持该参数，仅设置模型名。
+     */
+    private static void applyModelOptions(
+            org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec promptSpec,
+            boolean useFallback, String model, boolean thinking) {
+        if (useFallback) {
+            org.springframework.ai.openai.OpenAiChatOptions.Builder builder =
+                org.springframework.ai.openai.OpenAiChatOptions.builder();
+            if (model != null && !model.isBlank()) {
+                builder.model(model);
+            }
+            // deepseek-v4 的思考模式就是 thinking 参数开关，无需切换模型
+            builder.extraBody(java.util.Map.of("thinking",
+                java.util.Map.of("type", thinking ? "enabled" : "disabled")));
+            // Spring AI 2.0 的 options(...) 泛型要求 ChatOptions.Builder<?>，直接传 builder 而非 builder.build()
+            promptSpec.options(builder);
+        } else if (model != null && !model.isBlank()) {
+            promptSpec.options(
+                org.springframework.ai.chat.prompt.ChatOptions.builder().model(model));
+        }
     }
 
     public List<ChatHistory> history(String sessionId, Integer limit) {

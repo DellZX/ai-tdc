@@ -9,9 +9,15 @@ spring:
     openai:
       api-key: ${OPENAI_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
       base-url: ${OPENAI_BASE_URL:https://api.minimaxi.com/v1}
+      # 大模型 API 单次调用超时（含流式读取整段时间）。底层 openai-java SDK 默认 60s，
+      # 长回答/多轮工具调用会被 OkHttp callTimeout 掐断（StreamResetException: CANCEL）。
+      # 上限 1 小时，覆盖超长任务（多轮工具调用 + 长文本生成）
+      timeout: ${OPENAI_TIMEOUT:3600s}
       chat:
         options:
-          model: ${OPENAI_MODEL:abab6.5s-chat}
+          # 主客户端默认模型升级为 MiniMax 最新旗舰 MiniMax-M3（2026-06 发布）。
+          # 旧的 abab6.5s-chat 为早期模型，已过时；M3 失败时后端自动降级到 DeepSeek。
+          model: ${OPENAI_MODEL:MiniMax-M3}
       embedding:
         options:
           model: ${EMBEDDING_MODEL:embo-01}
@@ -70,6 +76,26 @@ tdc:
     sentinel-master: redis-pro-centerservice-all
     sentinel-nodes: service-centerservice-pro-sentinels01.taihe.site:26379,service-centerservice-pro-sentinels02.taihe.site:26379,service-centerservice-pro-sentinels03.taihe.site:26379
 
+# 工具执行治理（超时/截断/并发限流），对应 ToolExecutionProperties
+ai:
+  tdc:
+    tool:
+      # 单次工具调用超时（毫秒）
+      call-timeout-ms: ${AI_TDC_TOOL_CALL_TIMEOUT_MS:30000}
+      # 工具结果最大字符数，超过截断
+      max-result-chars: ${AI_TDC_TOOL_MAX_RESULT_CHARS:8000}
+      # 同一工具名的最大并发数（0=不限制）
+      max-concurrent-per-tool: ${AI_TDC_TOOL_MAX_CONCURRENT_PER_TOOL:2}
+      # 全部工具的总并发上限（0=不限制）
+      max-concurrent-total: ${AI_TDC_TOOL_MAX_CONCURRENT_TOTAL:8}
+      # 等待并发许可的最长时间（毫秒），超时返回 rate_limited 错误
+      acquire-timeout-ms: ${AI_TDC_TOOL_ACQUIRE_TIMEOUT_MS:5000}
+      # Hybrid 分层挂载：直接挂载真实 schema 的高频工具白名单（工具名 = @Tool 方法名）。
+      # 白名单内工具模型可原生调用（省一轮 search_tools 交互）；其余工具走元工具检索。
+      # 调整名单只需改此处配置，无需改代码。可通过环境变量 AI_TDC_TOOL_DIRECT_MOUNT_TOOLS
+      # 覆盖（逗号分隔）；传空字符串退化为纯元工具模式。
+      direct-mount-tools: ${AI_TDC_TOOL_DIRECT_MOUNT_TOOLS:getSongList,getTrackDetail,getTopSongs,getSoaringSongs,getTopArtists,getPlatformStats,getWorkbenchSummary,getTrackTrend,getSongChart,getSongDouyinUsage,listMonitorTracks,listInfringingTracks,getInfringingSummary,listMonitorSongs,listHotspot,getHotspotDetail,songQuickStats,songBasicInfo,fuzzySearchNeteaseTrack,searchDmhSongs}
+
 # ai-tdc 本地登录配置
 # 不再代理调用 center-data 的 /backend/login（验证码流程过于复杂）。
 # 改为本地校验固定密码 + 用户名查询 backend_user 表，生成 token 写入 Redis。
@@ -86,6 +112,12 @@ ai-tdc:
 minimax:
   api-key: ${MINIMAX_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
   base-url: ${MINIMAX_BASE_URL:https://api.minimaxi.com}
+
+# DeepSeek 备用模型：主模型（MiniMax）调用失败时自动降级；深度思考模式走 deepseek-reasoner
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:REDACTED_DEEPSEEK_API_KEY}
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+  timeout: ${DEEPSEEK_TIMEOUT:3600s}
 
 # 飞书集成配置（与 center-data 保持一致）
 # 用途：Skill 推送任务结果到用户飞书、消息通知
@@ -106,7 +138,8 @@ feishu:
     new-track-chart: AAqtRPLD3jxFO
 
 server:
-  port: 8180
+  # 统一端口为 8280，与 application-local.yml、前端 vite 代理一致，避免 8180/8280 混用
+  port: 8280
 
 logging:
   level:

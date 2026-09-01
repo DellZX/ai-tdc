@@ -1,5 +1,0 @@
-Active code page: 65001
-运行在除错模式中. 
-运行在除错模式中. 
-initdb: 错误: program "postgres" was found by "e:/workSpace/trae-solo/refact/ai-tdc/.tools/pgsql/bin/initdb.exe" but was not the same version as initdb
-INITDB_EXIT=1

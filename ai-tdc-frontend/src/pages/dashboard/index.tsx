@@ -147,7 +147,10 @@ function DashboardPage() {
           className="dashboard-card"
           title={<span><CustomerServiceOutlined className="card-icon morning" />音乐早报</span>}
         >
-          <div className="card-desc">每日生成音乐行业热点早报，包含热歌榜、抖音趋势等行业动态</div>
+          <div className="card-desc">
+            每天想快速了解行业发生了什么？点击后 AI 自动汇总昨日热歌榜、抖音热门BGM、
+            行业大事，生成一份 5 分钟可读完的早报。
+          </div>
           <div className="card-action">
             <Button type="primary" onClick={handleGetMorning}>生成今日早报</Button>
           </div>
@@ -157,7 +160,10 @@ function DashboardPage() {
           className="dashboard-card"
           title={<span><FileTextOutlined className="card-icon weekly" />AI周报</span>}
         >
-          <div className="card-desc">基于工具使用数据和行业榜单，自动生成周度工作洞察报告</div>
+          <div className="card-desc">
+            不知道周报写什么？选好日期范围，AI 汇总你这段时间用过的 AI 工具和数据查询记录，
+            自动生成一份工作周报初稿，可直接复制使用。
+          </div>
           <Space direction="vertical" style={{ width: '100%' }}>
             <RangePicker value={dateRange} onChange={(dates) => dates && setDateRange(dates as [Dayjs, Dayjs])} style={{ width: '100%' }} />
             <Button type="primary" onClick={handleGenerateWeekly} loading={weeklyLoading}>生成周报</Button>
@@ -168,7 +174,10 @@ function DashboardPage() {
           className="dashboard-card"
           title={<span><UserAddOutlined className="card-icon onboarding" />新人导师</span>}
         >
-          <div className="card-desc">AI入职导师，提供TDC、版权、营销等业务的快速入门指引</div>
+          <div className="card-desc">
+            刚入职不知道从哪下手？选一个主题，AI 导师为你整理该业务的入门指南、
+            常用功能和上手路径。
+          </div>
           <Space direction="vertical" style={{ width: '100%' }}>
             <Select
               value={selectedTopic}

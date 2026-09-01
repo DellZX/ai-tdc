@@ -44,12 +44,14 @@ function Clear-LogFile($path) {
 }
 
 function Start-LoggedProcess($filePath, $arguments, $workingDirectory, $stdoutLog, $stderrLog) {
+    # 静默后台执行：隐藏子 PowerShell 窗口，避免占用交互界面；日志重定向到文件
     return Start-Process `
         -FilePath $filePath `
         -ArgumentList $arguments `
         -WorkingDirectory $workingDirectory `
         -RedirectStandardOutput $stdoutLog `
         -RedirectStandardError $stderrLog `
+        -WindowStyle Hidden `
         -PassThru
 }
 
@@ -117,9 +119,10 @@ Write-Host "  Log dir   = $LogDir" -ForegroundColor Gray
 $backendRunnerLines = @(
     ". `"$ProjectRoot\env.ps1`" | Out-Null",
     "Set-Location `"$BackendDir`"",
-    "mvn -DskipTests -Dmaven.compiler.encoding=UTF-8 compile",
+    'mvn -q clean package -DskipTests "-Dmaven.compiler.encoding=UTF-8"',
     "if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }",
-    "mvn spring-boot:run ""-Dspring-boot.run.profiles=local"""
+    # 用 JAR 运行，避免 IDE 的 JDT 语言服务器污染 target/classes 导致运行时 ClassNotFoundException/TypeNotPresentException
+    "java -jar `"target\ai-tdc-backend-0.0.1-SNAPSHOT.jar`" --spring.profiles.active=local"
 )
 $frontendRunnerLines = @(
     "Set-Location `"$FrontendDir`"",

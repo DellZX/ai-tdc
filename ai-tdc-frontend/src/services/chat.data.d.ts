@@ -15,6 +15,7 @@ export interface ToolCallInfo {
 export type StreamEvent =
   | { type: 'text'; content: string }
   | { type: 'tool_call'; toolCall: ToolCallInfo }
+  | { type: 'error'; message: string }
 
 export interface HistoryMessage {
   id: number
@@ -25,4 +26,46 @@ export interface HistoryMessage {
   model?: string
   tokens?: number
   createdAt?: string
+}
+
+/** 会话事件轨迹中的工具调用记录（assistant_message 事件 payload 内嵌） */
+export interface TraceToolCallRecord {
+  name?: string
+  args?: string
+  result?: string
+  status?: string
+  durationMs?: number
+}
+
+/** 会话事件轨迹（GET /chat/trace/{sessionId}） */
+export interface TraceEvent {
+  id: number
+  sessionId: string
+  turnId: string
+  userId?: number
+  eventType: string
+  eventPayload?: Record<string, unknown> | null
+  createdAt?: string
+}
+
+/** Turn 回放对比结果（POST /chat/replay） */
+export interface TurnReplayResult {
+  originalTurnId: string
+  replayTurnId: string
+  originalMessage?: string
+  originalPreset?: string
+  originalAnswer?: string
+  replayedAnswer?: string
+  replayedAt?: string
+  latencyMs?: number
+  presetUsed?: string
+  identical: boolean
+  diffSummary?: string
+}
+
+/** 会话分叉结果（POST /chat/fork） */
+export interface SessionForkResult {
+  sourceSessionId: string
+  targetSessionId: string
+  forkedCount: number
 }

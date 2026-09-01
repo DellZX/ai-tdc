@@ -1,0 +1,100 @@
+spring:
+  application:
+    name: ai-tdc
+  ai:
+    mcp:
+      server:
+        name: ai-tdc-mcp-server
+        version: 1.0.0
+    openai:
+      api-key: ${OPENAI_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
+      base-url: ${OPENAI_BASE_URL:https://api.minimaxi.com/v1}
+      chat:
+        options:
+          # MiniMax-Text-01 是目前唯一通过"两轮 function calling"对照实验的模型：
+          # abab6.5s-chat 第二轮只会输出伪代码不再发起 tool_call；abab6.5g-chat 直接幻觉编数据
+          model: ${OPENAI_MODEL:MiniMax-Text-01}
+  datasource:
+    tdc:
+      # TDC 主库（center-data MySQL，本地 8088 端口的 center-data 服务连接的库）
+      # 实际开发用测试环境 MySQL 10.16.10.82:3306/center_data
+      jdbc-url: jdbc:mysql://10.16.10.82:3306/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: centerdata_wr
+      password: REDACTED_DB_PASSWORD
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      pool-name: TdcHikariPool
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 5000
+    ai-tdc:
+      # AI-TDC 业务库（Docker 容器 pg16 @ 192.168.11.128:5432，初始库 dev_db，后续创建 ai_tdc）
+      jdbc-url: jdbc:postgresql://192.168.11.128:5432/ai_tdc?stringtype=unspecified
+      username: admin
+      password: REDACTED_PG_PASSWORD
+      driver-class-name: org.postgresql.Driver
+      pool-name: AiTdcHikariPool
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 5000
+  data:
+    redis:
+      # Redis 8.0 Docker 容器 @ 192.168.11.128:6379
+      host: 192.168.11.128
+      port: 6379
+      password: REDACTED_REDIS_PASSWORD
+      database: 0
+      lettuce:
+        pool:
+          max-active: 4
+          max-idle: 2
+          min-idle: 0
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.aitdc.model
+
+tdc:
+  api:
+    # 本地开发：直接指定 center-data 测试服务器地址，跳过 Nacos 服务发现
+    # center-data 测试服务器在 10.20.120.173:8088，servlet context-path 为 /center-data
+    # 工具方法路径用 /backend/xxx，拼接后为 http://10.20.120.173:8088/center-data/backend/xxx
+    base-url: http://10.20.120.173:8088/center-data
+  redis:
+    database: 0
+    sentinel-master:
+    sentinel-nodes:
+
+ai-tdc:
+  auth:
+    local-password: REDACTED_LOCAL_PASSWORD
+    default-email-suffix: "@taihe.com"
+
+minimax:
+  api-key: ${MINIMAX_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
+  base-url: ${MINIMAX_BASE_URL:https://api.minimaxi.com}
+
+feishu:
+  app-id: ${FEISHU_APP_ID:cli_a636c2889f92d00b}
+  app-secret: ${FEISHU_APP_SECRET:REDACTED_FEISHU_APP_SECRET}
+  root-folder-token: ${FEISHU_ROOT_FOLDER_TOKEN:UMITfHNeXlfP3GdkepXceBJCnmg}
+  notify-email: ${FEISHU_NOTIFY_EMAIL:fanzongxuan@taihe.com}
+  base-url: ${FEISHU_BASE_URL:https://open.feishu.cn}
+  template-id-map:
+    chart: AAqhuYyIoNmuQ
+    soar: AAqhucu3rIvt3
+    douyin: AAqXWW7V9ErNq
+    evaluate: AAq2fMoVMKHlb
+    kpi: AAqtDFrODMYfc
+    dmh-code-compare: AAqKoBi4jKRzP
+    task-center: AAqeUUMnGV9EG
+    new-track-chart: AAqtRPLD3jxFO
+
+server:
+  port: 8280
+
+logging:
+  level:
+    org.springframework.security: INFO
+    com.aitdc.config.security: INFO
+    org.springframework.security.authorization: WARN
+    com.aitdc: DEBUG

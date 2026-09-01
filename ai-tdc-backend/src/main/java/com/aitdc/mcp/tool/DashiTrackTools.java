@@ -51,8 +51,9 @@ public class DashiTrackTools extends BaseTdcTools {
 
     // ==================== 监控页管理 ====================
 
-    @Tool(description = "查询大咖追踪监控页分页列表（按歌曲维度）。"
-            + "用于查看监控中的歌曲列表、关键词搜索、按监控状态过滤。"
+    @Tool(description = "查询大咖追踪（大石/大石版权）监控页分页列表（按歌曲维度）。"
+            + "用于查看监控中采集到的歌曲列表、排名、关键词搜索、按监控状态过滤。"
+            + "用户问\"大石监控歌曲\"\"大咖追踪监控\"\"监控采集的歌曲\"时用本工具。"
             + "参数：page_num（页码，默认1）、page_size（每页条数，默认10）、"
             + "keyword（歌曲名/歌手模糊搜索，可选）、monitor_status（监控开关，可选 true/false）")
     public String listMonitorTracks(

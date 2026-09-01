@@ -40,19 +40,22 @@ public class ChatRuntimeExecutor {
     private final SessionEventService sessionEventService;
     private final McpToolLogService mcpToolLogService;
     private final ToolExecutionProperties toolProperties;
+    private final ToolConcurrencyLimiter toolConcurrencyLimiter;
 
     public ChatRuntimeExecutor(ChatClient chatClient,
                                ChatSystemPromptService chatSystemPromptService,
                                ChatToolRegistry chatToolRegistry,
                                SessionEventService sessionEventService,
                                McpToolLogService mcpToolLogService,
-                               ToolExecutionProperties toolProperties) {
+                               ToolExecutionProperties toolProperties,
+                               ToolConcurrencyLimiter toolConcurrencyLimiter) {
         this.chatClient = chatClient;
         this.chatSystemPromptService = chatSystemPromptService;
         this.chatToolRegistry = chatToolRegistry;
         this.sessionEventService = sessionEventService;
         this.mcpToolLogService = mcpToolLogService;
         this.toolProperties = toolProperties;
+        this.toolConcurrencyLimiter = toolConcurrencyLimiter;
     }
 
     public PreparedChatRuntime prepare(ChatExecutionRequest request, Sinks.Many<String> sink) {
@@ -145,6 +148,7 @@ public class ChatRuntimeExecutor {
                 sessionEventService,
                 mcpToolLogService,
                 toolProperties,
+                toolConcurrencyLimiter,
                 request.sessionId(),
                 request.turnId(),
                 request.token(),

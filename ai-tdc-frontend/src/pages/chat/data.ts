@@ -1,6 +1,6 @@
 import type { ToolCallInfo, ToolCallStatus } from '../../services/chat.data'
 
-export type ChatMode = 'chat' | 'rag' | 'agent' | 'music'
+export type ChatMode = 'chat' | 'music'
 
 export interface ChatMessage {
   key: string
@@ -42,8 +42,6 @@ export interface ModeOption {
   label: string
 }
 
-export const ACTIVE_KEY_STORAGE = 'aitdc_active_conv'
-
 export const STREAMING_TYPING = { effect: 'typing', step: 5, interval: 30 } as const
 
 export const SKILLS: SkillOption[] = [
@@ -61,6 +59,24 @@ export const MUSIC_STYLES: MusicStyleOption[] = [
   { label: '古典 Classical', value: 'classical' },
   { label: '爵士 Jazz', value: 'jazz' },
   { label: '民谣 Folk', value: 'folk' },
+]
+
+/**
+ * 可选模型列表（2026 最新版）。
+ * - 默认选中 DeepSeek V4-Flash（费用低、效果稳定，适合测试）。
+ * - deepseek-v4-flash / deepseek-v4-pro：DeepSeek V4 系（旧的 deepseek-chat / deepseek-reasoner 已停用）。
+ *   "深度思考"不是模型，而是对话框上的独立开关，通过 DeepSeek 请求的 thinking 参数控制（见后端 attemptStream）。
+ * - MiniMax-M3 / MiniMax-M2.7 / MiniMax-M2.7-highspeed：MiniMax 系。
+ * 后端模型路由见 ChatApplicationService.subscribeStream：
+ *   - 以 deepseek 开头 → 备用客户端(DeepSeek api.deepseek.com)
+ *   - 其余（MiniMax 系） → 主客户端(MiniMax，base-url api.minimaxi.com)
+ */
+export const CHAT_MODELS: MusicStyleOption[] = [
+  { label: 'DeepSeek V4-Flash（默认）', value: 'deepseek-v4-flash' },
+  { label: 'DeepSeek V4-Pro', value: 'deepseek-v4-pro' },
+  { label: 'MiniMax M3', value: 'MiniMax-M3' },
+  { label: 'MiniMax M2.7', value: 'MiniMax-M2.7' },
+  { label: 'MiniMax M2.7 高速版', value: 'MiniMax-M2.7-highspeed' },
 ]
 
 export const AI_AVATAR = '/logo-small-red.png'
