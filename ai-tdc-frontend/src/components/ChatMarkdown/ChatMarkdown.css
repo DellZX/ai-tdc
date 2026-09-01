@@ -290,3 +290,101 @@
   border-radius: 8px;
   background: #ffffff;
 }
+
+/* ===== Mermaid 结构图 ===== */
+.chat-md-mermaid {
+  width: 100%;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #e5e8ef;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow-x: auto;
+}
+
+/* 让 mermaid 生成的 svg 在窄容器内自适应缩放，避免撑破气泡 */
+.chat-md-mermaid-body svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.chat-md-mermaid-loading {
+  padding: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #86909c;
+}
+
+.chat-md-mermaid-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #1652f0;
+  border: 1px solid #b7c3ff;
+  background: #eef1ff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.chat-md-mermaid-retry:hover {
+  background: #e3e8ff;
+}
+
+/* Mermaid Drawer：纵向布局 + 渲染区自适应，长图可滚动查看 */
+.chat-md-mermaid-drawer .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+.chat-md-mermaid-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid #e5e8ef;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 12px;
+}
+
+.chat-md-mermaid-error {
+  flex: 1;
+  overflow: auto;
+}
+
+.chat-md-mermaid-error-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #d4380d;
+  background: #fff2e8;
+  flex-shrink: 0;
+}
+
+.chat-md-mermaid-error-text {
+  color: #d4380d;
+}
+
+.chat-md-mermaid-fallback {
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  background: #ffffff;
+  border: 1px solid #ffccc7;
+  border-radius: 6px;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

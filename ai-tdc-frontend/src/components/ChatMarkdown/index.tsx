@@ -6,6 +6,7 @@ import rehypeHighlight from 'rehype-highlight'
 import { CheckOutlined, CopyOutlined } from '@ant-design/icons'
 import ChatEChart from './ChatEChart'
 import ChatHtmlPreview from './ChatHtmlPreview'
+import ChatMermaid from './ChatMermaid'
 import type { EChartsOption } from 'echarts'
 import './ChatMarkdown.css'
 
@@ -21,6 +22,7 @@ interface ChatMarkdownProps {
  *  - 围栏代码块 + highlight.js 语法高亮 + 语言标签 + 一键复制
  *  - 数据图表：```echarts 代码块（内部为 ECharts option 的 JSON）→ 渲染为图表
  *  - HTML 预览：```html-preview 代码块（内部为 HTML）→ 正文展示 card，点击弹 Drawer 预览
+ *  - 结构图：```mermaid 代码块（flowchart / sequenceDiagram / stateDiagram 等）→ 渲染为流程图
  *  - 标题 / 引用 / 有序无序列表 / 任务列表
  *  - 行内代码 / 加粗 / 斜体 / 删除线 / 链接
  */
@@ -72,6 +74,11 @@ function BlockCode(props: ComponentPropsWithoutRef<'pre'>) {
   // HTML 预览：正文展示 card，点击弹出 Drawer 渲染
   if (language === 'html-preview') {
     return <ChatHtmlPreview html={codeText} />
+  }
+
+  // Mermaid 结构图：flowchart / sequenceDiagram / stateDiagram 等，渲染失败回退代码块
+  if (language === 'mermaid') {
+    return <ChatMermaid code={codeText} />
   }
 
   return (

@@ -95,8 +95,21 @@ public class ChatSystemPromptService {
         systemPrompt.append("     <div style=\"font-family: sans-serif; padding: 12px;\"><h3>标题</h3><p>说明</p></div>\n");
         systemPrompt.append("     ```\n");
         systemPrompt.append("   - 前端会将这段 HTML 以卡片呈现，点击后在隔离沙箱中预览。除用户主动索要外，不要默认输出 HTML；HTML 中的内容是展示性的，不允许包含任何后端接口路径或凭据。\n\n");
-        systemPrompt.append("4. 除 echarts / html-preview 这两个约定语言外，不要在回复里生成无实际意义的示例代码；不要把工具接口路径、参数、请求示例作为代码块展示给用户（那是你内部的东西）。\n");
-        systemPrompt.append("5. 结论性内容用自然语言概括，先给结论再给数据支撑。\n\n");
+        systemPrompt.append("4. 【流程/逻辑图】当需要展示业务流程、时序、状态流转、模块关系等\"结构型\"内容时，用 Mermaid 图，语言名固定为 mermaid：\n");
+        systemPrompt.append("   - flowchart：适合业务流程、决策分支；sequenceDiagram：适合接口调用/登录鉴权等时序；stateDiagram-v2：适合状态机。\n");
+        systemPrompt.append("     ```mermaid\n");
+        systemPrompt.append("     flowchart TD\n");
+        systemPrompt.append("       A[用户提问] --> B{需要查数据吗}\n");
+        systemPrompt.append("       B -- 是 --> C[调用工具取数]\n");
+        systemPrompt.append("       B -- 否 --> D[直接回答]\n");
+        systemPrompt.append("     ```\n");
+        systemPrompt.append("   - 图上文字用中文，节点表达简洁，避免过长文案撑破节点。\n");
+        systemPrompt.append("   - 【语法硬性要求】必须输出严格合法的 Mermaid 语法：每个关键字和节点之间用空格分隔，禁止省略空格或粘连。\n");
+        systemPrompt.append("     sequenceDiagram 中声明参与者必须写成 `participant 别名 as 显示名`（如 `participant User as 用户`），\n");
+        systemPrompt.append("     `participant`、`actor` 与别名之间必须有空格；flowchart 首行必须写成 `flowchart TD`（关键词和方向需空格）。\n");
+        systemPrompt.append("     若图中需用英文冒号、箭头 `->>` 等，按 Mermaid 标准写法给出，不要自创写法。\n\n");
+        systemPrompt.append("5. 除 echarts / html-preview / mermaid 这三个约定语言外，不要在回复里生成无实际意义的示例代码；不要把工具接口路径、参数、请求示例作为代码块展示给用户（那是你内部的东西）。\n");
+        systemPrompt.append("6. 结论性内容用自然语言概括，先给结论再给数据支撑。\n\n");
 
         // ================= 事实性约束 =================
         systemPrompt.append("【事实性约束（必须严格遵守，防止编造数据）】\n");
