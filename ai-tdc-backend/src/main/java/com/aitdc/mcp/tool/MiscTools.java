@@ -80,7 +80,7 @@ public class MiscTools extends BaseTdcTools {
     public String removeApisByIds(
             @ToolParam(description = "API ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("removeApisByIds", "/backend/api/remove-by-ids", body);
     }
 
@@ -127,7 +127,7 @@ public class MiscTools extends BaseTdcTools {
             @ToolParam(description = "操作 ID 列表，如 [1,2,3]") String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
-        body.put("operation_ids", operationIds);
+        body.put("operation_ids", parseIntSet(operationIds));
         return executePost("authApi", "/backend/api/auth", body);
     }
 
@@ -180,7 +180,7 @@ public class MiscTools extends BaseTdcTools {
     public String removeGroupsByIds(
             @ToolParam(description = "用户组 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("removeGroupsByIds", "/backend/group/remove-by-ids", body);
     }
 
@@ -247,9 +247,9 @@ public class MiscTools extends BaseTdcTools {
             @ToolParam(description = "操作 ID 列表，如 [1,2]，可选", required = false) String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
-        putIfNotNullBody(body, "role_ids", roleIds);
-        putIfNotNullBody(body, "menu_ids", menuIds);
-        putIfNotNullBody(body, "operation_ids", operationIds);
+        putIfNotNullBody(body, "role_ids", parseIntSet(roleIds));
+        putIfNotNullBody(body, "menu_ids", parseIntSet(menuIds));
+        putIfNotNullBody(body, "operation_ids", parseIntSet(operationIds));
         return executePost("authGroup", "/backend/group/auth", body);
     }
 
@@ -277,20 +277,20 @@ public class MiscTools extends BaseTdcTools {
     public String removeMenusByIds(
             @ToolParam(description = "菜单 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("removeMenusByIds", "/backend/menu/remove-by-ids", body);
     }
 
     @Tool(description = "新增菜单。"
-            + "参数：parent_id（父菜单 ID，必填）、name（名称，必填）、path（路径，可选）、"
-            + "icon（图标，可选）、leaf（是否叶子节点，必填）、position（排序位置，可选）、description（描述，可选）")
+            + "参数：parent_id（父菜单 ID，必填）、name（菜单名称，必填）、path（前端路由路径，必填）、"
+            + "icon（图标，可选）、leaf（是否叶子节点，必填）、position（排序位置，必填）、description（描述，可选）")
     public String addMenu(
             @ToolParam(description = "父菜单 ID") Integer parentId,
             @ToolParam(description = "菜单名称") String name,
-            @ToolParam(description = "前端路径，可选", required = false) String path,
+            @ToolParam(description = "前端路由路径") String path,
             @ToolParam(description = "图标，可选", required = false) String icon,
             @ToolParam(description = "是否叶子节点") Boolean leaf,
-            @ToolParam(description = "排序位置，可选", required = false) Integer position,
+            @ToolParam(description = "排序位置") Integer position,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
         body.put("parent_id", parentId);
@@ -303,15 +303,16 @@ public class MiscTools extends BaseTdcTools {
         return executePost("addMenu", "/backend/menu/add", body);
     }
 
-    @Tool(description = "编辑菜单。参数同 addMenu，额外需要 id（菜单 ID，必填）")
+    @Tool(description = "编辑菜单。增加 id（菜单 ID，必填），其余参数同 addMenu（"
+            + "parent_id/name/path/leaf/position 必填，icon/description 可选）")
     public String editMenuById(
             @ToolParam(description = "菜单 ID") Integer id,
             @ToolParam(description = "父菜单 ID") Integer parentId,
             @ToolParam(description = "菜单名称") String name,
-            @ToolParam(description = "前端路径，可选", required = false) String path,
+            @ToolParam(description = "前端路由路径") String path,
             @ToolParam(description = "图标，可选", required = false) String icon,
             @ToolParam(description = "是否叶子节点") Boolean leaf,
-            @ToolParam(description = "排序位置，可选", required = false) Integer position,
+            @ToolParam(description = "排序位置") Integer position,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
@@ -344,7 +345,7 @@ public class MiscTools extends BaseTdcTools {
     public String removeOperationsByIds(
             @ToolParam(description = "操作 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("removeOperationsByIds", "/backend/operation/remove-by-ids", body);
     }
 
@@ -396,7 +397,7 @@ public class MiscTools extends BaseTdcTools {
     public String removeRolesByIds(
             @ToolParam(description = "角色 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("removeRolesByIds", "/backend/role/remove-by-ids", body);
     }
 
@@ -453,8 +454,8 @@ public class MiscTools extends BaseTdcTools {
             @ToolParam(description = "操作 ID 列表，如 [1,2]，可选", required = false) String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
-        putIfNotNullBody(body, "menu_ids", menuIds);
-        putIfNotNullBody(body, "operation_ids", operationIds);
+        putIfNotNullBody(body, "menu_ids", parseIntSet(menuIds));
+        putIfNotNullBody(body, "operation_ids", parseIntSet(operationIds));
         return executePost("authRole", "/backend/role/auth", body);
     }
 
@@ -498,7 +499,7 @@ public class MiscTools extends BaseTdcTools {
     public String enableUsers(
             @ToolParam(description = "用户 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("enableUsers", "/backend/user/enabled-by-ids", body);
     }
 
@@ -506,7 +507,7 @@ public class MiscTools extends BaseTdcTools {
     public String disableUsers(
             @ToolParam(description = "用户 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("disableUsers", "/backend/user/disabled-by-ids", body);
     }
 
@@ -514,7 +515,7 @@ public class MiscTools extends BaseTdcTools {
     public String removeUsersByIds(
             @ToolParam(description = "用户 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executePost("removeUsersByIds", "/backend/user/remove-by-ids", body);
     }
 
@@ -585,10 +586,10 @@ public class MiscTools extends BaseTdcTools {
             @ToolParam(description = "操作 ID 列表，如 [1,2]，可选", required = false) String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
-        putIfNotNullBody(body, "group_ids", groupIds);
-        putIfNotNullBody(body, "role_ids", roleIds);
-        putIfNotNullBody(body, "menu_ids", menuIds);
-        putIfNotNullBody(body, "operation_ids", operationIds);
+        putIfNotNullBody(body, "group_ids", parseIntSet(groupIds));
+        putIfNotNullBody(body, "role_ids", parseIntSet(roleIds));
+        putIfNotNullBody(body, "menu_ids", parseIntSet(menuIds));
+        putIfNotNullBody(body, "operation_ids", parseIntSet(operationIds));
         return executePost("authUser", "/backend/user/auth", body);
     }
 
@@ -628,7 +629,7 @@ public class MiscTools extends BaseTdcTools {
     public String deleteDmhAccessUsersBatch(
             @ToolParam(description = "邮箱列表，如 [\"a@b.com\",\"c@d.com\"]") String emails) {
         Map<String, Object> body = new HashMap<>();
-        body.put("emails", emails);
+        body.put("emails", parseStringList(emails));
         return executeDelete("deleteDmhAccessUsersBatch", "/backend/dmh-access/users/batch-delete", body);
     }
 
@@ -663,7 +664,7 @@ public class MiscTools extends BaseTdcTools {
         Map<String, Object> body = new HashMap<>();
         body.put("user_id", userId);
         body.put("entity_type", entityType);
-        body.put("entity_ids", entityIds);
+        body.put("entity_ids", parseStringList(entityIds));
         return executePost("addDmhPermissions", "/backend/dmh-access/permissions", body);
     }
 
@@ -677,7 +678,7 @@ public class MiscTools extends BaseTdcTools {
     public String deleteDmhPermissionsBatch(
             @ToolParam(description = "权限 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
-        body.put("ids", ids);
+        body.put("ids", parseIntSet(ids));
         return executeDelete("deleteDmhPermissionsBatch", "/backend/dmh-access/permissions/batch", body);
     }
 
@@ -1196,13 +1197,13 @@ public class MiscTools extends BaseTdcTools {
 
     // ==================== TmeTrackCompareController：TME 版权歌曲比对 ====================
 
-    @Tool(description = "分页查询 TME 版权歌曲比对数据。支持多维度筛选。"
-            + "参数较多：start_date/end_date（日期范围，可选）、track_name/album_name/artist_name"
-            + "（歌曲/专辑/艺人名，可选）、dmh_code/cloud_map_id/tme_center_id（编码，可选）、"
-            + "cp_id/sub_cp_id/sub_cp_name（CP 信息，可选）、track_own（归属，可选）、"
-            + "is_only_tme_id/is_only_dmh_code/is_summary（布尔筛选，可选）、"
-            + "pay_mode/launch_status/hide_reason/record_copyright/word_copyright/song_copyright"
-            + "/is_query（业务字段筛选，可选）、sort_fields/sort_orders（排序，可选）")
+    @Tool(description = "分页查询 TME 版权歌曲比对数据。GET 查询参数（camelCase）均可选："
+            + "startDate/endDate（日期范围）、trackName/albumName/artistName（歌曲/专辑/艺人名）、"
+            + "dmhCode/cloudMapId/tmeCenterId（编码）、cpId/subCpId/subCpName（CP 信息，填 subCpId 需同时给 cpId）、"
+            + "trackOwn（归属）、isOnlyTmeId/isOnlyDmhCode（0=仅无/1=仅有/2=不限）、"
+            + "isSummary（0=按单日单歌曲/1=按歌曲汇总）、payMode/launchStatus/hideReason"
+            + "（付费模式/上架状态/隐藏原因，数值选项）、recordCopyright/wordCopyright/songCopyright"
+            + "（各版权）、isQuery、sortFields/sortOrders（排序字段/方向，逗号分隔）")
     public String queryTmeTrackData(
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
             @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
@@ -1216,9 +1217,9 @@ public class MiscTools extends BaseTdcTools {
             @ToolParam(description = "子 CP ID，可选", required = false) Integer subCpId,
             @ToolParam(description = "子 CP 名称，可选", required = false) String subCpName,
             @ToolParam(description = "归属，可选", required = false) String trackOwn,
-            @ToolParam(description = "是否仅有 TME ID，可选", required = false) Boolean isOnlyTmeId,
-            @ToolParam(description = "是否仅有 DMH 编码，可选", required = false) Boolean isOnlyDmhCode,
-            @ToolParam(description = "是否汇总，可选", required = false) Boolean isSummary,
+            @ToolParam(description = "TME ID 匹配：0=仅无TME ID，1=仅有TME ID，2=不限，可选", required = false) Integer isOnlyTmeId,
+            @ToolParam(description = "唯一码匹配：0=仅无唯一码，1=仅有唯一码，2=不限，可选", required = false) Integer isOnlyDmhCode,
+            @ToolParam(description = "展示方式：0=按单日单歌曲，1=按歌曲汇总展示，可选", required = false) Integer isSummary,
             @ToolParam(description = "付费模式，可选", required = false) String payMode,
             @ToolParam(description = "上架状态，可选", required = false) String launchStatus,
             @ToolParam(description = "隐藏原因，可选", required = false) String hideReason,
@@ -1321,9 +1322,14 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("getTmeArtistByFuzzyName", "/backend/lab-dmh-data/tme/artist-fuzzy-name", params);
     }
 
-    @Tool(description = "更新 TME 版权歌曲比对数据。参数：param（更新参数 JSON 字符串，必填，含 assetId/dmhCode/tmeCenterId 等字段）")
+    @Tool(description = "更新 TME 版权歌曲比对数据。参数：param（更新参数 JSON 字符串，必填，"
+            + "snake_case 字段，第三代ID关联用 third_id/tsid、变更前ID用 old_third_id/old_tsid，"
+            + "另有 date_range/track_name/album_name/artist_name/isrc/upc 等可批量覆盖，见前端 UpdateTrackComVo）")
     public String updateTmeTrackData(
-            @ToolParam(description = "更新参数 JSON 字符串") String param) {
+            @ToolParam(description = "更新参数 JSON 字符串，snake_case 字段，如 "
+                    + "{\"third_id\":\"...\",\"tsid\":\"...\",\"old_third_id\":\"...\",\"old_tsid\":\"...\","
+                    + "\"date_range\":\"...\",\"track_name\":\"...\",\"album_name\":\"...\",\"artist_name\":\"...\""
+                    + ",\"isrc\":\"...\",\"upc\":\"...\"}") String param) {
         return executePost("updateTmeTrackData", "/backend/lab-dmh-data/tme/update-track-data", param);
     }
 
@@ -1357,10 +1363,10 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "提交歌曲日数据审计。"
-            + "参数：use_date（使用日期 yyyy-MM-dd，必填）、audit_type（审计类型 PASS/REJECT，必填）")
+            + "参数：use_date（使用日期 yyyy-MM-dd，必填）、audit_type（审计类型 APPROVE/WITHDRAW，即通过/撤回，必填）")
     public String auditTrackData(
             @ToolParam(description = "使用日期 yyyy-MM-dd") String useDate,
-            @ToolParam(description = "审计类型，PASS 或 REJECT") String auditType) {
+            @ToolParam(description = "审计类型，APPROVE 或 WITHDRAW（即通过/撤回）") String auditType) {
         Map<String, Object> body = new HashMap<>();
         body.put("use_date", useDate);
         body.put("audit_type", auditType);

@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+import com.aitdc.client.CenterDataServiceLocator;
 import com.aitdc.dto.AuthActionResult;
 import com.aitdc.mapper.BackendUserMapper;
 import com.aitdc.model.BackendUser;
@@ -32,6 +33,7 @@ public class AuthApplicationService {
     private final StringRedisTemplate redisTemplate;
     private final StringRedisTemplate tdcRedisTemplate;
     private final RestClient tdcRestClient;
+    private final CenterDataServiceLocator serviceLocator;
     private final ObjectMapper objectMapper;
 
     @Value("${ai-tdc.auth.local-password:REDACTED_LOCAL_PASSWORD}")
@@ -40,11 +42,13 @@ public class AuthApplicationService {
     public AuthApplicationService(BackendUserMapper backendUserMapper,
                                   StringRedisTemplate redisTemplate,
                                   @Qualifier("tdcStringRedisTemplate") StringRedisTemplate tdcRedisTemplate,
-                                  @Qualifier("tdcRestClient") RestClient tdcRestClient) {
+                                  @Qualifier("tdcRestClient") RestClient tdcRestClient,
+                                  CenterDataServiceLocator serviceLocator) {
         this.backendUserMapper = backendUserMapper;
         this.redisTemplate = redisTemplate;
         this.tdcRedisTemplate = tdcRedisTemplate;
         this.tdcRestClient = tdcRestClient;
+        this.serviceLocator = serviceLocator;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -84,10 +88,7 @@ public class AuthApplicationService {
         }
         try {
             String response = tdcRestClient.get()
-                .uri(uriBuilder -> uriBuilder
-                    .path("/backend/user/email-captcha")
-                    .queryParam("email", normalizedEmail)
-                    .build())
+                .uri(serviceLocator.getBaseUrl() + "/backend/user/email-captcha?email=" + normalizedEmail)
                 .retrieve()
                 .body(String.class);
 
@@ -110,7 +111,7 @@ public class AuthApplicationService {
 
         try {
             String response = tdcRestClient.post()
-                .uri("/backend/login")
+                .uri(serviceLocator.getBaseUrl() + "/backend/login")
                 .body(Map.of(
                     "type", "email",
                     "email", normalizedEmail,

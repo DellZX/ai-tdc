@@ -110,7 +110,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     public String getNewTrackMktKpiYearDetail(
             @ToolParam(description = "年份，如 2026") Integer year,
             @ToolParam(description = "平台ID，plat_id（必填）") Integer platId,
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("year", String.valueOf(year));
         params.put("plat_id", String.valueOf(platId));
@@ -124,7 +124,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
             + "idx（明细索引，必填）")
     public String getNewTrackMktKpiDetail(
             @ToolParam(description = "平台ID，plat_id（必填）") Integer platId,
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
             @ToolParam(description = "明细索引，idx（必填）") Integer idx) {
         Map<String, String> params = params();
         params.put("plat_id", String.valueOf(platId));
@@ -136,7 +136,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "获取新歌营销歌曲的营销日期范围数量统计。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String getNewTrackMktDateRangeCnt(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
         return executeGet("getNewTrackMktDateRangeCnt",
@@ -165,7 +165,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "按 asset_id 查询新歌营销 KPI 单条记录。"
             + "参数：asset_id（歌曲资产ID，必填）、year（年份，必填）")
     public String getNewTrackMktKpiByAssetId(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
             @ToolParam(description = "年份，如 2026") Integer year) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
@@ -177,22 +177,22 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "按 asset_id 查询新歌营销基础信息（不含 KPI）。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String getNewTrackMktByAssetId(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
         return executeGet("getNewTrackMktByAssetId",
                 "/backend/track-mkt-kpi/new/get-track-mkt-by-asset-id", params);
     }
 
-    @Tool(description = "新增新歌营销 KPI 记录。"
-            + "当用户想为某首歌添加新歌营销 KPI 时使用（需 mkt_kpi:promo_cost:add 权限才能填 promo_cost）。"
-            + "参数：asset_id（歌曲资产ID，必填）、plat_track_arr（平台-曲目数组，必填）、"
-            + "mkt_date（营销日期，必填）、year（年份，必填）、"
-            + "promo_cost（推广费用，可选）")
+    @Tool(description = "新增新歌营销 KPI 记录（POST /new）。"
+            + "当用户想为某首歌添加新歌营销 KPI 时使用（填 promo_cost 需 mkt_kpi:promo_cost:add 权限）。"
+            + "参数：asset_id（歌曲资产ID，字符串，必填）、plat_track_arr（平台-曲目数组，必填，元素结构 {plat_id:number, third_id_arr:string[]}）、"
+            + "mkt_date（营销日期，必填，格式 yyyy-MM-dd）、year（年份，如2026，必填）、"
+            + "promo_cost（推广费用，可选，需权限）")
     public String addNewTrackMktKpi(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
-            @ToolParam(description = "平台-曲目数组，plat_track_arr（必填）") Object platTrackArr,
-            @ToolParam(description = "营销日期，mkt_date（必填）") String mktDate,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
+            @ToolParam(description = "平台-曲目数组，plat_track_arr（必填），每个元素结构为 {plat_id:number, third_id_arr:string[]}") Object platTrackArr,
+            @ToolParam(description = "营销日期，mkt_date（必填），格式 yyyy-MM-dd") String mktDate,
             @ToolParam(description = "年份，如 2026") Integer year,
             @ToolParam(description = "推广费用，promo_cost，可选（需权限）", required = false) java.math.BigDecimal promoCost) {
         Map<String, Object> body = new HashMap<>();
@@ -206,15 +206,15 @@ public class TrackMktKpiTools extends BaseTdcTools {
         return executePost("addNewTrackMktKpi", "/backend/track-mkt-kpi/new", body);
     }
 
-    @Tool(description = "按 asset_id 编辑新歌营销 KPI 记录。"
+    @Tool(description = "按 asset_id 编辑新歌营销 KPI 记录（PUT /new/edit-by-asset-id）。"
             + "当用户想修改某首歌的平台曲目、营销日期、推广费用时使用（修改 promo_cost 需 mkt_kpi:promo_cost:edit 权限）。"
-            + "参数：asset_id（歌曲资产ID，必填）、plat_track_arr（平台-曲目数组，可选）、"
-            + "mkt_date_arr（营销日期数组，可选）、year（年份，必填）、"
-            + "promo_cost（推广费用，可选）")
+            + "参数：asset_id（歌曲资产ID，字符串，必填）、plat_track_arr（平台-曲目数组，必填，元素结构 {plat_id:number, third_id_arr:string[]}）、"
+            + "mkt_date_arr（营销日期数组，必填，元素格式 yyyy-MM-dd）、year（年份，必填）、"
+            + "promo_cost（推广费用，可选，需权限）")
     public String editNewTrackMktKpiByAssetId(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
-            @ToolParam(description = "平台-曲目数组，plat_track_arr，可选", required = false) Object platTrackArr,
-            @ToolParam(description = "营销日期数组，mkt_date_arr，可选", required = false) Object mktDateArr,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
+            @ToolParam(description = "平台-曲目数组，plat_track_arr（必填），每个元素结构为 {plat_id:number, third_id_arr:string[]}", required = true) Object platTrackArr,
+            @ToolParam(description = "营销日期数组，mkt_date_arr（必填），元素格式 yyyy-MM-dd", required = true) Object mktDateArr,
             @ToolParam(description = "年份，如 2026") Integer year,
             @ToolParam(description = "推广费用，promo_cost，可选（需权限）", required = false) java.math.BigDecimal promoCost) {
         Map<String, Object> body = new HashMap<>();
@@ -248,7 +248,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "查询新歌营销歌曲的账号明细数据。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String queryNewTrackMktAcctDetail(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
         return executeGet("queryNewTrackMktAcctDetail",
@@ -258,7 +258,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "删除新歌营销歌曲的账号明细数据。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String removeNewTrackMktAcctDetail(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, Object> body = new HashMap<>();
         body.put("asset_id", assetId);
         return executeDelete("removeNewTrackMktAcctDetail",
@@ -335,7 +335,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     public String getOldTrackMktKpiYearDetail(
             @ToolParam(description = "年份，如 2026") Integer year,
             @ToolParam(description = "平台ID，plat_id（必填）") Integer platId,
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("year", String.valueOf(year));
         params.put("plat_id", String.valueOf(platId));
@@ -348,7 +348,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
             + "参数：plat_id（平台ID，必填）、asset_id（歌曲资产ID，必填）、idx（明细索引，必填）")
     public String getOldTrackMktKpiDetail(
             @ToolParam(description = "平台ID，plat_id（必填）") Integer platId,
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
             @ToolParam(description = "明细索引，idx（必填）") Integer idx) {
         Map<String, String> params = params();
         params.put("plat_id", String.valueOf(platId));
@@ -360,7 +360,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "获取老歌营销歌曲的营销日期范围数量统计。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String getOldTrackMktDateRangeCnt(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
         return executeGet("getOldTrackMktDateRangeCnt",
@@ -388,7 +388,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "按 asset_id 查询老歌营销 KPI 单条记录。"
             + "参数：asset_id（歌曲资产ID，必填）、year（年份，必填）")
     public String getOldTrackMktKpiByAssetId(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
             @ToolParam(description = "年份，如 2026") Integer year) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
@@ -400,21 +400,21 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "按 asset_id 查询老歌营销基础信息（不含 KPI）。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String getOldTrackMktByAssetId(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
         return executeGet("getOldTrackMktByAssetId",
                 "/backend/track-mkt-kpi/old/get-track-mkt-by-asset-id", params);
     }
 
-    @Tool(description = "新增老歌营销 KPI 记录。"
-            + "当用户想为某首歌添加老歌营销 KPI 时使用（需 mkt_kpi:promo_cost:add 权限才能填 promo_cost）。"
-            + "参数：asset_id（歌曲资产ID，必填）、plat_track_arr（平台-曲目数组，必填）、"
-            + "mkt_date（营销日期，必填）、year（年份，必填）、promo_cost（推广费用，可选）")
+    @Tool(description = "新增老歌营销 KPI 记录（POST /old）。"
+            + "当用户想为某首歌添加老歌营销 KPI 时使用（填 promo_cost 需 mkt_kpi:promo_cost:add 权限）。"
+            + "参数：asset_id（歌曲资产ID，字符串，必填）、plat_track_arr（平台-曲目数组，必填，元素结构 {plat_id:number, third_id_arr:string[]}）、"
+            + "mkt_date（营销日期，必填，格式 yyyy-MM-dd）、year（年份，如2026，必填）、promo_cost（推广费用，可选，需权限）")
     public String addOldTrackMktKpi(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
-            @ToolParam(description = "平台-曲目数组，plat_track_arr（必填）") Object platTrackArr,
-            @ToolParam(description = "营销日期，mkt_date（必填）") String mktDate,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
+            @ToolParam(description = "平台-曲目数组，plat_track_arr（必填），每个元素结构为 {plat_id:number, third_id_arr:string[]}") Object platTrackArr,
+            @ToolParam(description = "营销日期，mkt_date（必填），格式 yyyy-MM-dd") String mktDate,
             @ToolParam(description = "年份，如 2026") Integer year,
             @ToolParam(description = "推广费用，promo_cost，可选（需权限）", required = false) java.math.BigDecimal promoCost) {
         Map<String, Object> body = new HashMap<>();
@@ -428,14 +428,14 @@ public class TrackMktKpiTools extends BaseTdcTools {
         return executePost("addOldTrackMktKpi", "/backend/track-mkt-kpi/old", body);
     }
 
-    @Tool(description = "按 asset_id 编辑老歌营销 KPI 记录。"
+    @Tool(description = "按 asset_id 编辑老歌营销 KPI 记录（PUT /old/edit-by-asset-id）。"
             + "当用户想修改某首歌的平台曲目、营销日期、推广费用时使用（修改 promo_cost 需 mkt_kpi:promo_cost:edit 权限）。"
-            + "参数：asset_id（歌曲资产ID，必填）、plat_track_arr（可选）、"
-            + "mkt_date_arr（可选）、year（年份，必填）、promo_cost（可选）")
+            + "参数：asset_id（歌曲资产ID，字符串，必填）、plat_track_arr（必填，元素结构 {plat_id:number, third_id_arr:string[]}）、"
+            + "mkt_date_arr（必填，元素格式 yyyy-MM-dd）、year（年份，必填）、promo_cost（可选，需权限）")
     public String editOldTrackMktKpiByAssetId(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
-            @ToolParam(description = "平台-曲目数组，plat_track_arr，可选", required = false) Object platTrackArr,
-            @ToolParam(description = "营销日期数组，mkt_date_arr，可选", required = false) Object mktDateArr,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
+            @ToolParam(description = "平台-曲目数组，plat_track_arr（必填），每个元素结构为 {plat_id:number, third_id_arr:string[]}", required = true) Object platTrackArr,
+            @ToolParam(description = "营销日期数组，mkt_date_arr（必填），元素格式 yyyy-MM-dd", required = true) Object mktDateArr,
             @ToolParam(description = "年份，如 2026") Integer year,
             @ToolParam(description = "推广费用，promo_cost，可选（需权限）", required = false) java.math.BigDecimal promoCost) {
         Map<String, Object> body = new HashMap<>();
@@ -469,7 +469,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "查询老歌营销歌曲的账号明细数据。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String queryOldTrackMktAcctDetail(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);
         return executeGet("queryOldTrackMktAcctDetail",
@@ -479,7 +479,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
     @Tool(description = "删除老歌营销歌曲的账号明细数据。"
             + "参数：asset_id（歌曲资产ID，必填）")
     public String removeOldTrackMktAcctDetail(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId) {
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId) {
         Map<String, Object> body = new HashMap<>();
         body.put("asset_id", assetId);
         return executeDelete("removeOldTrackMktAcctDetail",
@@ -492,7 +492,7 @@ public class TrackMktKpiTools extends BaseTdcTools {
             + "当用户想查看某首歌在某平台的第三方匹配信息时使用。"
             + "参数：asset_id（歌曲资产ID，必填）、plat_id（平台ID，必填）")
     public String queryThirdTrackByAssetIdAndPlatId(
-            @ToolParam(description = "歌曲资产ID，asset_id（必填）") String assetId,
+            @ToolParam(description = "歌曲资产ID（字符串，非数字），asset_id（必填）") String assetId,
             @ToolParam(description = "平台ID，plat_id（必填）") Integer platId) {
         Map<String, String> params = params();
         params.put("asset_id", assetId);

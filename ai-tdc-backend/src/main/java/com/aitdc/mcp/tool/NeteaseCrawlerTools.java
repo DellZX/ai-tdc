@@ -99,12 +99,13 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
         return executeGet("getSongToplistOuter", "/backend/netease/crawler/song-toplist-outer", params);
     }
 
-    @Tool(description = "查询网易歌曲趋势数据，根据指定字段返回该歌曲随时间变化的趋势曲线。"
-            + "当用户想看某首歌的播放量、收藏量等指标的变化趋势时使用。"
-            + "参数：song_id（网易歌曲ID，必填）、field（趋势字段，必填，如播放量/收藏量等）")
+    @Tool(description = "查询网易歌曲趋势数据，返回指定指标字段（如有效播放指数、修正红心分）随时间变化的趋势曲线。"
+            + "当用户想看某首歌的播放指数、收藏分等指标的变化趋势时使用。"
+            + "参数：song_id（网易歌曲ID，必填）、field（指标字段，必填，取值为 effectivePlayIndex1d / modifiedLikeScore "
+            + "/ avgEffectivePlayIndex7d / modifiedLikeScore7d，对应爬虫契约固定 camelCase，原样透传）")
     public String getSongTrend(
             @ToolParam(description = "网易歌曲ID") String songId,
-            @ToolParam(description = "趋势字段，如播放量/收藏量等") String field) {
+            @ToolParam(description = "指标字段，必填，取值：effectivePlayIndex1d（日有效播放指数）/ modifiedLikeScore（修正红心分）/ avgEffectivePlayIndex7d（7日均有效播放指数）/ modifiedLikeScore7d（7日修正红心分）") String field) {
         Map<String, String> params = params();
         params.put("song_id", songId);
         params.put("field", field);
@@ -131,11 +132,14 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
         return executeGet("getRealTimeSongTrend", "/backend/netease/crawler/real-time-song-trend", params);
     }
 
-    @Tool(description = "查询网易推歌歌曲列表，支持按艺人和歌曲名等条件筛选。"
-            + "当用户想在网易云的推歌模块查看候选歌曲列表时使用。"
-            + "参数：通过请求体传入选歌条件，具体字段以 NeteaseSongListParam 定义为准")
+    @Tool(description = "查询网易推歌歌曲列表，支持多维度条件筛选（关键词、风格、语种、地域、标签、指标区间、发布日期、排序等）。"
+            + "当用户想在网易云的推歌模块筛选候选歌曲列表时使用。"
+            + "参数：通过请求体传入选歌条件，JSON key 使用 snake_case，常用字段包括 page_num、page_size、keyword、"
+            + "genres（风格列表）、languages（语种列表）、areas（地域列表）、opp_tags（标签列表）、publish_date_start/publish_date_end（发布日期范围）、"
+            + "effective_play_index_1d_start/effective_play_index_1d_end（有效播放指数区间）、modified_like_score_start/modified_like_score_end（修正红心分区间）、"
+            + "order_field（排序字段）、order_direction（排序方向：asc/desc）")
     public String getNeteaseSongList(
-            @ToolParam(description = "选歌条件对象，包含艺人ID、歌曲名等筛选字段") Map<String, Object> param) {
+            @ToolParam(description = "选歌条件对象，JSON key 使用 snake_case，包含分页、关键词、多维度筛选、排序等字段") Map<String, Object> param) {
         return executePost("getNeteaseSongList", "/backend/netease/crawler/song-list", param);
     }
 

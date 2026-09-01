@@ -44,7 +44,8 @@ public class ShowstartTools extends BaseTdcTools {
             + "show_types（演出类型，逗号分隔，如 1,2，可选）、activity_id（活动ID，可选）、"
             + "activity_title（活动名称，可选）、artist_ids（艺人ID，逗号分隔，可选）、"
             + "site_ids（场地ID，逗号分隔，可选）、city_codes（城市编码，逗号分隔，可选）、"
-            + "time_type（时间类型，可选）、status（状态，逗号分隔，可选）")
+            + "time_type（时间类型：startTime=开演时间/createTime=发起时间，可选）、"
+            + "status（状态，逗号分隔：0未提交/1等待审核/2预售中/3活动结束/4活动取消/5审核未通过，可选）")
     public String getShowstartActivityData(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
             @ToolParam(description = "每页条数，默认40", required = false) Integer pageSize,
@@ -56,8 +57,8 @@ public class ShowstartTools extends BaseTdcTools {
             @ToolParam(description = "艺人ID，逗号分隔，可选", required = false) String artistIds,
             @ToolParam(description = "场地ID，逗号分隔，可选", required = false) String siteIds,
             @ToolParam(description = "城市编码，逗号分隔，可选", required = false) String cityCodes,
-            @ToolParam(description = "时间类型，可选", required = false) String timeType,
-            @ToolParam(description = "状态，逗号分隔，可选", required = false) String status) {
+            @ToolParam(description = "时间类型：startTime=开演时间/createTime=发起时间，可选", required = false) String timeType,
+            @ToolParam(description = "状态，逗号分隔：0未提交/1等待审核/2预售中/3活动结束/4活动取消/5审核未通过，可选", required = false) String status) {
         Map<String, String> params = params();
         putIfNotNull(params, "page_num", pageNum != null ? pageNum : 1);
         putIfNotNull(params, "page_size", pageSize != null ? pageSize : 40);
@@ -106,13 +107,13 @@ public class ShowstartTools extends BaseTdcTools {
             + "当用户想查看演出销售的总体概况时使用。"
             + "参数：start_date（起始日期，yyyy-MM-dd，可选）、end_date（结束日期，yyyy-MM-dd，可选）、"
             + "show_types（演出类型，逗号分隔，可选）、activity_managers（活动负责人ID，逗号分隔，可选）、"
-            + "order_behave_type（下单行为类型，逗号分隔，可选）")
+            + "order_behave_type（下单行为类型，逗号分隔，可选，取值：0全部/1普通订单/2候补订单/4定时购订单）")
     public String getShowSaleSummary(
             @ToolParam(description = "起始日期，格式 yyyy-MM-dd，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式 yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "演出类型，逗号分隔，可选", required = false) String showTypes,
             @ToolParam(description = "活动负责人ID，逗号分隔，可选", required = false) String activityManagers,
-            @ToolParam(description = "下单行为类型，逗号分隔，可选", required = false) String orderBehaveType) {
+            @ToolParam(description = "下单行为类型，逗号分隔：0全部/1普通订单/2候补订单/4定时购订单，可选", required = false) String orderBehaveType) {
         Map<String, String> params = params();
         putIfNotNull(params, "start_date", startDate);
         putIfNotNull(params, "end_date", endDate);
@@ -127,8 +128,8 @@ public class ShowstartTools extends BaseTdcTools {
             + "参数：page_num（页码，默认1）、page_size（每页条数，默认40）、"
             + "start_date（起始日期，yyyy-MM-dd，可选）、end_date（结束日期，yyyy-MM-dd，可选）、"
             + "show_types（演出类型，逗号分隔，可选）、activity_managers（活动负责人ID，逗号分隔，可选）、"
-            + "order_by（排序字段，可选）、sort（排序方向，如 asc/desc，可选）、"
-            + "order_behave_type（下单行为类型，逗号分隔，可选）")
+            + "order_by（排序字段：activity_id演出ID/total_gmv_amount总GMV，可选）、sort（排序方向，取值 asc/desc，可选）、"
+            + "order_behave_type（下单行为类型，逗号分隔：0全部/1普通订单/2候补订单/4定时购订单，可选）")
     public String queryShowSaleData(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
             @ToolParam(description = "每页条数，默认40", required = false) Integer pageSize,
@@ -136,9 +137,9 @@ public class ShowstartTools extends BaseTdcTools {
             @ToolParam(description = "结束日期，格式 yyyy-MM-dd，可选", required = false) String endDate,
             @ToolParam(description = "演出类型，逗号分隔，可选", required = false) String showTypes,
             @ToolParam(description = "活动负责人ID，逗号分隔，可选", required = false) String activityManagers,
-            @ToolParam(description = "排序字段，可选", required = false) String orderBy,
-            @ToolParam(description = "排序方向，如 asc/desc，可选", required = false) String sort,
-            @ToolParam(description = "下单行为类型，逗号分隔，可选", required = false) String orderBehaveType) {
+            @ToolParam(description = "排序字段：activity_id演出ID/total_gmv_amount总GMV，可选", required = false) String orderBy,
+            @ToolParam(description = "排序方向，取值 asc/desc，可选", required = false) String sort,
+            @ToolParam(description = "下单行为类型，逗号分隔：0全部/1普通订单/2候补订单/4定时购订单，可选", required = false) String orderBehaveType) {
         Map<String, String> params = params();
         putIfNotNull(params, "page_num", pageNum != null ? pageNum : 1);
         putIfNotNull(params, "page_size", pageSize != null ? pageSize : 40);
@@ -185,11 +186,11 @@ public class ShowstartTools extends BaseTdcTools {
     @Tool(description = "查询演出运营折线图数据，按日期返回趋势指标。"
             + "当用户想查看演出运营指标随时间的变化趋势时使用。"
             + "参数：start_date（起始日期，yyyy-MM-dd，可选）、end_date（结束日期，yyyy-MM-dd，可选）、"
-            + "type（数据类型，必填，指定要查询的指标维度）")
+            + "type（数据类型，必填，取值：addUser新增用户/activeUser活跃用户/coreUser核心用户/validOrder有效订单/orderConvertRate下单转化率）")
     public String getShowOperationLineData(
             @ToolParam(description = "起始日期，格式 yyyy-MM-dd，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式 yyyy-MM-dd，可选", required = false) String endDate,
-            @ToolParam(description = "数据类型，指定要查询的指标维度") String type) {
+            @ToolParam(description = "数据类型，必填，取值：addUser新增用户/activeUser活跃用户/coreUser核心用户/validOrder有效订单/orderConvertRate下单转化率") String type) {
         Map<String, String> params = params();
         putIfNotNull(params, "start_date", startDate);
         putIfNotNull(params, "end_date", endDate);
@@ -201,21 +202,21 @@ public class ShowstartTools extends BaseTdcTools {
 
     @Tool(description = "查询秀动发行核心歌曲数据列表，支持分页、排序及多维度筛选。"
             + "当用户想查看核心歌曲的播放、合同、专辑、商务等维度的数据时使用。"
-            + "参数：pag_num（页码，可选）、page_size（每页条数，可选）、"
+            + "参数：pag_num（页码，可选，注意后端字段即 pag_num）、page_size（每页条数，可选）、"
             + "start_date（起始日期，yyyy-MM-dd，可选）、end_date（结束日期，yyyy-MM-dd，可选）、"
-            + "data_source（数据来源，可选）、business_director（商务负责人ID，可选）、"
-            + "sort_fields（排序字段，可选）、sort_orders（排序方向，可选）、"
-            + "tab_type（标签类型，如 song/album/contract/business，可选）")
+            + "data_source（数据来源，可选，取值：0全部/86 TME/112网易云）、business_director（商务负责人ID，可选）、"
+            + "sort_fields（排序字段，逗号分隔，可选）、sort_orders（排序方向，逗号分隔，取值 asc/desc，可选）、"
+            + "tab_type（标签类型，song=歌曲/album专辑/contract合同/business商务，可选）")
     public String getCoreTrackData(
-            @ToolParam(description = "页码，可选", required = false) Integer pageNum,
+            @ToolParam(description = "页码，可选，后端字段即 pag_num", required = false) Integer pageNum,
             @ToolParam(description = "每页条数，可选", required = false) Integer pageSize,
             @ToolParam(description = "起始日期，格式 yyyy-MM-dd，可选", required = false) String startDate,
             @ToolParam(description = "结束日期，格式 yyyy-MM-dd，可选", required = false) String endDate,
-            @ToolParam(description = "数据来源，可选", required = false) Integer dataSource,
+            @ToolParam(description = "数据来源，可选，取值：0全部/86 TME/112网易云", required = false) Integer dataSource,
             @ToolParam(description = "商务负责人ID，可选", required = false) Integer businessDirector,
-            @ToolParam(description = "排序字段，可选", required = false) String sortFields,
-            @ToolParam(description = "排序方向，可选", required = false) String sortOrders,
-            @ToolParam(description = "标签类型，如 song/album/contract/business，可选", required = false) String tabType) {
+            @ToolParam(description = "排序字段，逗号分隔，可选", required = false) String sortFields,
+            @ToolParam(description = "排序方向，逗号分隔，取值 asc/desc，可选", required = false) String sortOrders,
+            @ToolParam(description = "标签类型，song=歌曲/album专辑/contract合同/business商务，可选", required = false) String tabType) {
         Map<String, String> params = params();
         putIfNotNull(params, "pag_num", pageNum);
         putIfNotNull(params, "page_size", pageSize);
@@ -303,15 +304,15 @@ public class ShowstartTools extends BaseTdcTools {
     @Tool(description = "查询核心歌曲的每日播放详情数据。"
             + "当用户想查看某首歌曲/专辑/合同/商务在指定时间范围内的每日播放明细时使用。"
             + "参数：param（查询参数，如 tsid/upc/合同编号/商务负责人，必填）、"
-            + "data_source（数据来源，必填）、"
+            + "data_source（数据来源，必填，取值：0全部/86 TME/112网易云）、"
             + "start_date（起始日期，yyyy-MM-dd，必填）、end_date（结束日期，yyyy-MM-dd，必填）、"
-            + "tab_type（标签类型，如 song/album/contract/business，可选）")
+            + "tab_type（标签类型，song=歌曲/album专辑/contract合同/business商务，可选）")
     public String getCoreTrackDetail(
             @ToolParam(description = "查询参数，如 tsid/upc/合同编号/商务负责人") String param,
-            @ToolParam(description = "数据来源") Integer dataSource,
+            @ToolParam(description = "数据来源，取值：0全部/86 TME/112网易云") Integer dataSource,
             @ToolParam(description = "起始日期，格式 yyyy-MM-dd") String startDate,
             @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String endDate,
-            @ToolParam(description = "标签类型，如 song/album/contract/business，可选", required = false) String tabType) {
+            @ToolParam(description = "标签类型，song=歌曲/album专辑/contract合同/business商务，可选", required = false) String tabType) {
         Map<String, String> params = params();
         params.put("param", param);
         params.put("data_source", String.valueOf(dataSource));

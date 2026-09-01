@@ -2,6 +2,7 @@ package com.aitdc.mcp.tool;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -70,43 +71,46 @@ public class TdcTools extends BaseTdcTools {
     }
 
     @Tool(description = "创建新的短链接。"
-            + "参数：user_id（用户ID，必填）、target_url（目标URL，必填）、"
-            + "remark（备注，可选）、expire_ts（过期时间戳，秒级，可选）")
+            + "参数：user_id（用户ID，必填）、long_url（目标URL，必填）、"
+            + "remark（备注，可选）、tag_list（标签列表，可选）")
     public String createShortUrl(
             @ToolParam(description = "用户ID") String userId,
-            @ToolParam(description = "目标URL，需要缩短的长链接") String targetUrl,
+            @ToolParam(description = "目标URL，需要缩短的长链接") String longUrl,
             @ToolParam(description = "备注说明，可选", required = false) String remark,
-            @ToolParam(description = "过期时间戳（秒级），可选", required = false) Long expireTs) {
+            @ToolParam(description = "标签列表，可选", required = false) Set<String> tagList) {
         Map<String, Object> body = new HashMap<>();
         body.put("user_id", userId);
-        body.put("target_url", targetUrl);
+        body.put("long_url", longUrl);
         if (remark != null) {
             body.put("remark", remark);
         }
-        if (expireTs != null) {
-            body.put("expire_ts", expireTs);
+        if (tagList != null && !tagList.isEmpty()) {
+            body.put("tag_list", tagList);
         }
         return executePost("createShortUrl", "/tdc-short-url", body);
     }
 
     @Tool(description = "编辑已有短链接的目标地址或备注。"
-            + "参数：id（短链接ID，必填）、target_url（新目标URL，可选）、"
-            + "remark（新备注，可选）、expire_ts（新过期时间戳，可选）")
+            + "参数：user_id（用户ID，必填）、short_path（短路径，必填）、"
+            + "long_url（新目标URL，可选）、remark（新备注，可选）、"
+            + "tag_list（新标签列表，可选）")
     public String editShortUrl(
-            @ToolParam(description = "短链接ID") Integer id,
-            @ToolParam(description = "新目标URL，可选", required = false) String targetUrl,
+            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "短链接路径，如 abc123") String shortPath,
+            @ToolParam(description = "新目标URL，可选", required = false) String longUrl,
             @ToolParam(description = "新备注，可选", required = false) String remark,
-            @ToolParam(description = "新过期时间戳（秒级），可选", required = false) Long expireTs) {
+            @ToolParam(description = "新标签列表，可选", required = false) Set<String> tagList) {
         Map<String, Object> body = new HashMap<>();
-        body.put("id", id);
-        if (targetUrl != null) {
-            body.put("target_url", targetUrl);
+        body.put("user_id", userId);
+        body.put("short_path", shortPath);
+        if (longUrl != null) {
+            body.put("long_url", longUrl);
         }
         if (remark != null) {
             body.put("remark", remark);
         }
-        if (expireTs != null) {
-            body.put("expire_ts", expireTs);
+        if (tagList != null && !tagList.isEmpty()) {
+            body.put("tag_list", tagList);
         }
         return executePut("editShortUrl", "/tdc-short-url", body);
     }

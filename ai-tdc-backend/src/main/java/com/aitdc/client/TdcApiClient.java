@@ -59,9 +59,38 @@ public class TdcApiClient {
      * @return response body as String (JSON)
      */
     public String get(String path, Map<String, String> params) {
+        final String url = buildUrl(path, params);
+        return restClient.get()
+            .uri(URI.create(url))
+            .headers(this::forwardAuthHeaders)
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
+     * Execute a POST request with query parameters.
+     * 用于后端 Controller 以 @RequestParam 接收参数（而非 @RequestBody）的 POST 接口，
+     * 参数需以 query string 形式传递。
+     *
+     * @param path API path
+     * @param params query parameters
+     * @return response body as String (JSON)
+     */
+    public String postWithQueryParams(String path, Map<String, String> params) {
+        final String url = buildUrl(path, params);
+        return restClient.post()
+            .uri(URI.create(url))
+            .headers(this::forwardAuthHeaders)
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
+     * 拼接 base-url + path + query string。手动拼 query,避免 RestClient uriBuilder 无 baseUrl 时的行为差异。
+     */
+    private String buildUrl(String path, Map<String, String> params) {
         String fullUrl = serviceLocator.getBaseUrl() + path;
         if (params != null && !params.isEmpty()) {
-            // 手动拼接 query string,避免 RestClient uriBuilder 在无 baseUrl 时的行为差异
             StringBuilder qs = new StringBuilder();
             params.forEach((k, v) -> {
                 if (qs.length() > 0) qs.append('&');
@@ -71,12 +100,7 @@ public class TdcApiClient {
             });
             fullUrl = fullUrl + "?" + qs;
         }
-        final String url = fullUrl;
-        return restClient.get()
-            .uri(URI.create(url))
-            .headers(this::forwardAuthHeaders)
-            .retrieve()
-            .body(String.class);
+        return fullUrl;
     }
 
     /**

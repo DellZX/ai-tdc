@@ -170,14 +170,14 @@ public class ChartTools extends BaseTdcTools {
             + "当用户想看某首歌在某榜单上排名随时间的变化趋势时使用。"
             + "参数：platform（平台ID，必填，整数）、id（歌曲ID，必填）、"
             + "start（开始日期，必填）、end（结束日期，必填）、"
-            + "chart_type（榜单类型：day=日榜/week=周榜，默认 day）、"
+            + "chart_type（数据粒度：day=日榜/hour=小时榜，默认 day）、"
             + "chart（榜单ID，默认 all 表示该平台所有榜单）")
     public String queryTaiheChartTrackTrend(
             @ToolParam(description = "平台ID（整数）") Integer platform,
             @ToolParam(description = "歌曲ID") String id,
             @ToolParam(description = "开始日期，格式 yyyy-MM-dd") String start,
             @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String end,
-            @ToolParam(description = "榜单类型：day=日榜/week=周榜，默认 day", required = false) String chartType,
+            @ToolParam(description = "数据粒度：day=日榜/hour=小时榜，默认 day", required = false) String chartType,
             @ToolParam(description = "榜单ID，默认 all 表示该平台所有榜单", required = false) String chart) {
         Map<String, String> params = params();
         params.put("platform", String.valueOf(platform));
@@ -240,9 +240,9 @@ public class ChartTools extends BaseTdcTools {
 
     @Tool(description = "查询太合榜单 Dashboard 的汇总卡片数据，返回多个汇总指标卡片。"
             + "当用户想看太合榜单整体看板概览时使用。"
-            + "参数：period（统计周期：day=日/week=周，默认 day）")
+            + "参数：period（统计周期：day=日/昨日、month=月/最近一月、quarter=季度、half=半年、year=全年，默认 day）")
     public String queryTaiheChartDashboardSummary(
-            @ToolParam(description = "统计周期：day=日/week=周，默认 day", required = false) String period) {
+            @ToolParam(description = "统计周期：day=日/昨日、month=月/最近一月、quarter=季度、half=半年、year=全年，默认 day", required = false) String period) {
         Map<String, String> params = params();
         putIfNotNull(params, "period", period != null ? period : "day");
         return executeGet("queryTaiheChartDashboardSummary",
@@ -253,13 +253,13 @@ public class ChartTools extends BaseTdcTools {
             + "当用户想看太合榜单在指定平台、榜单、时间范围内的趋势变化时使用。"
             + "参数：plat_id（平台ID，必填，可为 all）、chart_id（榜单ID，必填，可为 all）、"
             + "start（开始日期，必填）、end（结束日期，必填）、"
-            + "xaxis_type（X 轴类型，必填，如 day/week）")
+            + "xaxis_type（X 轴聚合维度，必填：day=按日/month=按月）")
     public String queryTaiheChartDashboardTrend(
             @ToolParam(description = "平台ID，可为 all 表示全部") String platId,
             @ToolParam(description = "榜单ID，可为 all 表示全部") String chartId,
             @ToolParam(description = "开始日期，格式 yyyy-MM-dd") String start,
             @ToolParam(description = "结束日期，格式 yyyy-MM-dd") String end,
-            @ToolParam(description = "X 轴类型，如 day=按日/week=按周") String xaxisType) {
+            @ToolParam(description = "X 轴聚合维度：day=按日/month=按月") String xaxisType) {
         Map<String, String> params = params();
         params.put("plat_id", platId);
         params.put("chart_id", chartId);

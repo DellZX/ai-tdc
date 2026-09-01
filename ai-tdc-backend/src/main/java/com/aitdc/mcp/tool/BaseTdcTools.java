@@ -1,7 +1,11 @@
 package com.aitdc.mcp.tool;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
@@ -51,6 +55,14 @@ public abstract class BaseTdcTools {
     protected String executePost(String toolName, String path, Object body) {
         String input = body == null ? "" : body.toString();
         return executeWithLog(toolName, input, () -> tdcApiClient.post(path, body));
+    }
+
+    /**
+     * 执行 POST 请求，参数以 query string 传递（后端用 @RequestParam 接收）。
+     */
+    protected String executePostQuery(String toolName, String path, Map<String, String> params) {
+        String input = params == null ? "" : params.toString();
+        return executeWithLog(toolName, input, () -> tdcApiClient.postWithQueryParams(path, params));
     }
 
     /**
@@ -106,6 +118,57 @@ public abstract class BaseTdcTools {
         if (value != null) {
             params.put(key, String.valueOf(value));
         }
+    }
+
+    /**
+     * 把大模型传入的 ID 序列字符串解析为 Set<Integer>，供 @RequestBody Set<Integer> 直传。
+     * 兼容两种格式："1,2,3" 或 "[1,2,3]"。为空（null/空白/空数组）返回 null。
+     */
+    protected Set<Integer> parseIntSet(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String cleaned = raw.trim();
+        if (cleaned.matches("\\[.*\\]")) {
+            cleaned = cleaned.substring(1, cleaned.length() - 1).trim();
+        }
+        if (cleaned.isEmpty()) {
+            return null;
+        }
+        Set<Integer> result = new LinkedHashSet<>();
+        for (String part : cleaned.split(",")) {
+            String s = part.trim();
+            if (!s.isEmpty()) {
+                result.add(Integer.valueOf(s));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 把大模型传入的字符串序列解析为 List<String>，供 @RequestBody List<String> 直传。
+     * 兼容两种格式："a,b" 或 "[\"a\",\"b\"]"。为空返回 null。
+     */
+    protected List<String> parseStringList(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String cleaned = raw.trim();
+        if (cleaned.isEmpty()) {
+            return null;
+        }
+        // JSON 数组形式 ["a","b"]，去掉方括号与引号
+        if (cleaned.startsWith("[")) {
+            cleaned = cleaned.substring(1, cleaned.lastIndexOf(']'));
+        }
+        List<String> result = new ArrayList<>();
+        for (String part : cleaned.split(",")) {
+            String s = part.trim().replace("\"", "").replace("'", "");
+            if (!s.isEmpty()) {
+                result.add(s);
+            }
+        }
+        return result.isEmpty() ? null : result;
     }
 
     /**

@@ -115,9 +115,10 @@ public class DashiTrackTools extends BaseTdcTools {
             + "query_date_start / query_date_end（查询时间范围，格式 yyyy-MM-dd HH:mm:ss，可选）、"
             + "dashi_track_ids（大咖追踪ID列表，可选）、"
             + "publish_month_start / publish_month_end（发行月份范围，可选）、"
+            + "public_time（发行时间，同日精确匹配，格式 yyyy-MM-dd，可选）、"
             + "record_company（唱片公司，可选）、plat_id（平台ID，可选）、"
             + "auth_valid（授权有效状态，可选 true/false）、link_valid（链接有效状态，可选 true/false）、"
-            + "keyword（关键词模糊搜索，可选）、song_name（歌曲名，可选）、original_singer（原唱，可选）、"
+            + "keyword（关键词模糊搜索，可选）、monitor_song_name（歌曲名，可选）、monitor_artist（歌手名，可选）、"
             + "sort_field（排序字段：qq_comment_count/qq_favorite_count，可选）、"
             + "sort_order（排序方向：asc/desc，可选）、"
             + "hot_song_filter（热度筛选：rising=QQ音乐收藏量连续上涨，可选）、"
@@ -130,13 +131,14 @@ public class DashiTrackTools extends BaseTdcTools {
             @ToolParam(description = "大咖追踪ID列表，可选", required = false) List<Integer> dashiTrackIds,
             @ToolParam(description = "发行月份起始时间，格式 yyyy-MM-dd HH:mm:ss，可选", required = false) String publishMonthStart,
             @ToolParam(description = "发行月份结束时间，格式 yyyy-MM-dd HH:mm:ss，可选", required = false) String publishMonthEnd,
+            @ToolParam(description = "发行时间，同日精确匹配，格式 yyyy-MM-dd，可选", required = false) String publicTime,
             @ToolParam(description = "唱片公司，可选", required = false) String recordCompany,
             @ToolParam(description = "平台ID，可选", required = false) Integer platId,
             @ToolParam(description = "授权有效状态，可选 true/false", required = false) Boolean authValid,
             @ToolParam(description = "链接有效状态，可选 true/false", required = false) Boolean linkValid,
             @ToolParam(description = "关键词模糊搜索，可选", required = false) String keyword,
-            @ToolParam(description = "歌曲名，可选", required = false) String songName,
-            @ToolParam(description = "原唱歌手，可选", required = false) String originalSinger,
+            @ToolParam(description = "歌曲名(monitor_song_name)，可选", required = false) String monitorSongName,
+            @ToolParam(description = "歌手名(monitor_artist)，可选", required = false) String monitorArtist,
             @ToolParam(description = "排序字段：qq_comment_count/qq_favorite_count，可选", required = false) String sortField,
             @ToolParam(description = "排序方向：asc/desc，可选", required = false) String sortOrder,
             @ToolParam(description = "热度筛选：rising=QQ音乐收藏量连续上涨，可选", required = false) String hotSongFilter,
@@ -148,13 +150,14 @@ public class DashiTrackTools extends BaseTdcTools {
         putIfNotNull(params, "query_date_end", queryDateEnd);
         putIfNotNull(params, "publish_month_start", publishMonthStart);
         putIfNotNull(params, "publish_month_end", publishMonthEnd);
+        putIfNotNull(params, "public_time", publicTime);
         putIfNotNull(params, "record_company", recordCompany);
         putIfNotNull(params, "plat_id", platId);
         putIfNotNull(params, "auth_valid", authValid);
         putIfNotNull(params, "link_valid", linkValid);
         putIfNotNull(params, "keyword", keyword);
-        putIfNotNull(params, "song_name", songName);
-        putIfNotNull(params, "original_singer", originalSinger);
+        putIfNotNull(params, "monitor_song_name", monitorSongName);
+        putIfNotNull(params, "monitor_artist", monitorArtist);
         putIfNotNull(params, "sort_field", sortField);
         putIfNotNull(params, "sort_order", sortOrder);
         putIfNotNull(params, "hot_song_filter", hotSongFilter);
@@ -173,7 +176,7 @@ public class DashiTrackTools extends BaseTdcTools {
             + "publish_month_start / publish_month_end（发行月份范围，可选）、"
             + "record_company（唱片公司，可选）、plat_id（平台ID，可选）、"
             + "auth_valid（授权有效状态，可选）、link_valid（链接有效状态，可选）、"
-            + "keyword（关键词，可选）、song_name（歌曲名，可选）、original_singer（原唱，可选）、"
+            + "keyword（关键词，可选）、"
             + "hot_song_filter（热度筛选，可选）、infringement_type（侵权类型，可选）")
     public String getInfringingSummary(
             @ToolParam(description = "查询起始时间，格式 yyyy-MM-dd HH:mm:ss，可选", required = false) String queryDateStart,
@@ -186,8 +189,6 @@ public class DashiTrackTools extends BaseTdcTools {
             @ToolParam(description = "授权有效状态，可选 true/false", required = false) Boolean authValid,
             @ToolParam(description = "链接有效状态，可选 true/false", required = false) Boolean linkValid,
             @ToolParam(description = "关键词模糊搜索，可选", required = false) String keyword,
-            @ToolParam(description = "歌曲名，可选", required = false) String songName,
-            @ToolParam(description = "原唱歌手，可选", required = false) String originalSinger,
             @ToolParam(description = "热度筛选：rising=QQ音乐收藏量连续上涨，可选", required = false) String hotSongFilter,
             @ToolParam(description = "侵权类型：creator=作词作曲侵权，lyric=歌词信息侵权，可选", required = false) String infringementType) {
         Map<String, String> params = params();
@@ -200,8 +201,6 @@ public class DashiTrackTools extends BaseTdcTools {
         putIfNotNull(params, "auth_valid", authValid);
         putIfNotNull(params, "link_valid", linkValid);
         putIfNotNull(params, "keyword", keyword);
-        putIfNotNull(params, "song_name", songName);
-        putIfNotNull(params, "original_singer", originalSinger);
         putIfNotNull(params, "hot_song_filter", hotSongFilter);
         putIfNotNull(params, "infringement_type", infringementType);
         if (dashiTrackIds != null && !dashiTrackIds.isEmpty()) {
@@ -212,20 +211,20 @@ public class DashiTrackTools extends BaseTdcTools {
 
     @Tool(description = "更新授权有效状态（按分组键批量更新，人工维护字段，Runner 刷新时不覆盖）。"
             + "用于在侵权页人工标记某首歌曲在某分组的授权是否有效。"
-            + "参数：dashi_track_id（必填）、track_name（歌曲名，可选）、artist_name（歌手名，可选）、"
+            + "参数：dashi_track_id（必填）、monitor_song_name（歌曲名，可选）、monitor_artist（歌手名，可选）、"
             + "company_name（唱片公司，可选）、public_time（发行时间，可选）、"
             + "is_license_valid（授权是否有效，必填 true=有效 false=无效）")
     public String updateAuthValid(
             @ToolParam(description = "大咖追踪ID") Integer dashiTrackId,
-            @ToolParam(description = "歌曲名，可选", required = false) String trackName,
-            @ToolParam(description = "歌手名，可选", required = false) String artistName,
+            @ToolParam(description = "歌曲名(monitor_song_name)，可选", required = false) String monitorSongName,
+            @ToolParam(description = "歌手名(monitor_artist)，可选", required = false) String monitorArtist,
             @ToolParam(description = "唱片公司，可选", required = false) String companyName,
             @ToolParam(description = "发行时间，格式 yyyy-MM-dd HH:mm:ss，可选", required = false) String publicTime,
             @ToolParam(description = "授权是否有效，true=有效 false=无效") Boolean isLicenseValid) {
         Map<String, Object> body = new HashMap<>();
         body.put("dashi_track_id", dashiTrackId);
-        putIfNotNullBody(body, "track_name", trackName);
-        putIfNotNullBody(body, "artist_name", artistName);
+        putIfNotNullBody(body, "monitor_song_name", monitorSongName);
+        putIfNotNullBody(body, "monitor_artist", monitorArtist);
         putIfNotNullBody(body, "company_name", companyName);
         putIfNotNullBody(body, "public_time", publicTime);
         body.put("is_license_valid", isLicenseValid);
@@ -234,18 +233,18 @@ public class DashiTrackTools extends BaseTdcTools {
 
     @Tool(description = "查询链接详情抽屉（按聚合键查询该盗版歌曲在四个平台的所有监控链接明细）。"
             + "用于点击侵权页某行后展开查看四平台链接详情。"
-            + "参数：dashi_track_id（必填）、track_name（歌曲名，可选）、artist_name（歌手名，可选）、"
+            + "参数：dashi_track_id（必填）、monitor_song_name（歌曲名，可选）、monitor_artist（歌手名，可选）、"
             + "company_name（唱片公司，可选）、public_time（发行时间，可选）")
     public String getLinkDetail(
             @ToolParam(description = "大咖追踪ID") Integer dashiTrackId,
-            @ToolParam(description = "歌曲名，可选", required = false) String trackName,
-            @ToolParam(description = "歌手名，可选", required = false) String artistName,
+            @ToolParam(description = "歌曲名(monitor_song_name)，可选", required = false) String monitorSongName,
+            @ToolParam(description = "歌手名(monitor_artist)，可选", required = false) String monitorArtist,
             @ToolParam(description = "唱片公司，可选", required = false) String companyName,
             @ToolParam(description = "发行时间，格式 yyyy-MM-dd HH:mm:ss，可选", required = false) String publicTime) {
         Map<String, String> params = params();
         params.put("dashi_track_id", String.valueOf(dashiTrackId));
-        putIfNotNull(params, "track_name", trackName);
-        putIfNotNull(params, "artist_name", artistName);
+        putIfNotNull(params, "monitor_song_name", monitorSongName);
+        putIfNotNull(params, "monitor_artist", monitorArtist);
         putIfNotNull(params, "company_name", companyName);
         putIfNotNull(params, "public_time", publicTime);
         return executeGet("getLinkDetail", PATH_PREFIX + "/infringing/link-detail", params);
@@ -298,7 +297,7 @@ public class DashiTrackTools extends BaseTdcTools {
             + "publish_month_start / publish_month_end（发行月份范围，可选）、"
             + "record_company（唱片公司，可选）、plat_id（平台ID，可选）、"
             + "auth_valid（授权有效状态，可选）、link_valid（链接有效状态，可选）、"
-            + "keyword（关键词，可选）、song_name（歌曲名，可选）、original_singer（原唱，可选）、"
+            + "keyword（关键词，可选）、"
             + "hot_song_filter（热度筛选，可选）、infringement_type（侵权类型，可选）")
     public String exportInfringing(
             @ToolParam(description = "查询起始时间，格式 yyyy-MM-dd HH:mm:ss，可选", required = false) String queryDateStart,
@@ -311,8 +310,6 @@ public class DashiTrackTools extends BaseTdcTools {
             @ToolParam(description = "授权有效状态，可选 true/false", required = false) Boolean authValid,
             @ToolParam(description = "链接有效状态，可选 true/false", required = false) Boolean linkValid,
             @ToolParam(description = "关键词模糊搜索，可选", required = false) String keyword,
-            @ToolParam(description = "歌曲名，可选", required = false) String songName,
-            @ToolParam(description = "原唱歌手，可选", required = false) String originalSinger,
             @ToolParam(description = "热度筛选：rising=QQ音乐收藏量连续上涨，可选", required = false) String hotSongFilter,
             @ToolParam(description = "侵权类型：creator=作词作曲侵权，lyric=歌词信息侵权，可选", required = false) String infringementType) {
         Map<String, String> params = params();
@@ -325,8 +322,6 @@ public class DashiTrackTools extends BaseTdcTools {
         putIfNotNull(params, "auth_valid", authValid);
         putIfNotNull(params, "link_valid", linkValid);
         putIfNotNull(params, "keyword", keyword);
-        putIfNotNull(params, "song_name", songName);
-        putIfNotNull(params, "original_singer", originalSinger);
         putIfNotNull(params, "hot_song_filter", hotSongFilter);
         putIfNotNull(params, "infringement_type", infringementType);
         if (dashiTrackIds != null && !dashiTrackIds.isEmpty()) {
