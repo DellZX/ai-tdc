@@ -1,0 +1,163 @@
+.ai-music-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.ai-music-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+  flex: none;
+}
+
+.ai-music-alert {
+  flex: none;
+}
+
+.ai-music-body {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* 左侧流程画布 */
+.ai-music-canvas {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 1px solid rgba(5, 5, 5, 0.06);
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* 右侧输入 + 日志 */
+.ai-music-side {
+  width: 380px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ai-music-panel {
+  background: #fff;
+  border: 1px solid rgba(5, 5, 5, 0.06);
+  border-radius: 12px;
+  padding: 12px;
+  flex: none;
+}
+
+.ai-music-panel-title {
+  font-weight: 600;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-music-input {
+  margin-bottom: 10px;
+}
+
+.ai-music-form-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ai-music-label {
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 13px;
+  flex: none;
+}
+
+.ai-music-select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 日志面板占满剩余高度，内部滚动 */
+.ai-music-log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ai-music-progress {
+  margin-left: auto;
+}
+
+.ai-music-log-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-music-log-item {
+  border: 1px solid rgba(5, 5, 5, 0.06);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.ai-music-log-item.error {
+  border-color: rgba(255, 77, 79, 0.35);
+  background: rgba(255, 77, 79, 0.04);
+}
+
+.ai-music-log-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ai-music-log-ic.success {
+  color: #52c41a;
+}
+
+.ai-music-log-ic.error {
+  color: #ff4d4f;
+}
+
+.ai-music-log-body {
+  margin: 6px 0 0;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 200px;
+  overflow: auto;
+  color: rgba(0, 0, 0, 0.75);
+}
+
+/* 生成结果 */
+.ai-music-result-lyrics {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.75);
+  white-space: pre-wrap;
+  line-height: 1.7;
+  max-height: 260px;
+  overflow: auto;
+  margin-bottom: 10px;
+}
+
+.ai-music-audio {
+  width: 100%;
+}

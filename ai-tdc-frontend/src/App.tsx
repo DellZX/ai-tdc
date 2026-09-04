@@ -10,6 +10,8 @@ import CapabilitiesPage from './pages/capabilities'
 import SkillsPage from './pages/skills'
 import WorkspacePage from './pages/workspace'
 import DashboardPage from './pages/dashboard'
+import AiMusicPage from './pages/ai-music'
+import InnovationPage from './pages/innovation'
 
 function App() {
   return (
@@ -25,6 +27,8 @@ function App() {
             <Route path="capabilities" element={<CapabilitiesPage />} />
             <Route path="skills" element={<SkillsPage />} />
             <Route path="workspace" element={<WorkspacePage />} />
+            <Route path="ai-music" element={<AiMusicPage />} />
+            <Route path="innovation" element={<InnovationPage />} />
           </Route>
         </Routes>
       </AntApp>

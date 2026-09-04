@@ -48,7 +48,9 @@
 .import-panel,
 .query-panel,
 .ai-query-panel,
-.tables-panel {
+.tables-panel,
+.create-table-panel,
+.permission-panel {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -58,6 +60,29 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
+}
+
+.form-row.block {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-label {
+  font-weight: 500;
+  color: #333;
+}
+
+.column-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.column-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .form-row .ant-input,

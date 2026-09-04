@@ -129,7 +129,7 @@ public class ChatApplicationService {
 
             // 阶段4: 组装 ExecutionRequest; 调执行器 prepare; 写 step_started 事件
             ChatExecutionRequest executionRequest = buildExecutionRequest(
-                sessionId, turnId, preparedMsg, compaction, userId, userEmail, token, preset
+                sessionId, turnId, preparedMsg, compaction, userId, userEmail, token, preset, request
             );
             PreparedChatRuntime prepared = chatRuntimeExecutor.prepare(executionRequest, sink);
             long startedAt = System.currentTimeMillis();
@@ -186,7 +186,7 @@ public class ChatApplicationService {
             String sessionId, String turnId, PreparedUserMessage preparedMsg,
             com.aitdc.runtime.chat.CompactionResult compaction,
             Integer userId, String userEmail, String token,
-            com.aitdc.runtime.chat.ChatRuntimePreset preset) {
+            com.aitdc.runtime.chat.ChatRuntimePreset preset, ChatRequest request) {
         return new ChatExecutionRequest(
             sessionId,
             turnId,
@@ -197,8 +197,29 @@ public class ChatApplicationService {
             userEmail,
             token,
             SecurityContextHolder.getContext().getAuthentication(),
-            preset
+            preset,
+            resolveSkillMention(request)
         );
+    }
+
+    /**
+     * 归一化请求中显式指定的技能名：
+     * 优先取请求 skill 字段；未传时尝试从消息末尾解析 "@技能名" 显式提及。
+     */
+    private String resolveSkillMention(ChatRequest request) {
+        if (request.skill() != null && !request.skill().isBlank()) {
+            return request.skill().trim();
+        }
+        if (request.message() != null) {
+            String message = request.message().trim();
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?:^|\\s)@([A-Za-z0-9_\\-]+)\\s*$")
+                .matcher(message);
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+        }
+        return null;
     }
 
     /**

@@ -5,6 +5,7 @@ import java.io.InputStreamReader;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,15 @@ public class RagService {
 
     private static final Logger log = LoggerFactory.getLogger(RagService.class);
     private static final int DEFAULT_TOP_K = 4;
+
+    /** 预召回放大倍数：先召回更多，再按来源去重后截断回 topK，避免 topK 被同一文档近邻分块占满。 */
+    private static final int RECALL_MULTIPLIER = 3;
+
+    /** 同一“来源文件 + 标题”在最终上下文中最多保留的块数，保证召回来源多样。 */
+    private static final int MAX_CHUNKS_PER_SOURCE = 2;
+
+    /** 单次批量 embedding 的最大文本条数,防止大文档一次请求超长/超时。 */
+    private static final int EMBEDDING_BATCH_SIZE = 128;
 
     private final EmbeddingModel embeddingModel;
     private final PgVectorStore vectorStore;
@@ -173,6 +183,7 @@ public class RagService {
 
     // ======================== Document ========================
 
+    @Transactional
     public String uploadDocumentToKb(Long kbId, int ownerId, MultipartFile file) throws Exception {
         String filename = file.getOriginalFilename();
         String content;
@@ -191,6 +202,7 @@ public class RagService {
         return uploadTextToKb(kbId, ownerId, content, filename);
     }
 
+    @Transactional
     public String uploadTextToKb(Long kbId, int ownerId, String content, String filename) {
         if (kbId == null) {
             return uploadText(content, filename);
@@ -207,11 +219,13 @@ public class RagService {
         if (chunks.isEmpty()) {
             return "文件内容为空,未入库";
         }
-        List<TextDocument> docs = buildDocsFromChunks(chunks, filename);
-        List<float[]> embeddings = embeddingModel.embed(docs.stream().map(TextDocument::content).toList());
-        for (int i = 0; i < docs.size(); i++) {
-            docs.get(i).withEmbedding(embeddings.get(i));
+        // 幂等:重复上传同名文件时先清掉旧分块,避免数据冗余;与后续入库同事务,失败一起回滚
+        int deleted = docMapper.deleteByKbIdAndFileName(kbId, filename);
+        if (deleted > 0) {
+            log.info("[RAG] 已清理同名旧分块: kbId={}, file={}, deleted={}", kbId, filename, deleted);
         }
+        List<TextDocument> docs = buildDocsFromChunks(chunks, filename);
+        applyEmbeddings(docs, embedInBatches(docs.stream().map(TextDocument::content).toList()));
         vectorStore.addAll(docs, kbId, effOwner, filename);
         log.info("[RAG] 上传成功: kbId={}, file={}, chunks={}, chunkSize={}, overlap={}",
             kbId, filename, chunks.size(), chunkProperties.getSize(), chunkProperties.getOverlap());
@@ -310,14 +324,16 @@ public class RagService {
             log.warn("[RAG] Embedding 调用失败,降级为无上下文检索: {}", e.getMessage());
             return RagRetrievalResult.error("embedding_failed: " + e.getMessage());
         }
-        // 2. 向量检索
+        // 2. 向量检索（放大召回后按来源去重,保证来源多样）
         List<TextDocument> results;
         try {
+            int recallK = topK * RECALL_MULTIPLIER;
             if (kbIds == null || kbIds.isEmpty()) {
-                results = vectorStore.search(q, topK);
+                results = vectorStore.search(q, recallK);
             } else {
-                results = vectorStore.search(q, topK, kbIds);
+                results = vectorStore.search(q, recallK, kbIds);
             }
+            results = deduplicateBySource(results, topK);
         } catch (Exception e) {
             log.warn("[RAG] 向量检索失败,降级为无上下文", e);
             return RagRetrievalResult.error("retrieval_failed: " + e.getMessage());
@@ -358,6 +374,37 @@ public class RagService {
 
     public String retrieveContext(String query, int topK) {
         return retrieve(query, topK, null).getContext();
+    }
+
+    /**
+     * 检索质量提升：预召回后按“来源文件+标题”去重限流,避免 topK 被同一文档近邻分块占满。
+     * 命中列表已按距离升序,保持该顺序截取,取够 topK 即停；不足则返回去重后全部,不硬凑。
+     */
+    private List<TextDocument> deduplicateBySource(List<TextDocument> hits, int topK) {
+        List<TextDocument> kept = new ArrayList<>(Math.min(topK, hits.size()));
+        Map<String, Integer> perSource = new HashMap<>();
+        for (TextDocument d : hits) {
+            if (kept.size() >= topK) {
+                break;
+            }
+            String key = sourceKey(d);
+            int seen = perSource.getOrDefault(key, 0);
+            if (seen >= MAX_CHUNKS_PER_SOURCE) {
+                continue;
+            }
+            perSource.put(key, seen + 1);
+            kept.add(d);
+        }
+        return kept;
+    }
+
+    /** 生成来源去重键:来源文件 + 标题 */
+    private String sourceKey(TextDocument d) {
+        if (d == null || d.metadata() == null) {
+            return "";
+        }
+        return d.metadata().getOrDefault("file_name", "")
+            + "\u0001" + d.metadata().getOrDefault("heading", "");
     }
 
     private String extractFileName(TextDocument d) {
@@ -404,12 +451,38 @@ public class RagService {
             return "文件内容为空,未入库";
         }
         List<TextDocument> docs = buildDocsFromChunks(chunks, filename);
-        List<float[]> embeddings = embeddingModel.embed(docs.stream().map(TextDocument::content).toList());
-        for (int i = 0; i < docs.size(); i++) {
-            docs.get(i).withEmbedding(embeddings.get(i));
-        }
+        applyEmbeddings(docs, embedInBatches(docs.stream().map(TextDocument::content).toList()));
         vectorStore.addAll(docs);
         return "已上传 " + chunks.size() + " 个文本块(来源:" + filename + "),总计:" + vectorStore.size();
+    }
+
+    /**
+     * 分批生成 embedding：把大文档文本拆成 EMBEDDING_BATCH_SIZE 条/批,避免一次请求超长/超时。
+     * 任一批失败即抛出异常,由外层事务(或调用方)回滚,保证不产生半成品数据。
+     */
+    private List<float[]> embedInBatches(List<String> texts) {
+        List<float[]> all = new ArrayList<>(texts.size());
+        int size = texts.size();
+        for (int start = 0; start < size; start += EMBEDDING_BATCH_SIZE) {
+            List<String> batch = texts.subList(start, Math.min(start + EMBEDDING_BATCH_SIZE, size));
+            try {
+                all.addAll(embeddingModel.embed(batch));
+            } catch (Exception e) {
+                log.warn("[RAG] embedding 分批失败: batchStart={}, batchSize={}, error={}",
+                    start, batch.size(), e.getMessage());
+                throw new IllegalArgumentException("embedding 生成失败,本次上传已回滚", e);
+            }
+        }
+        return all;
+    }
+
+    /**
+     * 把分块 embedding 按顺序回填到 docs（withEmbedding 返回新实例,必须重新放回集合）。
+     */
+    private void applyEmbeddings(List<TextDocument> docs, List<float[]> embeddings) {
+        for (int i = 0; i < docs.size(); i++) {
+            docs.set(i, docs.get(i).withEmbedding(embeddings.get(i)));
+        }
     }
 
     /**

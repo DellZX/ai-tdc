@@ -3,6 +3,7 @@ package com.aitdc.controller.workspace;
 import com.aitdc.dto.AiQueryRequest;
 import com.aitdc.dto.ImportTdcRequest;
 import com.aitdc.dto.QueryRequest;
+import com.aitdc.dto.TableCreateRequest;
 import com.aitdc.service.permission.CurrentUserService;
 import com.aitdc.service.workspace.WorkspaceService;
 import org.springframework.validation.annotation.Validated;
@@ -87,6 +88,20 @@ public class WorkspaceController {
         if (uid == null) return err(401, "请先登录");
         String ddl = workspaceService.getSchemaInfoText(uid);
         return ok(Map.of("ddl", ddl));
+    }
+
+    @PostMapping("/tables")
+    public Map<String, Object> createTable(@Valid @RequestBody TableCreateRequest request) {
+        Integer uid = currentUserService.getCurrentUserId();
+        if (uid == null) return err(401, "请先登录");
+        try {
+            workspaceService.createTable(uid, request);
+            return ok("建表成功");
+        } catch (IllegalArgumentException e) {
+            return err(400, e.getMessage());
+        } catch (Exception e) {
+            return err(500, "建表失败: " + e.getMessage());
+        }
     }
 
     @DeleteMapping("/tables/{tableName}")

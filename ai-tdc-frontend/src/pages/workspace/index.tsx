@@ -7,15 +7,19 @@ import {
   Tabs,
   Table,
   Input,
+  InputNumber,
+  Checkbox,
+  Select,
+  Tag,
   message,
   Spin,
   Alert,
   Empty,
   Modal,
   Popconfirm,
+  Divider,
 } from 'antd'
 import {
-  DatabaseOutlined,
   CloudDownloadOutlined,
   CodeOutlined,
   RobotOutlined,
@@ -24,25 +28,32 @@ import {
   EyeOutlined,
   PlayCircleOutlined,
   CheckCircleOutlined,
+  PlusOutlined,
+  SafetyCertificateOutlined,
+  StopOutlined,
 } from '@ant-design/icons'
 import {
-  initWorkspace,
   listTables,
   importTdc,
   executeQuery,
   aiQuery,
   deleteTable,
+  createTable,
+  applyDataPermission,
+  listDataPermissions,
+  cancelDataPermission,
 } from '../../services/workspace'
-import type { QueryResult } from '../../services/workspace.data'
+import type { QueryResult, ColumnDef, DataPermissionItem } from '../../services/workspace.data'
 import { getErrorMessage } from '../../utils/error'
 import './workspace.css'
 
 const { Title, Text, Paragraph } = Typography
 const { TextArea } = Input
 
+const COLUMN_TYPES = ['int', 'bigint', 'varchar', 'text', 'date', 'timestamp', 'decimal', 'boolean']
+
 function WorkspacePage() {
   const [initialized, setInitialized] = useState(false)
-  const [loading, setLoading] = useState(false)
   const [tables, setTables] = useState<string[]>([])
   const [activeTab, setActiveTab] = useState('import')
 
@@ -76,19 +87,6 @@ function WorkspacePage() {
   useEffect(() => {
     refreshTables()
   }, [])
-
-  const handleInit = async () => {
-    setLoading(true)
-    try {
-      await initWorkspace()
-      message.success('数据沙箱初始化成功')
-      await refreshTables()
-    } catch (e: unknown) {
-      message.error(getErrorMessage(e, '初始化失败'))
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const handleImport = async () => {
     if (!importTdcUrl || !importTableName) {
@@ -164,6 +162,116 @@ function WorkspacePage() {
     }
   }
 
+  // ================= 自建表 =================
+  const [createTableName, setCreateTableName] = useState('')
+  const [columns, setColumns] = useState<ColumnDef[]>([{ name: '', type: 'varchar', length: 255, notNull: false, primaryKey: false }])
+  const [creatingTable, setCreatingTable] = useState(false)
+
+  const updateColumn = (index: number, patch: Partial<ColumnDef>) => {
+    setColumns((prev) => prev.map((c, i) => (i === index ? { ...c, ...patch } : c)))
+  }
+
+  const addColumn = () => {
+    setColumns((prev) => [...prev, { name: '', type: 'varchar', length: 255, notNull: false, primaryKey: false }])
+  }
+
+  const removeColumn = (index: number) => {
+    setColumns((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const handleCreateTable = async () => {
+    if (!/^user_[a-z0-9_]*$/.test(createTableName.trim())) {
+      message.warning('表名必须以 user_ 开头，仅支持小写字母/数字/下划线')
+      return
+    }
+    const validCols = columns.filter((c) => c.name.trim())
+    if (validCols.length === 0) {
+      message.warning('至少需要一列，且每列需填写列名')
+      return
+    }
+    if (new Set(validCols.map((c) => c.name)).size !== validCols.length) {
+      message.warning('列名不能重复')
+      return
+    }
+    setCreatingTable(true)
+    try {
+      await createTable(
+        createTableName.trim(),
+        validCols.map((c) => ({ name: c.name.trim(), type: c.type, length: c.length, notNull: c.notNull, primaryKey: c.primaryKey })),
+      )
+      message.success('建表成功')
+      setCreateTableName('')
+      setColumns([{ name: '', type: 'varchar', length: 255, notNull: false, primaryKey: false }])
+      await refreshTables()
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '建表失败'))
+    } finally {
+      setCreatingTable(false)
+    }
+  }
+
+  // ================= 数据权限申请 =================
+  const [permTableName, setPermTableName] = useState('')
+  const [permPurpose, setPermPurpose] = useState('')
+  const [permissions, setPermissions] = useState<DataPermissionItem[]>([])
+  const [applyingPerm, setApplyingPerm] = useState(false)
+  const [permLoading, setPermLoading] = useState(false)
+
+  const refreshPermissions = async () => {
+    setPermLoading(true)
+    try {
+      setPermissions(await listDataPermissions())
+    } catch {
+      setPermissions([])
+    } finally {
+      setPermLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (initialized) refreshPermissions()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialized])
+
+  const handleApplyPermission = async () => {
+    if (!permTableName.trim()) {
+      message.warning('请输入要申请的表名')
+      return
+    }
+    setApplyingPerm(true)
+    try {
+      const status = await applyDataPermission(permTableName.trim(), permPurpose)
+      if (status === 1) {
+        message.success('该表已拥有只读权限，可直接查询')
+      } else {
+        message.success('申请已提交，等待管理员审批')
+      }
+      setPermTableName('')
+      setPermPurpose('')
+      await refreshPermissions()
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '申请失败'))
+    } finally {
+      setApplyingPerm(false)
+    }
+  }
+
+  const handleCancelPermission = async (id: number) => {
+    try {
+      await cancelDataPermission(id)
+      message.success('已撤销申请')
+      await refreshPermissions()
+    } catch (e: unknown) {
+      message.error(getErrorMessage(e, '撤销失败'))
+    }
+  }
+
+  const permStatusTag = (status: number) => {
+    if (status === 1) return <Tag color="green">已通过</Tag>
+    if (status === 2) return <Tag color="red">已拒绝</Tag>
+    return <Tag color="orange">待审批</Tag>
+  }
+
   const buildColumns = (cols: string[]) =>
     cols.map((c) => ({
       title: c,
@@ -171,23 +279,6 @@ function WorkspacePage() {
       key: c,
       ellipsis: true,
     }))
-
-  if (!initialized) {
-    return (
-      <div className="workspace-page">
-        <Card className="workspace-init-card">
-          <DatabaseOutlined />
-          <Title level={4}>我的数据沙箱</Title>
-          <Paragraph type="secondary">
-            为你创建独立的 PostgreSQL Schema，可以导入 TDC 数据、执行 SQL 查询、用自然语言问数
-          </Paragraph>
-          <Button type="primary" size="large" onClick={handleInit} loading={loading}>
-            初始化数据沙箱
-          </Button>
-        </Card>
-      </div>
-    )
-  }
 
   return (
     <div className="workspace-page">
@@ -397,6 +488,173 @@ function WorkspacePage() {
                       pagination={false}
                     />
                   )}
+                </div>
+              ),
+            },
+            {
+              key: 'create',
+              label: (
+                <span>
+                  <PlusOutlined /> 自建表
+                </span>
+              ),
+              children: (
+                <div className="create-table-panel">
+                  <Alert message="在你的独立 schema 下新建表，表名必须以 user_ 开头；自建表只属于你，不影响系统原表" type="info" showIcon />
+                  <div className="form-row block">
+                    <div className="form-label">表名</div>
+                    <Input
+                      placeholder="user_xxx（仅小写字母/数字/下划线）"
+                      value={createTableName}
+                      onChange={(e) => setCreateTableName(e.target.value)}
+                      style={{ maxWidth: 400 }}
+                    />
+                  </div>
+                  <div className="form-row block">
+                    <div className="form-label">列定义</div>
+                    <div className="column-list">
+                      {columns.map((col, index) => (
+                        <div className="column-row" key={index}>
+                          <Input
+                            placeholder="列名"
+                            value={col.name}
+                            onChange={(e) => updateColumn(index, { name: e.target.value })}
+                            style={{ width: 180 }}
+                          />
+                          <Select
+                            value={col.type}
+                            onChange={(v) => updateColumn(index, { type: v })}
+                            style={{ width: 130 }}
+                          >
+                            {COLUMN_TYPES.map((t) => (
+                              <Select.Option key={t} value={t}>{t}</Select.Option>
+                            ))}
+                          </Select>
+                          <InputNumber
+                            placeholder="长度"
+                            value={col.length}
+                            min={1}
+                            max={2000}
+                            onChange={(v) => updateColumn(index, { length: v ?? undefined })}
+                            style={{ width: 100 }}
+                            disabled={!['varchar', 'decimal', 'numeric'].includes(col.type)}
+                          />
+                          <Checkbox
+                            checked={col.primaryKey}
+                            onChange={(e) => updateColumn(index, { primaryKey: e.target.checked })}
+                          >
+                            主键
+                          </Checkbox>
+                          <Checkbox
+                            checked={col.notNull}
+                            onChange={(e) => updateColumn(index, { notNull: e.target.checked })}
+                          >
+                            非空
+                          </Checkbox>
+                          <Button
+                            type="text"
+                            danger
+                            icon={<DeleteOutlined />}
+                            disabled={columns.length <= 1}
+                            onClick={() => removeColumn(index)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <Button type="dashed" icon={<PlusOutlined />} onClick={addColumn} style={{ marginTop: 8 }}>
+                      添加列
+                    </Button>
+                  </div>
+                  <div className="form-row">
+                    <Button type="primary" icon={<TableOutlined />} onClick={handleCreateTable} loading={creatingTable}>
+                      创建表
+                    </Button>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              key: 'permission',
+              label: (
+                <span>
+                  <SafetyCertificateOutlined /> 数据权限
+                </span>
+              ),
+              children: (
+                <div className="permission-panel">
+                  <Alert
+                    message="申请对系统原表的只读访问权限。审批通过后，你仅可 SELECT 查询，永远无法修改系统原表"
+                    type="warning"
+                    showIcon
+                  />
+                  <div className="form-row block">
+                    <div className="form-label">原表名</div>
+                    <Input
+                      placeholder="要申请的表名，例如 hot_songs"
+                      value={permTableName}
+                      onChange={(e) => setPermTableName(e.target.value)}
+                      style={{ maxWidth: 400 }}
+                    />
+                  </div>
+                  <div className="form-row block">
+                    <div className="form-label">申请用途</div>
+                    <TextArea
+                      rows={2}
+                      placeholder="说明申请该表用于什么场景，便于管理员审批"
+                      value={permPurpose}
+                      onChange={(e) => setPermPurpose(e.target.value)}
+                      style={{ maxWidth: 480 }}
+                    />
+                  </div>
+                  <div className="form-row">
+                    <Button
+                      type="primary"
+                      icon={<SafetyCertificateOutlined />}
+                      onClick={handleApplyPermission}
+                      loading={applyingPerm}
+                    >
+                      提交申请
+                    </Button>
+                  </div>
+
+                  <Divider style={{ margin: '16px 0' }}>我的申请记录</Divider>
+                  <Spin spinning={permLoading}>
+                    {permissions.length === 0 ? (
+                      <Empty description="暂无权限申请记录" />
+                    ) : (
+                      <Table
+                        dataSource={permissions.map((p, i) => ({ ...p, key: i }))}
+                        columns={[
+                          { title: '表名', dataIndex: 'tableName', key: 'tableName' },
+                          { title: '用途', dataIndex: 'purpose', key: 'purpose', ellipsis: true },
+                          { title: '状态', key: 'status', width: 100, render: (_, r) => permStatusTag(r.status) },
+                          {
+                            title: '申请时间',
+                            key: 'createdAt',
+                            width: 180,
+                            render: (_, r) => (r.createdAt ? new Date(r.createdAt).toLocaleString() : '-'),
+                          },
+                          {
+                            title: '操作',
+                            key: 'actions',
+                            width: 100,
+                            render: (_, r) =>
+                              r.status === 0 ? (
+                                <Popconfirm
+                                  title="确认撤销该申请？"
+                                  onConfirm={() => handleCancelPermission(r.id)}
+                                >
+                                  <Button size="small" danger icon={<StopOutlined />}>
+                                    撤销
+                                  </Button>
+                                </Popconfirm>
+                              ) : null,
+                          },
+                        ]}
+                        pagination={false}
+                      />
+                    )}
+                  </Spin>
                 </div>
               ),
             },

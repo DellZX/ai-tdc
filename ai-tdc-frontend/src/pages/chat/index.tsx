@@ -4,8 +4,6 @@ import {
   Avatar,
   Button,
   Drawer,
-  Input,
-  Select,
   Space,
   Tag,
   Tooltip,
@@ -18,7 +16,6 @@ import {
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
-  CustomerServiceOutlined,
   DownOutlined,
   HistoryOutlined,
   LoadingOutlined,
@@ -35,13 +32,14 @@ import {
 } from '@ant-design/icons'
 import { Bubble, Sender } from '@ant-design/x'
 import { streamMessage, fetchHistory, fetchSessions, clearSession } from '../../services/chat'
+import { listInstalledSkills } from '../../services/skill'
+import type { SkillItem } from '../../services/skill.data'
 import type { HistoryMessage, ToolCallInfo, ToolCallStatus } from '../../services/chat.data'
 import { listKbs } from '../../services/rag'
 import type { KbItem } from '../../services/rag.data'
 import {
   AI_AVATAR,
   CHAT_MODELS,
-  MUSIC_STYLES,
   SKILLS,
 } from './data'
 import type { ChatMessage, ChatMode, Conversation } from './data'
@@ -51,7 +49,6 @@ import ChatMarkdown from '../../components/ChatMarkdown'
 import './chat.css'
 
 const { Text, Title, Paragraph } = Typography
-const { TextArea } = Input
 
 /** 生成 UUID（作为会话 session_id，与后端一致性更好） */
 function genSessionId(): string {
@@ -80,13 +77,7 @@ const TOOL_STATUS_META: Record<
   error: { icon: <CloseCircleOutlined />, color: 'error', label: '失败' },
 }
 
-// AI 音乐模式的 Tooltip 说明（对话模式已改为 Dropdown 按钮，不在此定义）
-const MUSIC_MODE = {
-  key: 'music' as ChatMode,
-  label: 'AI 音乐',
-  icon: <CustomerServiceOutlined />,
-  tip: '一句话生成歌曲：AI 自动写词编曲，可指定音乐风格',
-}
+// AI 音乐模式已独立为工作流页面（菜单「AI 音乐」），此处不再提供对话内音乐模式入口
 
 /**
  * 工具调用链展示：整体一个可展开/收起的块（类似"思考过程"样式），
@@ -265,9 +256,8 @@ function ChatPage() {
   // 用户选择的模型（默认 DeepSeek V4-Flash：费用低、效果稳定，适合日常测试）
   const [model, setModel] = useState<string>('deepseek-v4-flash')
   const [activeSkill, setActiveSkill] = useState<string | null>(null)
-  const [musicStyle, setMusicStyle] = useState<string>('pop')
-  const [musicLyrics, setMusicLyrics] = useState('')
-  const [musicMode, setMusicMode] = useState<'auto' | 'custom'>('auto')
+  // 已安装技能（用于输入 @ 时动态唤起技能社区里安装的技能）
+  const [installedSkills, setInstalledSkills] = useState<SkillItem[]>([])
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false)
   const [traceDrawerOpen, setTraceDrawerOpen] = useState(false)
   const [kbList, setKbList] = useState<KbItem[]>([])
@@ -329,6 +319,13 @@ function ChatPage() {
     listKbs()
       .then((kbs) => setKbList(kbs))
       .catch(() => {})
+  }, [])
+
+  // 加载已安装技能：聊天输入 @ 时动态展示，选择后按技能执行
+  useEffect(() => {
+    listInstalledSkills()
+      .then((skills) => setInstalledSkills(skills))
+      .catch(() => setInstalledSkills([]))
   }, [])
 
   /** 勾选知识库后随请求下发 kbIds，后端自动走 RAG 检索预设 */
@@ -450,6 +447,25 @@ function ChatPage() {
     setActiveSkill(skillKey)
   }
 
+  // 已安装技能中当前正在输入的 @ 前缀（用于动态过滤菜单）
+  const atPrefix = (() => {
+    if (!inputValue) return ''
+    const m = inputValue.match(/(?:^|\s)@([A-Za-z0-9_-]*)$/)
+    return m ? m[1].toLowerCase() : ''
+  })()
+
+  // 选择 @ 技能：把正在输入的 @xx 替换为 @name，并记为当前要调用的技能
+  const handleSelectMention = (name: string) => {
+    setInputValue((prev) => {
+      const m = prev.match(/(?:^|\s)@[A-Za-z0-9_-]*$/)
+      if (m) {
+        return prev.slice(0, m.index! + m[0].length - m[0].trimStart().length).replace(/@[A-Za-z0-9_-]*$/, '@' + name + ' ')
+      }
+      return prev + '@' + name + ' '
+    })
+    setActiveSkill(name)
+  }
+
   const handleSend = async (messageText: string) => {
     let trimmed = messageText.trim()
     if (!trimmed || isStreaming) return
@@ -460,6 +476,9 @@ function ChatPage() {
       skill = skillMatch[1]
       trimmed = skillMatch[2].trim()
       if (!trimmed) return
+    } else if (activeSkill) {
+      // 用户 @ 选中（或手动输入）的技能：直接作为 skill 传给后端，注入技能上下文
+      skill = activeSkill
     }
 
     // 确保 activeKey 有值（首次发送时若为空则生成新 session_id）
@@ -476,7 +495,7 @@ function ChatPage() {
     const userKey = genMsgKey()
     const aiKey = genMsgKey()
     const isFirstMessage = messages.length === 0
-    const displayContent = mode === 'music' ? `生成音乐: ${trimmed}` : trimmed
+    const displayContent = trimmed
 
     setInputValue('')
     setActiveSkill(null)
@@ -513,10 +532,9 @@ function ChatPage() {
       const kbIdsForRequest = selectedKbIds.length > 0 ? selectedKbIds : undefined
       // 用户显式选择的模型随请求下发（空串时不传，走后端默认模型）
       const modelForRequest = model || undefined
-      // 音乐模式走 MiniMax 音乐模型，thinking 参数无意义，不下发
-      const thinkingForRequest = mode === 'music' ? false : deepThinking
+      const thinkingForRequest = deepThinking
       for await (const event of streamMessage(
-        trimmed, targetKey, controller.signal, kbIdsForRequest, modelForRequest, thinkingForRequest,
+        trimmed, targetKey, controller.signal, kbIdsForRequest, modelForRequest, thinkingForRequest, skill,
       )) {
         if (cancelRef.current) break
         updateMessages(targetKey, (prev) =>
@@ -664,13 +682,11 @@ function ChatPage() {
   })
 
   const getWelcomeTitle = () => {
-    return mode === 'music' ? 'AI 音乐生成' : '有什么可以帮你?'
+    return '有什么可以帮你?'
   }
 
   const getWelcomeDesc = () => {
-    return mode === 'music'
-      ? '输入音乐描述，选择风格，即可生成 AI 音乐'
-      : '基于 Spring AI 与 TDC 业务能力的智能助手，可查询音乐榜单、抖音传播、版权信息等'
+    return '基于 Spring AI 与 TDC 业务能力的智能助手，可查询音乐榜单、抖音传播、版权信息等'
   }
 
   return (
@@ -783,24 +799,15 @@ function ChatPage() {
                 }
               />
 
-              {/* AI 音乐模式 */}
-              <Tooltip title={MUSIC_MODE.tip}>
-                <button
-                  type="button"
-                  className={`chat-mode-btn ${mode === MUSIC_MODE.key ? 'active' : ''}`}
-                  onClick={() => setMode(MUSIC_MODE.key)}
-                >
-                  {MUSIC_MODE.icon}
-                  <span>{MUSIC_MODE.label}</span>
-                </button>
-              </Tooltip>
+              {/* AI 音乐已独立为工作流页面，由侧边菜单「AI 音乐」进入 */}
+
               {activeSkill && (
                 <Tag
                   className="chat-active-skill"
                   closable
                   onClose={() => setActiveSkill(null)}
                 >
-                  /{activeSkill}
+                  @{activeSkill}
                 </Tag>
               )}
               <Popover
@@ -863,39 +870,6 @@ function ChatPage() {
               />
             </div>
 
-            {mode === 'music' && (
-              <div className="chat-option-bar anim-fade-in">
-                <span className="chat-option-label">风格:</span>
-                <Select
-                  value={musicStyle}
-                  onChange={setMusicStyle}
-                  options={MUSIC_STYLES}
-                  size="small"
-                  className="chat-option-select"
-                />
-                <Select
-                  value={musicMode}
-                  onChange={setMusicMode}
-                  options={[
-                    { label: 'AI 生成歌词', value: 'auto' },
-                    { label: '自定义歌词', value: 'custom' },
-                  ]}
-                  size="small"
-                  className="chat-option-select"
-                />
-              </div>
-            )}
-
-            {mode === 'music' && musicMode === 'custom' && (
-              <TextArea
-                value={musicLyrics}
-                onChange={(e) => setMusicLyrics(e.target.value)}
-                placeholder="输入歌词内容(可选)"
-                rows={2}
-                className="chat-music-lyrics anim-fade-in"
-              />
-            )}
-
             <div className="chat-input-card">
               {/* 输入 / 时的 skill 提示菜单：纯 CSS 定位（antd Dropdown 弹层在非 100% 缩放下定位错乱） */}
               <div className="chat-skill-dd">
@@ -915,6 +889,26 @@ function ChatPage() {
                     ))}
                   </div>
                 )}
+                {/* 输入 @ 时展示已安装技能社区技能，选择后 @该技能执行 */}
+                {inputValue.match(/(?:^|\s)@[A-Za-z0-9_-]*$/) && !activeSkill && installedSkills.length > 0 && (
+                  <div className="chat-dd-menu">
+                    {installedSkills
+                      .filter((s) => s.name.toLowerCase().startsWith(atPrefix))
+                      .slice(0, 8)
+                      .map((s) => (
+                        <div
+                          key={s.id}
+                          className="chat-dd-item"
+                          onClick={() => handleSelectMention(s.name)}
+                        >
+                          <div className="skill-menu-item">
+                            <div className="skill-menu-title">@{s.name}</div>
+                            <div className="skill-menu-desc">{s.description || s.name}</div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
                 <Sender
                   value={inputValue}
                   onChange={handleInputChange}
@@ -922,9 +916,7 @@ function ChatPage() {
                   onSubmit={handleSend}
                   onCancel={handleCancel}
                   placeholder={
-                    mode === 'music'
-                      ? '描述你想要的音乐，如：一首轻快的夏日流行歌曲'
-                      : '输入问题，输入 / 选择 skill，Enter 发送'
+                    '输入问题，输入 / 或 @ 选择技能，Enter 发送'
                   }
                   autoSize={{ minRows: 1, maxRows: 6 }}
                   className="chat-sender"
@@ -932,9 +924,7 @@ function ChatPage() {
               </div>
             </div>
             <div className="chat-input-hint">
-              {mode === 'music'
-                ? '基于 MiniMax 音乐大模型生成'
-                : deepThinking
+              {deepThinking
                   ? '深度思考模式：回答更严谨，耗时更长；AI 生成内容可能不准确，请验证重要信息。'
                   : 'AI 生成内容可能不准确，请验证重要信息。'}
             </div>

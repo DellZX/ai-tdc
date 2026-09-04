@@ -34,12 +34,16 @@ public record ChatRequest(
         @Pattern(regexp = "^$|^[A-Za-z0-9._\\-]{1,64}$",
                  message = "model 只能包含字母/数字/点/下划线/连字符，最长64")
         String model,
-        Boolean thinking) {
+        Boolean thinking,
+        @Size(max = 100, message = "skill长度不能超过100")
+        @Pattern(regexp = "^$|^@?[A-Za-z0-9_\\-]{1,100}$",
+                 message = "skill 只能以字母/数字/下划线/连字符组成，最长100")
+        String skill) {
 
     /**
      * 兼容老调用方：不传 preset 时默认 null，由后端自动推断。
      */
     public ChatRequest(String message, String conversationId, List<Long> kbIds) {
-        this(message, conversationId, kbIds, null, null, null);
+        this(message, conversationId, kbIds, null, null, null, null);
     }
 }

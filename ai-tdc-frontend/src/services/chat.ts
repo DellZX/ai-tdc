@@ -71,6 +71,7 @@ export async function* streamMessage(
   kbIds?: number[],
   model?: string,
   thinking?: boolean,
+  skill?: string,
 ): AsyncGenerator<StreamEvent> {
   // send 请求只携带用户当前问题（不再传历史），历史由后端按 session_id 从 DB 取
   const body: Record<string, unknown> = { message }
@@ -80,6 +81,8 @@ export async function* streamMessage(
   if (model) body.model = model
   // 深度思考模式：后端路由到 deepseek-reasoner，失败自动降级 deepseek-chat
   if (thinking) body.thinking = true
+  // 用户 @ 显式调用的技能：后端解析后注入到系统提示，强制按技能执行
+  if (skill) body.skill = skill
 
   const response = await fetch('/api/chat/send', {
     method: 'POST',

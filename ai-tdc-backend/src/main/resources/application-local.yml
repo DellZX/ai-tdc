@@ -69,6 +69,9 @@ ai-tdc:
   auth:
     local-password: REDACTED_LOCAL_PASSWORD
     default-email-suffix: "@taihe.com"
+  permission:
+    # 内置管理员 id，用于数据权限申请审批；可按实际管理员调整
+    admin-user-id: 364
 
 minimax:
   api-key: ${MINIMAX_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}

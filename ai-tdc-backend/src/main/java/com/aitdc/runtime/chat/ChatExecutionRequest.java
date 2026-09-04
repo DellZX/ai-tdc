@@ -33,7 +33,8 @@ public record ChatExecutionRequest(
         String userEmail,
         String token,
         Authentication authentication,
-        ChatRuntimePreset preset) {
+        ChatRuntimePreset preset,
+        String skill) {
 
     /**
      * 兼容老调用方：不带 historySummary 的构造器。
@@ -42,6 +43,16 @@ public record ChatExecutionRequest(
                                 List<ChatHistory> history,
                                 Integer userId, String userEmail, String token,
                                 Authentication authentication, ChatRuntimePreset preset) {
-        this(sessionId, turnId, message, history, null, userId, userEmail, token, authentication, preset);
+        this(sessionId, turnId, message, history, null, userId, userEmail, token, authentication, preset, null);
+    }
+
+    /**
+     * 兼容带 historySummary 的调用方（重放等），skill 为空。
+     */
+    public ChatExecutionRequest(String sessionId, String turnId, String message,
+                                List<ChatHistory> history, String historySummary,
+                                Integer userId, String userEmail, String token,
+                                Authentication authentication, ChatRuntimePreset preset) {
+        this(sessionId, turnId, message, history, historySummary, userId, userEmail, token, authentication, preset, null);
     }
 }

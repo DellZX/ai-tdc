@@ -92,9 +92,9 @@ function DashboardPage() {
     setWeeklyOpen(true)
     setWeeklyContent('')
     try {
+      // 后端周报接口仅接受 topic,把选中的区间拼成主题传入,避免未知字段 400
       const data = await generateWeeklyReport(
-        dateRange[0].format('YYYY-MM-DD'),
-        dateRange[1].format('YYYY-MM-DD')
+        `${dateRange[0].format('YYYY-MM-DD')} 至 ${dateRange[1].format('YYYY-MM-DD')}`
       )
       setWeeklyContent(data.content)
     } catch (e: unknown) {

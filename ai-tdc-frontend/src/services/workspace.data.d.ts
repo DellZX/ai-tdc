@@ -30,3 +30,22 @@ export interface WorkspaceImportResult {
   rowCount: number
   columns: string[]
 }
+
+/** 自建表列定义 */
+export interface ColumnDef {
+  name: string
+  type: string
+  length?: number
+  notNull?: boolean
+  primaryKey?: boolean
+}
+
+/** 数据权限申请记录（list 返回） */
+export interface DataPermissionItem {
+  id: number
+  tableName: string
+  purpose?: string
+  status: number
+  createdAt?: string
+  repliedAt?: string
+}

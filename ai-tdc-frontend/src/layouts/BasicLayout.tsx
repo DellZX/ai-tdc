@@ -8,6 +8,8 @@ import {
   TeamOutlined,
   DashboardOutlined,
   DatabaseOutlined,
+  CustomerServiceOutlined,
+  BulbOutlined,
 } from '@ant-design/icons'
 import './BasicLayout.css'
 
@@ -16,10 +18,12 @@ const { Sider, Content } = Layout
 const menuItems = [
   { key: '/dashboard', icon: <DashboardOutlined />, label: '工作台' },
   { key: '/chat', icon: <MessageOutlined />, label: '对话' },
+  { key: '/ai-music', icon: <CustomerServiceOutlined />, label: 'AI 音乐' },
   { key: '/knowledge', icon: <FileSearchOutlined />, label: '知识库' },
   { key: '/workspace', icon: <DatabaseOutlined />, label: '数据沙箱' },
   { key: '/capabilities', icon: <ApiOutlined />, label: 'TDC 能力' },
   { key: '/skills', icon: <TeamOutlined />, label: 'Skill 社区' },
+  { key: '/innovation', icon: <BulbOutlined />, label: '创新中心' },
 ]
 
 function BasicLayout() {

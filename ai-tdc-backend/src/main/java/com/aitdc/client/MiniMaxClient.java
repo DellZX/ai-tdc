@@ -12,8 +12,8 @@ import org.springframework.web.client.RestClient;
  *
  * <p>MiniMax 音乐生成 API 流程：
  * <ol>
- *   <li>POST /v1/music/generate 创建生成任务，返回 task_id</li>
- *   <li>GET /v1/music/generate?task_id=xxx 查询任务状态和音频 URL</li>
+ *   <li>POST /v1/music_generation 创建生成任务</li>
+ *   <li>GET /v1/music_generation?task_id=xxx 查询任务状态和音频 URL</li>
  * </ol>
  *
  * @author ai-tdc
@@ -41,7 +41,7 @@ public class MiniMaxClient {
      */
     public String createMusicTask(Object requestBody) {
         return restClient.post()
-            .uri("/v1/music/generate")
+            .uri("/v1/music_generation")
             .body(requestBody)
             .retrieve()
             .body(String.class);
@@ -56,7 +56,7 @@ public class MiniMaxClient {
     public String getMusicTask(String taskId) {
         return restClient.get()
             .uri(uriBuilder -> {
-                uriBuilder.path("/v1/music/generate");
+                uriBuilder.path("/v1/music_generation");
                 uriBuilder.queryParam("task_id", taskId);
                 return uriBuilder.build();
             })
@@ -73,7 +73,7 @@ public class MiniMaxClient {
     public String getMusicTask(Map<String, String> params) {
         return restClient.get()
             .uri(uriBuilder -> {
-                uriBuilder.path("/v1/music/generate");
+                uriBuilder.path("/v1/music_generation");
                 if (params != null) {
                     params.forEach(uriBuilder::queryParam);
                 }

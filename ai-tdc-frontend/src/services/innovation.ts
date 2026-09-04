@@ -29,8 +29,9 @@ export async function getMorningBrief(): Promise<{ date: string; content: string
   return res.data.data
 }
 
-export async function generateWeeklyReport(startDate: string, endDate: string): Promise<{ content: string }> {
-  const res = await request.post<ApiResponse<WeeklyReportData>>('/weekly/generate', { startDate, endDate })
+/** 周报生成：后端 WeeklyReportRequest 仅接受 topic，传入其他字段会触发 Jackson 未知属性 400 */
+export async function generateWeeklyReport(topic: string): Promise<{ content: string }> {
+  const res = await request.post<ApiResponse<WeeklyReportData>>('/weekly/generate', { topic })
   return res.data.data
 }
 

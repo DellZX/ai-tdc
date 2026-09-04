@@ -5,6 +5,8 @@ import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
+import com.aitdc.dto.TableCreateRequest;
+
 @Service
 public class WorkspaceService {
 
@@ -42,6 +44,10 @@ public class WorkspaceService {
 
     public String getSchemaInfoText(Integer userId) {
         return workspaceSchemaService.getSchemaInfoText(userId);
+    }
+
+    public void createTable(Integer userId, TableCreateRequest request) {
+        workspaceSchemaService.createTable(userId, request);
     }
 
     public void deleteTable(Integer userId, String tableName) {

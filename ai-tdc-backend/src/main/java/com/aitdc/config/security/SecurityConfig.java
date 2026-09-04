@@ -142,7 +142,8 @@ public class SecurityConfig {
                                  "/ai-tdc/chat/**", "/ai-tdc/rag/**", "/ai-tdc/agent/**",
                                  "/ai-tdc/music/**", "/ai-tdc/mcp/**", "/ai-tdc/knowledge/**",
                                  "/ai-tdc/skills/**", "/ai-tdc/skill/**", "/ai-tdc/kb/**",
-                                 "/ai-tdc/workspace/**", "/ai-tdc/dashboard/**",
+                                 "/ai-tdc/workspace/**", "/ai-tdc/data-permissions/**",
+                                 "/ai-tdc/dashboard/**",
                                  "/ai-tdc/morning/**", "/ai-tdc/weekly/**", "/ai-tdc/onboarding/**",
                                  "/actuator/**", "/error").permitAll()
                 .anyRequest().access((authentication, context) -> {
@@ -198,6 +199,7 @@ public class SecurityConfig {
                 || requestUri.startsWith("/ai-tdc/skill/")
                 || requestUri.startsWith("/ai-tdc/kb/")
                 || requestUri.startsWith("/ai-tdc/workspace/")
+                || requestUri.startsWith("/ai-tdc/data-permissions/")
                 || requestUri.startsWith("/ai-tdc/dashboard/")
                 || requestUri.startsWith("/ai-tdc/morning/")
                 || requestUri.startsWith("/ai-tdc/weekly/")
@@ -228,6 +230,7 @@ public class SecurityConfig {
                 || requestUri.startsWith("/ai-tdc/skill/")
                 || requestUri.startsWith("/ai-tdc/kb/")
                 || requestUri.startsWith("/ai-tdc/workspace/")
+                || requestUri.startsWith("/ai-tdc/data-permissions/")
                 || requestUri.startsWith("/ai-tdc/dashboard/")
                 || requestUri.startsWith("/ai-tdc/morning/")
                 || requestUri.startsWith("/ai-tdc/weekly/")

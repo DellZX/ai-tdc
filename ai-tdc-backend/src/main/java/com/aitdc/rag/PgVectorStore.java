@@ -2,6 +2,7 @@ package com.aitdc.rag;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import javax.sql.DataSource;
 
@@ -17,6 +18,12 @@ import org.springframework.stereotype.Component;
 public class PgVectorStore {
 
     private static final Logger log = LoggerFactory.getLogger(PgVectorStore.class);
+
+    /** 多值 INSERT 前缀：入库列顺序与 appendRow 的占位符一一对应。 */
+    private static final String INSERT_PREFIX =
+        "INSERT INTO ai_td_rag_document "
+            + "(content, source, chunk_index, embedding, kb_id, owner_id, file_name, heading, start_offset, end_offset) "
+            + "VALUES ";
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -52,31 +59,56 @@ public class PgVectorStore {
         if (document == null || document.embedding() == null) {
             return;
         }
-        String source = document.metadata() != null
-            ? document.metadata().getOrDefault("source", "unknown") : "unknown";
-        String chunkIndexStr = document.metadata() != null
-            ? document.metadata().getOrDefault("chunk_index", "0") : "0";
-        String heading = document.metadata() != null
-            ? document.metadata().getOrDefault("heading", "") : "";
-        String startOffsetStr = document.metadata() != null
-            ? document.metadata().getOrDefault("start_offset", "0") : "0";
-        String endOffsetStr = document.metadata() != null
-            ? document.metadata().getOrDefault("end_offset", "0") : "0";
-        int chunkIndex = safeInt(chunkIndexStr);
-        int startOffset = safeInt(startOffsetStr);
-        int endOffset = safeInt(endOffsetStr);
-        jdbcTemplate.update(
-            "INSERT INTO ai_td_rag_document "
-                + "(content, source, chunk_index, embedding, kb_id, owner_id, file_name, heading, start_offset, end_offset) "
-                + "VALUES (?, ?, ?, ?::vector, ?, ?, ?, ?, ?, ?)",
-            document.content(), source, chunkIndex, toPgVector(document.embedding()),
-            kbId, ownerId, fileName, heading, startOffset, endOffset
-        );
+        StringBuilder sql = new StringBuilder();
+        List<Object> params = new ArrayList<>(10);
+        appendRow(sql, params, document, kbId, ownerId, fileName, 0);
+        jdbcTemplate.update(sql.toString(), params.toArray());
     }
 
+    /**
+     * 批量入库：单条多值 INSERT 按批提交，替代逐条往返，降低上传大文档的写放大。
+     */
     public void addAll(List<TextDocument> documents, Long kbId, Integer ownerId, String fileName) {
-        if (documents == null) return;
-        for (TextDocument d : documents) add(d, kbId, ownerId, fileName);
+        if (documents == null || documents.isEmpty()) {
+            return;
+        }
+        int batchSize = 500;
+        StringBuilder sql = new StringBuilder();
+        List<Object> params = new ArrayList<>(batchSize * 10);
+        int row = 0;
+        for (TextDocument d : documents) {
+            appendRow(sql, params, d, kbId, ownerId, fileName, row++);
+            if (row % batchSize == 0) {
+                jdbcTemplate.update(sql.toString(), params.toArray());
+                sql.setLength(0);
+                params.clear();
+            }
+        }
+        if (!params.isEmpty()) {
+            jdbcTemplate.update(sql.toString(), params.toArray());
+        }
+    }
+
+    /** 把一条文档追加为多值 INSERT 的一行，参数按占位符顺序依次入列。row>0 时追加,否则补 INSERT 头。 */
+    private void appendRow(StringBuilder sql, List<Object> params, TextDocument d,
+                           Long kbId, Integer ownerId, String fileName, int row) {
+        if (row > 0) {
+            sql.append(", ");
+        } else {
+            sql.append(INSERT_PREFIX);
+        }
+        sql.append("(?, ?, ?, ?::vector, ?, ?, ?, ?, ?, ?)");
+        Map<String, String> meta = d.metadata() == null ? Map.of() : d.metadata();
+        params.add(d.content());
+        params.add(meta.getOrDefault("source", "unknown"));
+        params.add(meta.getOrDefault("chunk_index", "0"));
+        params.add(toPgVector(d.embedding()));
+        params.add(kbId);
+        params.add(ownerId);
+        params.add(fileName);
+        params.add(meta.getOrDefault("heading", ""));
+        params.add(meta.getOrDefault("start_offset", "0"));
+        params.add(meta.getOrDefault("end_offset", "0"));
     }
 
     public void addAll(List<TextDocument> documents) {

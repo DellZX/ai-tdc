@@ -16,7 +16,9 @@ import org.springframework.stereotype.Service;
 import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.runtime.chat.ToolCallbackEventWrapper;
 import com.aitdc.model.ChatHistory;
+import com.aitdc.model.Skill;
 import com.aitdc.model.ToolCallRecord;
+import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.SessionEventService;
 import com.aitdc.service.mcp.McpToolLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -41,6 +43,7 @@ public class ChatRuntimeExecutor {
     private final McpToolLogService mcpToolLogService;
     private final ToolExecutionProperties toolProperties;
     private final ToolConcurrencyLimiter toolConcurrencyLimiter;
+    private final SkillService skillService;
 
     public ChatRuntimeExecutor(ChatClient chatClient,
                                ChatSystemPromptService chatSystemPromptService,
@@ -48,7 +51,8 @@ public class ChatRuntimeExecutor {
                                SessionEventService sessionEventService,
                                McpToolLogService mcpToolLogService,
                                ToolExecutionProperties toolProperties,
-                               ToolConcurrencyLimiter toolConcurrencyLimiter) {
+                               ToolConcurrencyLimiter toolConcurrencyLimiter,
+                               SkillService skillService) {
         this.chatClient = chatClient;
         this.chatSystemPromptService = chatSystemPromptService;
         this.chatToolRegistry = chatToolRegistry;
@@ -56,12 +60,13 @@ public class ChatRuntimeExecutor {
         this.mcpToolLogService = mcpToolLogService;
         this.toolProperties = toolProperties;
         this.toolConcurrencyLimiter = toolConcurrencyLimiter;
+        this.skillService = skillService;
     }
 
     public PreparedChatRuntime prepare(ChatExecutionRequest request, Sinks.Many<String> sink) {
         ChatRuntimePreset preset = request.preset() != null ? request.preset() : ChatRuntimePreset.standard();
         List<Message> messages = buildMessages(request.history(), request.historySummary(),
-            request.message(), request.userId(), preset);
+            request.message(), request.userId(), preset, request.skill());
         List<ToolCallbackEventWrapper> wrappedTools = buildWrappedTools(request, preset, sink);
         return new PreparedChatRuntime(preset, messages, wrappedTools);
     }
@@ -108,7 +113,8 @@ public class ChatRuntimeExecutor {
     }
 
     private List<Message> buildMessages(List<ChatHistory> history, String historySummary,
-                                        String userMessage, Integer userId, ChatRuntimePreset preset) {
+                                        String userMessage, Integer userId, ChatRuntimePreset preset,
+                                        String skill) {
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(chatSystemPromptService.buildSystemPrompt(userId)));
 
@@ -132,8 +138,40 @@ public class ChatRuntimeExecutor {
                 }
             }
         }
+
+        // 用户 @技能：注入该技能的完整说明，让模型真正按技能执行（仅已安装技能生效）
+        String skillContext = buildSkillContext(userId, skill);
+        if (skillContext != null) {
+            messages.add(new SystemMessage(skillContext));
+        }
+
         messages.add(new UserMessage(userMessage));
         return messages;
+    }
+
+    /**
+     * 解析 @技能 上下文：命中已安装技能则返回技能说明，否则返回 null（不注入）。
+     */
+    private String buildSkillContext(Integer userId, String skill) {
+        if (skill == null || skill.isBlank()) {
+            return null;
+        }
+        Skill resolved = skillService.resolveInstalledSkillByName(userId, skill);
+        if (resolved == null) {
+            return null;
+        }
+        StringBuilder ctx = new StringBuilder();
+        ctx.append("用户显式调用了技能「").append(resolved.getName()).append("」，你必须严格按照该技能（SKILL.md）的能力与步骤来执行当前任务，不再按默认通用流程回答。\n");
+        ctx.append("技能能力如下：\n");
+        if (resolved.getContent() != null && !resolved.getContent().isBlank()) {
+            ctx.append("--- 技能说明开始 ---\n").append(resolved.getContent()).append("\n--- 技能说明结束 ---\n");
+        } else if (resolved.getDescription() != null && !resolved.getDescription().isBlank()) {
+            ctx.append(resolved.getDescription()).append("\n");
+        }
+        if (resolved.getExample() != null && !resolved.getExample().isBlank()) {
+            ctx.append("技能使用示例：\n").append(resolved.getExample()).append("\n");
+        }
+        return ctx.toString();
     }
 
     private List<ToolCallbackEventWrapper> buildWrappedTools(ChatExecutionRequest request,

@@ -20,6 +20,7 @@ import com.aitdc.model.MusicHistory;
 public class MusicService {
 
     private static final String STATUS_PENDING = "pending";
+    private static final String MINIMAX_MODEL = "music-2.7";
 
     private final MiniMaxClient miniMaxClient;
     private final MusicHistoryMapper musicHistoryMapper;
@@ -41,6 +42,7 @@ public class MusicService {
      */
     public String generateMusic(String prompt, String lyrics, String title, String style, String mode) {
         Map<String, Object> requestBody = new HashMap<>();
+        requestBody.put("model", MINIMAX_MODEL);
         requestBody.put("prompt", prompt);
         if (lyrics != null) {
             requestBody.put("lyrics", lyrics);

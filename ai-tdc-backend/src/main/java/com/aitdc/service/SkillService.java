@@ -61,6 +61,33 @@ public class SkillService {
         return skillInstallMapper.selectInstalledByUserId(userId);
     }
 
+    /**
+     * 按技能名解析"当前用户已安装"的技能（供聊天 @技能 注入上下文用）。
+     *
+     * <p>技能名兼容可选的 @ 前缀；名称不区分大小写；未安装或不存在返回 null。</p>
+     *
+     * @param userId     当前用户 id
+     * @param skillName  @技能名 中的技能名（可带 @ 前缀）
+     * @return 匹配的已安装技能；无则 null
+     */
+    public Skill resolveInstalledSkillByName(Integer userId, String skillName) {
+        if (userId == null || skillName == null) {
+            return null;
+        }
+        String target = skillName.trim();
+        if (target.startsWith("@")) {
+            target = target.substring(1).trim();
+        }
+        if (target.isEmpty()) {
+            return null;
+        }
+        String name = target;
+        return skillInstallMapper.selectInstalledByUserId(userId).stream()
+            .filter(s -> s.getName() != null && s.getName().equalsIgnoreCase(name))
+            .findFirst()
+            .orElse(null);
+    }
+
     public List<Skill> searchPublic(String kw) {
         if (kw == null || kw.isBlank()) {
             return skillMapper.selectAllPublic().stream().limit(10).toList();
