@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Drawer, Empty, Spin } from 'antd'
-import { ApartmentOutlined, ExpandOutlined, ReloadOutlined, WarningOutlined } from '@ant-design/icons'
+import {
+  ApartmentOutlined,
+  ExpandOutlined,
+  ReloadOutlined,
+  ShrinkOutlined,
+  WarningOutlined,
+  ZoomInOutlined,
+  ZoomOutOutlined,
+} from '@ant-design/icons'
 
 interface ChatMermaidProps {
   /** Mermaid 图源码（不含围栏标记） */
@@ -19,7 +27,13 @@ export function ChatMermaid({ code }: ChatMermaidProps) {
   const [open, setOpen] = useState(false)
   const [tick, setTick] = useState(0) // 重试 / 重新打开时的自增触发渲染
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
+  const [scale, setScale] = useState(1) // 当前缩放比例
+  const [fullscreen, setFullscreen] = useState(false) // 是否放大到整个浏览器窗口
   const containerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const fitScaleRef = useRef(1) // 打开时按容器宽度算出的默认比例（还原按钮回退到此值）
+  // viewBox 基准尺寸 ref：渲染完成后归一化 SVG 并存下，供多个 effect 复用，避免重复解析
+  const baseRef = useRef({ x: 0, y: 0, w: 1000, h: 600 })
 
   // 打开 Drawer 时按需渲染；关闭时清空容器，避免残留
   useEffect(() => {
@@ -27,6 +41,8 @@ export function ChatMermaid({ code }: ChatMermaidProps) {
     if (!open) {
       if (el) el.innerHTML = ''
       setStatus('idle')
+      setScale(1)
+      setFullscreen(false)
       return
     }
     if (!el) return
@@ -49,7 +65,54 @@ export function ChatMermaid({ code }: ChatMermaidProps) {
     }
   }, [open, code, tick])
 
+  // 渲染完成：把 SVG 归一化出一个确定可用的 viewBox，再按容器宽度算出默认适配比例。
+  // 关键点：
+  //  - 不写 Math.min(1, ...)：小尺寸图允许放大，避免"本来就小还压成一团"；
+  //  - 默认比例限制在 [0.4, 2]，既不缩小到看不清，也不放得溢出失去整体感；
+  //  - 超长/超宽图保持节点像素清晰，随时可在 stage 内滚动并按需放大到全屏。
+  useEffect(() => {
+    if (!open || status !== 'done') return
+    const stage = stageRef.current
+    const svg = containerRef.current?.querySelector('svg')
+    if (!stage || !svg) return
+
+    let base = readViewBox(svg)
+    if (!base) {
+      // mermaid 个别版本可能不带 viewBox：用内容包围盒兜底，兜底失败则不缩放，交由 CSS 自适应
+      const bb = svg.getBBox?.()
+      base = bb && bb.width > 0 ? { x: bb.x, y: bb.y, w: bb.width, h: bb.height } : { x: 0, y: 0, w: svg.clientWidth || 1000, h: svg.clientHeight || 600 }
+      if (bb && bb.width > 0) svg.setAttribute('viewBox', `${bb.x} ${bb.y} ${bb.width} ${bb.height}`)
+    }
+    baseRef.current = base
+
+    // Drawer 宽度有 CSS 过渡，切全屏时双帧后再量宽，拿到稳定的最终宽度再适配
+    const applyFit = () => {
+      if (!baseRef.current.w) return
+      const availW = Math.max(1, stage.clientWidth)
+      const fit = Math.min(2, Math.max(0.4, availW / baseRef.current.w))
+      fitScaleRef.current = fit
+      setScale(fit)
+    }
+    requestAnimationFrame(() => requestAnimationFrame(applyFit))
+  }, [open, status, fullscreen])
+
+  // scale 变化：以 viewBox 宽为基数显式指定 SVG 渲染尺寸（不再交给 CSS 盲目压缩）
+  useEffect(() => {
+    if (!open || status !== 'done') return
+    const svg = containerRef.current?.querySelector('svg')
+    if (!svg) return
+    const { x, y, w, h } = baseRef.current
+    svg.style.width = Math.max(1, Math.round(w * scale)) + 'px'
+    svg.style.height = Math.max(1, Math.round(h * scale)) + 'px'
+    svg.style.maxWidth = 'none'
+    // 保证 viewBox 与基准一致，浏览器按 width/height 等比缩放，避免畸形或空白
+    svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`)
+  }, [scale, open, status])
+
   const title = mermaidTypeLabel(code)
+  const zoomStep = 0.25
+  const zoomMin = 0.3
+  const zoomMax = 8
 
   return (
     <>
@@ -68,27 +131,82 @@ export function ChatMermaid({ code }: ChatMermaidProps) {
       </button>
 
       <Drawer
-        title={'Mermaid ' + title}
+        title={'Mermaid ' + title + (fullscreen ? '（全屏）' : '')}
         placement="right"
-        width={720}
+        width={fullscreen ? '100%' : 720}
         open={open}
         onClose={() => setOpen(false)}
         className="chat-md-mermaid-drawer"
+        destroyOnClose={false}
       >
         <div className="chat-md-html-guard">
           <WarningOutlined />
-          <span>图为 AI 生成的逻辑说明，长图可横向拖动查看。</span>
+          <span>图为 AI 生成的逻辑说明，超长图可滚动或放大查看。</span>
         </div>
 
         {code.trim() && status !== 'error' ? (
-          <div className="chat-md-mermaid-stage">
-            {status === 'loading' && (
-              <div className="chat-md-mermaid-loading">
-                <Spin size="small" /> Mermaid 图渲染中…
+          <>
+            {/* 工具条：缩放 + 全屏放大（放大到整个浏览器）+ 关闭 */}
+            <div className="chat-md-mermaid-toolbar">
+              <div className="chat-md-mermaid-zoom">
+                <button
+                  type="button"
+                  className="chat-md-mermaid-zoom-btn"
+                  title="缩小"
+                  onClick={() => setScale((s) => Math.max(zoomMin, Math.round((s - zoomStep) * 100) / 100))}
+                >
+                  <ZoomOutOutlined />
+                </button>
+                <span className="chat-md-mermaid-zoom-value" title="当前缩放比例">
+                  {Math.round(scale * 100)}%
+                </span>
+                <button
+                  type="button"
+                  className="chat-md-mermaid-zoom-btn"
+                  title="放大"
+                  onClick={() => setScale((s) => Math.min(zoomMax, Math.round((s + zoomStep) * 100) / 100))}
+                >
+                  <ZoomInOutlined />
+                </button>
+                <button
+                  type="button"
+                  className="chat-md-mermaid-zoom-btn chat-md-mermaid-zoom-reset"
+                  title="还原到适配宽度"
+                  onClick={() => setScale(fitScaleRef.current)}
+                >
+                  还原
+                </button>
               </div>
-            )}
-            <div ref={containerRef} className="chat-md-mermaid-body" />
-          </div>
+              <div className="chat-md-mermaid-ops">
+                <button
+                  type="button"
+                  className="chat-md-mermaid-op-btn"
+                  title={fullscreen ? '退出全屏' : '放大到整个浏览器'}
+                  onClick={() => setFullscreen((v) => !v)}
+                >
+                  {fullscreen ? <ShrinkOutlined /> : <ExpandOutlined />}
+                  <span>{fullscreen ? '退出全屏' : '全屏'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="chat-md-mermaid-op-btn chat-md-mermaid-op-close"
+                  title="关闭"
+                  onClick={() => setOpen(false)}
+                >
+                  ✕ 关闭
+                </button>
+              </div>
+            </div>
+
+            <div ref={stageRef} className="chat-md-mermaid-stage">
+              {status === 'loading' && (
+                <div className="chat-md-mermaid-loading">
+                  <Spin size="small" /> Mermaid 图渲染中…
+                </div>
+              )}
+              <div ref={containerRef} className="chat-md-mermaid-body" />
+            </div>
+          </>
         ) : status === 'error' ? (
           <div className="chat-md-mermaid-error">
             <div className="chat-md-mermaid-error-bar">
@@ -115,8 +233,27 @@ async function renderDiagram(src: string): Promise<string> {
   // mermaid 体积较大，仅在真正打开 Drawer 时才动态加载，避免拖慢首屏
   const diagram = sanitizeMermaid(src)
   const mermaid = (await import('mermaid')).default
-  // 每次渲染前重置，避免复用上一次的临时渲染状态
-  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', fontFamily: 'inherit' })
+  // 每次渲染前重置，避免复用上一次的临时渲染状态。
+  // 关键：flowchart 收紧密布（缩小节点/层级间距与画布留白），
+  // 避免 LLM 生成的图节点间距过大、看起来"不关联、空隙大"。
+  // useMaxWidth:false —— 让 SVG 紧贴内容真实尺寸，而不是嵌进一个巨大稀疏的画布，
+  // 这是"整图被放大成一个个孤点、空隙特别大"的直接根源。
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    fontFamily: 'inherit',
+    flowchart: {
+      htmlLabels: true,
+      useMaxWidth: false,
+      curve: 'basis',
+      padding: 8,
+      nodeSpacing: 30,
+      rankSpacing: 34,
+      diagramPadding: 8,
+      subGraphTitleMargin: { top: 6, bottom: 6 },
+    },
+    sequence: { mirrorActors: false },
+  })
   // 每次用唯一 id，规避 React StrictMode 二次挂载时 mermaid 临时节点 id 冲突
   const { svg } = await mermaid.render('chat-mermaid-svg-' + idSeed++, diagram)
   return svg
@@ -176,5 +313,17 @@ function mermaidTypeLabel(code: string): string {
 
 // 自增 id 计数器：保证每次静态/动态渲染使用不同的节点 id
 let idSeed = 0
+
+/**
+ * 读取 SVG 的 viewBox，返回归一化的 {x,y,w,h}。
+ * 若 SVG 无有效 viewBox 返回 null，由调用方决定兜底策略（getBBox 或保持原样）。
+ */
+function readViewBox(svg: SVGSVGElement): { x: number; y: number; w: number; h: number } | null {
+  const vb = svg.viewBox && svg.viewBox.baseVal
+  if (vb && vb.width > 0 && vb.height > 0) {
+    return { x: vb.x, y: vb.y, w: vb.width, h: vb.height }
+  }
+  return null
+}
 
 export default ChatMermaid

@@ -175,6 +175,13 @@
             <artifactId>pdfbox</artifactId>
             <version>3.0.3</version>
         </dependency>
+
+        <!-- HtmlUnit: 无头浏览器抓取网页(支持 JS 动态渲染页面),用于对话驱动的通用 URL 爬取 -->
+        <dependency>
+            <groupId>org.htmlunit</groupId>
+            <artifactId>htmlunit</artifactId>
+            <version>3.11.0</version>
+        </dependency>
     </dependencies>
 
     <!--
@@ -226,6 +233,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.aitdc.Application</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>

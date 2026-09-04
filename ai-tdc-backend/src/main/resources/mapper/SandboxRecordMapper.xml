@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.SandboxRecordMapper">
+
+    <resultMap id="sandboxRecordResultMap" type="com.aitdc.model.SandboxRecord">
+        <id property="id" column="id"/>
+        <result property="datasetId" column="dataset_id"/>
+        <result property="contentJson" column="content_json"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, dataset_id, content_json, created_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.SandboxRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_sandbox_record
+            (dataset_id, content_json, created_at)
+        VALUES
+            (#{datasetId}, #{contentJson}, NOW())
+    </insert>
+
+    <select id="selectByDatasetId" resultMap="sandboxRecordResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_sandbox_record
+        WHERE dataset_id = #{datasetId}
+        ORDER BY id DESC
+    </select>
+
+    <delete id="deleteByDatasetId">
+        DELETE FROM ai_td_sandbox_record
+        WHERE dataset_id = #{datasetId}
+    </delete>
+
+</mapper>

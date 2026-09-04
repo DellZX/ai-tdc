@@ -8,6 +8,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import picocli.CommandLine;
 
@@ -25,6 +26,7 @@ import picocli.CommandLine;
  * @date 2026-07-03
  */
 @SpringBootApplication
+@EnableScheduling
 public class Application {
 
     private static final Set<String> CLI_COMMANDS =

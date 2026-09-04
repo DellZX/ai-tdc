@@ -6,11 +6,9 @@ import {
   Drawer,
   Space,
   Tag,
-  Tooltip,
   Typography,
   Empty,
   Alert,
-  Popover,
   Checkbox,
 } from 'antd'
 import {
@@ -29,6 +27,7 @@ import {
   BulbOutlined,
   DeleteOutlined,
   BookOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons'
 import { Bubble, Sender } from '@ant-design/x'
 import { streamMessage, fetchHistory, fetchSessions, clearSession } from '../../services/chat'
@@ -37,10 +36,12 @@ import type { SkillItem } from '../../services/skill.data'
 import type { HistoryMessage, ToolCallInfo, ToolCallStatus } from '../../services/chat.data'
 import { listKbs } from '../../services/rag'
 import type { KbItem } from '../../services/rag.data'
+import { getMyTools } from '../../services/mcp'
 import {
   AI_AVATAR,
   CHAT_MODELS,
   SKILLS,
+  WELCOME_SUGGESTIONS,
 } from './data'
 import type { ChatMessage, ChatMode, Conversation } from './data'
 import ChatDebugPanel from './ChatDebugPanel'
@@ -48,7 +49,7 @@ import { formatToolName } from './trace-utils'
 import ChatMarkdown from '../../components/ChatMarkdown'
 import './chat.css'
 
-const { Text, Title, Paragraph } = Typography
+const { Title, Paragraph } = Typography
 
 /** 生成 UUID（作为会话 session_id，与后端一致性更好） */
 function genSessionId(): string {
@@ -85,7 +86,8 @@ const TOOL_STATUS_META: Record<
  * 调用明细，点击单个工具可再展开参数/结果详情。
  */
 function ToolCallChain({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
-  const [expanded, setExpanded] = useState(false)
+  // 默认展开工具列表，避免折叠成一行摘要导致用户"看不到调用了哪些工具"
+  const [expanded, setExpanded] = useState(true)
   const [activeToolIdx, setActiveToolIdx] = useState<number | null>(null)
   if (!toolCalls || toolCalls.length === 0) return null
 
@@ -220,6 +222,74 @@ function ChatDropdown(props: {
   )
 }
 
+/**
+ * 知识库下拉面板：相对父容器纯 CSS 定位，绕开 antd Popover 弹层在
+ * 浏览器非 100% 缩放下定位飞到屏幕外（left 出现上万负像素）的问题，
+ * 同时避免点击按钮引发布局抖动。
+ */
+function KbDropdown(props: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  kbList: KbItem[]
+  selectedKbIds: number[]
+  onKbChange: (vals: number[]) => void
+}) {
+  const { open, onOpenChange, kbList, selectedKbIds, onKbChange } = props
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  // 点击组件外部时关闭面板
+  useEffect(() => {
+    if (!open) return
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        onOpenChange(false)
+      }
+    }
+    document.addEventListener('mousedown', onDocMouseDown)
+    return () => document.removeEventListener('mousedown', onDocMouseDown)
+  }, [open, onOpenChange])
+
+  return (
+    <div className="chat-dd chat-kb-dd" ref={rootRef}>
+      <button
+        type="button"
+        title="选择参与回答的知识库，勾选后 AI 将基于文档内容回答"
+        className={`chat-mode-btn ${selectedKbIds.length > 0 ? 'active' : ''}`}
+        onClick={() => onOpenChange(!open)}
+      >
+        <BookOutlined />
+        <span>
+          引用知识库{selectedKbIds.length > 0 ? `(${selectedKbIds.length})` : ''}
+        </span>
+      </button>
+      {open && (
+        <div className="chat-dd-menu chat-kb-menu">
+          <div className="chat-kb-tip">勾选后，AI 回答将检索这些知识库中的文档并附来源引用</div>
+          <Checkbox.Group
+            value={selectedKbIds}
+            onChange={(vals) => onKbChange(vals as number[])}
+          >
+            {kbList.map((kb) => (
+              <div key={kb.id} className="chat-kb-item">
+                <Checkbox value={kb.id}>
+                  <Space size={4}>
+                    <span>{kb.icon}</span>
+                    <span>{kb.name}</span>
+                    {kb.isSeed && <Tag color="blue" style={{ margin: 0 }}>企业</Tag>}
+                  </Space>
+                </Checkbox>
+              </div>
+            ))}
+          </Checkbox.Group>
+          {kbList.length === 0 && (
+            <div className="chat-kb-empty">暂无知识库</div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const roles = {
   ai: {
     placement: 'start' as const,
@@ -263,6 +333,11 @@ function ChatPage() {
   const [kbList, setKbList] = useState<KbItem[]>([])
   const [selectedKbIds, setSelectedKbIds] = useState<number[]>([])
   const [kbPopoverOpen, setKbPopoverOpen] = useState(false)
+  // 建议词（能力引导）：从用户可用工具的能力示例生成，用于新建对话欢迎页，支持换一批
+  const [suggestions, setSuggestions] = useState<string[]>(WELCOME_SUGGESTIONS)
+  // 建议词完整池（含静态兜底 + 后端能力示例），换一批时从池内轮转取 3 条
+  const suggestionPoolRef = useRef<string[]>([...WELCOME_SUGGESTIONS])
+  const suggestionOffsetRef = useRef(0)
   // 会话历史加载状态（切换会话时显示骨架）
   const [historyLoading, setHistoryLoading] = useState(false)
 
@@ -319,6 +394,47 @@ function ChatPage() {
     listKbs()
       .then((kbs) => setKbList(kbs))
       .catch(() => {})
+  }, [])
+
+  // 能力引导建议词：首屏固定展示静态校准过的 WELCOME_SUGGESTIONS（每条都对应当前账号
+  // 真实可调用的工具），并把后端业务化示例并入建议池供"换一批"轮转。
+  useEffect(() => {
+    getMyTools()
+      .then((tools) => {
+        // 后端对部分接口未配置业务示例时返回"帮我查询相关数据"这类泛化词，
+        // 直接过滤，避免把无意义引导塞进建议池
+        const generic = new Set([
+          '帮我查询相关数据',
+          '帮我查询数据',
+          '帮我查询',
+          '帮我查一下相关数据',
+          '帮我查一下',
+        ])
+        const examples = tools
+          .map((t) => (t.usageExample || '').trim())
+          .filter(
+            (e) =>
+              e.length > 0 &&
+              !e.startsWith('你可以对 AI 说：') &&
+              !generic.has(e) &&
+              !WELCOME_SUGGESTIONS.includes(e),
+          )
+        // 昵称池以静态校准词开头，首屏展示全部静态词，动态词排在后面
+        suggestionPoolRef.current = [...WELCOME_SUGGESTIONS, ...examples]
+        setSuggestions(suggestionPoolRef.current.slice(0, WELCOME_SUGGESTIONS.length))
+      })
+      .catch(() => {})
+  }, [])
+
+  // 换一批建议词：从建议池按偏移量轮转取与首屏一致的数量，避免每次结果重复
+  const handleSwapSuggestions = useCallback(() => {
+    const pool = suggestionPoolRef.current
+    if (pool.length === 0) return
+    suggestionOffsetRef.current = (suggestionOffsetRef.current + 1) % pool.length
+    const next = pool
+      .concat(pool)
+      .slice(suggestionOffsetRef.current, suggestionOffsetRef.current + WELCOME_SUGGESTIONS.length)
+    setSuggestions(next)
   }, [])
 
   // 加载已安装技能：聊天输入 @ 时动态展示，选择后按技能执行
@@ -777,6 +893,32 @@ function ChatPage() {
 
         <div className="chat-footer">
           <div className="chat-input-stack anim-fade-in">
+            {/* 能力引导建议词：仅在无消息时显示，置于发送区模式栏上方；每条一行、不超对话框宽 */}
+            {messages.length === 0 && (
+              <div className="chat-suggestion-bar">
+                <div className="chat-suggestion-title">
+                  <span>试试这样问，我能帮你调用对应能力：</span>
+                  <button
+                    type="button"
+                    className="chat-suggestion-refresh"
+                    onClick={handleSwapSuggestions}
+                  >
+                    <ReloadOutlined /> 换一批
+                  </button>
+                </div>
+                {suggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="chat-suggestion-row"
+                    onClick={() => handleSend(s)}
+                    title={s}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="chat-mode-bar">
               {/* 对话模式（普通对话 / 深度思考 二选一）：合并为一个下拉选择按钮 */}
               <ChatDropdown
@@ -810,47 +952,14 @@ function ChatPage() {
                   @{activeSkill}
                 </Tag>
               )}
-              <Popover
-                title="引用知识库"
-                trigger="click"
+              {/* 知识库引用面板：自研相对定位下拉，绕开 antd Popover 在非 100% 缩放下的弹层定位错乱 */}
+              <KbDropdown
                 open={kbPopoverOpen}
                 onOpenChange={setKbPopoverOpen}
-                content={
-                  <div style={{ maxWidth: 280, maxHeight: 300, overflowY: 'auto' }}>
-                    <Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                      勾选后，AI 回答将检索这些知识库中的文档并附来源引用
-                    </Text>
-                    <Checkbox.Group
-                      value={selectedKbIds}
-                      onChange={(vals) => handleKbChange(vals as number[])}
-                      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
-                    >
-                      {kbList.map((kb) => (
-                        <Checkbox key={kb.id} value={kb.id}>
-                          <Space size={4}>
-                            <span>{kb.icon}</span>
-                            <span>{kb.name}</span>
-                            {kb.isSeed && <Tag color="blue" style={{ margin: 0 }}>企业</Tag>}
-                          </Space>
-                        </Checkbox>
-                      ))}
-                    </Checkbox.Group>
-                    {kbList.length === 0 && <Text type="secondary">暂无知识库</Text>}
-                  </div>
-                }
-              >
-                <Tooltip title="选择参与回答的知识库，勾选后 AI 将基于文档内容回答">
-                  <button
-                    type="button"
-                    className={`chat-mode-btn ${selectedKbIds.length > 0 ? 'active' : ''}`}
-                  >
-                    <BookOutlined />
-                    <span>
-                      引用知识库{selectedKbIds.length > 0 ? `(${selectedKbIds.length})` : ''}
-                    </span>
-                  </button>
-                </Tooltip>
-              </Popover>
+                kbList={kbList}
+                selectedKbIds={selectedKbIds}
+                onKbChange={handleKbChange}
+              />
               {/* 模型选择：轻量下拉（antd Dropdown/Select 弹层在非 100% 缩放下定位错乱） */}
               <ChatDropdown
                 value={model}

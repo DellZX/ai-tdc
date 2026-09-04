@@ -206,7 +206,8 @@ function AiMusicPage() {
   }, [busy, snapshot, runId, ensureRun, applySnapshot])
 
   const finished = snapshot?.finished
-  const audioUrl = (snapshot?.state as Record<string, unknown> | undefined)?.audioUrl as string | undefined
+  const state = (snapshot?.state ?? {}) as Record<string, unknown>
+  const audioUrl = (state.audio_url as string | undefined) || (state.audioUrl as string | undefined)
   const outputLog = snapshot?.logs?.find((l) => l.nodeType === 'output')
 
   return (

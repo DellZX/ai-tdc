@@ -171,3 +171,83 @@ COMMENT ON COLUMN ai_td_music_history.status IS '任务状态：pending/processi
 COMMENT ON COLUMN ai_td_music_history.is_deleted IS '逻辑删除：0未删除/1已删除';
 COMMENT ON COLUMN ai_td_music_history.created_at IS '创建时间';
 COMMENT ON COLUMN ai_td_music_history.updated_at IS '更新时间';
+
+-- ============================================================================
+-- 数据沙箱 - 数据集主表（AI 对话中抓取的任意 URL 数据，结构化落库于此）
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ai_td_sandbox_dataset (
+    id          BIGSERIAL PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL,
+    source_url  VARCHAR(500),
+    remark      VARCHAR(255),
+    creator     VARCHAR(100),
+    is_deleted  SMALLINT NOT NULL DEFAULT 0,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_sandbox_dataset_name ON ai_td_sandbox_dataset (name);
+
+COMMENT ON TABLE ai_td_sandbox_dataset IS '数据沙箱数据集主表';
+COMMENT ON COLUMN ai_td_sandbox_dataset.id IS '主键ID';
+COMMENT ON COLUMN ai_td_sandbox_dataset.name IS '数据集名称';
+COMMENT ON COLUMN ai_td_sandbox_dataset.source_url IS '数据来源URL';
+COMMENT ON COLUMN ai_td_sandbox_dataset.remark IS '备注';
+COMMENT ON COLUMN ai_td_sandbox_dataset.creator IS '创建者';
+COMMENT ON COLUMN ai_td_sandbox_dataset.is_deleted IS '逻辑删除：0未删除/1已删除';
+COMMENT ON COLUMN ai_td_sandbox_dataset.created_at IS '创建时间';
+COMMENT ON COLUMN ai_td_sandbox_dataset.updated_at IS '更新时间';
+
+-- ============================================================================
+-- 数据沙箱 - 数据行表（每条抓取的结构化数据，JSON 存储任意字段）
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ai_td_sandbox_record (
+    id           BIGSERIAL PRIMARY KEY,
+    dataset_id   BIGINT NOT NULL,
+    content_json TEXT NOT NULL,
+    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_sandbox_record_dataset_id ON ai_td_sandbox_record (dataset_id);
+
+COMMENT ON TABLE ai_td_sandbox_record IS '数据沙箱数据行表';
+COMMENT ON COLUMN ai_td_sandbox_record.id IS '主键ID';
+COMMENT ON COLUMN ai_td_sandbox_record.dataset_id IS '所属数据集ID';
+COMMENT ON COLUMN ai_td_sandbox_record.content_json IS '结构化数据内容(JSON格式)';
+COMMENT ON COLUMN ai_td_sandbox_record.created_at IS '创建时间';
+
+-- ============================================================================
+-- 定时任务配置表（对话驱动的定时抓取/任务）
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS ai_td_scheduled_task (
+    id                BIGSERIAL PRIMARY KEY,
+    name              VARCHAR(100) NOT NULL,
+    task_type         VARCHAR(30) NOT NULL,
+    cron              VARCHAR(50) NOT NULL,
+    target_url        VARCHAR(500),
+    target_dataset_id BIGINT,
+    remark            VARCHAR(255),
+    status            VARCHAR(20) NOT NULL DEFAULT 'enabled',
+    last_run_at       TIMESTAMP,
+    created_by        VARCHAR(100),
+    is_deleted        SMALLINT NOT NULL DEFAULT 0,
+    created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_scheduled_task_status ON ai_td_scheduled_task (status);
+
+COMMENT ON TABLE ai_td_scheduled_task IS '定时任务配置表';
+COMMENT ON COLUMN ai_td_scheduled_task.id IS '主键ID';
+COMMENT ON COLUMN ai_td_scheduled_task.name IS '任务名称';
+COMMENT ON COLUMN ai_td_scheduled_task.task_type IS '任务类型：crawl_show(抓取展示)/crawl_save(抓取入库沙箱)';
+COMMENT ON COLUMN ai_td_scheduled_task.cron IS 'cron表达式(5段)';
+COMMENT ON COLUMN ai_td_scheduled_task.target_url IS '目标抓取URL';
+COMMENT ON COLUMN ai_td_scheduled_task.target_dataset_id IS '目标数据集ID(入库时)';
+COMMENT ON COLUMN ai_td_scheduled_task.remark IS '任务备注';
+COMMENT ON COLUMN ai_td_scheduled_task.status IS '任务状态：enabled启用/disabled停用';
+COMMENT ON COLUMN ai_td_scheduled_task.last_run_at IS '最近执行时间';
+COMMENT ON COLUMN ai_td_scheduled_task.created_by IS '创建者';
+COMMENT ON COLUMN ai_td_scheduled_task.is_deleted IS '逻辑删除：0未删除/1已删除';
+COMMENT ON COLUMN ai_td_scheduled_task.created_at IS '创建时间';
+COMMENT ON COLUMN ai_td_scheduled_task.updated_at IS '更新时间';

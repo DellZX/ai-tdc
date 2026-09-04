@@ -8,6 +8,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import com.aitdc.dto.MusicGenerateResult;
 import com.aitdc.service.mcp.McpToolLogService;
 import com.aitdc.service.music.MusicService;
 
@@ -33,13 +34,21 @@ public class MusicTools {
     /**
      * 生成 AI 音乐。根据提示词和风格创建音乐生成任务。
      */
-    @Tool(description = "生成AI音乐，根据提示词和风格创建音乐生成任务，返回任务ID和状态")
+    @Tool(description = "生成AI音乐，根据提示词和风格生成音乐，返回音频地址或任务ID")
     public String generateMusic(
             @ToolParam(description = "音乐描述提示词，如：一首轻快的流行歌曲") String prompt,
             @ToolParam(description = "音乐风格，如：pop、rock、electronic、classical", required = false) String style) {
         String input = "prompt=" + prompt + ", style=" + style;
-        return executeWithLog("generateMusic", input, () ->
-            musicService.generateMusic(prompt, null, null, style, "auto"));
+        return executeWithLog("generateMusic", input, () -> {
+            MusicGenerateResult result = musicService.generateMusic(prompt, null, null, style, "auto");
+            if ("error".equals(result.status())) {
+                return "音乐生成失败：" + result.message();
+            }
+            if (result.audioUrl() != null && !result.audioUrl().isBlank()) {
+                return "音乐生成成功，音频地址：" + result.audioUrl();
+            }
+            return "音乐生成任务已提交，任务ID：" + result.taskId();
+        });
     }
 
     /**

@@ -76,6 +76,11 @@ ai-tdc:
 minimax:
   api-key: ${MINIMAX_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
   base-url: ${MINIMAX_BASE_URL:https://api.minimaxi.com}
+  music-model: ${MINIMAX_MUSIC_MODEL:music-2.7}
+  # 音乐提供方：fal（fal.ai 托管 MiniMax-Music，官方停服后推荐）| minimax（官方接口，仅历史付费用户）
+  music-provider: ${MINIMAX_MUSIC_PROVIDER:fal}
+  # fal.ai API Key（格式 user:token），用于音乐生成
+  fal-api-key: ${MINIMAX_FAL_API_KEY:8daba680-1b82-4e3b-8510-1f2b55ac1cd5:182f1a3b3c960144bca1fc86aeccd215}
 
 feishu:
   app-id: ${FEISHU_APP_ID:cli_a636c2889f92d00b}

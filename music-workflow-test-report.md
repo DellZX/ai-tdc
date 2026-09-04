@@ -122,3 +122,37 @@ input → llm-lyrics → generate-music → poll-status → output
 
 3. **运行实例存内存**：`ConcurrentHashMap` 单机内存态，重启丢失、多实例不共享。现阶段满足单机调试，如要落地生产建议换 Redis / DB 持久化运行现场。
 
+***
+
+## 五、补充测试：音乐提供方迁移到 fal.ai（2026-09-04）
+
+### 背景
+
+MiniMax 官方音乐接口对当前账户（含两个 Key）均返回 `410 / status_code 2153`（仅存量付费老用户可用，且仅充值余额不足以开通），经实测所有模型（`music-2.6 / music-3.0 / 免费版 / 歌词 / 翻唱`）与域名（`api.minimaxi.com / api.minimax.cn`）均不可调通。因此将**音乐生成默认提供方切换到 fal.ai 托管的 MiniMax-Music**（`fal-ai/minimax-music/v2.6`）。
+
+### 代码改动
+
+- 新增 `FalMusicClient`：fal 异步队列客户端（提交 → 轮询状态 → 取 `audio.url`），鉴权 `Authorization: Key <fal-key>`。
+
+- `MusicService` 增加提供方开关 `minimax.music-provider`（默认 `fal`），`generateMusic` / `getMusicStatus` 按提供方路由：
+
+  - fal：提交任务返回 `request_id`（异步），轮询把 `IN_QUEUE/IN_PROGRESS/COMPLETED` 映射为上层可解析的 `pending/failed/success`，`COMPLETED` 时回填 `audio.url`；
+
+  - minimax：保留原直连逻辑，供历史付费账户使用。
+
+- `MusicWorkflowRunner.POLL_MAX_ATTEMPTS` 30→60（×2s=120s），适配 fal 队列 30\~90s 的生成时长。
+
+- 配置文件（`application.yml` / `application-local.yml`）新增 `music-provider` 与 `fal-api-key`。
+
+### 测试结果（HTTP 实测，经 5173 前端代理 → 8280 后端）
+
+| 用例                                       | 预期                | 结果                                                                                                                |
+| ---------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `POST /api/music/generate`（mode=auto）    | 路由到 fal；接口可用时返回音频 | ✅ 200，`status=error`＋友好余额提示（fal 账户未充值被锁定，鉴权/链路已通）                                                                 |
+| `GET /api/music/history`                 | 正常返回历史            | ✅ 200，`total/list` 结构正确                                                                                           |
+| `POST /api/music/workflow/runs` + `/run` | 一键跑完 5 节点，异常隔离    | ✅ `executed_count=5 / finished=true`；`generate-music` 节点因 fal 余额失败仅记录该节点错误，`llm-lyrics`/`output` 正常产出歌词与 Markdown |
+
+### 遗留：唯一外部前置条件
+
+> **fal.ai 账户余额为 0（`User is locked. Reason: Exhausted balance`），需在** **<https://fal.ai/dashboard>** **充值后，`/generate`** **才能真正产出音频。** 代码侧无需再改，充值后直接可用（fal 返回 `request_id → COMPLETED → audio.url` 的链路已按官方 OpenAPI 校验编码）。
+

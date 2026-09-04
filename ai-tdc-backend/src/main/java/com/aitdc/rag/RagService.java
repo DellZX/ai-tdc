@@ -38,13 +38,27 @@ import reactor.core.scheduler.Schedulers;
 public class RagService {
 
     private static final Logger log = LoggerFactory.getLogger(RagService.class);
-    private static final int DEFAULT_TOP_K = 4;
+    /**
+     * 默认召回条数。
+     *
+     * <p>4 条对单主题查询够用，但"考勤和休假"这类双主题查询会把 topK 名额
+     * 全部让给语义更强的一个主题（休假块距离普遍更近），另一个主题的关键块
+     * （考勤时间条款）以 0.01 的距离差被挤出（实测排名第 5）。
+     * 提升到 6 后两个主题的核心块都能进入上下文，且总长度可控（约 2800 字符）。</p>
+     */
+    private static final int DEFAULT_TOP_K = 6;
 
     /** 预召回放大倍数：先召回更多，再按来源去重后截断回 topK，避免 topK 被同一文档近邻分块占满。 */
     private static final int RECALL_MULTIPLIER = 3;
 
-    /** 同一“来源文件 + 标题”在最终上下文中最多保留的块数，保证召回来源多样。 */
-    private static final int MAX_CHUNKS_PER_SOURCE = 2;
+    /**
+     * 同一“来源文件 + 标题”在最终上下文中最多保留的块数，保证召回来源多样。
+     *
+     * <p>注意：PDF 转文本的分块 heading 常为空，此时同一文档所有分块共享同一个 key，
+     * 限流过严会导致单一知识库场景只能召回 2 块（如员工手册考勤各小节被挤掉），
+     * 因此放宽为与 topK 一致，保证单一文档也能召回足量小节。</p>
+     */
+    private static final int MAX_CHUNKS_PER_SOURCE = 4;
 
     /** 单次批量 embedding 的最大文本条数,防止大文档一次请求超长/超时。 */
     private static final int EMBEDDING_BATCH_SIZE = 128;
@@ -379,17 +393,24 @@ public class RagService {
     /**
      * 检索质量提升：预召回后按“来源文件+标题”去重限流,避免 topK 被同一文档近邻分块占满。
      * 命中列表已按距离升序,保持该顺序截取,取够 topK 即停；不足则返回去重后全部,不硬凑。
+     *
+     * <p>单一来源场景（整库只有一个文档、或命中全部来自同一文档）不做同源限流：
+     * PDF 转文本的分块 heading 常为空,所有块共享同一个限流 key,若仍按
+     * MAX_CHUNKS_PER_SOURCE 截断,topK 永远取不满（如 topK=6 最多只能召回 4 块）。</p>
      */
     private List<TextDocument> deduplicateBySource(List<TextDocument> hits, int topK) {
         List<TextDocument> kept = new ArrayList<>(Math.min(topK, hits.size()));
         Map<String, Integer> perSource = new HashMap<>();
+        // 命中结果只来自一个来源时限流无意义（目的是保证多文档场景的来源多样性）
+        long distinctSources = hits.stream().map(this::sourceKey).distinct().count();
+        int maxPerSource = distinctSources <= 1 ? topK : MAX_CHUNKS_PER_SOURCE;
         for (TextDocument d : hits) {
             if (kept.size() >= topK) {
                 break;
             }
             String key = sourceKey(d);
             int seen = perSource.getOrDefault(key, 0);
-            if (seen >= MAX_CHUNKS_PER_SOURCE) {
+            if (seen >= maxPerSource) {
                 continue;
             }
             perSource.put(key, seen + 1);

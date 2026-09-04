@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.aitdc.dto.MusicGenerateResult;
 import com.aitdc.model.workflow.MusicWorkflowDefinition;
 import com.aitdc.model.workflow.MusicWorkflowDefinition.WorkflowEdge;
 import com.aitdc.model.workflow.MusicWorkflowDefinition.WorkflowNode;
@@ -65,8 +66,8 @@ public class MusicWorkflowRunner {
     private static final String KEY_SONG_NAME = "song_name";
     private static final String KEY_RESULT = "result";
 
-    /** 状态轮询参数 */
-    private static final int POLL_MAX_ATTEMPTS = 30;
+    /** 状态轮询参数（fal 队列生成通常需 30~90s，放宽到 60 次 × 2s=120s） */
+    private static final int POLL_MAX_ATTEMPTS = 60;
     private static final long POLL_SLEEP_MS = 2000L;
 
     /** MiniMax 深度思考返回中，"正文"前的独立 response 分隔符 */
@@ -222,7 +223,7 @@ public class MusicWorkflowRunner {
                 + ", mode=" + str(state, "mode");
     }
 
-    /** llm-lyrics：auto 走 LLM 生成歌词，custom 用用户歌词 */
+    /** llm-lyrics：auto 走 MiniMax 官方写词（失败回退 LLM），custom 用用户歌词 */
     private String runLlmLyrics(Map<String, Object> state) {
         String mode = str(state, "mode");
         String userLyrics = str(state, "lyrics");
@@ -230,32 +231,50 @@ public class MusicWorkflowRunner {
             state.put(KEY_GENERATED_LYRICS, userLyrics);
             return "使用自定义歌词，长度 " + userLyrics.length() + " 字";
         }
-        String lyrics = generateLyrics(str(state, "prompt"));
+        String lyrics = generateLyricsWithMiniMax(state);
         state.put(KEY_GENERATED_LYRICS, lyrics);
         return "已生成歌词草稿：\n" + lyrics;
     }
 
-    /** generate-music：调用 MiniMax 创建任务 */
+    /**
+     * generate-music：调用 MiniMax 生成歌曲。
+     * <p>官方接口为同步返回，成功即直出音频 URL；兼容异步 task_id 形态。</p>
+     */
     private String runGenerateMusic(Map<String, Object> state) {
         String lyrics = str(state, KEY_GENERATED_LYRICS);
         String mode = str(state, "mode");
-        String response = musicService.generateMusic(
+        MusicGenerateResult result = musicService.generateMusic(
                 str(state, "prompt"),
                 lyrics.isBlank() ? null : lyrics,
                 str(state, "title"),
                 str(state, "style"),
                 mode.isBlank() ? "auto" : mode);
-        String taskId = parseTaskId(response);
-        if (taskId == null || taskId.isBlank()) {
-            throw new IllegalStateException("MiniMax 未返回任务ID: " + response);
+
+        if ("error".equals(result.status()) || (result.audioUrl() == null && result.taskId() == null)) {
+            String msg = result.message() != null && !result.message().isBlank()
+                    ? result.message() : "音乐生成失败";
+            throw new IllegalStateException(msg);
         }
-        state.put(KEY_TASK_ID, taskId);
-        return "已创建任务 task_id=" + taskId;
+        if (result.audioUrl() != null && !result.audioUrl().isBlank()) {
+            state.put(KEY_AUDIO_URL, result.audioUrl());
+            state.put(KEY_SONG_NAME, result.songName() == null ? "" : result.songName());
+            return "歌曲已生成，audio_url=" + result.audioUrl();
+        }
+        state.put(KEY_TASK_ID, result.taskId());
+        return "已创建任务 task_id=" + result.taskId();
     }
 
-    /** poll-status：轮询任务直到成功，取回音频地址 */
+    /** poll-status：同步场景直接跳过，异步场景轮询任务直到成功 */
     private String runPollStatus(Map<String, Object> state) {
+        // 同步返回时已直出音频，无需轮询
+        if (!str(state, KEY_AUDIO_URL).isBlank()) {
+            return "已获取音频链接：" + str(state, KEY_AUDIO_URL);
+        }
         String taskId = str(state, KEY_TASK_ID);
+        // 无任务可查（多为上前一步生成失败）：直接提示，避免无谓空轮询
+        if (taskId.isBlank()) {
+            return "无待轮询任务，请查看「生成歌曲」节点日志";
+        }
         for (int attempt = 1; attempt <= POLL_MAX_ATTEMPTS; attempt++) {
             String response = musicService.getMusicStatus(taskId);
             Map<String, String> info = parseAudioInfo(response);
@@ -301,9 +320,22 @@ public class MusicWorkflowRunner {
 
     // ---------- 私有工具 ----------
 
+    /** auto 模式写词：优先 MiniMax 官方歌词接口，失败回退 LLM 草稿 */
+    private String generateLyricsWithMiniMax(Map<String, Object> state) {
+        try {
+            String lyrics = musicService.generateLyrics(str(state, "prompt"), str(state, "title"));
+            if (lyrics != null && !lyrics.isBlank()) {
+                return lyrics;
+            }
+        } catch (Exception e) {
+            log.warn("MiniMax 写词失败，回退 LLM。error={}", e.getMessage());
+        }
+        return generateLyrics(str(state, "prompt"));
+    }
+
     private String generateLyrics(String prompt) {
-        String system = "你是一位专业作词人。根据用户的音乐描述，创作一首结构完整的中文歌曲歌词，"
-                + "包含主歌、副歌，风格贴合描述。只输出歌词正文，不要额外说明。";
+        String system = "你是一位专业作词人，直接根据用户描述创作歌词，不要询问更多信息，不要解释。"
+                + "创作一首结构完整的中文歌曲歌词，包含主歌、副歌，风格贴合描述。只输出歌词正文，不要额外说明。";
         try {
             String lyrics = chatClient.prompt()
                     .system(system)
@@ -361,16 +393,6 @@ public class MusicWorkflowRunner {
             }
         }
         return result;
-    }
-
-    private String parseTaskId(String response) {
-        try {
-            JsonNode root = objectMapper.readTree(response);
-            return root.path("task_id").asText(null);
-        } catch (Exception e) {
-            log.warn("解析 task_id 失败: {}", e.getMessage());
-            return null;
-        }
     }
 
     /** 解析任务状态与音频信息，返回 status/audio_url/song_name */

@@ -4,7 +4,6 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   MessageOutlined,
   FileSearchOutlined,
-  ApiOutlined,
   TeamOutlined,
   DashboardOutlined,
   DatabaseOutlined,
@@ -21,7 +20,6 @@ const menuItems = [
   { key: '/ai-music', icon: <CustomerServiceOutlined />, label: 'AI 音乐' },
   { key: '/knowledge', icon: <FileSearchOutlined />, label: '知识库' },
   { key: '/workspace', icon: <DatabaseOutlined />, label: '数据沙箱' },
-  { key: '/capabilities', icon: <ApiOutlined />, label: 'TDC 能力' },
   { key: '/skills', icon: <TeamOutlined />, label: 'Skill 社区' },
   { key: '/innovation', icon: <BulbOutlined />, label: '创新中心' },
 ]

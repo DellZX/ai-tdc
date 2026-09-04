@@ -135,12 +135,16 @@ public class PgVectorStore {
         if (kbIds == null || kbIds.isEmpty()) {
             return search(queryEmbedding, topK);
         }
+        // 检索入口日志：确认新构建生效 + kbIds/参数个数正确（排障用）
+        log.info("[PgVectorStore] 向量检索(带知识库过滤): kbIds={}, topK={}, 参数个数={}",
+            kbIds, topK, kbIds.size() + 3);
         String placeholders = String.join(",", kbIds.stream().map(id -> "?").toArray(String[]::new));
-        // params 顺序：kbIds → query vector (SELECT) → query vector (ORDER BY) → topK
-        List<Object> params = new ArrayList<>();
-        params.addAll(kbIds);
         String qv = toPgVector(queryEmbedding);
+        // 占位符实际顺序：SELECT 的 query vector → WHERE 的 kbIds → ORDER BY 的 query vector → LIMIT 的 topK
+        // 直接按该顺序传参，避免 Long 类型的 kbId 被当作向量占位符导致 "cannot cast bigint to vector"
+        List<Object> params = new ArrayList<>(kbIds.size() + 3);
         params.add(qv);
+        params.addAll(kbIds);
         params.add(qv);
         params.add(topK);
         // embedding 列可能是 text 类型(建表时 pgvector 未安装),需显式 cast 为 vector
@@ -150,7 +154,7 @@ public class PgVectorStore {
             "SELECT content, source, chunk_index, file_name, heading, start_offset, end_offset, "
                 + "embedding::vector <=> ?::vector AS distance FROM ai_td_rag_document "
                 + "WHERE kb_id IN (" + placeholders + ") "
-                + "ORDER BY embedding::vector <=> ?::vector LIMIT ?::int",
+                + "ORDER BY embedding::vector <=> ?::vector LIMIT ?",
             (rs, rowNum) -> TextDocument.of(
                 rs.getString("content"),
                 java.util.Map.of(
@@ -173,7 +177,7 @@ public class PgVectorStore {
         return jdbcTemplate.query(
             "SELECT content, source, chunk_index, file_name, heading, start_offset, end_offset, "
                 + "embedding::vector <=> ?::vector AS distance FROM ai_td_rag_document "
-                + "ORDER BY embedding::vector <=> ?::vector LIMIT ?::int",
+                + "ORDER BY embedding::vector <=> ?::vector LIMIT ?",
             (rs, rowNum) -> TextDocument.of(
                 rs.getString("content"),
                 java.util.Map.of(

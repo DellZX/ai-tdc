@@ -16,12 +16,15 @@ import org.springframework.stereotype.Service;
 import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.mcp.tool.ChartTools;
 import com.aitdc.mcp.tool.CopyrightKpiTools;
+import com.aitdc.mcp.tool.CrawlerTools;
 import com.aitdc.mcp.tool.DashiTrackTools;
 import com.aitdc.mcp.tool.DmhTrackDataTools;
 import com.aitdc.mcp.tool.DouyinMonitorTools;
 import com.aitdc.mcp.tool.MiscTools;
 import com.aitdc.mcp.tool.MusicTools;
 import com.aitdc.mcp.tool.NeteaseCrawlerTools;
+import com.aitdc.mcp.tool.SandboxTools;
+import com.aitdc.mcp.tool.SchedulerTools;
 import com.aitdc.mcp.tool.ShowstartTools;
 import com.aitdc.mcp.tool.SkillTools;
 import com.aitdc.mcp.tool.TdcTools;
@@ -57,6 +60,9 @@ public class ChatToolRegistry {
     private final TrackMktKpiTools trackMktKpiTools;
     private final ShowstartTools showstartTools;
     private final MiscTools miscTools;
+    private final CrawlerTools crawlerTools;
+    private final SandboxTools sandboxTools;
+    private final SchedulerTools schedulerTools;
     private final DynamicToolService dynamicToolService;
     private final ToolExecutionProperties toolProperties;
 
@@ -74,6 +80,9 @@ public class ChatToolRegistry {
                             TrackMktKpiTools trackMktKpiTools,
                             ShowstartTools showstartTools,
                             MiscTools miscTools,
+                            CrawlerTools crawlerTools,
+                            SandboxTools sandboxTools,
+                            SchedulerTools schedulerTools,
                             DynamicToolService dynamicToolService,
                             ToolExecutionProperties toolProperties) {
         this.tdcTools = tdcTools;
@@ -90,6 +99,9 @@ public class ChatToolRegistry {
         this.trackMktKpiTools = trackMktKpiTools;
         this.showstartTools = showstartTools;
         this.miscTools = miscTools;
+        this.crawlerTools = crawlerTools;
+        this.sandboxTools = sandboxTools;
+        this.schedulerTools = schedulerTools;
         this.dynamicToolService = dynamicToolService;
         this.toolProperties = toolProperties;
     }
@@ -157,7 +169,8 @@ public class ChatToolRegistry {
         for (Object toolBean : Arrays.asList(
                 tdcTools, dmhTrackDataTools, musicTools, skillTools, tmeRadarTools,
                 douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
-                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, miscTools)) {
+                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, miscTools,
+                crawlerTools, sandboxTools, schedulerTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
         return callbacks;

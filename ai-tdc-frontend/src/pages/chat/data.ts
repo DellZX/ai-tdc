@@ -81,6 +81,23 @@ export const CHAT_MODELS: MusicStyleOption[] = [
 
 export const AI_AVATAR = '/logo-small-red.png'
 
+/**
+ * 新建对话页的建议词（能力引导）：当后端能力列表为空或拉取失败时作为兜底展示，
+ * 也是建议词池的基础。每条必须对应当前账号在 center-data 中真实可调用的能力，
+ * 严禁凭空捏造能力、严禁引导调用公司无版权的艺人（如"周杰伦"），本司可用"许嵩"。
+ * 逐条对应真实工具：
+ *  - 许嵩抖音视频传播统计 → /center-data/backend/douyin/monitor/statistics（抖音监控-统计）
+ *  - 抖音飙升歌曲           → /center-data/backend/dmh-track-data/soaring-songs（歌曲数据飙升歌曲）
+ *  - 微博热搜               → /center-data/backend/trend-hotspot/weibo/hot（微博热搜）
+ *  - 太合榜单热歌排行       → /center-data/backend/music/charts/taihe/detail/list（太合榜单详情-歌曲列表）
+ */
+export const WELCOME_SUGGESTIONS: string[] = [
+  '帮我查一下许嵩在抖音的视频传播统计',
+  '看看最近抖音上哪些歌曲飙升最快',
+  '查一下今天微博热搜有什么',
+  '看看太合榜单本周的热歌排行',
+]
+
 export const TOOL_STATUS_META: Record<ToolCallStatus, ToolStatusMeta> = {
   running: { color: 'processing', label: '调用中' },
   success: { color: 'success', label: '已完成' },

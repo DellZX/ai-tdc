@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
 
+import com.aitdc.dto.CoverRequest;
 import com.aitdc.dto.MusicGenerateRequest;
+import com.aitdc.dto.MusicGenerateResult;
 import com.aitdc.service.music.MusicService;
 
 import jakarta.validation.Valid;
@@ -39,14 +41,14 @@ public class MusicController {
     }
 
     /**
-     * 创建 AI 音乐生成任务。
+     * 创建 AI 音乐生成任务（同步返回音频直链）。
      *
      * @param request 音乐生成请求
-     * @return MiniMax API 响应（包含 task_id）
+     * @return 结构化结果（含 audio_url 或友好错误）
      */
     @PostMapping("/generate")
-    public ResponseEntity<String> generate(@Valid @RequestBody MusicGenerateRequest request) {
-        String result = musicService.generateMusic(
+    public ResponseEntity<MusicGenerateResult> generate(@Valid @RequestBody MusicGenerateRequest request) {
+        MusicGenerateResult result = musicService.generateMusic(
             request.prompt(), request.lyrics(), request.title(), request.style(), request.mode());
         return ResponseEntity.ok(result);
     }
@@ -60,6 +62,23 @@ public class MusicController {
     @GetMapping("/status/{taskId}")
     public ResponseEntity<String> status(@PathVariable @Size(max = 100) String taskId) {
         return ResponseEntity.ok(musicService.getMusicStatus(taskId));
+    }
+
+    /**
+     * 翻唱前处理：传入参考音频 URL，返回可用于翻唱生成的 cover_feature_id（24h 有效）。
+     *
+     * @param request 含参考音频 URL(double)的请求体
+     * @return 翻唱特征 ID；账户无权调用时返回含 error 信息的体
+     */
+    @PostMapping("/cover")
+    public ResponseEntity<Map<String, String>> coverPreprocess(@Valid @RequestBody CoverRequest request) {
+        try {
+            String featureId = musicService.coverPreprocess(request.audioUrl());
+            return ResponseEntity.ok(Map.of("cover_feature_id", featureId));
+        } catch (RuntimeException e) {
+            // 与 /generate 的 status=error 形态保持一致，避免 4xx/5xx 裸体
+            return ResponseEntity.ok(Map.of("status", "error", "message", e.getMessage()));
+        }
     }
 
     /**

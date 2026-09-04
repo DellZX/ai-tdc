@@ -106,6 +106,68 @@
   line-height: 1.6;
 }
 
+/* 能力引导建议词：置于发送区模式栏上方，竖排、每条一行、最长不超对话框宽 */
+.chat-suggestion-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.chat-suggestion-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 100%;
+  color: #86909c;
+  font-size: 12px;
+}
+
+.chat-suggestion-row {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 7px 12px;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  background: #f7f8fa;
+  color: #4e5969;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color .2s, color .2s, background .2s;
+}
+
+.chat-suggestion-row:hover {
+  border-color: var(--accent, #ee3f2f);
+  color: var(--accent, #ee3f2f);
+  background: #fff;
+}
+
+.chat-suggestion-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent, #ee3f2f);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+  transition: opacity .2s;
+}
+
+.chat-suggestion-refresh:hover {
+  opacity: 0.8;
+}
+
 .chat-messages {
   flex: 1;
 }
@@ -355,6 +417,38 @@
 
 .chat-skill-dd .chat-dd-menu {
   min-width: 260px;
+}
+
+/* 知识库下拉面板：相对父容器定位，不被弹到屏幕外；纵向勾选列表超出高度可滚动 */
+.chat-kb-menu {
+  min-width: 260px;
+  max-height: 280px;
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+.chat-kb-tip {
+  font-size: 12px;
+  color: #86909c;
+  line-height: 1.5;
+  margin: 4px 8px 8px;
+}
+
+.chat-kb-item {
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.chat-kb-item:hover {
+  background: #f5f6fa;
+}
+
+.chat-kb-empty {
+  font-size: 13px;
+  color: #86909c;
+  text-align: center;
+  padding: 12px 0;
 }
 
 .tool-tip-content {

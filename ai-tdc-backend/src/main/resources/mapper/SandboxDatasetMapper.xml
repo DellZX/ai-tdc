@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.SandboxDatasetMapper">
+
+    <resultMap id="sandboxDatasetResultMap" type="com.aitdc.model.SandboxDataset">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="sourceUrl" column="source_url"/>
+        <result property="remark" column="remark"/>
+        <result property="creator" column="creator"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, name, source_url, remark, creator, is_deleted, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.SandboxDataset"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_sandbox_dataset
+            (name, source_url, remark, creator, is_deleted, created_at, updated_at)
+        VALUES
+            (#{name}, #{sourceUrl}, #{remark}, #{creator}, 0, NOW(), NOW())
+    </insert>
+
+    <select id="selectById" resultMap="sandboxDatasetResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_sandbox_dataset
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectByName" resultMap="sandboxDatasetResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_sandbox_dataset
+        WHERE name = #{name} AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="selectAll" resultMap="sandboxDatasetResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_sandbox_dataset
+        WHERE is_deleted = 0
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <update id="softDelete">
+        UPDATE ai_td_sandbox_dataset
+        SET is_deleted = 1, updated_at = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+</mapper>
