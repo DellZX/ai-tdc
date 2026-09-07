@@ -472,3 +472,66 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ===== AI 思考过程折叠块（<thinking> 标记，默认收起，样式与工具调用链一致） ===== */
+.thinking-block {
+  margin: 8px 0;
+  border: 1px solid #e5e8ef;
+  border-radius: 8px;
+  background: #f7f8fa;
+  overflow: hidden;
+}
+
+.thinking-block-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #4e5969;
+  cursor: pointer;
+  user-select: none;
+  text-align: left;
+}
+
+.thinking-block-header:hover {
+  background: #f0f2f5;
+}
+
+.thinking-block-icon {
+  color: #d48806;
+}
+
+.thinking-block-title {
+  flex: 1;
+  font-weight: 500;
+}
+
+.thinking-block-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: #86909c;
+  transition: transform 0.2s;
+}
+
+.thinking-block-arrow.open {
+  transform: rotate(180deg);
+}
+
+.thinking-block-body {
+  border-top: 1px dashed #e5e8ef;
+  padding: 10px 12px;
+}
+
+.thinking-block-pre {
+  margin: 0;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #4e5969;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

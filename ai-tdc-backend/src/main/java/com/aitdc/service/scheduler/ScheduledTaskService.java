@@ -34,63 +34,66 @@ public class ScheduledTaskService {
 
     /**
      * 新建一个启用的定时任务并注册进调度器。
+     *
+     * @param userId 归属用户ID；对话工具调用时传当前认证用户
      */
     public ScheduledTask create(String name, String taskType, String cron,
                                 String targetUrl, Long targetDatasetId,
-                                String remark, String createdBy) {
+                                String remark, Integer userId, String createdBy) {
         ScheduledTask task = new ScheduledTask();
         task.setName(name.trim());
         task.setTaskType(taskType);
         task.setCron(cron.trim());
         task.setTargetUrl(targetUrl);
         task.setTargetDatasetId(targetDatasetId);
+        task.setUserId(userId);
         task.setRemark(remark);
         task.setStatus(STATUS_ENABLED);
-        task.setCreatedBy(StringUtils.hasText(createdBy) ? createdBy : "ai-tdc");
+        task.setCreatedBy(StringUtils.hasText(createdBy) ? createdBy : String.valueOf(userId));
         taskMapper.insert(task);
         schedulerManager.registerTask(task);
         return task;
     }
 
     /**
-     * 查询全部定时任务。
+     * 查询当前用户的全部定时任务。
      */
-    public List<ScheduledTask> list() {
-        return taskMapper.selectAll();
+    public List<ScheduledTask> listByUser(Integer userId) {
+        return userId == null ? List.of() : taskMapper.selectByUserId(userId);
     }
 
     /**
-     * 启用指定任务。
+     * 启用指定任务（仅归属用户，否则返回 false）。
      */
-    public boolean enable(Long id) {
-        ScheduledTask task = taskMapper.selectById(id);
-        if (task == null) {
+    public boolean enable(Long id, Integer userId) {
+        if (taskMapper.selectByIdAndUser(id, userId) == null) {
             return false;
         }
-        taskMapper.updateStatus(id, STATUS_ENABLED);
-        task.setStatus(STATUS_ENABLED);
-        schedulerManager.registerTask(task);
+        taskMapper.updateStatus(id, STATUS_ENABLED, userId);
+        ScheduledTask refreshed = taskMapper.selectByIdAndUser(id, userId);
+        if (refreshed != null) {
+            schedulerManager.registerTask(refreshed);
+        }
         return true;
     }
 
     /**
-     * 停用指定任务并取消调度。
+     * 停用指定任务并取消调度（仅归属用户，否则返回 false）。
      */
-    public boolean disable(Long id) {
-        ScheduledTask task = taskMapper.selectById(id);
-        if (task == null) {
+    public boolean disable(Long id, Integer userId) {
+        if (taskMapper.selectByIdAndUser(id, userId) == null) {
             return false;
         }
-        taskMapper.updateStatus(id, STATUS_DISABLED);
+        taskMapper.updateStatus(id, STATUS_DISABLED, userId);
         schedulerManager.cancelTask(id);
         return true;
     }
 
     /**
-     * 删除指定任务（逻辑删除并取消调度）。
+     * 删除指定任务（逻辑删除并取消调度，仅归属用户，否则返回 false）。
      */
-    public boolean delete(Long id) {
-        if (taskMapper.softDelete(id) > 0) {
+    public boolean delete(Long id, Integer userId) {
+        if (taskMapper.softDelete(id, userId) > 0) {
             schedulerManager.cancelTask(id);
             return true;
         }

@@ -40,9 +40,19 @@ public interface ScheduledTaskMapper {
     List<ScheduledTask> selectAll();
 
     /**
-     * 更新任务启用/停用状态。
+     * 按归属用户查询定时任务（未删除）。
      */
-    int updateStatus(@Param("id") Long id, @Param("status") String status);
+    List<ScheduledTask> selectByUserId(@Param("userId") Integer userId);
+
+    /**
+     * 按 ID 与归属用户查询定时任务，用于变更前的归属校验。
+     */
+    ScheduledTask selectByIdAndUser(@Param("id") Long id, @Param("userId") Integer userId);
+
+    /**
+     * 更新任务启用/停用状态（仅限任务归属用户）。
+     */
+    int updateStatus(@Param("id") Long id, @Param("status") String status, @Param("userId") Integer userId);
 
     /**
      * 更新最近执行时间。
@@ -50,7 +60,7 @@ public interface ScheduledTaskMapper {
     int updateLastRunAt(@Param("id") Long id, @Param("lastRunAt") LocalDateTime lastRunAt);
 
     /**
-     * 逻辑删除定时任务。
+     * 逻辑删除定时任务（仅限任务归属用户）。
      */
-    int softDelete(@Param("id") Long id);
+    int softDelete(@Param("id") Long id, @Param("userId") Integer userId);
 }

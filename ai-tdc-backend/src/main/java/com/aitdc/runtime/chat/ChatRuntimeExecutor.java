@@ -98,13 +98,33 @@ public class ChatRuntimeExecutor {
         return new ChatExecutionMetrics(presetName, System.currentTimeMillis() - startedAt, toolCallCount);
     }
 
+    /**
+     * 构建含模型调用元信息的 metrics（A 方案）。
+     *
+     * <p>除耗时/工具数外，附带实际模型名、深度思考开关、finish_reason 与 token 用量，
+     * 供排查截断(length)与思考超预算等问题。任一元信息缺失时传 null 即可。</p>
+     */
+    public ChatExecutionMetrics buildMetrics(String presetName, long startedAt, int toolCallCount,
+                                             String model, Boolean thinking,
+                                             String finishReason,
+                                             Integer promptTokens, Integer completionTokens, Integer totalTokens) {
+        return new ChatExecutionMetrics(presetName, System.currentTimeMillis() - startedAt, toolCallCount,
+            model, thinking, finishReason, promptTokens, completionTokens, totalTokens);
+    }
+
     public String toMetadataJson(ChatExecutionMetrics metrics) {
         try {
-            return OBJECT_MAPPER.writeValueAsString(Map.of(
-                "preset", metrics.presetName(),
-                "latency_ms", metrics.latencyMs(),
-                "tool_call_count", metrics.toolCallCount()
-            ));
+            Map<String, Object> node = new java.util.LinkedHashMap<>();
+            node.put("preset", metrics.presetName());
+            node.put("latency_ms", metrics.latencyMs());
+            node.put("tool_call_count", metrics.toolCallCount());
+            node.put("model", metrics.model());
+            node.put("thinking_enabled", metrics.thinkingEnabled());
+            node.put("finish_reason", metrics.finishReason());
+            node.put("prompt_tokens", metrics.promptTokens());
+            node.put("completion_tokens", metrics.completionTokens());
+            node.put("total_tokens", metrics.totalTokens());
+            return OBJECT_MAPPER.writeValueAsString(node);
         } catch (Exception ignored) {
             // 序列化 metrics 失败,不影响主流程
             log.warn("serialize metrics json failed,不影响主流程", ignored);

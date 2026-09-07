@@ -10,10 +10,12 @@ import {
   Empty,
   Alert,
   Checkbox,
+  Progress,
 } from 'antd'
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
+  DatabaseOutlined,
   DownOutlined,
   HistoryOutlined,
   LoadingOutlined,
@@ -30,10 +32,22 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons'
 import { Bubble, Sender } from '@ant-design/x'
-import { streamMessage, fetchHistory, fetchSessions, clearSession } from '../../services/chat'
+import {
+  streamMessage,
+  fetchHistory,
+  fetchSessions,
+  clearSession,
+  fetchContextUsage,
+  compactContext,
+} from '../../services/chat'
 import { listInstalledSkills } from '../../services/skill'
 import type { SkillItem } from '../../services/skill.data'
-import type { HistoryMessage, ToolCallInfo, ToolCallStatus } from '../../services/chat.data'
+import type {
+  HistoryMessage,
+  ToolCallInfo,
+  ToolCallStatus,
+  ContextUsage,
+} from '../../services/chat.data'
 import { listKbs } from '../../services/rag'
 import type { KbItem } from '../../services/rag.data'
 import { getMyTools } from '../../services/mcp'
@@ -330,6 +344,13 @@ function ChatPage() {
   const [installedSkills, setInstalledSkills] = useState<SkillItem[]>([])
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false)
   const [traceDrawerOpen, setTraceDrawerOpen] = useState(false)
+  // 上下文管理 Drawer：用量展示 + 手动压缩
+  const [contextDrawerOpen, setContextDrawerOpen] = useState(false)
+  const [contextUsage, setContextUsage] = useState<ContextUsage | null>(null)
+  const [contextLoading, setContextLoading] = useState(false)
+  const [compacting, setCompacting] = useState(false)
+  // 会话过长软提醒（收到的轮数）；null 表示未触发
+  const [conversationTooLongTurn, setConversationTooLongTurn] = useState<number | null>(null)
   const [kbList, setKbList] = useState<KbItem[]>([])
   const [selectedKbIds, setSelectedKbIds] = useState<number[]>([])
   const [kbPopoverOpen, setKbPopoverOpen] = useState(false)
@@ -514,6 +535,34 @@ function ChatPage() {
     setHistoryDrawerOpen(false)
   }, [conversations, activeKey])
 
+  /** 打开上下文管理 Drawer 时拉取当前会话用量 */
+  const handleOpenContextDrawer = useCallback(() => {
+    setContextDrawerOpen(true)
+    setContextLoading(true)
+    const sid = activeKey
+    if (!sid) {
+      setContextLoading(false)
+      setContextUsage(null)
+      return
+    }
+    fetchContextUsage(sid, model || undefined)
+      .then(setContextUsage)
+      .catch(() => setContextUsage(null))
+      .finally(() => setContextLoading(false))
+  }, [activeKey, model])
+
+  /** 手动压缩上下文：成功后刷新用量 */
+  const handleCompactContext = useCallback(() => {
+    const sid = activeKey
+    if (!sid) return
+    setCompacting(true)
+    compactContext(sid, model || undefined)
+      .then(() => fetchContextUsage(sid, model || undefined))
+      .then(setContextUsage)
+      .catch(() => {})
+      .finally(() => setCompacting(false))
+  }, [activeKey, model])
+
   const handleSelectConversation = useCallback((key: string) => {
     setActiveKey(key)
     setHistoryDrawerOpen(false)
@@ -665,6 +714,11 @@ function ChatPage() {
                 error: true,
               }
             }
+            // 会话过长软提醒：仅更新提醒条，不改变正文消息
+            if (event.type === 'conversation_too_long') {
+              setConversationTooLongTurn(event.turnCount)
+              return m
+            }
             if (event.type === 'text') {
               return { ...m, content: m.content + event.content, loading: false }
             }
@@ -805,6 +859,13 @@ function ChatPage() {
     return '基于 Spring AI 与 TDC 业务能力的智能助手，可查询音乐榜单、抖音传播、版权信息等'
   }
 
+  /** 将较大的 token 数格式化为可读文本（如 38.4K / 1M） */
+  const formatTokens = (value: number) => {
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
+    if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`
+    return String(value)
+  }
+
   return (
     <div className="chat-page">
       <Drawer
@@ -865,6 +926,71 @@ function ChatPage() {
         onForked={handleForked}
       />
 
+      {/* 上下文管理 Drawer：展示上下文用量 + 手动压缩按钮 */}
+      <Drawer
+        title="上下文管理"
+        placement="right"
+        open={contextDrawerOpen}
+        onClose={() => setContextDrawerOpen(false)}
+        width={400}
+        className="chat-context-drawer"
+        rootClassName="chat-context-drawer-root"
+      >
+        <div className="chat-context-body">
+          <div className="chat-context-card">
+            <div className="chat-context-label">当前模型窗口用量</div>
+            {contextLoading ? (
+              <div className="chat-context-loading">
+                <LoadingOutlined /> 正在统计上下文…
+              </div>
+            ) : contextUsage ? (
+              <>
+                <Progress
+                  percent={Math.round(contextUsage.ratio * 100)}
+                  status={contextUsage.ratio >= 0.7 ? 'exception' : 'active'}
+                  strokeColor={contextUsage.ratio >= 0.7 ? '#fa541c' : undefined}
+                />
+                <div className="chat-context-metrics">
+                  <div>
+                    <span className="chat-context-num">{formatTokens(contextUsage.usedTokens)}</span>
+                    <span className="chat-context-cap">/ {formatTokens(contextUsage.maxTokens)} tokens</span>
+                  </div>
+                  <div className="chat-context-sub">
+                    已用 {formatTokens(contextUsage.usedTokens)} / 上限 {formatTokens(contextUsage.maxTokens)}，
+                    占比 {Math.round(contextUsage.ratio * 100)}%
+                  </div>
+                  <div className="chat-context-sub">
+                    历史消息 {contextUsage.messageCount} 条（用户 {contextUsage.turnCount} 轮）
+                  </div>
+                  {contextUsage.ratio >= 0.7 && (
+                    <div className="chat-context-warn">已接近上下文上限，建议压缩或开启新对话。</div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <Empty
+                description="暂无上下文数据"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              />
+            )}
+          </div>
+
+          <Button
+            type="primary"
+            icon={<DatabaseOutlined />}
+            className="chat-compact-btn press"
+            block
+            loading={compacting}
+            onClick={handleCompactContext}
+          >
+            压缩上下文
+          </Button>
+          <div className="chat-context-tip">
+            将当前会话较早的历史消息自动压缩为摘要，保留最近对话原文，释放上下文空间。
+          </div>
+        </div>
+      </Drawer>
+
       <main className="chat-main">
         <div className="chat-body" ref={chatBodyRef}>
           {historyLoading ? (
@@ -882,6 +1008,29 @@ function ChatPage() {
             </div>
           ) : (
             <div className="chat-messages">
+              {/* 会话超过 50 轮的软提醒：提示用户可开启新对话继续，避免长会话上下文过载 */}
+              {conversationTooLongTurn !== null && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  closable
+                  onClose={() => setConversationTooLongTurn(null)}
+                  message={`当前对话已达 ${conversationTooLongTurn} 轮，上下文空间有限`}
+                  description={
+                    <div className="chat-too-long-actions">
+                      <span>建议开启新对话以获得更好的回复质量。</span>
+                      <Button
+                        size="small"
+                        type="primary"
+                        onClick={handleNewConversation}
+                      >
+                        新对话
+                      </Button>
+                    </div>
+                  }
+                  className="chat-too-long-alert"
+                />
+              )}
               <Bubble.List
                 items={bubbleItems}
                 roles={roles}
@@ -1060,6 +1209,15 @@ function ChatPage() {
           aria-label="历史对话"
         >
           <HistoryOutlined />
+        </button>
+        <button
+          type="button"
+          title="上下文管理"
+          className={`chat-fab chat-fab-context ${contextDrawerOpen ? 'active' : ''}`}
+          onClick={handleOpenContextDrawer}
+          aria-label="上下文管理"
+        >
+          <DatabaseOutlined />
         </button>
         <button
           type="button"

@@ -55,6 +55,17 @@
         LIMIT #{limit}
     </select>
 
+    <select id="countBySessionAndRole" resultType="int">
+        SELECT COUNT(*)
+        FROM ai_td_chat_history
+        WHERE session_id = #{sessionId}
+          AND role = #{role}
+          AND is_deleted = 0
+        <if test="userId != null">
+          AND (user_id = #{userId} OR user_id IS NULL)
+        </if>
+    </select>
+
     <update id="deleteBySessionId">
         UPDATE ai_td_chat_history
         SET is_deleted = 1,

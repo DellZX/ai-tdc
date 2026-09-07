@@ -18,6 +18,10 @@ public class McpToolLog {
     private Long durationMs;
     private String caller;
     private String errorMsg;
+    /** 所属会话ID（用于依据绑定：定位到具体 chat 会话） */
+    private String sessionId;
+    /** 所属轮次ID（用于依据绑定：定位到具体一轮对话，与 session_event/chat_history 关联） */
+    private String turnId;
     private Integer isDeleted;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -84,6 +88,22 @@ public class McpToolLog {
 
     public void setErrorMsg(String errorMsg) {
         this.errorMsg = errorMsg;
+    }
+
+    public String getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(String sessionId) {
+        this.sessionId = sessionId;
+    }
+
+    public String getTurnId() {
+        return turnId;
+    }
+
+    public void setTurnId(String turnId) {
+        this.turnId = turnId;
     }
 
     public Integer getIsDeleted() {

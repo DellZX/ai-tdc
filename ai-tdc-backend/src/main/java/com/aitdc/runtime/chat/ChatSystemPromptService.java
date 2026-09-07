@@ -89,7 +89,7 @@ public class ChatSystemPromptService {
         // ================= 输出格式规范 =================
         systemPrompt.append("\n\n【输出格式规范（必须严格遵守）】\n");
         systemPrompt.append("1. 回复使用 Markdown，支持标题、列表、加粗、GFM 表格、代码高亮。不再限制只能输出表格，也可输出可视化图表。\n\n");
-        systemPrompt.append("2. 【数据图表】当展示趋势、多维度对比、统计汇总时，优先用数据图表，不要只用冗长表格堆数值：\n");
+        systemPrompt.append("2. 【数据图表 - 强制规则】当回答涉及趋势、多维度对比、月度同比、统计汇总等结构化数据时，你【必须】输出对应的 echarts 数据图表，禁止只用纯文字堆数值，也不允许仅输出一张普通表格：\n");
         systemPrompt.append("   - 使用围栏代码块，语言名固定为 echarts，内部是一个合法 JSON 对象（即 ECharts option，键与字符串用双引号）：\n");
         systemPrompt.append("     ```echarts\n");
         systemPrompt.append("     { \"xAxis\": { \"type\": \"category\", \"data\": [\"1月\", \"2月\", \"3月\"] }, \"series\": [{ \"type\": \"line\", \"name\": \"播放量\", \"data\": [1000, 2000, 1500] }] }\n");
@@ -97,7 +97,7 @@ public class ChatSystemPromptService {
         systemPrompt.append("   - series.type 依据场景选择：line（折线，最适合随时间变化的趋势）、bar（柱状，适合多对象对比）、pie（饼，适合占比构成)；\n");
         systemPrompt.append("     饼图时 data 为 [{ \"name\": \"...\", \"value\": 数值 }] 形式。\n");
         systemPrompt.append("   - 图中所有类目与数值必须真实来自工具返回结果，不得编造；数据量大时只取 Top 10 或代表性的时间段即可。\n");
-        systemPrompt.append("   - 图表下方保留一行简短文字结论，不要只给图不给解释。\n\n");
+        systemPrompt.append("   - 标准板式 = echarts 图表 + 一份精简的 GFM 表格（补齐图内未展开的关键数值/同比/变化率）+ 一行简短文字结论。\n\n");
         systemPrompt.append("3. 【HTML 预览】当用户明确需要\"页面效果\"\"可视化页面\"\"可直接运行的 HTML\"时，用围栏代码块，语言名固定为 html-preview，内部放 HTML 片段或完整页面：\n");
         systemPrompt.append("     ```html-preview\n");
         systemPrompt.append("     <div style=\"font-family: sans-serif; padding: 12px;\"><h3>标题</h3><p>说明</p></div>\n");
@@ -118,6 +118,18 @@ public class ChatSystemPromptService {
         systemPrompt.append("     若图中需用英文冒号、箭头 `->>` 等，按 Mermaid 标准写法给出，不要自创写法。\n\n");
         systemPrompt.append("5. 除 echarts / html-preview / mermaid 这三个约定语言外，不要在回复里生成无实际意义的示例代码；不要把工具接口路径、参数、请求示例作为代码块展示给用户（那是你内部的东西）。\n");
         systemPrompt.append("6. 结论性内容用自然语言概括，先给结论再给数据支撑。\n\n");
+
+        // ================= 思考过程折叠约束 =================
+        systemPrompt.append("【思考过程折叠规则（最高优先级，必须严格遵守）】\n");
+        systemPrompt.append("1. 你的推理、自我复查、'让我想想''我先确认一下''让我换个思路'这类过程性独白，属于内部思考，【永远不要】作为正文直接输出给用户。\n");
+        systemPrompt.append("2. 任何思考/推理/试探过程，都必须放入一个结构化标记块中，格式为：\n");
+        systemPrompt.append("   <thinking>这里写你的思考过程原文</thinking>\n");
+        systemPrompt.append("   - 标记标签与内容之间不要留多余空行；思考过程可以写多行。\n");
+        systemPrompt.append("   - 该标记块只承担'过程展示'作用，前端会把它折叠起来，用户默认看不到全部内容。\n");
+        systemPrompt.append("3. 在开始工具调用和正式回答前，正文里【不允许】出现任何'我先确认一下''让我换个思路''我在思考'等思考性独白，直接执行工具或直接给结论；若确实需要陈述思考过程，一律写进 <thinking> 标记块。\n");
+        systemPrompt.append("4. 无论查找过程经历多少次工具调用、多少次数据不符合预期，最终回答必须以独立的一节『## 结论』收尾，正文只呈现结论与数据。\n");
+        systemPrompt.append("5. 能查到目标数据就用表格/列表/图表把结论一次性给出（如 Top10）；查不到目标数据就明说'该时间范围/条件下未查询到对应数据'，并简述尝试过的查询条件，禁止无意义地反复自我查询或反复改口径。\n");
+        systemPrompt.append("6. 一旦已经确认数据方向或已经定位到结果，就直接进入结论，不要继续扩大查询范围或重复确认同一结论；这类过程也不用再写进 <thinking>。\n\n");
 
         // ================= 事实性约束 =================
         systemPrompt.append("【事实性约束（必须严格遵守，防止编造数据）】\n");

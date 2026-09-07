@@ -115,8 +115,10 @@ export interface RagExamplePreviewRaw {
 
 /**
  * RAG 对话请求体。
+ * 注意：请求体统一用 camelCase（后端运行时按 camelCase 绑定）。
+ * 后端 RagChatRequest 当前仅绑定 query，kbIds 暂不影响检索，仅作字段命名统一预留。
  */
 export interface RagChatRequestBody {
   query: string
-  kb_ids?: number[]
+  kbIds?: number[]
 }

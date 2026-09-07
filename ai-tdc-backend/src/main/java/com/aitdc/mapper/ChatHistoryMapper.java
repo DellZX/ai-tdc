@@ -37,6 +37,15 @@ public interface ChatHistoryMapper {
                                                 @Param("limit") int limit);
 
     /**
+     * 统计某会话中指定角色的消息条数（带用户鉴权）。
+     *
+     * <p>用于判断会话轮数（role=user 计数）是否达到提醒阈值。</p>
+     */
+    int countBySessionAndRole(@Param("sessionId") String sessionId,
+                              @Param("userId") Integer userId,
+                              @Param("role") String role);
+
+    /**
      * 清空某会话的历史记录（逻辑删除）。
      */
     int deleteBySessionId(@Param("sessionId") String sessionId);

@@ -16,6 +16,10 @@ export async function sendFeishuNotification(text: string): Promise<FeishuNotify
 /**
  * 发送飞书消息到指定接收者。
  *
+ * 注意：请求体统一用 camelCase。后端 SendMessageRequest 字段为
+ * receiveIdType/receiveId，运行时按 camelCase 绑定（@JsonNaming 不生效），
+ * 传 snake_case 会导致字段为 null 触发校验 400。
+ *
  * @param receiveIdType 接收者 ID 类型: open_id / user_id / email
  * @param receiveId     接收者 ID
  * @param text          文本内容
@@ -26,8 +30,8 @@ export async function sendFeishuMessage(
   text: string,
 ): Promise<FeishuNotifyResult> {
   const res = await request.post<FeishuNotifyResult>('/feishu/send', {
-    receive_id_type: receiveIdType,
-    receive_id: receiveId,
+    receiveIdType,
+    receiveId,
     text,
   })
   return {

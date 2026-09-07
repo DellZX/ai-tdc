@@ -43,6 +43,11 @@ public interface McpToolLogMapper {
                                       @Param("pageSize") int pageSize);
 
     /**
+     * 按轮次查询该 turn 内全部工具调用的完整入参/出参（依据绑定，供证据核对）。
+     */
+    List<McpToolLog> selectByTurnId(@Param("turnId") String turnId);
+
+    /**
      * 按工具名称查询调用日志总数。
      *
      * <p>与 {@link #selectByToolName} 的过滤条件（tool_name + is_deleted）同口径,

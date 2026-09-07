@@ -48,6 +48,10 @@ public class ChatApplicationService {
     private static final Logger log = LoggerFactory.getLogger(ChatApplicationService.class);
     private static final String TOKEN_EMAIL_KEY_PREFIX = "ai-tdc:token-email:";
     private static final int HISTORY_LIMIT = 20;
+    /** 会话达到该轮数（user 提问数）时，软提醒用户更换新对话 */
+    private static final int CONVERSATION_TURN_LIMIT = 50;
+    /** 会话过长提醒事件前缀（前端据此弹出"更换新对话"提醒条，不参与正文展示） */
+    private static final String CONVERSATION_TOO_LONG_PREFIX = "conversation_too_long:";
     /** DeepSeek 模型失败时的降级兜底默认模型（V4 最新）。
      *  注意：深度思考（thinking）不是独立模型，通过请求里的 thinking 参数控制（见 attemptStream），
      *  旧的 deepseek-chat / deepseek-reasoner 已于 2026-07-24 官方停用。 */
@@ -119,8 +123,8 @@ public class ChatApplicationService {
 
             // 阶段3: 加载历史并压缩; 准备用户消息(RAG 检索); 写事件流
             com.aitdc.runtime.chat.CompactionResult compaction =
-                loadHistoryAndCompact(sessionId, turnId, userId, preset);
-            PreparedUserMessage preparedMsg = prepareUserMessage(request, preset);
+                loadHistoryAndCompact(sessionId, turnId, userId, preset, request.model());
+            PreparedUserMessage preparedMsg = prepareUserMessage(request, preset, userId);
             if (preset.enableHistory()) {
                 chatHistoryService.saveUserMessage(sessionId, userId, preparedMsg.content());
             }
@@ -141,12 +145,31 @@ public class ChatApplicationService {
             );
 
             // 阶段5: 订阅 ChatClient 流式输出, 绑定完成/错误/取消回调
-            return subscribeStream(
+            Flux<String> stream = subscribeStream(
                 prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
                 request.model(), Boolean.TRUE.equals(request.thinking()));
+            return prependConversationWarning(stream, sessionId, turnId, userId);
         } catch (RuntimeException error) {
             return Flux.error(error);
         }
+    }
+
+    /**
+     * 若会话轮数达到提醒阈值，在流开头注入一条「更换新对话」软提醒事件。
+     *
+     * <p>非阻塞：仅追加一条带前缀的事件文本到响应流最前，不中断或改变正文输出。
+     * 前端识别 {@value #CONVERSATION_TOO_LONG_PREFIX} 前缀后展示提醒条并附带"新对话"按钮。</p>
+     */
+    private Flux<String> prependConversationWarning(Flux<String> stream,
+                                                    String sessionId, String turnId, Integer userId) {
+        int turnCount = chatHistoryService.countUserMessages(sessionId, userId);
+        if (turnCount < CONVERSATION_TURN_LIMIT) {
+            return stream;
+        }
+        sessionEventService.logConversationTooLong(sessionId, turnId, userId, turnCount);
+        log.info("Conversation reached {} turns, remind to start a new one: sessionId={}",
+            turnCount, sessionId);
+        return Flux.concat(Flux.just(CONVERSATION_TOO_LONG_PREFIX + turnCount), stream);
     }
 
     /**
@@ -157,12 +180,12 @@ public class ChatApplicationService {
      */
     private com.aitdc.runtime.chat.CompactionResult loadHistoryAndCompact(
             String sessionId, String turnId, Integer userId,
-            com.aitdc.runtime.chat.ChatRuntimePreset preset) {
+            com.aitdc.runtime.chat.ChatRuntimePreset preset, String model) {
         List<ChatHistory> rawHistory = preset.enableHistory()
             ? chatHistoryService.getHistoryByUser(sessionId, userId, HISTORY_LIMIT)
             : java.util.Collections.emptyList();
         return preset.enableHistory()
-            ? chatHistoryCompactor.compactIfNeeded(sessionId, rawHistory, userId, turnId)
+            ? chatHistoryCompactor.compactIfNeeded(sessionId, rawHistory, userId, turnId, model)
             : com.aitdc.runtime.chat.CompactionResult.notCompacted(rawHistory);
     }
 
@@ -170,13 +193,34 @@ public class ChatApplicationService {
      * 准备用户消息: 走 RAG 预设时检索知识库, 否则构造空检索结果。
      *
      * <p>preset.enableRag=false 时不检索; kbIds 为空时也不检索。
+     * 数据类问题时动态注入「可视化要求」，把图表指令放在最靠近本轮的 user 消息里，
+     * 提升模型输出 echarts 图表的确定性（不依赖超长 system prompt 的自觉）。</p>
      */
     private PreparedUserMessage prepareUserMessage(ChatRequest request,
-                                                  com.aitdc.runtime.chat.ChatRuntimePreset preset) {
+                                                  com.aitdc.runtime.chat.ChatRuntimePreset preset,
+                                                  Integer userId) {
         boolean doRag = preset.enableRag() && request.kbIds() != null && !request.kbIds().isEmpty();
+        String content = request.message();
+        if (isDataQuery(content)) {
+            content = content + "\n\n【可视化要求】你刚刚/即将通过工具拿到的数据若属于结构化数据（趋势、对比、占比等），"
+                + "请在结论中同时输出：① 一个 ```echarts``` 数据图表（line/bar/pie 按场景选）；"
+                + "② 一份精简的 GFM 表格补齐关键数值；③ 一行总结性结论。禁止只给纯文字。";
+        }
         return doRag
-            ? chatUserMessageService.prepare(request.message(), request.kbIds())
-            : new PreparedUserMessage(request.message(), com.aitdc.rag.RagRetrievalResult.empty());
+            ? chatUserMessageService.prepare(content, request.kbIds(), userId)
+            : new PreparedUserMessage(content, com.aitdc.rag.RagRetrievalResult.empty());
+    }
+
+    /**
+     * 判断用户问题是否属于"数据类问题"（需要可视化图表）。
+     * 命中即注入可视化强指令；命中哪些数据类关键词见常量集合。
+     */
+    private boolean isDataQuery(String message) {
+        if (message == null || message.isBlank()) {
+            return false;
+        }
+        String m = message.trim();
+        return m.matches(".*(?:播放量|同比|环比|趋势|对比|份额|占比|榜单|排名|分布|变化率|增长|KPI|统计|汇总|Top|top\\d+).*");
     }
 
     /**
@@ -298,15 +342,29 @@ public class ChatApplicationService {
             promptSpec.tools(prepared.wrappedTools().toArray());
         }
 
-        reactor.core.Disposable upstream = promptSpec.stream().content()
-            .doOnNext(chunk -> {
+        // 实际使用模型名：用于排查日志标记（降级后如实记录 fallback 默认模型）
+        String effectiveModel = actualModelName(model, useFallback);
+
+        // 记录最后一个 ChatResponse，用于提取 finish_reason / token 用量（诊断元信息，非主链路文本）
+        java.util.concurrent.atomic.AtomicReference<org.springframework.ai.chat.model.ChatResponse> lastResponse =
+            new java.util.concurrent.atomic.AtomicReference<>();
+
+        reactor.core.Disposable upstream = promptSpec.stream().chatResponse()
+            .doOnNext(response -> {
+                lastResponse.set(response);
+                org.springframework.ai.chat.messages.AssistantMessage assistant =
+                    (response != null && response.getResult() != null && response.getResult().getOutput() != null)
+                        ? response.getResult().getOutput()
+                        : null;
+                String chunk = assistant != null ? assistant.getText() : null;
                 responseBuilder.append(chunk);
                 if (chunk != null && !chunk.isEmpty()) {
                     sink.tryEmitNext(chunk);
                 }
             })
             .doOnComplete(() -> handleCompletion(
-                prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink
+                prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
+                effectiveModel, thinking, lastResponse.get()
             ))
             .doOnError(error -> {
                 // 首次失败 → 统一降级到默认 DeepSeek 模型重发（用户无感知）
@@ -322,10 +380,71 @@ public class ChatApplicationService {
                         sessionId, turnId, userId, startedAt, sink, upstreamRef);
                     return;
                 }
-                handleError(prepared, sessionId, turnId, userId, startedAt, error, sink);
+                handleError(prepared, sessionId, turnId, userId, startedAt, error, sink,
+                    effectiveModel, thinking, lastResponse.get());
             })
             .subscribe();
         upstreamRef.set(upstream);
+    }
+
+    /**
+     * 解析实际调用到的模型名，用于排查日志标注。
+     */
+    private static String actualModelName(String model, boolean useFallback) {
+        if (model != null && !model.isBlank()) {
+            return model;
+        }
+        return useFallback ? DEEPSEEK_CHAT : null;
+    }
+
+    /**
+     * 从最后一个 ChatResponse 提取 finish_reason 与 token 用量（诊断元信息）。
+     *
+     * <p>不同模型通道对元信息 key 不完全一致，这里做多 key 兜底提取，
+     * 提不到就返回 null，不影响主链路文本与落库。</p>
+     *
+     * @return 形如 {reason, promptTokens, completionTokens, totalTokens} 的不可变对象
+     */
+    private static ModelTraceInfo extractModelTrace(org.springframework.ai.chat.model.ChatResponse response) {
+        if (response == null) {
+            return ModelTraceInfo.empty();
+        }
+        String reason = null;
+        try {
+            // finish_reason 通常在 Generation 元信息里（OpenAI 客户端）
+            org.springframework.ai.chat.metadata.ChatGenerationMetadata genMeta = response.getResult() == null
+                ? null : response.getResult().getMetadata();
+            if (genMeta != null && reasons.contains(genMeta.getFinishReason())) {
+                reason = genMeta.getFinishReason();
+            }
+        } catch (Exception ignored) {
+            // 提取失败不影响主流程
+        }
+        Integer prompt = null, completion = null, total = null;
+        try {
+            // token 用量通常在 ChatResponse 顶层元信息
+            var usage = response.getMetadata().getUsage();
+            if (usage != null) {
+                prompt = usage.getPromptTokens();
+                completion = usage.getCompletionTokens();
+                total = usage.getTotalTokens();
+            }
+        } catch (Exception ignored) {
+            // 提取失败不影响主流程
+        }
+        return new ModelTraceInfo(reason, prompt, completion, total);
+    }
+
+    /** 记录一条可复用的 finish_reason 可读值集合（仅用于判断 length 截断，不用判重） */
+    private static final java.util.Set<String> reasons = java.util.Set.of(
+        "stop", "length", "tool_calls", "content_filter", "function_call", "length_exceeded"
+    );
+
+    /** 模型调用诊断元信息（不可变传输对象） */
+    private record ModelTraceInfo(String reason, Integer prompt, Integer completion, Integer total) {
+        static ModelTraceInfo empty() {
+            return new ModelTraceInfo(null, null, null, null);
+        }
     }
 
     /**
@@ -440,10 +559,46 @@ public class ChatApplicationService {
      *
      * <p>供前端调试面板展示一轮对话的完整运行轨迹：
      * turn_started → message_user → rag_retrieval → tool_call → tool_result → assistant_message → turn_finished。
-     * 当前不做用户级权限过滤（事件表 user_id 字段已记录，前端调试页可自行过滤）。</p>
+     *
+     * <p>先做会话归属校验：仅当该会话在当前用户下存在历史记录才放行，
+     * 否则返回空列表，避免跨用户越权读取他人会话事件。</p>
      */
     public List<com.aitdc.model.AgentSessionEvent> trace(String sessionId, int limit) {
+        Integer userId = currentUserService.getCurrentUserId();
+        // 会话归属门卫：查不到该会话属于当前用户的历史，直接视为无权访问
+        if (userId == null
+                || chatHistoryService.getHistoryByUser(sessionId, userId, 1).isEmpty()) {
+            return List.of();
+        }
         return sessionEventService.listBySessionId(sessionId, limit);
+    }
+
+    /**
+     * 查询会话上下文用量（前端「上下文管理 Drawer」展示）。
+     */
+    public com.aitdc.vo.ContextUsageVo getContextUsage(String sessionId, String model) {
+        Integer userId = currentUserService.getCurrentUserId();
+        var usage = chatHistoryCompactor.queryContextUsage(sessionId, userId, model);
+        int turnCount = chatHistoryService.countUserMessages(sessionId, userId);
+        return new com.aitdc.vo.ContextUsageVo(
+            usage.usedTokens(), usage.maxTokens(), usage.ratio(), usage.messageCount(), turnCount
+        );
+    }
+
+    /**
+     * 手动压缩会话上下文（前端「上下文管理 Drawer」压缩按钮触发）。
+     */
+    public com.aitdc.vo.CompactionResultVo manualCompact(String sessionId, String model) {
+        Integer userId = currentUserService.getCurrentUserId();
+        String turnId = UUID.randomUUID().toString();
+        var result = chatHistoryCompactor.manualCompact(sessionId, userId, turnId, model);
+        return new com.aitdc.vo.CompactionResultVo(
+            result.compacted(),
+            result.summary(),
+            result.originalSize(),
+            result.compactedSize(),
+            result.recentHistory() == null ? 0 : result.recentHistory().size()
+        );
     }
 
     private void handleCompletion(PreparedChatRuntime prepared,
@@ -452,13 +607,27 @@ public class ChatApplicationService {
                                   String turnId,
                                   Integer userId,
                                   long startedAt,
-                                  Sinks.Many<String> sink) {
+                                  Sinks.Many<String> sink,
+                                  String model,
+                                  boolean thinking,
+                                  org.springframework.ai.chat.model.ChatResponse lastResponse) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
+        ModelTraceInfo trace = extractModelTrace(lastResponse);
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
             prepared.preset().name(),
             startedAt,
-            toolCalls.size()
+            toolCalls.size(),
+            model,
+            thinking,
+            trace.reason(),
+            trace.prompt(),
+            trace.completion(),
+            trace.total()
         );
+
+        // 结论收敛兜底：发生过工具调用但正文不含结论标记、又像"思考性收尾"时，
+        // 追加一段说明，避免"全篇思考、没有结论"就结束（深度思考模式下常见）。
+        appendConclusionFallback(responseBuilder, toolCalls);
 
         if (!responseBuilder.isEmpty() || !toolCalls.isEmpty()) {
             chatHistoryService.saveAssistantMessage(
@@ -466,8 +635,8 @@ public class ChatApplicationService {
                 userId,
                 responseBuilder.toString(),
                 toolCalls,
-                "spring-ai",
-                null,
+                model,
+                trace.total(),
                 chatRuntimeExecutor.toMetadataJson(metrics)
             );
         }
@@ -491,12 +660,22 @@ public class ChatApplicationService {
                              Integer userId,
                              long startedAt,
                              Throwable error,
-                             Sinks.Many<String> sink) {
+                             Sinks.Many<String> sink,
+                             String model,
+                             boolean thinking,
+                             org.springframework.ai.chat.model.ChatResponse lastResponse) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
+        ModelTraceInfo trace = extractModelTrace(lastResponse);
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
             prepared.preset().name(),
             startedAt,
-            toolCalls.size()
+            toolCalls.size(),
+            model,
+            thinking,
+            trace.reason(),
+            trace.prompt(),
+            trace.completion(),
+            trace.total()
         );
         sessionEventService.logTurnFinished(sessionId, turnId, userId, "error", metrics, error.getMessage());
         // 关键：先发送 error:{json} 文本事件，再 complete
@@ -506,6 +685,36 @@ public class ChatApplicationService {
         sink.tryEmitNext("error:" + errorEvent);
         sink.tryEmitNext("[DONE]");
         sink.tryEmitComplete();
+    }
+
+    /**
+     * 结论收敛兜底：发生过工具调用但正文缺少明确结论时，追加一段说明。
+     *
+     * <p>仅在"正文整段像思考性独白(没有给出结果性内容)"时兜底：
+     * 已含结论小节、或正文包含实质性作答(以句号/问号/表格节点正常收尾)均不追加，
+     * 避免误伤正常回答。深度思考模式下模型常在工具往返后把正文留在思考态，这里兜底提示。</p>
+     */
+    private static void appendConclusionFallback(StringBuilder response, List<ToolCallRecord> toolCalls) {
+        if (toolCalls.isEmpty() || response.isEmpty()) {
+            return;
+        }
+        String text = response.toString();
+        // 已有关键结论小节：不再追加
+        if (text.contains("## 结论") || text.contains("结论：") || text.contains("结论:")
+                || text.contains("【结论】")) {
+            return;
+        }
+        // 仅当正文把思考性独白词当成"结尾句"、且整段没有正常句号作答时判定为无收敛。
+        // 注意：不能把"以句号结尾"判为未完成——正常回答都以句号收尾。
+        String tail = text.trim();
+        boolean thinkingEnd = !tail.endsWith("。") && !tail.endsWith(".")
+            && !tail.endsWith("？") && !tail.endsWith("!") && !tail.endsWith("！")
+            && java.util.regex.Pattern.matches(
+                "(?s).*(让我|我需|我先|我在|我决定|我给出|我接下来|总结|核实|确认|再确认|换个思路|重新试|需要再).*$", tail);
+        if (thinkingEnd) {
+            response.append("\n\n> 已尝试查询相关数据并完成工具调用，但本次未在正文给出明确结论。"
+                + "如需更精确结果，可调整时间范围或查询条件后重试。\n");
+        }
     }
 
     /**

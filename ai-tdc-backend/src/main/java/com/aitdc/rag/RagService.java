@@ -381,6 +381,38 @@ public class RagService {
         return retrieve(query, topK, null);
     }
 
+    /**
+     * 按当前用户可见范围过滤 kb 后再检索，防止越权检索他人私有知识库。
+     *
+     * <p>过滤口径：仅保留 {@code scope=public} 或 {@code ownerId==userId} 的知识库；
+     * userId 为 null 时只允许 public。不可见的 kbId 直接剔除，不足 topK 不硬凑。</p>
+     */
+    public RagRetrievalResult retrieveForUser(String query, int topK, List<Long> kbIds, Integer userId) {
+        if (kbIds == null || kbIds.isEmpty()) {
+            return retrieve(query, topK, null);
+        }
+        List<Long> allowed = new ArrayList<>(kbIds.size());
+        for (Long kbId : kbIds) {
+            Kb kb = kbMapper.selectById(kbId);
+            if (kb == null || kb.getIsDeleted() != null && kb.getIsDeleted().intValue() == 1) {
+                continue;
+            }
+            boolean isPublic = "public".equalsIgnoreCase(kb.getScope());
+            boolean isOwner = userId != null && userId.equals(kb.getOwnerId());
+            if (isPublic || isOwner) {
+                allowed.add(kbId);
+            } else {
+                log.warn("[RAG] 越权检索被拦截: kbId={}, userId={}, scope={}, ownerId={}",
+                    kbId, userId, kb.getScope(), kb.getOwnerId());
+            }
+        }
+        // 全部不可见时不走全库检索，直接返回空结果，避免越权泄漏
+        if (allowed.isEmpty()) {
+            return RagRetrievalResult.empty();
+        }
+        return retrieve(query, topK, allowed);
+    }
+
     /** 兼容老调用方：只返回拼好的 context 字符串 */
     public String retrieveContext(String query, int topK, List<Long> kbIds) {
         return retrieve(query, topK, kbIds).getContext();

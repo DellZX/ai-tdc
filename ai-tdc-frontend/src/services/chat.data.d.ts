@@ -16,6 +16,7 @@ export type StreamEvent =
   | { type: 'text'; content: string }
   | { type: 'tool_call'; toolCall: ToolCallInfo }
   | { type: 'error'; message: string }
+  | { type: 'conversation_too_long'; turnCount: number }
 
 export interface HistoryMessage {
   id: number
@@ -68,4 +69,22 @@ export interface SessionForkResult {
   sourceSessionId: string
   targetSessionId: string
   forkedCount: number
+}
+
+/** 会话上下文用量（GET /chat/context/usage） */
+export interface ContextUsage {
+  usedTokens: number
+  maxTokens: number
+  ratio: number
+  messageCount: number
+  turnCount: number
+}
+
+/** 上下文压缩结果（POST /chat/context/compact） */
+export interface CompactResult {
+  compacted: boolean
+  summary: string
+  originalSize: number
+  compactedSize: number
+  remainingSize: number
 }

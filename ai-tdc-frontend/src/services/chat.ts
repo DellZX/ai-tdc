@@ -1,6 +1,8 @@
 import { getAuthHeaders } from './request'
 import request from './request'
 import type {
+  CompactResult,
+  ContextUsage,
   HistoryMessage,
   SessionForkResult,
   StreamEvent,
@@ -9,7 +11,7 @@ import type {
   TraceEvent,
   TurnReplayResult,
 } from './chat.data'
-import { TOOL_CALL_PREFIX, ERROR_PREFIX } from './chat.constants'
+import { TOOL_CALL_PREFIX, ERROR_PREFIX, CONVERSATION_TOO_LONG_PREFIX } from './chat.constants'
 
 /**
  * 将后端 error 事件的技术性错误信息转换为用户可读的中文提示。
@@ -31,6 +33,13 @@ function toFriendlyError(rawMessage: string): string {
 }
 
 function parseStreamEvent(data: string): StreamEvent {
+  // 会话过长软提醒：data:conversation_too_long:{turnCount}
+  // 非阻塞事件，仅触发前端"更换新对话"提醒条，不参与正文展示
+  if (data.startsWith(CONVERSATION_TOO_LONG_PREFIX)) {
+    const raw = data.slice(CONVERSATION_TOO_LONG_PREFIX.length).trim()
+    const turnCount = Number.parseInt(raw, 10)
+    return { type: 'conversation_too_long', turnCount: Number.isFinite(turnCount) ? turnCount : 0 }
+  }
   // 后端错误事件：data:error:{"error_code":"...","error_message":"..."}
   // 解析后转为友好中文提示，避免把原始 JSON 直接展示给用户
   if (data.startsWith(ERROR_PREFIX)) {
@@ -222,4 +231,29 @@ export async function forkSession(
     keepCount,
   })
   return res.data as SessionForkResult
+}
+
+/**
+ * 查询会话上下文用量（前端「上下文管理 Drawer」展示）。
+ * @param sessionId 会话 id
+ * @param model     当前模型名（决定上下文窗口；省略用后端默认）
+ */
+export async function fetchContextUsage(sessionId: string, model?: string): Promise<ContextUsage> {
+  const res = await request.get('/chat/context/usage', {
+    params: { session_id: sessionId, ...(model ? { model } : {}) },
+  })
+  return res.data as ContextUsage
+}
+
+/**
+ * 手动压缩会话上下文（前端「上下文管理 Drawer」压缩按钮触发）。
+ * 忽略 token 预算/条数触发判断，立即把前 N 条历史压成摘要并保留最近原文。
+ * @param sessionId 会话 id
+ * @param model     当前模型名（决定摘要 LLM；省略用后端默认）
+ */
+export async function compactContext(sessionId: string, model?: string): Promise<CompactResult> {
+  const res = await request.post('/chat/context/compact', null, {
+    params: { session_id: sessionId, ...(model ? { model } : {}) },
+  })
+  return res.data as CompactResult
 }

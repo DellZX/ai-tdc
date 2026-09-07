@@ -138,4 +138,29 @@ public class ChatController {
     public SessionForkResultVo fork(@Valid @RequestBody SessionForkRequest request) {
         return chatApplicationService.forkSession(request.sourceSessionId(), request.keepCount(), request.targetSessionId());
     }
+
+    /**
+     * 查询会话上下文用量（前端「上下文管理 Drawer」展示）。
+     *
+     * @param sessionId 会话 id
+     * @param model     当前模型名（决定上下文窗口；默认用 DeepSeek V4-Flash）
+     */
+    @GetMapping("/context/usage")
+    public com.aitdc.vo.ContextUsageVo contextUsage(
+            @RequestParam(name = "session_id") @Size(max = 100) String sessionId,
+            @RequestParam(name = "model", required = false) @Size(max = 100) String model) {
+        return chatApplicationService.getContextUsage(sessionId, model);
+    }
+
+    /**
+     * 手动压缩会话上下文（前端「上下文管理 Drawer」压缩按钮触发）。
+     *
+     * <p>忽略 token 预算/条数触发判断，立即把前 N 条历史压成摘要并保留最近原文。</p>
+     */
+    @PostMapping("/context/compact")
+    public com.aitdc.vo.CompactionResultVo compactContext(
+            @RequestParam(name = "session_id") @Size(max = 100) String sessionId,
+            @RequestParam(name = "model", required = false) @Size(max = 100) String model) {
+        return chatApplicationService.manualCompact(sessionId, model);
+    }
 }

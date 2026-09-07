@@ -191,9 +191,9 @@ export async function clearRag() {
 }
 
 export async function* ragChat(query: string, kbIds?: number[]): AsyncGenerator<string> {
-  // 构造请求体:query 必填,kb_ids 仅在非空时携带
+  // 构造请求体:query 必填,kbIds 仅在非空时携带(统一 camelCase)
   const body: RagChatRequestBody = { query }
-  if (kbIds && kbIds.length > 0) body.kb_ids = kbIds
+  if (kbIds && kbIds.length > 0) body.kbIds = kbIds
   const response = await fetch('/api/ai-tdc/rag/chat', {
     method: 'POST',
     headers: getAuthHeaders(),

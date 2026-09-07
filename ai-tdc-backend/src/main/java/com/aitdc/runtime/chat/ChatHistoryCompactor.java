@@ -10,6 +10,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.model.ChatHistory;
+import com.aitdc.service.chat.ChatHistoryService;
 import com.aitdc.service.chat.SessionEventService;
 
 /**
@@ -36,45 +37,91 @@ public class ChatHistoryCompactor {
     private static final String SUMMARY_KEY_PREFIX = "ai_tdc:chat:summary:";
     private static final String COMPACTED_COUNT_KEY_PREFIX = "ai_tdc:chat:summary:compacted_count:";
     private static final long SUMMARY_TTL_HOURS = 72;
+    /** 手动压缩时的历史读取上限（覆盖会话累计消息） */
+    private static final int MANUAL_COMPACT_HISTORY_LIMIT = 100000;
 
     private final ChatClient chatClient;
     private final ChatHistoryCompactionProperties properties;
     private final StringRedisTemplate redisTemplate;
     private final SessionEventService sessionEventService;
+    private final ChatContextTokenEstimator tokenEstimator;
+    private final ChatHistoryService chatHistoryService;
 
     public ChatHistoryCompactor(ChatClient chatClient,
                                 ChatHistoryCompactionProperties properties,
                                 StringRedisTemplate redisTemplate,
-                                SessionEventService sessionEventService) {
+                                SessionEventService sessionEventService,
+                                ChatContextTokenEstimator tokenEstimator,
+                                ChatHistoryService chatHistoryService) {
         this.chatClient = chatClient;
         this.properties = properties;
         this.redisTemplate = redisTemplate;
         this.sessionEventService = sessionEventService;
+        this.tokenEstimator = tokenEstimator;
+        this.chatHistoryService = chatHistoryService;
     }
 
     /**
-     * 按需压缩会话历史。
+     * 按需压缩会话历史（token 预算 + 条数双触发）。
+     *
+     * <p>触发条件（任一满足即压缩）：
+     * <ul>
+     *   <li>token 预算：会话累计历史估算 token 达到当前模型上下文窗口的
+     *       {@link ChatHistoryCompactionProperties#getTokenBudgetRatio()}；</li>
+     *   <li>条数兜底：历史条数超过
+     *       {@link ChatHistoryCompactionProperties#getTriggerThreshold()}。</li>
+     * </ul></p>
      *
      * @param sessionId 会话 id
      * @param history   原始历史（按时间正序，user/assistant 交替）
      * @param userId    用户 id（写事件用）
      * @param turnId    当前轮 id（写事件用）
+     * @param model     当前模型名（决定上下文窗口；null 时用默认窗口）
      * @return 压缩结果，包含摘要 + 剩余原始历史
      */
     public CompactionResult compactIfNeeded(String sessionId, List<ChatHistory> history,
-                                            Integer userId, String turnId) {
+                                            Integer userId, String turnId, String model) {
+        return compact(sessionId, history, userId, turnId, model, false);
+    }
+
+    /**
+     * 手动压缩会话历史（忽略触发判断，直接压一次）。
+     *
+     * <p>由前端「上下文管理 Drawer」的压缩按钮触发：无论当前是否达到 70% token
+     * 预算或条数阈值，都立即把前 N 条历史压成摘要并保留最近原文。</p>
+     *
+     * @param sessionId 会话 id
+     * @param userId    用户 id
+     * @param turnId    触发压缩的 turn id（写事件用，可为 null）
+     * @param model     当前模型名
+     * @return 压缩结果
+     */
+    public CompactionResult manualCompact(String sessionId, Integer userId, String turnId, String model) {
+        List<ChatHistory> history = chatHistoryService.getHistoryByUser(sessionId, userId, MANUAL_COMPACT_HISTORY_LIMIT);
+        return compact(sessionId, history, userId, turnId, model, true);
+    }
+
+    /**
+     * 核心压缩逻辑。
+     *
+     * @param force 为 true 时强制压缩（跳过触发判断）；为 false 时按 token 预算 + 条数双触发
+     */
+    private CompactionResult compact(String sessionId, List<ChatHistory> history,
+                                     Integer userId, String turnId, String model, boolean force) {
         if (history == null || history.isEmpty()) {
             return CompactionResult.notCompacted(history);
         }
 
         int totalSize = history.size();
-        if (totalSize <= properties.getTriggerThreshold()) {
+        boolean tokenTriggered = force || isTokenBudgetExceeded(sessionId, userId, model);
+        if (!tokenTriggered && totalSize <= properties.getTriggerThreshold()) {
             return CompactionResult.notCompacted(history);
         }
 
         // 检查是否已存在摘要缓存，避免每轮重算
-        String summaryKey = SUMMARY_KEY_PREFIX + sessionId;
-        String countKey = COMPACTED_COUNT_KEY_PREFIX + sessionId;
+        // key 带上 userId 维度，避免不同用户复用同一 sessionId 时串读他人摘要
+        String summaryKey = scopedKey(SUMMARY_KEY_PREFIX, sessionId, userId);
+        String countKey = scopedKey(COMPACTED_COUNT_KEY_PREFIX, sessionId, userId);
         Integer compactedCount = readCompactedCount(countKey);
         // 自上次压缩后新增条数（=totalSize - 已压缩条数 - keepRecent 中的最近部分）
         // 简化判定：若已压缩条数 > 0 且 totalSize - compactedCount < newTurnsToRecompact，复用旧摘要
@@ -158,6 +205,11 @@ public class ChatHistoryCompactor {
         return new java.util.ArrayList<>(history.subList(compactedCount, history.size()));
     }
 
+    /** 生成带用户维度的 key：{@code {prefix}{userId}:{sessionId}}；userId 为 null 时回退旧 key（仅 sessionId）。 */
+    private String scopedKey(String prefix, String sessionId, Integer userId) {
+        return userId == null ? prefix + sessionId : prefix + userId + ":" + sessionId;
+    }
+
     private void cacheSummary(String summaryKey, String countKey, int compactedCount, String summary) {
         try {
             redisTemplate.opsForValue().set(summaryKey, summary, SUMMARY_TTL_HOURS, TimeUnit.HOURS);
@@ -187,6 +239,78 @@ public class ChatHistoryCompactor {
         } catch (Exception e) {
             log.warn("Read compacted count from Redis failed: {}", e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * 判断会话累计历史是否已触及模型上下文窗口的 token 预算。
+     *
+     * <p>从 DB 读取该会话全量历史做估算，而非仅当前上下文（最近 20 条），
+     * 从而把「会话整体是否过长」作为压缩依据，符合 70% 上下文压缩语义。</p>
+     *
+     * @param sessionId 会话 id
+     * @param userId    用户 id（鉴权读历史）
+     * @param model     当前模型名；null/未知时用默认窗口
+     */
+    private boolean isTokenBudgetExceeded(String sessionId, Integer userId, String model) {
+        int maxTokens = resolveMaxContextTokens(model);
+        if (maxTokens <= 0) {
+            return false;
+        }
+        List<ChatHistory> allHistory;
+        try {
+            // 取足够大的上限，覆盖会话累计消息（单会话极少超 10 万条）
+            allHistory = chatHistoryService.getHistoryByUser(sessionId, userId, 100000);
+        } catch (Exception e) {
+            log.warn("Load all history for token budget check failed: sessionId={}, error={}",
+                sessionId, e.getMessage());
+            return false;
+        }
+        int usedTokens = tokenEstimator.estimateHistory(allHistory);
+        if (usedTokens <= 0) {
+            return false;
+        }
+        return (double) usedTokens / maxTokens >= properties.getTokenBudgetRatio();
+    }
+
+    /**
+     * 解析模型对应的上下文窗口（token 数）。未命中配置时返回默认窗口。
+     */
+    private int resolveMaxContextTokens(String model) {
+        if (model == null || model.isBlank()) {
+            return properties.getDefaultMaxContextTokens();
+        }
+        Integer max = properties.getModelMaxContextTokens().get(model);
+        return max == null ? properties.getDefaultMaxContextTokens() : max;
+    }
+
+    /**
+     * 查询会话当前上下文用量（供前端「上下文管理 Drawer」展示）。
+     *
+     * @param sessionId 会话 id
+     * @param userId    用户 id
+     * @param model     当前模型名（决定上下文窗口；null 时用默认窗口）
+     * @return 用量信息：已用 token（估算）/上下文窗口/占比/历史条数
+     */
+    public ContextUsageQuery queryContextUsage(String sessionId, Integer userId, String model) {
+        List<ChatHistory> allHistory;
+        try {
+            allHistory = chatHistoryService.getHistoryByUser(sessionId, userId, MANUAL_COMPACT_HISTORY_LIMIT);
+        } catch (Exception e) {
+            log.warn("Query all history for context usage failed: sessionId={}, error={}",
+                sessionId, e.getMessage());
+            allHistory = List.of();
+        }
+        int usedTokens = tokenEstimator.estimateHistory(allHistory);
+        int maxTokens = resolveMaxContextTokens(model);
+        return new ContextUsageQuery(usedTokens, maxTokens, allHistory.size());
+    }
+
+    /** 上下文用量查询结果（不可变传输对象） */
+    public record ContextUsageQuery(int usedTokens, int maxTokens, int messageCount) {
+
+        public double ratio() {
+            return maxTokens <= 0 ? 0d : (double) usedTokens / maxTokens;
         }
     }
 

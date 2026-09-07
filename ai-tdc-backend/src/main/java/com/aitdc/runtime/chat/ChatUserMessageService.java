@@ -44,10 +44,24 @@ public class ChatUserMessageService {
      * 检索失败 → 降级为原文，但 errorMessage 会被带到结果对象里。</p>
      */
     public PreparedUserMessage prepare(String message, List<Long> kbIds) {
+        return prepare(message, kbIds, null);
+    }
+
+    /**
+     * 组装用户消息：决定要不要走 RAG，并把检索结果一起返回。
+     *
+     * <p>kbIds 为空 → 不检索，直接返回原文；
+     * kbIds 非空 → 检索，命中时把 context 拼到消息前面（带【来源】标识），并返回 chunks 轨迹；
+     * 检索失败 → 降级为原文，但 errorMessage 会被带到结果对象里。</p>
+     *
+     * <p>携带 userId 走 {@link RagService#retrieveForUser}，仅检索当前用户可见的
+     * public/个人知识库，避免越权读取他人私有知识库。</p>
+     */
+    public PreparedUserMessage prepare(String message, List<Long> kbIds, Integer userId) {
         if (kbIds == null || kbIds.isEmpty()) {
             return new PreparedUserMessage(message, RagRetrievalResult.empty());
         }
-        RagRetrievalResult retrieval = ragService.retrieve(message, DEFAULT_TOP_K, kbIds);
+        RagRetrievalResult retrieval = ragService.retrieveForUser(message, DEFAULT_TOP_K, kbIds, userId);
         if (retrieval.getErrorMessage() != null) {
             log.warn("[ChatUserMessage] RAG 检索失败,降级为无上下文: {}", retrieval.getErrorMessage());
             return new PreparedUserMessage(message, retrieval);

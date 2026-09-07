@@ -1,13 +1,20 @@
 package com.aitdc.runtime.chat;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
  * 长会话压缩配置。
  *
- * <p>触发策略：当会话历史条数超过 {@link #triggerThreshold} 时，
- * 把前 {@link #compactWindow} 条用 LLM 压缩为摘要，保留最近 {@link #keepRecent} 条原文。
+ * <p>触发策略采用「token 预算 + 历史条数」双触发：
+ * <ul>
+ *   <li>当会话已用 token 达到模型上下文窗口的 {@link #tokenBudgetRatio}（默认 70%）时触发压缩；</li>
+ *   <li>当历史条数超过 {@link #triggerThreshold}（条数兜底）时也触发压缩。</li>
+ * </ul>
+ * 压缩时把前 {@link #compactWindow} 条用 LLM 压为摘要，保留最近 {@link #keepRecent} 条原文。
  * 摘要写入 Redis 缓存避免每轮重算，下次触发条件：新增 history 条数 >= {@link #newTurnsToRecompact}。</p>
  *
  * @author ai-tdc
@@ -17,7 +24,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "ai.tdc.chat.compaction")
 public class ChatHistoryCompactionProperties {
 
-    /** 触发阈值：历史条数超过此值才考虑压缩 */
+    /** 触发阈值：历史条数超过此值才考虑压缩（条数兜底触发） */
     private int triggerThreshold = 12;
 
     /** 压缩窗口：每次压缩时取前多少条做摘要 */
@@ -31,6 +38,29 @@ public class ChatHistoryCompactionProperties {
 
     /** 摘要单条最大字符数（防止超长摘要） */
     private int summaryMaxChars = 1500;
+
+    /** 触发压缩的 token 预算占比（0~1），默认 70% */
+    private double tokenBudgetRatio = 0.7;
+
+    /** 估算 token 未命中模型映射时的默认上下文窗口（token 数） */
+    private int defaultMaxContextTokens = 204800;
+
+    /**
+     * 各模型上下文窗口（token 数）。
+     * 模型名对应前端 CHAT_MODELS 与后端路由：
+     * deepseek 系 / MiniMax-M3 为 1M 窗口，MiniMax-M2.7 系为 204800。
+     */
+    private Map<String, Integer> modelMaxContextTokens = modelDefaultContextTokens();
+
+    private static Map<String, Integer> modelDefaultContextTokens() {
+        Map<String, Integer> map = new LinkedHashMap<>();
+        map.put("deepseek-v4-flash", 1000000);
+        map.put("deepseek-v4-pro", 1000000);
+        map.put("MiniMax-M3", 1000000);
+        map.put("MiniMax-M2.7", 204800);
+        map.put("MiniMax-M2.7-highspeed", 204800);
+        return map;
+    }
 
     public int getTriggerThreshold() {
         return triggerThreshold;
@@ -70,5 +100,29 @@ public class ChatHistoryCompactionProperties {
 
     public void setSummaryMaxChars(int summaryMaxChars) {
         this.summaryMaxChars = summaryMaxChars;
+    }
+
+    public double getTokenBudgetRatio() {
+        return tokenBudgetRatio;
+    }
+
+    public void setTokenBudgetRatio(double tokenBudgetRatio) {
+        this.tokenBudgetRatio = tokenBudgetRatio;
+    }
+
+    public int getDefaultMaxContextTokens() {
+        return defaultMaxContextTokens;
+    }
+
+    public void setDefaultMaxContextTokens(int defaultMaxContextTokens) {
+        this.defaultMaxContextTokens = defaultMaxContextTokens;
+    }
+
+    public Map<String, Integer> getModelMaxContextTokens() {
+        return modelMaxContextTokens;
+    }
+
+    public void setModelMaxContextTokens(Map<String, Integer> modelMaxContextTokens) {
+        this.modelMaxContextTokens = modelMaxContextTokens;
     }
 }

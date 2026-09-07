@@ -116,6 +116,8 @@ CREATE TABLE IF NOT EXISTS ai_td_mcp_tool_log (
     duration_ms   BIGINT,
     caller        VARCHAR(128),
     error_msg     TEXT,
+    session_id    VARCHAR(128),
+    turn_id       VARCHAR(64),
     is_deleted    SMALLINT NOT NULL DEFAULT 0,
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -123,6 +125,7 @@ CREATE TABLE IF NOT EXISTS ai_td_mcp_tool_log (
 
 CREATE INDEX IF NOT EXISTS idx_mcp_tool_name ON ai_td_mcp_tool_log (tool_name);
 CREATE INDEX IF NOT EXISTS idx_mcp_created_at ON ai_td_mcp_tool_log (created_at);
+CREATE INDEX IF NOT EXISTS idx_mcp_turn ON ai_td_mcp_tool_log (turn_id);
 
 COMMENT ON TABLE ai_td_mcp_tool_log IS 'MCP工具调用日志';
 COMMENT ON COLUMN ai_td_mcp_tool_log.id IS '主键ID';
@@ -226,6 +229,7 @@ CREATE TABLE IF NOT EXISTS ai_td_scheduled_task (
     cron              VARCHAR(50) NOT NULL,
     target_url        VARCHAR(500),
     target_dataset_id BIGINT,
+    user_id           INTEGER,
     remark            VARCHAR(255),
     status            VARCHAR(20) NOT NULL DEFAULT 'enabled',
     last_run_at       TIMESTAMP,
@@ -236,6 +240,7 @@ CREATE TABLE IF NOT EXISTS ai_td_scheduled_task (
 );
 
 CREATE INDEX IF NOT EXISTS idx_scheduled_task_status ON ai_td_scheduled_task (status);
+CREATE INDEX IF NOT EXISTS idx_scheduled_task_user ON ai_td_scheduled_task (user_id);
 
 COMMENT ON TABLE ai_td_scheduled_task IS '定时任务配置表';
 COMMENT ON COLUMN ai_td_scheduled_task.id IS '主键ID';
@@ -244,6 +249,7 @@ COMMENT ON COLUMN ai_td_scheduled_task.task_type IS '任务类型：crawl_show(�
 COMMENT ON COLUMN ai_td_scheduled_task.cron IS 'cron表达式(5段)';
 COMMENT ON COLUMN ai_td_scheduled_task.target_url IS '目标抓取URL';
 COMMENT ON COLUMN ai_td_scheduled_task.target_dataset_id IS '目标数据集ID(入库时)';
+COMMENT ON COLUMN ai_td_scheduled_task.user_id IS '归属用户ID，NULL 表示历史遗留任务';
 COMMENT ON COLUMN ai_td_scheduled_task.remark IS '任务备注';
 COMMENT ON COLUMN ai_td_scheduled_task.status IS '任务状态：enabled启用/disabled停用';
 COMMENT ON COLUMN ai_td_scheduled_task.last_run_at IS '最近执行时间';

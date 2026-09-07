@@ -1,8 +1,5 @@
 package com.aitdc.dto;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -10,10 +7,13 @@ import jakarta.validation.constraints.Size;
 /**
  * 导入 TDC 数据请求 DTO。
  *
+ * <p>注意：请求体使用 camelCase。运行时 ObjectMapper 忽略
+ * {@code @JsonNaming(SnakeCaseStrategy)} 注解（已实测），所有请求 DTO 按 Java
+ * 字段名(camelCase)绑定，前端 POST 体须使用 {@code tdcUrl}/{@code tableName}。</p>
+ *
  * @param tdcUrl    TDC 接口路径,必须以 /backend/ 开头
  * @param tableName 目标表名,只支持字母/数字/下划线,且必须以字母开头
  */
-@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record ImportTdcRequest(
         @NotBlank(message = "tdcUrl不能为空")
         @Size(max = 500, message = "tdcUrl长度不能超过500")

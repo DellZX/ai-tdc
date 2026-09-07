@@ -19,6 +19,8 @@ public class ScheduledTask {
     private String remark;
     private String status;
     private LocalDateTime lastRunAt;
+    /** 归属用户ID；null 表示历史遗留任务（不归属任何个人）。 */
+    private Integer userId;
     private String createdBy;
     private Integer isDeleted;
     private LocalDateTime createdAt;
@@ -30,6 +32,14 @@ public class ScheduledTask {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Integer getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Integer userId) {
+        this.userId = userId;
     }
 
     public String getName() {

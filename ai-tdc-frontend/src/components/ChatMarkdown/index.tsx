@@ -7,6 +7,7 @@ import { CheckOutlined, CopyOutlined } from '@ant-design/icons'
 import ChatEChart from './ChatEChart'
 import ChatHtmlPreview from './ChatHtmlPreview'
 import ChatMermaid from './ChatMermaid'
+import ThinkingBlock from './ThinkingBlock'
 import type { EChartsOption } from 'echarts'
 import './ChatMarkdown.css'
 
@@ -29,29 +30,72 @@ interface ChatMarkdownProps {
 export function ChatMarkdown({ source }: ChatMarkdownProps) {
   return (
     <div className="chat-md-body">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeHighlight]}
-        components={{
-          // 表格外包一层容器，列多时可横向滚动而不撑破气泡
-          table: (props: ComponentPropsWithoutRef<'table'>) => (
-            <div className="chat-md-table-wrap">
-              <table {...props} />
-            </div>
-          ),
-          // 代码块：按语言分流 —— echarts 渲染数据图表 / html-preview 渲染预览 / 其余走代码块
-          pre: (props: ComponentPropsWithoutRef<'pre'>) => (
-            <BlockCode {...props} />
-          ),
-          a: (props: ComponentPropsWithoutRef<'a'>) => (
-            <a {...props} target="_blank" rel="noreferrer" />
-          ),
-        }}
-      >
-        {source}
-      </ReactMarkdown>
+      {splitThinking(source).map((seg, idx) =>
+        seg.type === 'thinking' ? (
+          <ThinkingBlock key={idx} content={seg.text} />
+        ) : (
+          <MarkdownSegment key={idx} source={seg.text} />
+        ),
+      )}
     </div>
   )
+}
+
+/** 单段 markdown 渲染（供 ChatMarkdown 内使用） */
+function MarkdownSegment({ source }: { source: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      rehypePlugins={[rehypeHighlight]}
+      components={{
+        // 表格外包一层容器，列多时可横向滚动而不撑破气泡
+        table: (props: ComponentPropsWithoutRef<'table'>) => (
+          <div className="chat-md-table-wrap">
+            <table {...props} />
+          </div>
+        ),
+        // 代码块：按语言分流 —— echarts 渲染数据图表 / html-preview 渲染预览 / 其余走代码块
+        pre: (props: ComponentPropsWithoutRef<'pre'>) => (
+          <BlockCode {...props} />
+        ),
+        a: (props: ComponentPropsWithoutRef<'a'>) => (
+          <a {...props} target="_blank" rel="noreferrer" />
+        ),
+      }}
+    >
+      {source}
+    </ReactMarkdown>
+  )
+}
+
+/**
+ * 把 AI 回复按 <thinking>...</thinking> 标记切分为段落序列。
+ * - thinking 段：渲染为可折叠的思考过程块；
+ * - 其余段：正常 markdown 渲染。
+ * 支持标记出现在正文任意位置；无标记时整体视为一个普通段。
+ */
+function splitThinking(source: string): { type: 'text' | 'thinking'; text: string }[] {
+  const segs: { type: 'text' | 'thinking'; text: string }[] = []
+  const re = /<thinking>([\s\S]*?)<\/thinking>/g
+  let last = 0
+  let match: RegExpExecArray | null
+  while ((match = re.exec(source)) !== null) {
+    if (match.index > last) {
+      segs.push({ type: 'text', text: source.slice(last, match.index) })
+    }
+    const thinkText = match[1].trim()
+    if (thinkText) {
+      segs.push({ type: 'thinking', text: thinkText })
+    }
+    last = match.index + match[0].length
+  }
+  if (last < source.length) {
+    segs.push({ type: 'text', text: source.slice(last) })
+  }
+  if (segs.length === 0 && source) {
+    segs.push({ type: 'text', text: source })
+  }
+  return segs
 }
 
 /** 代码块分发：根据围栏语言决定渲染方式，兜底为带复制功能的普通代码块 */

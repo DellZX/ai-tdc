@@ -156,6 +156,7 @@ public class SessionEventService {
         payload.put("tool_call_records", buildToolCallRecords(toolCalls));
         payload.put("latency_ms", metrics == null ? null : metrics.latencyMs());
         payload.put("preset", metrics == null ? null : metrics.presetName());
+        putModelTrace(payload, metrics);
         logEvent(sessionId, turnId, userId, "assistant_message", payload);
     }
 
@@ -196,7 +197,25 @@ public class SessionEventService {
         payload.put("latency_ms", metrics == null ? null : metrics.latencyMs());
         payload.put("tool_call_count", metrics == null ? null : metrics.toolCallCount());
         payload.put("error_message", truncate(errorMessage, 1000));
+        putModelTrace(payload, metrics);
         logEvent(sessionId, turnId, userId, "turn_finished", payload);
+    }
+
+    /**
+     * 把模型调用元信息（A 方案）写入事件 payload，供排查截断(length)与思考超预算。
+     *
+     * <p>metrics 为 null 或对应字段缺失时略过，避免污染正常事件结构。</p>
+     */
+    private void putModelTrace(Map<String, Object> payload, ChatExecutionMetrics metrics) {
+        if (metrics == null) {
+            return;
+        }
+        payload.put("model", metrics.model());
+        payload.put("thinking_enabled", metrics.thinkingEnabled());
+        payload.put("finish_reason", metrics.finishReason());
+        payload.put("prompt_tokens", metrics.promptTokens());
+        payload.put("completion_tokens", metrics.completionTokens());
+        payload.put("total_tokens", metrics.totalTokens());
     }
 
     /**
@@ -214,6 +233,15 @@ public class SessionEventService {
         payload.put("remaining_size", remainingSize);
         payload.put("summary_length", summaryLength);
         logEvent(sessionId, turnId, userId, "history_compaction", payload);
+    }
+
+    /**
+     * 记录「会话过长提醒」事件（超过 N 轮时写入，供前端/排查判断提醒是否触发）。
+     */
+    public void logConversationTooLong(String sessionId, String turnId, Integer userId, int turnCount) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("turn_count", turnCount);
+        logEvent(sessionId, turnId, userId, "conversation_too_long", payload);
     }
 
     public List<AgentSessionEvent> listBySessionId(String sessionId, int limit) {

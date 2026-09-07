@@ -1,8 +1,8 @@
 # AI-TDC 智能音乐平台 — 项目进度文档
 
-> **文档更新时间**: 2026-07-14 (运行时端到端验证 + 修复启动失败 Bug)
+> **文档更新时间**: 2026-09-07 (新增长会话上下文压缩 + 50 轮提醒 + 上下文管理 Drawer)
 > **项目启动时间**: 2026-07-03
-> **当前状态**: 后端启动成功（端口 8180），前端运行中（端口 5174），浏览器验证登录页 UI + 503 错误处理正常
+> **当前状态**: 后端启动成功（端口 8280），前端运行中（端口 5173）；长会话上下文管理能力已开发完成，编译/类型检查通过，待运行态验证
 
 ---
 
@@ -251,3 +251,78 @@ ai-tdc/
 ├── 构建SpringAI音乐平台.md             # 沟通进度历史文档
 └── PROGRESS.md                          # 本文档
 ```
+
+---
+
+## 十、长会话上下文管理（2026-09-07）
+
+> 背景：单条会话聊太久时历史无限膨胀，既超模型上下文窗口导致丢失早期信息，也可能超出成本/体验阈值。本次新增三层能力：**自动压缩（token 预算 + 条数双触发）、50 轮换新提醒、上下文管理 Drawer**。
+
+### 10.1 各模型上下文窗口配置
+
+| 模型 | 上下文窗口 (token) | 依据 |
+|------|---------------------|------|
+| `deepseek-v4-pro` | 1,000,000 | DeepSeek V4 系 1M 窗口 |
+| `deepseek-v4-flash` | 1,000,000 | 同上 |
+| `MiniMax-M3` | 1,000,000 | MiniMax 官方 |
+| `MiniMax-M2.7` | 204,800 | MiniMax 官方 |
+| `MiniMax-M2.7-highspeed` | 204,800 | MiniMax 官方 |
+| 默认兜底 | 204,800 | 未命中映射时 |
+
+配置位置：`ChatHistoryCompactionProperties#modelMaxContextTokens`，前缀 `ai.tdc.chat.compaction`。
+
+### 10.2 自动压缩（token 预算 + 条数双触发）
+
+- **触发条件（任一）**：会话累计历史估算 token 达到当前模型窗口的 `tokenBudgetRatio`（默认 0.7 = 70%）；或历史条数超过 `triggerThreshold`（默认 12）。
+- **执行**：取前 `compactWindow`（默认 8）条用 LLM 压成摘要，保留最近 `keepRecent`（默认 6）条原文。
+- **摘要缓存**：写入 Redis `ai_tdc:chat:summary:{userId}:{sessionId}`（TTL 72h）；自上次压缩后新增 < `newTurnsToRecompact` 时复用旧摘要。
+- **估算**：`ChatContextTokenEstimator` 字符级轻量估算（中文 1 字符≈1 token，英文 4 字符≈1 token），从 DB 读会话全量历史估算，避免仅用最近 20 条的失真。
+- **失败兜底**：LLM 摘要失败/为空时不阻断主链路，回退原文继续。
+
+### 10.3 50 轮换新软提醒
+
+- 会话 user 提问数 ≥ `CONVERSATION_TURN_LIMIT`(50) 时，在 SSE 流最前注入 `conversation_too_long:{turnCount}` 事件（非阻塞）。
+- 前端识别该前缀展示提醒条（带"新对话"按钮），不改变正文输出。
+
+### 10.4 上下文管理 Drawer
+
+前端聊天页新增 FAB（数据库图标）打开 Drawer，展示当前模型窗口用量（已用/上限/占比/消息条数/用户轮数），并提供"压缩上下文"按钮手动触发压缩（忽略触发判断直接压一次）。
+
+### 10.5 新增接口清单
+
+| 接口 | 方法 | 路径 | 说明 |
+|------|------|------|------|
+| 上下文用量 | GET | `/ai-tdc/chat/context/usage?session_id=&model=` | 返回 `ContextUsageVo{usedTokens,maxTokens,ratio,messageCount,turnCount}` |
+| 手动压缩 | POST | `/ai-tdc/chat/context/compact?session_id=&model=` | 返回 `CompactionResultVo{compacted,summary,originalSize,compactedSize,remainingSize}` |
+
+### 10.6 涉及文件清单
+
+**后端**（`ai-tdc-backend/src/main/java/com/aitdc/`）
+- `runtime/chat/ChatHistoryCompactionProperties.java` — 配置（窗口映射 + token 预算比 + 触发阈值）
+- `runtime/chat/ChatContextTokenEstimator.java` — 轻量 token 估算器
+- `runtime/chat/ChatHistoryCompactor.java` — 双触发压缩 + `manualCompact` + `queryContextUsage` + `ContextUsageQuery`
+- `service/chat/ChatApplicationService.java` — 50 轮提醒注入 + `getContextUsage`/`manualCompact`
+- `controller/chat/ChatController.java` — `/context/usage`、`/context/compact` 两接口
+- `vo/ContextUsageVo.java`、`vo/CompactionResultVo.java` — 响应 VO
+- `service/chat/SessionEventService.java` — `logConversationTooLong`/`logHistoryCompaction` 事件
+- `service/chat/ChatHistoryService.java` + `mapper/ChatHistoryMapper(.xml)` — `countUserMessages`
+
+**前端**（`ai-tdc-frontend/src/`）
+- `services/chat.ts` — `parseStreamEvent` 处理 `conversation_too_long` + `fetchContextUsage`/`compactContext`
+- `services/chat.data.d.ts` — `StreamEvent`/`ContextUsage`/`CompactResult` 类型
+- `services/chat.constants.ts` — `CONVERSATION_TOO_LONG_PREFIX`
+- `pages/chat/index.tsx` — 上下文 Drawer + FAB + 50 轮提醒条 + handler
+- `pages/chat/chat.css` — Drawer/提醒条/压缩按钮样式
+
+### 10.7 验证状态（2026-09-07）
+
+| 项 | 结果 |
+|----|------|
+| 前端 TypeScript | ✅ `npx tsc --noEmit` 通过 |
+| 后端编译 | ✅ `mvn package -DskipTests` BUILD 成功（EXIT=0） |
+| 后端启动 | ✅ JAR 方式启动成功（端口 8280，JDK 25） |
+| `GET /context/usage` 接口 | ✅ 200 `{"usedTokens":0,"maxTokens":204800,"ratio":0.0,"messageCount":0,"turnCount":0}`，命中真实会话走 `countBySessionAndRole` |
+| `POST /context/compact` 接口 | ✅ 200 `{"compacted":false,...}` |
+| 上下文管理 Drawer | ✅ 浏览器打开正常：进度条 + "0 / 1.0M tokens 已用/上限/占比/消息条数/用户轮数" + 压缩按钮 |
+| Drawer 压缩按钮请求链 | ✅ 网络捕获：`GET usage` → `POST compact` → `GET usage`（刷新） |
+| 50 轮提醒 | ✅ 前端事件解析 + 提醒条分支编译通过；真实触发需 ≥50 轮会话数据（未构造） |

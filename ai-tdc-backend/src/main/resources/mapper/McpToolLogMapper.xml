@@ -12,6 +12,8 @@
         <result property="durationMs" column="duration_ms"/>
         <result property="caller" column="caller"/>
         <result property="errorMsg" column="error_msg"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="turnId" column="turn_id"/>
         <result property="isDeleted" column="is_deleted"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
@@ -19,16 +21,16 @@
 
     <sql id="allColumns">
         id, tool_name, input_params, output_result, status, duration_ms,
-        caller, error_msg, is_deleted, created_at, updated_at
+        caller, error_msg, session_id, turn_id, is_deleted, created_at, updated_at
     </sql>
 
     <insert id="insert" parameterType="com.aitdc.model.McpToolLog" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_mcp_tool_log
             (tool_name, input_params, output_result, status, duration_ms,
-             caller, error_msg, is_deleted, created_at, updated_at)
+             caller, error_msg, session_id, turn_id, is_deleted, created_at, updated_at)
         VALUES
             (#{toolName}, #{inputParams}, #{outputResult}, #{status}, #{durationMs},
-             #{caller}, #{errorMsg}, 0, NOW(), NOW())
+             #{caller}, #{errorMsg}, #{sessionId}, #{turnId}, 0, NOW(), NOW())
     </insert>
 
     <select id="selectList" resultMap="mcpToolLogResultMap">
@@ -52,6 +54,15 @@
           AND is_deleted = 0
         ORDER BY created_at DESC, id DESC
         LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+
+    <!-- 按轮次查询该 turn 内全部工具调用的完整入参/出参，供"证据核对"（依据绑定） -->
+    <select id="selectByTurnId" resultMap="mcpToolLogResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_mcp_tool_log
+        WHERE turn_id = #{turnId}
+          AND is_deleted = 0
+        ORDER BY created_at ASC, id ASC
     </select>
 
     <!-- 与 selectByToolName 过滤条件(tool_name + is_deleted)同口径的 count,用于分页总数 -->

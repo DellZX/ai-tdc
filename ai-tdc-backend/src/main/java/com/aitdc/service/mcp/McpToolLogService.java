@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.vo.ToolTraceStat;
@@ -26,13 +28,18 @@ public class McpToolLogService {
     private static final Logger log = LoggerFactory.getLogger(McpToolLogService.class);
 
     private final McpToolLogMapper mcpToolLogMapper;
+    private final JdbcTemplate aiTdcJdbcTemplate;
+    private final java.util.concurrent.atomic.AtomicBoolean turnColumnsReady =
+        new java.util.concurrent.atomic.AtomicBoolean(false);
 
-    public McpToolLogService(McpToolLogMapper mcpToolLogMapper) {
+    public McpToolLogService(McpToolLogMapper mcpToolLogMapper,
+                             @Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbcTemplate) {
         this.mcpToolLogMapper = mcpToolLogMapper;
+        this.aiTdcJdbcTemplate = aiTdcJdbcTemplate;
     }
 
     /**
-     * 记录一次工具调用。
+     * 记录一次工具调用（完整版，含会话/轮次依据绑定）。
      *
      * @param toolName      工具名称
      * @param inputParams   输入参数 JSON
@@ -41,9 +48,13 @@ public class McpToolLogService {
      * @param durationMs    耗时毫秒
      * @param caller        调用者标识
      * @param errorMsg      错误信息（失败时）
+     * @param sessionId     所属会话ID（可为 null）
+     * @param turnId        所属轮次ID（可为 null）
      */
     public void log(String toolName, String inputParams, String outputResult,
-                    String status, Long durationMs, String caller, String errorMsg) {
+                    String status, Long durationMs, String caller, String errorMsg,
+                    String sessionId, String turnId) {
+        ensureTurnColumns();
         McpToolLog record = new McpToolLog();
         record.setToolName(toolName);
         record.setInputParams(inputParams);
@@ -52,10 +63,53 @@ public class McpToolLogService {
         record.setDurationMs(durationMs);
         record.setCaller(caller);
         record.setErrorMsg(errorMsg);
+        record.setSessionId(sessionId);
+        record.setTurnId(turnId);
         try {
             mcpToolLogMapper.insert(record);
         } catch (Exception error) {
             log.warn("Write mcp tool log failed: toolName={}, error={}", toolName, error.getMessage());
+        }
+    }
+
+    /**
+     * 记录一次工具调用（兼容重载）：无会话/轮次上下文的旧调用点复用，忽略依据绑定。
+     */
+    public void log(String toolName, String inputParams, String outputResult,
+                    String status, Long durationMs, String caller, String errorMsg) {
+        log(toolName, inputParams, outputResult, status, durationMs, caller, errorMsg, null, null);
+    }
+
+    /**
+     * 查询某个轮次内全部工具调用的完整入参/出参（依据绑定：供"证据核对"）。
+     */
+    public List<McpToolLog> listByTurnId(String turnId) {
+        if (turnId == null || turnId.isBlank()) {
+            return List.of();
+        }
+        return mcpToolLogMapper.selectByTurnId(turnId);
+    }
+
+    /**
+     * 惰性自愈：为 ai_td_mcp_tool_log 补齐 session_id / turn_id 列。
+     *
+     * <p>老库由旧 DDL 建成，不含这两列；此处用 ADD COLUMN IF NOT EXISTS 幂等补齐，
+     * 保证写入/查询不因缺列而失败，也兼容新建库（DDL 已含列，IF NOT EXISTS 跳过）。</p>
+     */
+    private void ensureTurnColumns() {
+        if (turnColumnsReady.get()) {
+            return;
+        }
+        try {
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_mcp_tool_log ADD COLUMN IF NOT EXISTS session_id VARCHAR(128)");
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_mcp_tool_log ADD COLUMN IF NOT EXISTS turn_id VARCHAR(64)");
+            aiTdcJdbcTemplate.execute(
+                "CREATE INDEX IF NOT EXISTS idx_mcp_turn ON ai_td_mcp_tool_log (turn_id)");
+            turnColumnsReady.set(true);
+        } catch (Exception error) {
+            log.warn("Ensure mcp_tool_log turn columns failed: {}", error.getMessage());
         }
     }
 

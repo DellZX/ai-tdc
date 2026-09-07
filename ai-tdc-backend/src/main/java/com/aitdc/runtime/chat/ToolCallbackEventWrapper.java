@@ -256,7 +256,9 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private void logToolTrace(String toolName, String toolInput, String outputResult,
                               String status, long durationMs, String errorMessage) {
         String caller = userEmail != null ? userEmail : (userId == null ? null : String.valueOf(userId));
-        mcpToolLogService.log(toolName, toolInput, outputResult, status, durationMs, caller, errorMessage);
+        // 传入 session/turn，把工具完整执行日志与某轮对话关联，供"依据绑定"排查
+        mcpToolLogService.log(toolName, toolInput, outputResult, status, durationMs, caller, errorMessage,
+            sessionId, turnId);
     }
 
     private String buildSummary(String result) {

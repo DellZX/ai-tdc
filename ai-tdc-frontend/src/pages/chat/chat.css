@@ -695,6 +695,121 @@
   opacity: 0.92;
 }
 
+/* ===== 会话过长软提醒条 ===== */
+.chat-too-long-alert {
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.chat-too-long-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.chat-too-long-actions .ant-btn {
+  flex-shrink: 0;
+}
+
+/* ===== 上下文管理 Drawer ===== */
+.chat-context-drawer-root {
+  z-index: 100;
+  .ant-drawer-content-wrapper {
+    transition: none !important;
+  }
+  .ant-drawer-mask {
+    transition: none !important;
+  }
+}
+
+.chat-context-drawer .ant-drawer-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e8ef;
+}
+
+.chat-context-drawer .ant-drawer-body {
+  padding: 16px;
+}
+
+.chat-context-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chat-context-card {
+  border: 1px solid #e5e8ef;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+}
+
+.chat-context-label {
+  font-size: 13px;
+  color: #86909c;
+  margin-bottom: 12px;
+}
+
+.chat-context-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #86909c;
+  padding: 16px 0;
+}
+
+.chat-context-metrics {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-context-num {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1d2129;
+}
+
+.chat-context-cap {
+  font-size: 13px;
+  color: #86909c;
+}
+
+.chat-context-sub {
+  font-size: 13px;
+  color: #4e5969;
+}
+
+.chat-context-warn {
+  font-size: 13px;
+  color: #d4380d;
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 4px;
+}
+
+.chat-compact-btn {
+  border-radius: 10px !important;
+  height: 40px !important;
+  background: linear-gradient(135deg, #e51717 0%, #ff4d4f 100%) !important;
+  border: none !important;
+}
+
+.chat-compact-btn:hover {
+  opacity: 0.92;
+}
+
+.chat-context-tip {
+  font-size: 12px;
+  color: #86909c;
+  line-height: 1.6;
+}
+
 /* ===== 事件轨迹调试面板 ===== */
 .chat-trace-drawer-root {
   z-index: 100;

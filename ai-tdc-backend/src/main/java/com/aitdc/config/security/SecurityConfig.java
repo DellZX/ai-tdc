@@ -234,7 +234,8 @@ public class SecurityConfig {
                 || requestUri.startsWith("/ai-tdc/dashboard/")
                 || requestUri.startsWith("/ai-tdc/morning/")
                 || requestUri.startsWith("/ai-tdc/weekly/")
-                || requestUri.startsWith("/ai-tdc/onboarding/"))) {
+                || requestUri.startsWith("/ai-tdc/onboarding/")
+                || requestUri.startsWith("/ai-tdc/scheduler/"))) {
             return true;
         }
 

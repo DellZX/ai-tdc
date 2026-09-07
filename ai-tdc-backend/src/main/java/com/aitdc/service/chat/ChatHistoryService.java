@@ -60,7 +60,7 @@ public class ChatHistoryService {
     public void saveUserMessage(String sessionId, Integer userId, String content) {
         ChatHistory record = buildRecord(sessionId, "user", userId, content, null, null, null, null);
         chatHistoryMapper.insert(record);
-        cacheToRedis(sessionId, record);
+        cacheToRedis(record);
     }
 
     /**
@@ -78,7 +78,7 @@ public class ChatHistoryService {
                                       String metadata) {
         ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens, metadata);
         chatHistoryMapper.insert(record);
-        cacheToRedis(sessionId, record);
+        cacheToRedis(record);
     }
 
     /**
@@ -111,6 +111,15 @@ public class ChatHistoryService {
     }
 
     /**
+     * 统计会话中 role=user 的消息条数（即用户提问轮数，带用户鉴权）。
+     *
+     * <p>用于「会话超过 N 轮提醒更换新对话」的判定。</p>
+     */
+    public int countUserMessages(String sessionId, Integer userId) {
+        return chatHistoryMapper.countBySessionAndRole(sessionId, userId, "user");
+    }
+
+    /**
      * 列出用户的所有会话（用于历史列表展示）。
      */
     public List<ChatHistory> listUserSessions(Integer userId, int limit) {
@@ -130,7 +139,7 @@ public class ChatHistoryService {
      */
     public void clearHistoryByUser(String sessionId, Integer userId) {
         chatHistoryMapper.deleteBySessionIdAndUser(sessionId, userId);
-        redisTemplate.delete(CHAT_KEY_PREFIX + sessionId);
+        redisTemplate.delete(chatKey(sessionId, userId));
     }
 
     /**
@@ -159,7 +168,7 @@ public class ChatHistoryService {
         // 2. Redis 缓存重建：读目标会话最新 forkedCount 条历史，LPUSH 到目标 key
         //    用 selectBySessionIdAndUser 限定权限，避免读到其它用户私有数据
         List<ChatHistory> forkedHistory = chatHistoryMapper.selectBySessionIdAndUser(targetSessionId, userId, forkedCount);
-        cacheForkedToRedis(targetSessionId, forkedHistory);
+        cacheForkedToRedis(targetSessionId, userId, forkedHistory);
         return forkedCount;
     }
 
@@ -169,8 +178,8 @@ public class ChatHistoryService {
      * <p>LPUSH 是栈语义（后插在前），所以要先按时间正序遍历再 push，
      * 这样最新的一条会落在 List 头部，与 cacheToRedis 的语义保持一致。</p>
      */
-    private void cacheForkedToRedis(String sessionId, List<ChatHistory> forkedHistory) {
-        String key = CHAT_KEY_PREFIX + sessionId;
+    private void cacheForkedToRedis(String sessionId, Integer userId, List<ChatHistory> forkedHistory) {
+        String key = chatKey(sessionId, userId);
         try {
             // 先清掉目标 key 残留数据，避免与 fork 内容混入
             redisTemplate.delete(key);
@@ -194,6 +203,17 @@ public class ChatHistoryService {
     }
 
     // ======================== private ========================
+
+    /**
+     * 生成带用户维度的 Redis key：{@code ai_tdc:chat:{userId}:{sessionId}}。
+     * userId 为 null（历史/匿名路径）时回退到旧 key {@code ai_tdc:chat:{sessionId}}，
+     * 从而隔离不同用户对同一 sessionId 的缓存，避免跨用户串读。
+     */
+    private String chatKey(String sessionId, Integer userId) {
+        return userId == null
+                ? CHAT_KEY_PREFIX + sessionId
+                : CHAT_KEY_PREFIX + userId + ":" + sessionId;
+    }
 
     private ChatHistory buildRecord(String sessionId, String role, Integer userId, String text,
                                      List<ToolCallRecord> toolCalls, String model, Integer tokens,
@@ -219,7 +239,7 @@ public class ChatHistoryService {
         return record;
     }
 
-    private void cacheToRedis(String sessionId, ChatHistory record) {
+    private void cacheToRedis(ChatHistory record) {
         try {
             var msgNode = objectMapper.createObjectNode();
             msgNode.put("role", record.getRole());
@@ -228,7 +248,7 @@ public class ChatHistoryService {
                 msgNode.put("timestamp", record.getCreatedAt().toString());
             }
             String json = objectMapper.writeValueAsString(msgNode);
-            String key = CHAT_KEY_PREFIX + sessionId;
+            String key = chatKey(record.getSessionId(), record.getUserId());
             redisTemplate.opsForList().leftPush(key, json);
             redisTemplate.expire(key, REDIS_TTL_HOURS, TimeUnit.HOURS);
             redisTemplate.opsForList().trim(key, 0, MAX_RECENT_MESSAGES - 1);

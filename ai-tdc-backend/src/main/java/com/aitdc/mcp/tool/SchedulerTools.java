@@ -6,6 +6,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import com.aitdc.context.AuthContextHolder;
 import com.aitdc.model.ScheduledTask;
 import com.aitdc.service.mcp.McpToolLogService;
 import com.aitdc.service.scheduler.ScheduledTaskService;
@@ -43,24 +44,24 @@ public class SchedulerTools extends LocalToolSupport {
             @ToolParam(description = "任务备注，可选", required = false) String remark) {
         return run("createScheduledTask", "name=" + name + ", cron=" + cron, () -> {
             ScheduledTask task = scheduledTaskService.create(name, "crawl_save", cron,
-                targetUrl, targetDatasetId, remark, null);
+                targetUrl, targetDatasetId, remark, AuthContextHolder.getUserId(), null);
             return "已创建定时任务（ID=" + task.getId() + "，名称=" + task.getName()
-                + "，cron=" + task.getCron() + "，状态=启用）。"
+                + "，cron=" + task.getCron() + "，状态=启用，归属当前用户）。"
                 + (targetDatasetId != null
                     ? "每次触发将抓取并写入数据集ID=" + targetDatasetId + "。"
                     : " 当前未绑定入库数据集，如需入库请先在 fetch_and_save 创建数据集后补建任务。");
         });
     }
 
-    @Tool(description = "列出全部定时任务及其运行状态。"
-            + "当用户想查看当前有哪些定时任务、cron 和启用状态时使用。无需参数。")
+    @Tool(description = "列出当前用户的全部定时任务及其运行状态。"
+            + "当用户想查看自己有哪些定时任务、cron 和启用状态时使用。无需参数。")
     public String listScheduledTasks() {
         return run("listScheduledTasks", "", () -> {
-            List<ScheduledTask> tasks = scheduledTaskService.list();
+            List<ScheduledTask> tasks = scheduledTaskService.listByUser(AuthContextHolder.getUserId());
             if (tasks.isEmpty()) {
                 return "当前没有任何定时任务。可通过 create_scheduled_task 创建。";
             }
-            StringBuilder sb = new StringBuilder("定时任务列表：\n");
+            StringBuilder sb = new StringBuilder("定时任务列表（归属当前用户）：\n");
             for (ScheduledTask t : tasks) {
                 sb.append(" - ID=").append(t.getId())
                   .append("，名称=").append(t.getName())
@@ -73,33 +74,33 @@ public class SchedulerTools extends LocalToolSupport {
         });
     }
 
-    @Tool(description = "停用指定定时任务（取消其调度）。"
+    @Tool(description = "停用指定定时任务（取消其调度，仅限当前用户自己的任务）。"
             + "参数：task_id（任务ID，必填）")
     public String disableScheduledTask(
             @ToolParam(description = "任务ID") Long taskId) {
         return run("disableScheduledTask", "task_id=" + taskId, () ->
-            scheduledTaskService.disable(taskId)
+            scheduledTaskService.disable(taskId, AuthContextHolder.getUserId())
                 ? "已停用定时任务 ID=" + taskId + "。"
-                : "未找到定时任务 ID=" + taskId + "。");
+                : "未找到属于当前用户的定时任务 ID=" + taskId + "。");
     }
 
-    @Tool(description = "启用指定定时任务（恢复其调度）。"
+    @Tool(description = "启用指定定时任务（恢复其调度，仅限当前用户自己的任务）。"
             + "参数：task_id（任务ID，必填）")
     public String enableScheduledTask(
             @ToolParam(description = "任务ID") Long taskId) {
         return run("enableScheduledTask", "task_id=" + taskId, () ->
-            scheduledTaskService.enable(taskId)
+            scheduledTaskService.enable(taskId, AuthContextHolder.getUserId())
                 ? "已启用定时任务 ID=" + taskId + "。"
-                : "未找到定时任务 ID=" + taskId + "。");
+                : "未找到属于当前用户的定时任务 ID=" + taskId + "。");
     }
 
-    @Tool(description = "删除指定定时任务（逻辑删除并取消调度）。"
+    @Tool(description = "删除指定定时任务（逻辑删除并取消调度，仅限当前用户自己的任务）。"
             + "参数：task_id（任务ID，必填）")
     public String deleteScheduledTask(
             @ToolParam(description = "任务ID") Long taskId) {
         return run("deleteScheduledTask", "task_id=" + taskId, () ->
-            scheduledTaskService.delete(taskId)
+            scheduledTaskService.delete(taskId, AuthContextHolder.getUserId())
                 ? "已删除定时任务 ID=" + taskId + "。"
-                : "未找到定时任务 ID=" + taskId + "。");
+                : "未找到属于当前用户的定时任务 ID=" + taskId + "。");
     }
 }
