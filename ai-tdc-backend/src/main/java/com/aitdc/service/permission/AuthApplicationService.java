@@ -39,6 +39,13 @@ public class AuthApplicationService {
     @Value("${ai-tdc.auth.local-password:REDACTED_LOCAL_PASSWORD}")
     private String localPassword;
 
+    /**
+     * 本地固定密码登录开关,生产环境必须在 Nacos 配置中关闭(false),
+     * 登录口径统一走 center-data 签发的 token.
+     */
+    @Value("${ai-tdc.auth.local-login-enabled:true}")
+    private boolean localLoginEnabled;
+
     public AuthApplicationService(BackendUserMapper backendUserMapper,
                                   StringRedisTemplate redisTemplate,
                                   @Qualifier("tdcStringRedisTemplate") StringRedisTemplate tdcRedisTemplate,
@@ -54,6 +61,12 @@ public class AuthApplicationService {
 
     public AuthActionResult localLogin(String email, String password) {
         try {
+            // 生产环境关闭本地登录后直接拒绝,只认 center-data 签发的 token
+            if (!localLoginEnabled) {
+                log.warn("Local login is disabled, rejected email={}", email);
+                return unauthorized("本地登录已禁用,请使用 center-data 登录");
+            }
+
             String normalizedEmail = normalizeEmail(email);
             if (!isTaiheEmail(normalizedEmail)) {
                 return badRequest("邮箱后缀必须是 " + EMAIL_SUFFIX);

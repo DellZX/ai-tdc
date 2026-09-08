@@ -1,0 +1,154 @@
+# =====================================================================
+# ai-tdc 测试环境配置（全量）
+# 上传位置: Nacos -> namespace: test -> group: CENTER_DATA_GROUP
+# data-id: ai-tdc-test.yaml
+# 说明: 启动时由 NacosConfigEnvironmentPostProcessor 自动拉取并注入（最高优先级），
+#       仅当环境变量 NACOS_NAMESPACE=test 时生效。
+#       本地 application.yml 只保留 Nacos 接入说明（对齐 center-data bootstrap 模式），
+#       所有业务配置统一托管在本文件，勿在 application.yml 里再放同名配置。
+# =====================================================================
+spring:
+  application:
+    name: ai-tdc
+  ai:
+    openai:
+      # MiniMax 主模型(测试 key)
+      api-key: sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw
+      base-url: https://api.minimaxi.com/v1
+      # 大模型单次调用超时(含流式读取整段)
+      timeout: 3600s
+      chat:
+        options:
+          model: MiniMax-M3
+      embedding:
+        options:
+          model: embo-01
+  # 多数据源:TDC 主库(center-data 测试 MySQL) + AI-TDC 业务库(测试 PG)
+  datasource:
+    tdc:
+      jdbc-url: jdbc:mysql://10.16.10.82:3306/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false
+      username: centerdata_wr
+      password: REDACTED_DB_PASSWORD
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      pool-name: TdcHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+    ai-tdc:
+      jdbc-url: jdbc:postgresql://192.168.11.128:5432/ai_tdc?stringtype=unspecified
+      username: admin
+      password: REDACTED_PG_PASSWORD
+      driver-class-name: org.postgresql.Driver
+      pool-name: AiTdcHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+  # 业务 Redis(对话记忆/缓存,测试环境)
+  data:
+    redis:
+      host: 192.168.11.128
+      port: 6379
+      password: REDACTED_REDIS_PASSWORD
+      database: 0
+
+# MyBatis(多数据源由 DataSourceConfig 中的 @MapperScan 管理)
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.aitdc.model
+
+# center-data 调用:统一走 Nacos 服务发现(不配 base-url 直连)
+tdc:
+  api:
+    context-path: /center-data
+    nacos:
+      server-addr: nacos-web.taihe.com:80
+      # 测试环境 namespace(注意:需确认测试 center-data 实例实际注册在 test 命名空间)
+      namespace: test
+      center-data-service-name: center-data
+      center-data-group: CENTER_SERVER_GROUP
+      # ai-tdc 自身注册配置(与 gateway 发现同组)
+      register-group: CENTER_SERVER_GROUP
+      # 注册 IP 不在此配置:由部署机环境变量 NACOS_REGISTER_IP 注入真实 IP
+      # (Nacos 配置优先级最高,若写死在此会覆盖环境变量,多实例部署不灵活)
+  # center-data 共享 token Redis(公用集群,按用户确认暂不改动)
+  redis:
+    database: 7
+    sentinel-master: redis-pro-centerservice-all
+    sentinel-nodes: service-centerservice-pro-sentinels01.taihe.site:26379,service-centerservice-pro-sentinels02.taihe.site:26379,service-centerservice-pro-sentinels03.taihe.site:26379
+
+# 工具执行治理(超时/截断/并发限流) + 联网搜索 + 数据库直查
+ai:
+  tdc:
+    tool:
+      # 单次工具调用超时(毫秒)
+      call-timeout-ms: 30000
+      # 工具结果最大字符数,超过截断
+      max-result-chars: 8000
+      # 同一工具名的最大并发数(0=不限制)
+      max-concurrent-per-tool: 2
+      # 全部工具的总并发上限(0=不限制)
+      max-concurrent-total: 8
+      # 等待并发许可的最长时间(毫秒),超时返回 rate_limited 错误
+      acquire-timeout-ms: 5000
+      # Hybrid 分层挂载:直接挂载真实 schema 的高频工具白名单(工具名 = @Tool 方法名)。
+      # 白名单内工具模型可原生调用(省一轮 search_tools 交互);其余工具走元工具检索。
+      # 注意:webSearch/listDbTables/describeTable/queryDb 为深度思考(deep-research)专用,
+      # 仅 thinking=true 的对话会挂载,普通模式不生效。
+      direct-mount-tools: getSongList,getTrackDetail,getTopSongs,getSoaringSongs,getTopArtists,getPlatformStats,getWorkbenchSummary,getTrackTrend,getSongChart,getSongDouyinUsage,listMonitorTracks,listInfringingTracks,getInfringingSummary,listMonitorSongs,listHotspot,getHotspotDetail,songQuickStats,songBasicInfo,fuzzySearchNeteaseTrack,searchDmhSongs,webSearch,listDbTables,describeTable,queryDb
+    # 联网搜索(博查 + Tavily 双通道):默认博查(国内/中文),海外内容走 Tavily。
+    # 仅在深度思考(deep-research)预设下挂载;每次调用写入 tool 调用日志表,
+    # 记录 provider/query/结果数/耗时/状态,作为费用报销与审计凭据。
+    websearch:
+      # 博查 API Key(open.bochaai.com 申请),留空则国内搜索不可用
+      bocha-api-key: REDACTED_BOCHA_API_KEY
+      # Tavily API Key(app.tavily.com 申请,免费 1000 次/月),留空则海外搜索不可用
+      tavily-api-key: REDACTED_TAVILY_API_KEY
+    # 数据库直查(深度思考专用):ClickHouse view_data 库(center-data 对外查询库)。
+    # 只读防护:仅允许单条 SELECT、强制 LIMIT、执行超时;每次查询全量落 tool 日志审计。
+    dbquery:
+      # ClickHouse JDBC 连接(沿用 center-data 现有账号,后续替换为 AI 专用只读账号)
+      url: jdbc:clickhouse://10.16.100.155:8123/view_data
+      username: wangyi_wr
+      password: REDACTED_CH_PASSWORD
+      # 单次查询最大返回行数(同时作为无 LIMIT 语句的强制 LIMIT)
+      max-rows: 200
+      # 单条 SQL 执行超时(秒)
+      timeout-seconds: 30
+
+# 测试环境保留本地固定密码登录,方便调试
+ai-tdc:
+  auth:
+    local-login-enabled: true
+    local-password: REDACTED_LOCAL_PASSWORD
+    default-email-suffix: "@taihe.com"
+
+# DeepSeek 备用模型(测试 key;主模型失败自动降级,深度思考走 deepseek-reasoner)
+deepseek:
+  api-key: REDACTED_DEEPSEEK_API_KEY
+  base-url: https://api.deepseek.com
+  timeout: 3600s
+
+# 飞书集成(Skill 推送/通知,测试应用凭据)
+feishu:
+  app-id: cli_a636c2889f92d00b
+  app-secret: REDACTED_FEISHU_APP_SECRET
+  root-folder-token: UMITfHNeXlfP3GdkepXceBJCnmg
+  notify-email: fanzongxuan@taihe.com
+  base-url: https://open.feishu.cn
+  template-id-map:
+    chart: AAqhuYyIoNmuQ
+    soar: AAqhucu3rIvt3
+    douyin: AAqXWW7V9ErNq
+    evaluate: AAq2fMoVMKHlb
+    kpi: AAqtDFrODMYfc
+    dmh-code-compare: AAqKoBi4jKRzP
+    task-center: AAqeUUMnGV9EG
+    new-track-chart: AAqtRPLD3jxFO
+
+server:
+  port: 8280
+
+logging:
+  level:
+    org.springframework.security: INFO
+    com.aitdc.config.security: INFO
+    org.springframework.security.authorization: WARN
+    com.aitdc: DEBUG

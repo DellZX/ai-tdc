@@ -136,7 +136,8 @@ public class ChatRuntimeExecutor {
                                         String userMessage, Integer userId, ChatRuntimePreset preset,
                                         String skill) {
         List<Message> messages = new ArrayList<>();
-        messages.add(new SystemMessage(chatSystemPromptService.buildSystemPrompt(userId)));
+        // 传入 preset：深度思考（deep-research）预设会追加研究方法论段
+        messages.add(new SystemMessage(chatSystemPromptService.buildSystemPrompt(userId, preset)));
 
         // 长会话压缩：摘要作为 SystemMessage 前置（在原始 system prompt 之后、历史之前）
         // 让模型先看到关键事实再处理最近几轮原文，避免历史 token 爆炸

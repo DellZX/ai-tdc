@@ -13,13 +13,14 @@ import jakarta.validation.constraints.Size;
  * @param message        用户消息
  * @param conversationId 会话 id，为空则后端生成新会话
  * @param kbIds          RAG 知识库 id 列表，非空时启用 RAG 上下文
- * @param preset         运行时预设名，可选；为空时由后端按 kbIds 自动推断
- *                       （有 kbIds 用 rag-debug，无 kbIds 用 chat-standard）
- *                       可选值：chat-standard / chat-restricted / rag-debug / eval-replay / workflow-analysis
+ * @param preset         运行时预设名，可选；为空时由后端按 thinking/kbIds 自动推断
+ *                       （thinking=true 用 deep-research，有 kbIds 用 rag-debug，否则 chat-standard）
+ *                       可选值：chat-standard / chat-restricted / deep-research / rag-debug / eval-replay / workflow-analysis
  * @param model          模型名，可选；为空时用全局默认模型（OPENAI_MODEL 配置）。
  *                       用于前端"切换模型重试"：某模型调用失败时用户可换模型重新发送
- * @param thinking       深度思考模式，可选；true 时走 DeepSeek reasoner 模型
- *                       （MiniMax 无思考模式，思考请求统一路由到 deepseek-reasoner）
+ * @param thinking       深度思考模式，可选；true 时切 deep-research 预设
+ *                       （联网搜索 + 数据库直查研究工具 + 研究方法论提示）
+ *                       并向 DeepSeek 请求注入 thinking=enabled 推理参数
  */
 public record ChatRequest(
         @NotBlank(message = "message不能为空")
@@ -28,8 +29,8 @@ public record ChatRequest(
         @Size(max = 100, message = "conversationId长度不能超过100")
         String conversationId,
         List<@Positive Long> kbIds,
-        @Pattern(regexp = "^$|^(chat-standard|chat-restricted|rag-debug|eval-replay|workflow-analysis)$",
-                 message = "preset 只能是 chat-standard / chat-restricted / rag-debug / eval-replay / workflow-analysis")
+        @Pattern(regexp = "^$|^(chat-standard|chat-restricted|deep-research|rag-debug|eval-replay|workflow-analysis)$",
+                 message = "preset 只能是 chat-standard / chat-restricted / deep-research / rag-debug / eval-replay / workflow-analysis")
         String preset,
         @Pattern(regexp = "^$|^[A-Za-z0-9._\\-]{1,64}$",
                  message = "model 只能包含字母/数字/点/下划线/连字符，最长64")

@@ -1,0 +1,4 @@
+# EnvironmentPostProcessor 注册(Boot SPI):
+# 启动最早期从 Nacos 拉取 ai-tdc-{env}.yaml,注入最高优先级配置源
+org.springframework.boot.env.EnvironmentPostProcessor=\
+  com.aitdc.config.NacosConfigEnvironmentPostProcessor

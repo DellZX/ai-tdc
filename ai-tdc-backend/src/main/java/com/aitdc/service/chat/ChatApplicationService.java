@@ -126,7 +126,8 @@ public class ChatApplicationService {
                 loadHistoryAndCompact(sessionId, turnId, userId, preset, request.model());
             PreparedUserMessage preparedMsg = prepareUserMessage(request, preset, userId);
             if (preset.enableHistory()) {
-                chatHistoryService.saveUserMessage(sessionId, userId, preparedMsg.content());
+                // 历史落库存用户原始消息：可视化要求等增强指令只送模型，不落库（用户不应在会话里看到）
+                chatHistoryService.saveUserMessage(sessionId, userId, request.message());
             }
             sessionEventService.logUserMessage(sessionId, turnId, userId, request.message(), request.kbIds());
             sessionEventService.logRagRetrieval(sessionId, turnId, userId, preparedMsg.retrievalResult());
@@ -762,6 +763,8 @@ public class ChatApplicationService {
      * <p>选择优先级：
      * <ol>
      *   <li>前端显式指定 preset → 直接用</li>
+     *   <li>深度思考开关开启（thinking=true）→ deep-research
+     *       （研究工具：联网搜索 + 数据库直查 + 研究方法论提示）</li>
      *   <li>有 kbIds → rag-debug（自动推断，方便排查 RAG 召回问题）</li>
      *   <li>其它 → chat-standard</li>
      * </ol>
@@ -769,6 +772,10 @@ public class ChatApplicationService {
     private com.aitdc.runtime.chat.ChatRuntimePreset resolvePreset(ChatRequest request) {
         if (request.preset() != null && !request.preset().isBlank()) {
             return com.aitdc.runtime.chat.ChatRuntimePreset.of(request.preset());
+        }
+        // 深度思考是"特性开关"：挂载联网搜索/数据库直查研究工具，与 RAG（kbIds）不冲突
+        if (Boolean.TRUE.equals(request.thinking())) {
+            return com.aitdc.runtime.chat.ChatRuntimePreset.deepResearch();
         }
         if (request.kbIds() != null && !request.kbIds().isEmpty()) {
             return com.aitdc.runtime.chat.ChatRuntimePreset.ragDebug();

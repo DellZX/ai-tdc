@@ -1,0 +1,114 @@
+# =====================================================================
+# ai-tdc 生产环境配置
+# 上传位置: Nacos -> namespace: prod -> group: CENTER_DATA_GROUP
+# data-id: ai-tdc-prod.yaml
+# 说明: 启动时由 NacosConfigEnvironmentPostProcessor 自动拉取并覆盖本地默认值,
+#       仅当环境变量 NACOS_NAMESPACE=prod 时生效
+# 注意: 所有 TODO_PROD 标记项必须在上架前替换为生产真实值
+# =====================================================================
+spring:
+  application:
+    name: ai-tdc
+  ai:
+    openai:
+      # TODO_PROD: 替换为生产独立 MiniMax key(与测试隔离,便于费用归属和限额告警)
+      api-key: TODO_PROD_MINIMAX_KEY
+      base-url: https://api.minimaxi.com/v1
+      # 大模型单次调用超时(含流式读取整段)
+      timeout: 3600s
+      chat:
+        options:
+          model: MiniMax-M3
+      embedding:
+        options:
+          model: embo-01
+  # 多数据源:TDC 主库(生产 center-data MySQL) + AI-TDC 业务库(生产 PG,需 pgvector 扩展)
+  datasource:
+    tdc:
+      # TODO_PROD: 生产 center_data 库地址与账号(建议只读账号,仅用于 BackendUser/RBAC 查询)
+      jdbc-url: jdbc:mysql://TODO_PROD_MYSQL_HOST:3306/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false
+      username: TODO_PROD_MYSQL_USER
+      password: TODO_PROD_MYSQL_PASSWORD
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      pool-name: TdcHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+    ai-tdc:
+      # TODO_PROD: 生产 PG 实例(聊天历史/知识库向量/skill 存储,必须启用 pgvector)
+      jdbc-url: jdbc:postgresql://TODO_PROD_PG_HOST:5432/ai_tdc?stringtype=unspecified
+      username: TODO_PROD_PG_USER
+      password: TODO_PROD_PG_PASSWORD
+      driver-class-name: org.postgresql.Driver
+      pool-name: AiTdcHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+  # 业务 Redis(对话记忆/缓存,生产环境)
+  data:
+    redis:
+      # TODO_PROD: 生产 Redis 地址(若后期统一到共享集群,改这里即可)
+      host: TODO_PROD_REDIS_HOST
+      port: 6379
+      password: TODO_PROD_REDIS_PASSWORD
+      database: 0
+
+# center-data 调用:统一走 Nacos 服务发现(不配 base-url 直连)
+tdc:
+  api:
+    context-path: /center-data
+    nacos:
+      server-addr: nacos-web.taihe.com:80
+      # 生产环境 namespace
+      namespace: prod
+      center-data-service-name: center-data
+      center-data-group: CENTER_SERVER_GROUP
+      # ai-tdc 自身注册配置(与 gateway 发现同组)
+      register-group: CENTER_SERVER_GROUP
+      # 注册 IP 不在此配置:由部署机环境变量 NACOS_REGISTER_IP 注入真实 IP
+      # (Nacos 配置优先级最高,若写死在此会覆盖环境变量,多实例部署不灵活)
+  # center-data 共享 token Redis(公用集群,按用户确认暂不改动)
+  redis:
+    database: 7
+    sentinel-master: redis-pro-centerservice-all
+    sentinel-nodes: service-centerservice-pro-sentinels01.taihe.site:26379,service-centerservice-pro-sentinels02.taihe.site:26379,service-centerservice-pro-sentinels03.taihe.site:26379
+
+# 生产环境关闭本地固定密码登录,登录口径统一走 center-data
+ai-tdc:
+  auth:
+    local-login-enabled: false
+    local-password: disabled
+    default-email-suffix: "@taihe.com"
+
+# DeepSeek 备用模型
+deepseek:
+  # TODO_PROD: 生产 key
+  api-key: TODO_PROD_DEEPSEEK_KEY
+  base-url: https://api.deepseek.com
+  timeout: 3600s
+
+# 飞书集成
+feishu:
+  # TODO_PROD: 生产飞书应用凭据(若与测试共用应用则填现值)
+  app-id: TODO_PROD_FEISHU_APP_ID
+  app-secret: TODO_PROD_FEISHU_APP_SECRET
+  root-folder-token: TODO_PROD_FEISHU_ROOT_FOLDER_TOKEN
+  notify-email: TODO_PROD_NOTIFY_EMAIL
+  base-url: https://open.feishu.cn
+  template-id-map:
+    chart: AAqhuYyIoNmuQ
+    soar: AAqhucu3rIvt3
+    douyin: AAqXWW7V9ErNq
+    evaluate: AAq2fMoVMKHlb
+    kpi: AAqtDFrODMYfc
+    dmh-code-compare: AAqKoBi4jKRzP
+    task-center: AAqeUUMnGV9EG
+    new-track-chart: AAqtRPLD3jxFO
+
+server:
+  port: 8280
+
+logging:
+  level:
+    org.springframework.security: INFO
+    com.aitdc.config.security: INFO
+    org.springframework.security.authorization: WARN
+    com.aitdc: INFO

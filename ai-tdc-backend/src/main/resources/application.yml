@@ -73,6 +73,13 @@ tdc:
       center-data-service-name: ${CENTER_DATA_SERVICE_NAME:center-data}
       # center-data 在 Nacos 注册的分组名（center-data 用 CENTER_SERVER_GROUP，非默认 DEFAULT_GROUP）
       center-data-group: ${CENTER_DATA_GROUP:CENTER_SERVER_GROUP}
+      # ai-tdc 自身注册的分组（须与 gateway 服务发现分组一致，默认跟 center-data 同组）
+      register-group: ${NACOS_REGISTER_GROUP:CENTER_SERVER_GROUP}
+      # ai-tdc 自身注册的 IP：本地开发默认 127.0.0.1（仅同机可用）；
+      # 服务器部署必须设置环境变量 NACOS_REGISTER_IP 为真实 IP，否则 gateway 回环调用自己
+      register-ip: ${NACOS_REGISTER_IP:127.0.0.1}
+      # 注册开关：默认开启；仅在不希望本实例被发现时设为 false（环境变量 NACOS_REGISTER_ENABLED=false）
+      register-enabled: ${NACOS_REGISTER_ENABLED:true}
   # center-data 共享 Redis（Sentinel 模式），用于读取 center-data 写入的 token
   # key 前缀 center_data: 由 Redisson NameMapper 添加，ai-tdc 需在读取时手动拼接
   redis:
@@ -98,7 +105,26 @@ ai:
       # 白名单内工具模型可原生调用（省一轮 search_tools 交互）；其余工具走元工具检索。
       # 调整名单只需改此处配置，无需改代码。可通过环境变量 AI_TDC_TOOL_DIRECT_MOUNT_TOOLS
       # 覆盖（逗号分隔）；传空字符串退化为纯元工具模式。
-      direct-mount-tools: ${AI_TDC_TOOL_DIRECT_MOUNT_TOOLS:getSongList,getTrackDetail,getTopSongs,getSoaringSongs,getTopArtists,getPlatformStats,getWorkbenchSummary,getTrackTrend,getSongChart,getSongDouyinUsage,listMonitorTracks,listInfringingTracks,getInfringingSummary,listMonitorSongs,listHotspot,getHotspotDetail,songQuickStats,songBasicInfo,fuzzySearchNeteaseTrack,searchDmhSongs}
+      direct-mount-tools: ${AI_TDC_TOOL_DIRECT_MOUNT_TOOLS:getSongList,getTrackDetail,getTopSongs,getSoaringSongs,getTopArtists,getPlatformStats,getWorkbenchSummary,getTrackTrend,getSongChart,getSongDouyinUsage,listMonitorTracks,listInfringingTracks,getInfringingSummary,listMonitorSongs,listHotspot,getHotspotDetail,songQuickStats,songBasicInfo,fuzzySearchNeteaseTrack,searchDmhSongs,webSearch,listDbTables,describeTable,queryDb}
+    # 联网搜索（博查 + Tavily 双通道）：默认博查（国内/中文），海外内容走 Tavily。
+    # 仅在深度思考（deep-research）预设下挂载；每次调用写入 tool 调用日志表，
+    # 记录 provider/query/结果数/耗时/状态，作为费用报销与审计凭据。
+    websearch:
+      # 博查 API Key（open.bochaai.com 申请），留空则国内搜索不可用
+      bocha-api-key: ${BOCHA_API_KEY:REDACTED_BOCHA_API_KEY}
+      # Tavily API Key（app.tavily.com 申请，免费 1000 次/月），留空则海外搜索不可用
+      tavily-api-key: ${TAVILY_API_KEY:REDACTED_TAVILY_API_KEY}
+    # 数据库直查（深度思考专用）：ClickHouse view_data 库（center-data 对外查询库）。
+    # 只读防护：仅允许单条 SELECT、强制 LIMIT、执行超时；每次查询全量落 tool 日志审计。
+    dbquery:
+      # ClickHouse JDBC 连接（沿用 center-data 现有账号，后续替换为 AI 专用只读账号）
+      url: ${DBQUERY_CLICKHOUSE_URL:jdbc:clickhouse://10.16.100.155:8123/view_data}
+      username: ${DBQUERY_CLICKHOUSE_USERNAME:wangyi_wr}
+      password: ${DBQUERY_CLICKHOUSE_PASSWORD:REDACTED_CH_PASSWORD}
+      # 单次查询最大返回行数（同时作为无 LIMIT 语句的强制 LIMIT）
+      max-rows: 200
+      # 单条 SQL 执行超时（秒）
+      timeout-seconds: 30
 
 # ai-tdc 本地登录配置
 # 不再代理调用 center-data 的 /backend/login（验证码流程过于复杂）。
@@ -112,17 +138,6 @@ ai-tdc:
     local-password: ${AI_TDC_LOCAL_PASSWORD:REDACTED_LOCAL_PASSWORD}
     # 用户名未带 @ 时自动拼接的默认邮箱后缀
     default-email-suffix: ${AI_TDC_DEFAULT_EMAIL_SUFFIX:@taihe.com}
-
-minimax:
-  api-key: ${MINIMAX_API_KEY:sk-api-ZZOBH9_kP3w5L9t8JrSeJ9KUYxH59WtHRm9Lq7TNuIOzZckGgLJaCMdingb21lHYY808jISANrxjVMDW8RZ0BeIFpeEBHN437ZPxixZVrv_T-nT5hJLHDmw}
-  base-url: ${MINIMAX_BASE_URL:https://api.minimaxi.com}
-  # 音乐生成模型：默认 music-2.7（历史可用）。音乐接口 8/20 起仅存量付费用户可用；
-  # 若你的 Key 达到条件但 2.7 不被接受，可改用 music-2.6 / music-3.0
-  music-model: ${MINIMAX_MUSIC_MODEL:music-2.7}
-  # 音乐提供方：fal（fal.ai 托管 MiniMax-Music，官方停服后推荐）| minimax（官方接口，仅历史付费用户）
-  music-provider: ${MINIMAX_MUSIC_PROVIDER:fal}
-  # fal.ai API Key（格式 user:token），用于音乐生成
-  fal-api-key: ${MINIMAX_FAL_API_KEY:8daba680-1b82-4e3b-8510-1f2b55ac1cd5:182f1a3b3c960144bca1fc86aeccd215}
 
 # DeepSeek 备用模型：主模型（MiniMax）调用失败时自动降级；深度思考模式走 deepseek-reasoner
 deepseek:

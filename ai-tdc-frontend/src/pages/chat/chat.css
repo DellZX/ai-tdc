@@ -550,11 +550,6 @@
   min-width: 100px;
 }
 
-.chat-music-lyrics {
-  border-radius: 10px !important;
-  resize: none !important;
-}
-
 .chat-input-card {
   background: #ffffff;
   border-radius: 16px;

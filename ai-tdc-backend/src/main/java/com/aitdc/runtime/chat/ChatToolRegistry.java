@@ -18,10 +18,10 @@ import com.aitdc.mcp.tool.ChartTools;
 import com.aitdc.mcp.tool.CopyrightKpiTools;
 import com.aitdc.mcp.tool.CrawlerTools;
 import com.aitdc.mcp.tool.DashiTrackTools;
+import com.aitdc.mcp.tool.DbQueryTools;
 import com.aitdc.mcp.tool.DmhTrackDataTools;
 import com.aitdc.mcp.tool.DouyinMonitorTools;
 import com.aitdc.mcp.tool.MiscTools;
-import com.aitdc.mcp.tool.MusicTools;
 import com.aitdc.mcp.tool.NeteaseCrawlerTools;
 import com.aitdc.mcp.tool.SandboxTools;
 import com.aitdc.mcp.tool.SchedulerTools;
@@ -34,6 +34,7 @@ import com.aitdc.mcp.tool.ToolSearchMetaTool;
 import com.aitdc.mcp.tool.TmeRadarTools;
 import com.aitdc.mcp.tool.TrackMktKpiTools;
 import com.aitdc.mcp.tool.TrendHotspotTools;
+import com.aitdc.mcp.tool.WebSearchTools;
 import com.aitdc.service.mcp.DynamicToolService;
 
 /**
@@ -48,7 +49,6 @@ public class ChatToolRegistry {
 
     private final TdcTools tdcTools;
     private final DmhTrackDataTools dmhTrackDataTools;
-    private final MusicTools musicTools;
     private final SkillTools skillTools;
     private final TmeRadarTools tmeRadarTools;
     private final DouyinMonitorTools douyinMonitorTools;
@@ -63,12 +63,13 @@ public class ChatToolRegistry {
     private final CrawlerTools crawlerTools;
     private final SandboxTools sandboxTools;
     private final SchedulerTools schedulerTools;
+    private final WebSearchTools webSearchTools;
+    private final DbQueryTools dbQueryTools;
     private final DynamicToolService dynamicToolService;
     private final ToolExecutionProperties toolProperties;
 
     public ChatToolRegistry(TdcTools tdcTools,
                             DmhTrackDataTools dmhTrackDataTools,
-                            MusicTools musicTools,
                             SkillTools skillTools,
                             TmeRadarTools tmeRadarTools,
                             DouyinMonitorTools douyinMonitorTools,
@@ -83,11 +84,12 @@ public class ChatToolRegistry {
                             CrawlerTools crawlerTools,
                             SandboxTools sandboxTools,
                             SchedulerTools schedulerTools,
+                            WebSearchTools webSearchTools,
+                            DbQueryTools dbQueryTools,
                             DynamicToolService dynamicToolService,
                             ToolExecutionProperties toolProperties) {
         this.tdcTools = tdcTools;
         this.dmhTrackDataTools = dmhTrackDataTools;
-        this.musicTools = musicTools;
         this.skillTools = skillTools;
         this.tmeRadarTools = tmeRadarTools;
         this.douyinMonitorTools = douyinMonitorTools;
@@ -102,6 +104,8 @@ public class ChatToolRegistry {
         this.crawlerTools = crawlerTools;
         this.sandboxTools = sandboxTools;
         this.schedulerTools = schedulerTools;
+        this.webSearchTools = webSearchTools;
+        this.dbQueryTools = dbQueryTools;
         this.dynamicToolService = dynamicToolService;
         this.toolProperties = toolProperties;
     }
@@ -121,6 +125,13 @@ public class ChatToolRegistry {
     public List<ToolCallback> resolveTools(Authentication authentication, ChatRuntimePreset preset) {
         List<ToolCallback> staticCallbacks =
             preset.enableStaticTools() ? collectStaticCallbacks() : List.of();
+
+        // 研究工具（联网搜索/数据库直查）仅在深度思考（deep-research）预设下挂载，
+        // 普通模式不进直挂白名单也不进工具目录，模型不可见
+        if (preset.enableResearchTools()) {
+            staticCallbacks = concat(staticCallbacks, collectResearchCallbacks());
+        }
+
         List<ToolCallback> dynamicCallbacks =
             preset.enableDynamicTools() && authentication != null
                 ? dynamicToolService.getToolCallbacksForUser(authentication)
@@ -136,7 +147,8 @@ public class ChatToolRegistry {
         // 目录仍包含全部工具（含直挂），长尾工具靠元工具检索调用
         ToolCatalog catalog = new ToolCatalog(staticCallbacks, dynamicCallbacks);
 
-        log.debug("resolveTools: directMount={}, catalogSize={}, dynamic={}",
+        log.debug("resolveTools: preset={}, directMount={}, catalogSize={}, dynamic={}",
+            preset.name(),
             directMountCallbacks.stream().map(c -> c.getToolDefinition().name()).toList(),
             catalog.size(), dynamicCallbacks.size());
 
@@ -145,6 +157,14 @@ public class ChatToolRegistry {
         tools.add(new ToolSearchMetaTool(catalog));
         tools.add(new ToolCallMetaTool(catalog));
         return tools;
+    }
+
+    /** 不可变列表拼接（研究工具追加到静态工具末尾） */
+    private List<ToolCallback> concat(List<ToolCallback> base, List<ToolCallback> extra) {
+        List<ToolCallback> merged = new ArrayList<>(base.size() + extra.size());
+        merged.addAll(base);
+        merged.addAll(extra);
+        return merged;
     }
 
     /** 从静态工具中挑出白名单内的高频工具（保持定义顺序，便于日志与排查稳定） */
@@ -163,16 +183,24 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集全部静态工具回调（14 个 *Tools bean） */
+    /** 收集全部静态工具回调（16 个业务 *Tools bean，不含研究工具） */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
-                tdcTools, dmhTrackDataTools, musicTools, skillTools, tmeRadarTools,
+                tdcTools, dmhTrackDataTools, skillTools, tmeRadarTools,
                 douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
                 chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, miscTools,
                 crawlerTools, sandboxTools, schedulerTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
+        return callbacks;
+    }
+
+    /** 收集研究工具回调（联网搜索 + 数据库直查三件套），仅深度思考预设挂载 */
+    private List<ToolCallback> collectResearchCallbacks() {
+        List<ToolCallback> callbacks = new ArrayList<>();
+        callbacks.addAll(Arrays.asList(ToolCallbacks.from(webSearchTools)));
+        callbacks.addAll(Arrays.asList(ToolCallbacks.from(dbQueryTools)));
         return callbacks;
     }
 }

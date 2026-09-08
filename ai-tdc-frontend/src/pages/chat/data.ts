@@ -1,6 +1,6 @@
 import type { ToolCallInfo, ToolCallStatus } from '../../services/chat.data'
 
-export type ChatMode = 'chat' | 'music'
+export type ChatMode = 'chat'
 
 export interface ChatMessage {
   key: string
@@ -32,11 +32,6 @@ export interface SkillOption {
   desc: string
 }
 
-export interface MusicStyleOption {
-  label: string
-  value: string
-}
-
 export interface ModeOption {
   key: ChatMode
   label: string
@@ -52,15 +47,6 @@ export const SKILLS: SkillOption[] = [
   { key: 'chart-visualization', label: '图表生成', desc: '自动选择图表并生成可视化' },
 ]
 
-export const MUSIC_STYLES: MusicStyleOption[] = [
-  { label: '流行 Pop', value: 'pop' },
-  { label: '摇滚 Rock', value: 'rock' },
-  { label: '电子 Electronic', value: 'electronic' },
-  { label: '古典 Classical', value: 'classical' },
-  { label: '爵士 Jazz', value: 'jazz' },
-  { label: '民谣 Folk', value: 'folk' },
-]
-
 /**
  * 可选模型列表（2026 最新版）。
  * - 默认选中 DeepSeek V4-Flash（费用低、效果稳定，适合测试）。
@@ -71,7 +57,7 @@ export const MUSIC_STYLES: MusicStyleOption[] = [
  *   - 以 deepseek 开头 → 备用客户端(DeepSeek api.deepseek.com)
  *   - 其余（MiniMax 系） → 主客户端(MiniMax，base-url api.minimaxi.com)
  */
-export const CHAT_MODELS: MusicStyleOption[] = [
+export const CHAT_MODELS: { label: string; value: string }[] = [
   { label: 'DeepSeek V4-Flash（默认）', value: 'deepseek-v4-flash' },
   { label: 'DeepSeek V4-Pro', value: 'deepseek-v4-pro' },
   { label: 'MiniMax M3', value: 'MiniMax-M3' },

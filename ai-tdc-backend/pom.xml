@@ -142,6 +142,18 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- ClickHouse JDBC（深度思考模式的数据库直查工具使用，与 center-data 引用方式一致） -->
+        <dependency>
+            <groupId>com.clickhouse</groupId>
+            <artifactId>clickhouse-jdbc</artifactId>
+            <version>0.6.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.lz4</groupId>
+            <artifactId>lz4-java</artifactId>
+            <version>1.8.0</version>
+        </dependency>
+
         <!-- Redis (for vector store, chat memory, caching) -->
         <!-- 使用直接依赖替代 spring-boot-starter-data-redis，因为 sandbox 限制无法下载 4.0.7 starter POM -->
         <dependency>

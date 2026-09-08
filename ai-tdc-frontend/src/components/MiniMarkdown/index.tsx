@@ -8,7 +8,7 @@ interface MiniMarkdownProps {
 /**
  * 轻量级 Markdown 渲染组件。
  *
- * 仅覆盖本项目 dashboard / skills 页面用到的语法子集:
+ * 仅覆盖本项目 skills 页面用到的语法子集:
  *  - 代码块 ``` fenced code ```
  *  - 标题 # / ## / ###
  *  - 引用 >

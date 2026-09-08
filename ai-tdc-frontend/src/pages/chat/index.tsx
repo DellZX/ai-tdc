@@ -92,8 +92,6 @@ const TOOL_STATUS_META: Record<
   error: { icon: <CloseCircleOutlined />, color: 'error', label: '失败' },
 }
 
-// AI 音乐模式已独立为工作流页面（菜单「AI 音乐」），此处不再提供对话内音乐模式入口
-
 /**
  * 工具调用链展示：整体一个可展开/收起的块（类似"思考过程"样式），
  * 收起时只显示一行摘要（工具数 + 总体状态），展开后显示每个工具的
@@ -1089,8 +1087,6 @@ function ChatPage() {
                   </>
                 }
               />
-
-              {/* AI 音乐已独立为工作流页面，由侧边菜单「AI 音乐」进入 */}
 
               {activeSkill && (
                 <Tag

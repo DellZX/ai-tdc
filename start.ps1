@@ -3,7 +3,7 @@
     AI-TDC one-click start script
 .DESCRIPTION
     1. Stop processes on ports 8280 and 5173
-    2. Start backend with local JDK 25 and Maven in local profile
+    2. Start backend with local JDK 25 and Maven, config pulled from Nacos (ai-tdc-test.yaml, NACOS_NAMESPACE=test)
     3. Start frontend Vite dev server
     4. Wait until both services are ready and print logs and URLs
 #>
@@ -119,10 +119,13 @@ Write-Host "  Log dir   = $LogDir" -ForegroundColor Gray
 $backendRunnerLines = @(
     ". `"$ProjectRoot\env.ps1`" | Out-Null",
     "Set-Location `"$BackendDir`"",
+    '# 本地启动直接使用测试环境配置:启动时从 Nacos 拉取 ai-tdc-test.yaml(已上传),不再使用 local profile',
+    '# 本地实例同样注册到 test 命名空间(127.0.0.1:8280, group=CENTER_SERVER_GROUP)',
+    '$env:NACOS_NAMESPACE = "test"',
     'mvn -q clean package -DskipTests "-Dmaven.compiler.encoding=UTF-8"',
     "if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }",
     # 用 JAR 运行，避免 IDE 的 JDT 语言服务器污染 target/classes 导致运行时 ClassNotFoundException/TypeNotPresentException
-    "java -jar `"target\ai-tdc-backend-0.0.1-SNAPSHOT.jar`" --spring.profiles.active=local"
+    "java -jar `"target\ai-tdc-backend-0.0.1-SNAPSHOT.jar`""
 )
 $frontendRunnerLines = @(
     "Set-Location `"$FrontendDir`"",

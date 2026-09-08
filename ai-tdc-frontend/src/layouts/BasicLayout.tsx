@@ -5,9 +5,6 @@ import {
   MessageOutlined,
   FileSearchOutlined,
   TeamOutlined,
-  DashboardOutlined,
-  DatabaseOutlined,
-  CustomerServiceOutlined,
   FieldTimeOutlined,
 } from '@ant-design/icons'
 import './BasicLayout.css'
@@ -15,11 +12,8 @@ import './BasicLayout.css'
 const { Sider, Content } = Layout
 
 const menuItems = [
-  { key: '/dashboard', icon: <DashboardOutlined />, label: '工作台' },
   { key: '/chat', icon: <MessageOutlined />, label: '对话' },
-  { key: '/ai-music', icon: <CustomerServiceOutlined />, label: 'AI 音乐' },
   { key: '/knowledge', icon: <FileSearchOutlined />, label: '知识库' },
-  { key: '/workspace', icon: <DatabaseOutlined />, label: '数据沙箱' },
   { key: '/skills', icon: <TeamOutlined />, label: 'Skill 社区' },
   { key: '/innovation', icon: <FieldTimeOutlined />, label: '定时任务' },
 ]

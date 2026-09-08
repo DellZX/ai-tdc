@@ -1,7 +1,7 @@
 -- ============================================================================
 -- AI-TDC PostgreSQL 建表脚本
 -- 数据库: ai_tdc (42.192.210.146:5432)
--- 包含: pgvector扩展、RAG文档向量、对话历史、MCP工具日志、音乐历史
+-- 包含: pgvector扩展、RAG文档向量、对话历史、MCP工具日志
 -- 创建者: ai-tdc
 -- 创建日期: 2026-07-07
 -- ============================================================================
@@ -139,41 +139,6 @@ COMMENT ON COLUMN ai_td_mcp_tool_log.error_msg IS '错误信息';
 COMMENT ON COLUMN ai_td_mcp_tool_log.is_deleted IS '逻辑删除：0未删除/1已删除';
 COMMENT ON COLUMN ai_td_mcp_tool_log.created_at IS '创建时间';
 COMMENT ON COLUMN ai_td_mcp_tool_log.updated_at IS '更新时间';
-
--- ============================================================================
--- 音乐生成历史记录表
--- ============================================================================
-CREATE TABLE IF NOT EXISTS ai_td_music_history (
-    id          BIGSERIAL PRIMARY KEY,
-    prompt      VARCHAR(500) NOT NULL,
-    lyrics      TEXT,
-    title       VARCHAR(100),
-    style       VARCHAR(50),
-    mode        VARCHAR(20),
-    task_id     VARCHAR(128),
-    audio_url   VARCHAR(512),
-    status      VARCHAR(20) NOT NULL DEFAULT 'pending',
-    is_deleted  SMALLINT NOT NULL DEFAULT 0,
-    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX IF NOT EXISTS idx_music_task_id ON ai_td_music_history (task_id);
-CREATE INDEX IF NOT EXISTS idx_music_created_at ON ai_td_music_history (created_at);
-
-COMMENT ON TABLE ai_td_music_history IS 'AI音乐生成历史记录';
-COMMENT ON COLUMN ai_td_music_history.id IS '主键ID';
-COMMENT ON COLUMN ai_td_music_history.prompt IS '音乐描述提示词';
-COMMENT ON COLUMN ai_td_music_history.lyrics IS '自定义歌词';
-COMMENT ON COLUMN ai_td_music_history.title IS '歌曲标题';
-COMMENT ON COLUMN ai_td_music_history.style IS '音乐风格';
-COMMENT ON COLUMN ai_td_music_history.mode IS '生成模式：custom/auto';
-COMMENT ON COLUMN ai_td_music_history.task_id IS 'MiniMax任务ID';
-COMMENT ON COLUMN ai_td_music_history.audio_url IS '音频文件URL';
-COMMENT ON COLUMN ai_td_music_history.status IS '任务状态：pending/processing/completed/failed';
-COMMENT ON COLUMN ai_td_music_history.is_deleted IS '逻辑删除：0未删除/1已删除';
-COMMENT ON COLUMN ai_td_music_history.created_at IS '创建时间';
-COMMENT ON COLUMN ai_td_music_history.updated_at IS '更新时间';
 
 -- ============================================================================
 -- 数据沙箱 - 数据集主表（AI 对话中抓取的任意 URL 数据，结构化落库于此）

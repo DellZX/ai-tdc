@@ -48,6 +48,28 @@ public class NacosDiscoveryConfig {
     @Value("${tdc.api.nacos.namespace}")
     private String namespace;
 
+    /**
+     * 注册到 Nacos 的分组,必须与 gateway 服务发现的分组一致才能被发现.
+     * center-data 注册在 CENTER_SERVER_GROUP,ai-tdc 跟随同组.
+     */
+    @Value("${tdc.api.nacos.register-group:CENTER_SERVER_GROUP}")
+    private String registerGroup;
+
+    /**
+     * 注册 IP.本地开发默认 127.0.0.1(仅同机可用);
+     * 服务器部署必须通过环境变量 NACOS_REGISTER_IP 注入真实 IP,
+     * 否则 gateway 拿到回环地址会调用到自己,导致路由不通.
+     */
+    @Value("${tdc.api.nacos.register-ip:127.0.0.1}")
+    private String registerIp;
+
+    /**
+     * 注册开关.默认开启(本地与服务器均注册);
+     * 仅在不希望本实例被服务发现时设为 false.
+     */
+    @Value("${tdc.api.nacos.register-enabled:true}")
+    private boolean registerEnabled;
+
     @Value("${spring.application.name:ai-tdc}")
     private String applicationName;
 
@@ -103,15 +125,20 @@ public class NacosDiscoveryConfig {
             log.info("CLI 模式(server.port={}),跳过 Nacos 注册", serverPort);
             return;
         }
+        if (!registerEnabled) {
+            log.info("Nacos 注册已关闭(td.api.nacos.register-enabled=false),跳过注册");
+            return;
+        }
         try {
             namingService = namingService();
             Instance instance = new Instance();
-            instance.setIp("127.0.0.1");
+            instance.setIp(registerIp);
             instance.setPort(serverPort);
             instance.setWeight(1.0);
-            namingService.registerInstance(applicationName, instance);
+            // 指定 group 注册(与 center-data 同组),默认 DEFAULT_GROUP 会导致 gateway 发现不到
+            namingService.registerInstance(applicationName, registerGroup, instance);
             registered = true;
-            log.info("已注册服务 {} -> 127.0.0.1:{}", applicationName, serverPort);
+            log.info("已注册服务 {} -> {}:{} (group={})", applicationName, registerIp, serverPort, registerGroup);
         } catch (NacosException e) {
             // 注册失败不影响主流程,仅记录错误(ai-tdc 仍可作为纯消费方运行)
             log.error("注册到 Nacos 失败: {}", e.getMessage(), e);
@@ -127,7 +154,7 @@ public class NacosDiscoveryConfig {
             return;
         }
         try {
-            namingService.deregisterInstance(applicationName, "127.0.0.1", serverPort);
+            namingService.deregisterInstance(applicationName, registerGroup, registerIp, serverPort);
             log.info("已从 Nacos 注销服务 {}", applicationName);
         } catch (NacosException e) {
             log.warn("注销 Nacos 服务失败: {}", e.getMessage());

@@ -5,7 +5,6 @@
 --   第一层  ai-tdc              (parent_id = 0, 根节点)
 --   第二层  ai-tdc:chat         (chat 模块操作)
 --           ai-tdc:agent        (agent 模块操作)
---           ai-tdc:music        (music 模块操作)
 --           ai-tdc:mcp          (mcp 模块操作)
 --           ai-tdc:rag          (rag 模块操作)
 --
@@ -39,6 +38,15 @@ WHERE a.pattern IN ('/ai-tdc/agent/**', '/ai-tdc/music/**', '/ai-tdc/mcp/**');
 DELETE FROM backend_api
 WHERE pattern IN ('/ai-tdc/agent/**', '/ai-tdc/music/**', '/ai-tdc/mcp/**');
 
+-- 清理已下线的 music 模块注册数据（AI 音乐能力整体下线，含对话工具）
+DELETE bao, bo
+FROM backend_operation bo
+LEFT JOIN backend_api_operation bao ON bao.operation_id = bo.id
+WHERE bo.name = 'ai-tdc:music';
+
+DELETE FROM backend_api
+WHERE pattern IN ('/ai-tdc/music/generate', '/ai-tdc/music/status/*', '/ai-tdc/music/history');
+
 -- ---------------------------------------------------------------------------
 -- 1. 第一层：ai-tdc 根节点
 -- ---------------------------------------------------------------------------
@@ -58,11 +66,6 @@ INSERT INTO backend_operation (parent_id, name, description, created_at, updated
 SELECT id, 'ai-tdc:agent', 'AI-TDC 智能体模块', NOW(), NOW()
 FROM backend_operation WHERE name = 'ai-tdc'
 ON DUPLICATE KEY UPDATE description = 'AI-TDC 智能体模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:music', 'AI-TDC 音乐生成模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 音乐生成模块', updated_at = NOW();
 
 INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
 SELECT id, 'ai-tdc:mcp', 'AI-TDC MCP 工具模块', NOW(), NOW()
@@ -105,19 +108,6 @@ ON DUPLICATE KEY UPDATE description = '智能体列表', updated_at = NOW();
 INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
 VALUES ('/ai-tdc/agent/workflow/run', 3, '工作流执行', NOW(), NOW())
 ON DUPLICATE KEY UPDATE description = '工作流执行', updated_at = NOW();
-
--- === music 模块 ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/music/generate', 3, '生成 AI 音乐', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '生成 AI 音乐', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/music/status/*', 1, '查询音乐任务状态 (路径参数)', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '查询音乐任务状态 (路径参数)', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/music/history', 1, '音乐生成历史', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '音乐生成历史', updated_at = NOW();
 
 -- === mcp 模块 ===
 INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
@@ -186,13 +176,6 @@ SELECT a.id, o.id, NOW(), NOW()
 FROM backend_api a
 JOIN backend_operation o ON o.name = 'ai-tdc:agent'
 WHERE a.pattern IN ('/ai-tdc/agent/data-analysis', '/ai-tdc/agent/agents', '/ai-tdc/agent/workflow/run')
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:music'
-WHERE a.pattern IN ('/ai-tdc/music/generate', '/ai-tdc/music/status/*', '/ai-tdc/music/history')
 ON DUPLICATE KEY UPDATE updated_at = NOW();
 
 INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
