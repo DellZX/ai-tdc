@@ -44,10 +44,26 @@ public class ChatController {
         this.turnReplayService = turnReplayService;
     }
 
+    /**
+     * SSE 流式对话。
+     *
+     * <p>响应头说明：
+     * <ul>
+     *   <li>Cache-Control 追加 no-transform：HTTP 标准指令，禁止中间层改写响应体。
+     *       前端开发服务器的 gzip 压缩中间件见到该标记会跳过本响应——
+     *       否则整条 SSE 流会被压缩层缓冲到结束才一次性下发，前端失去打字机流式效果</li>
+     *   <li>X-Accel-Buffering: no：生产环境 nginx 反代默认缓冲代理响应，
+     *       该头通知 nginx 对本响应禁用缓冲，保证每个 chunk 立即透传</li>
+     * </ul>
+     */
     @PostMapping(value = "/send", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> send(
             @Valid @RequestBody ChatRequest request,
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            jakarta.servlet.http.HttpServletResponse servletResponse) {
+        servletResponse.setHeader(org.springframework.http.HttpHeaders.CACHE_CONTROL,
+            "no-cache, no-store, max-age=0, must-revalidate, no-transform");
+        servletResponse.setHeader("X-Accel-Buffering", "no");
         return chatApplicationService.send(request, authHeader);
     }
 

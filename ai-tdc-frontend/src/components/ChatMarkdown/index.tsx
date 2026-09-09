@@ -98,20 +98,160 @@ function splitThinking(source: string): { type: 'text' | 'thinking'; text: strin
   return segs
 }
 
+/**
+ * 解析 echarts 代码块为 option 对象。
+ * 模型输出不一定都是严格 JSON：可能混入 JS 箭头函数（如 valueFormatter: v => ...）、
+ * 注释、尾逗号。先严格 JSON.parse，失败后净化重试；仍失败返回 null 回退代码块。
+ */
+function parseEchartsOption(code: string): Record<string, unknown> | null {
+  const asObject = (v: unknown): Record<string, unknown> | null =>
+    v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+
+  const text = code.trim()
+
+  try {
+    return asObject(JSON.parse(text))
+  } catch {
+    /* 走宽松净化重试 */
+  }
+
+  // 剥离 JS 函数 → 去注释 → 去尾逗号，再重试一次
+  const cleaned = stripJsFunctions(text)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:"'\\\w])\/\/[^\n]*/g, '$1')
+    .replace(/,(\s*[}\]])/g, '$1')
+
+  try {
+    return asObject(JSON.parse(cleaned))
+  } catch {
+    return null
+  }
+}
+
+/** 把文本里的 JS 函数表达式（箭头函数 / function 声明）整体替换为 null，字符串内容原样保留 */
+function stripJsFunctions(text: string): string {
+  let out = ''
+  let i = 0
+
+  while (i < text.length) {
+    const ch = text[i]
+
+    // 字符串字面量整体拷贝，内部不做任何处理
+    if (ch === '"' || ch === "'") {
+      const end = skipString(text, i)
+      out += text.slice(i, end)
+      i = end
+      continue
+    }
+
+    // 箭头函数：回退吃掉参数（v 或 (a, b)），表达式体替换为 null
+    if (ch === '=' && text[i + 1] === '>') {
+      out = out.replace(/[\s]*([A-Za-z_$][\w$]*|\([^)]*\))[\s]*$/, '')
+      out += 'null'
+      i = skipExpression(text, i + 2)
+      continue
+    }
+
+    // function 声明：跳过函数名、(参数)、{函数体}，替换为 null
+    if (/^function[\s\w$]*\(/.test(text.slice(i, i + 60))) {
+      let j = i + 8
+      const name = /^\s*[\w$]+/.exec(text.slice(j))
+      if (name) j += name[0].length
+      while (j < text.length && text[j] !== '(') j++
+      if (text[j] === '(') j = skipPaired(text, j)
+      while (j < text.length && /\s/.test(text[j])) j++
+      if (text[j] === '{') j = skipPaired(text, j)
+      out += 'null'
+      i = j
+      continue
+    }
+
+    out += ch
+    i++
+  }
+
+  return out
+}
+
+/** 从 pos 开始跳过表达式（箭头函数右侧），停在深度归零的 , } ] 处 */
+function skipExpression(text: string, pos: number): number {
+  let depth = 0
+
+  while (pos < text.length) {
+    const ch = text[pos]
+
+    if (ch === '"' || ch === "'") {
+      pos = skipString(text, pos)
+      continue
+    }
+
+    if (ch === '(' || ch === '[' || ch === '{') depth++
+    else if (ch === ')' || ch === ']' || ch === '}') {
+      if (depth === 0) break
+      depth--
+    } else if (ch === ',' && depth === 0) break
+
+    pos++
+  }
+
+  return pos
+}
+
+/** 从 text[pos]（应为 ( [ { 之一）跳到配对结束符之后，正确处理字符串与转义 */
+function skipPaired(text: string, pos: number): number {
+  const pairs: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
+  const open = text[pos]
+  const close = pairs[open]
+  let depth = 0
+  let i = pos
+
+  while (i < text.length) {
+    const ch = text[i]
+
+    if (ch === '"' || ch === "'") {
+      i = skipString(text, i)
+      continue
+    }
+
+    if (ch === open) depth++
+    else if (ch === close) {
+      depth--
+      if (depth === 0) return i + 1
+    }
+
+    i++
+  }
+
+  return i
+}
+
+/** 跳过字符串字面量，返回结束引号之后的位置（处理 \ 转义） */
+function skipString(text: string, start: number): number {
+  const quote = text[start]
+  let i = start + 1
+
+  while (i < text.length) {
+    if (text[i] === '\\') {
+      i += 2
+      continue
+    }
+    if (text[i] === quote) return i + 1
+    i++
+  }
+
+  return i
+}
+
 /** 代码块分发：根据围栏语言决定渲染方式，兜底为带复制功能的普通代码块 */
 function BlockCode(props: ComponentPropsWithoutRef<'pre'>) {
   const { children, ...rest } = props
   const { language, codeText } = extractCodeMeta(children)
 
-  // 数据图表：`echarts` + 合法 JSON → 渲染真实图表；解析失败则回退代码块，内容不丢失
+  // 数据图表：`echarts` + 可解析 option → 渲染真实图表；解析失败则回退代码块，内容不丢失
   if (language === 'echarts') {
-    try {
-      const parsed = JSON.parse(codeText) as unknown
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return <ChatEChart option={parsed as EChartsOption} />
-      }
-    } catch {
-      /* 回退到普通代码块 */
+    const parsed = parseEchartsOption(codeText)
+    if (parsed) {
+      return <ChatEChart option={parsed as EChartsOption} />
     }
   }
 

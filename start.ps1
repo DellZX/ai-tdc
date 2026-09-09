@@ -2,23 +2,19 @@
 .SYNOPSIS
     AI-TDC one-click start script
 .DESCRIPTION
-    1. Stop processes on ports 8280 and 5173
+    1. Stop process on port 8280
     2. Start backend with local JDK 25 and Maven, config pulled from Nacos (ai-tdc-test.yaml, NACOS_NAMESPACE=test)
-    3. Start frontend Vite dev server
-    4. Wait until both services are ready and print logs and URLs
+    3. Wait until the backend is ready and print logs and URLs
+    Note: frontend is NOT started by this script anymore.
 #>
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BackendPort = 8280
-$FrontendPort = 5173
 $LogDir = Join-Path $ProjectRoot ".logs"
 $BackendLog = Join-Path $LogDir "backend.log"
 $BackendErrLog = Join-Path $LogDir "backend.err.log"
-$FrontendLog = Join-Path $LogDir "frontend.log"
-$FrontendErrLog = Join-Path $LogDir "frontend.err.log"
 $BackendRunner = Join-Path $LogDir "start-backend.ps1"
-$FrontendRunner = Join-Path $LogDir "start-frontend.ps1"
 
 function Stop-PortProcess($port) {
     $connections = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
@@ -95,7 +91,6 @@ Write-Host "`n[2/4] Preparing environment..." -ForegroundColor Cyan
 $JdkPath = Join-Path $ProjectRoot ".tools\jdk-25"
 $MavenPath = "D:\maven\apache-maven-3.9.11\bin\mvn.cmd"
 $BackendDir = Join-Path $ProjectRoot "ai-tdc-backend"
-$FrontendDir = Join-Path $ProjectRoot "ai-tdc-frontend"
 
 if (-not (Test-Path $JdkPath)) {
     throw "JDK 25 not found: $JdkPath"
@@ -107,10 +102,7 @@ if (-not (Test-Path $MavenPath)) {
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 Clear-LogFile $BackendLog
 Clear-LogFile $BackendErrLog
-Clear-LogFile $FrontendLog
-Clear-LogFile $FrontendErrLog
 Clear-LogFile $BackendRunner
-Clear-LogFile $FrontendRunner
 
 Write-Host "  JAVA_HOME = $JdkPath" -ForegroundColor Gray
 Write-Host "  Maven     = $MavenPath" -ForegroundColor Gray
@@ -127,36 +119,24 @@ $backendRunnerLines = @(
     # 用 JAR 运行，避免 IDE 的 JDT 语言服务器污染 target/classes 导致运行时 ClassNotFoundException/TypeNotPresentException
     "java -jar `"target\ai-tdc-backend-0.0.1-SNAPSHOT.jar`""
 )
-$frontendRunnerLines = @(
-    "Set-Location `"$FrontendDir`"",
-    "npm run dev"
-)
 
 Set-Content -Path $BackendRunner -Value $backendRunnerLines -Encoding UTF8
-Set-Content -Path $FrontendRunner -Value $frontendRunnerLines -Encoding UTF8
 
-Write-Host "`n[3/4] Starting backend and frontend..." -ForegroundColor Cyan
+Write-Host "`n[3/4] Starting backend..." -ForegroundColor Cyan
 $backendProcess = Start-LoggedProcess "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $BackendRunner) $BackendDir $BackendLog $BackendErrLog
 
-$frontendProcess = Start-LoggedProcess "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $FrontendRunner) $FrontendDir $FrontendLog $FrontendErrLog
-
 Write-Host "  Backend PID: $($backendProcess.Id)" -ForegroundColor Gray
-Write-Host "  Frontend PID: $($frontendProcess.Id)" -ForegroundColor Gray
 
 Write-Host "`n[4/4] Waiting for services..." -ForegroundColor Cyan
 $backendReady = Wait-Ready "http://localhost:8280/actuator/health" "backend" $backendProcess 60
-$frontendReady = Wait-Ready "http://localhost:5173" "frontend" $frontendProcess 30
 
 Write-Host "`n===== Start Result =====" -ForegroundColor Green
 Write-Host "  Backend:   http://localhost:8280" -ForegroundColor White
-Write-Host "  Frontend:  http://localhost:5173" -ForegroundColor White
 Write-Host "  Health:    http://localhost:8280/actuator/health" -ForegroundColor Gray
 Write-Host "  Backend log: $BackendLog" -ForegroundColor Gray
 Write-Host "  Backend err: $BackendErrLog" -ForegroundColor Gray
-Write-Host "  Frontend log: $FrontendLog" -ForegroundColor Gray
-Write-Host "  Frontend err: $FrontendErrLog" -ForegroundColor Gray
 
-if (-not $backendReady -or -not $frontendReady) {
+if (-not $backendReady) {
     Write-Host "`nStartup did not complete successfully. Please check the log files first." -ForegroundColor Yellow
     exit 1
 }
