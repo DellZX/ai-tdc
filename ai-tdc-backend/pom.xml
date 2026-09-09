@@ -194,6 +194,43 @@
             <artifactId>htmlunit</artifactId>
             <version>3.11.0</version>
         </dependency>
+
+        <!-- POI: AI 文档生成(Word docx / Excel xlsx),调研报告等场景 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.3.0</version>
+        </dependency>
+
+        <!-- flexmark: Markdown 解析(AST)与 HTML 渲染,文档生成的中间产物转换。
+             HtmlRenderer 在核心 flexmark 包内,无需额外 renderer 依赖 -->
+        <dependency>
+            <groupId>com.vladsch.flexmark</groupId>
+            <artifactId>flexmark</artifactId>
+            <version>0.64.8</version>
+        </dependency>
+        <dependency>
+            <groupId>com.vladsch.flexmark</groupId>
+            <artifactId>flexmark-ext-tables</artifactId>
+            <version>0.64.8</version>
+        </dependency>
+
+        <!-- openhtmltopdf(社区维护版 io.github.openhtmltopdf): HTML -> PDF 渲染
+             (CSS 分页/中文字体)。该版本基于 PDFBox 3.x,与项目 pdfbox 3.0.3 兼容 -->
+        <dependency>
+            <groupId>io.github.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>1.1.85</version>
+        </dependency>
+
+        <!-- FastDFS 客户端(与 center-data 同款): AI 生成文档附件上传。
+             注意:其自动配置基于 spring.factories,Boot 4.0 不再生效,
+             由 FastdfsClientConfig 手动 @ComponentScan 装配 -->
+        <dependency>
+            <groupId>com.github.tobato</groupId>
+            <artifactId>fastdfs-client</artifactId>
+            <version>1.27.2</version>
+        </dependency>
     </dependencies>
 
     <!--

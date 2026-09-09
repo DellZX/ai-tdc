@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.UserProfileMapper">
+
+    <resultMap id="userProfileResultMap" type="com.aitdc.model.UserProfileFact">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="factType" column="fact_type"/>
+        <result property="factKey" column="fact_key"/>
+        <result property="factValue" column="fact_value"/>
+        <result property="source" column="source"/>
+        <result property="useCount" column="use_count"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, user_id, fact_type, fact_key, fact_value, source, use_count,
+        is_deleted, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.UserProfileFact" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_user_profile
+            (user_id, fact_type, fact_key, fact_value, source, use_count, is_deleted, created_at, updated_at)
+        VALUES
+            (#{userId}, #{factType}, #{factKey}, #{factValue}, #{source}, 0, 0, NOW(), NOW())
+    </insert>
+
+    <!-- stable 在前（CASE 升序），同类型内按 use_count/updated_at 降序 -->
+    <select id="selectByUserId" resultMap="userProfileResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_user_profile
+        WHERE user_id = #{userId}
+          AND is_deleted = 0
+        ORDER BY CASE fact_type WHEN 'stable' THEN 0 ELSE 1 END,
+                 use_count DESC, updated_at DESC
+    </select>
+
+    <select id="selectByKey" resultMap="userProfileResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_user_profile
+        WHERE user_id = #{userId}
+          AND fact_key = #{factKey}
+          AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <update id="updateFact">
+        UPDATE ai_td_user_profile
+        SET fact_value = #{factValue},
+            fact_type = #{factType},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="increaseUseCount">
+        UPDATE ai_td_user_profile
+        SET use_count = use_count + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="deleteByIdAndUser">
+        UPDATE ai_td_user_profile
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND user_id = #{userId}
+          AND is_deleted = 0
+    </update>
+
+    <!-- 动态画像裁剪：保留 use_count/updated_at 最新的 keepCount 条，其余逻辑删除 -->
+    <update id="trimDynamicFacts">
+        UPDATE ai_td_user_profile
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE user_id = #{userId}
+          AND fact_type = 'dynamic'
+          AND is_deleted = 0
+          AND id NOT IN (
+              SELECT id
+              FROM ai_td_user_profile
+              WHERE user_id = #{userId}
+                AND fact_type = 'dynamic'
+                AND is_deleted = 0
+              ORDER BY use_count DESC, updated_at DESC
+              LIMIT #{keepCount}
+          )
+    </update>
+
+</mapper>

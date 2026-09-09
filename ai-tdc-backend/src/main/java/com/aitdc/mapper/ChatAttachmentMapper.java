@@ -1,0 +1,42 @@
+package com.aitdc.mapper;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.aitdc.config.datasource.AiTdcDataSource;
+import com.aitdc.model.ChatAttachment;
+import org.apache.ibatis.annotations.Param;
+
+/**
+ * 对话生成文档附件 Mapper（ai_td_chat_attachment，PostgreSQL）。
+ *
+ * @author ai-tdc
+ * @date 2026-09-08
+ */
+@AiTdcDataSource
+public interface ChatAttachmentMapper {
+
+    /**
+     * 插入附件元数据记录（id 回填到实体）。
+     */
+    int insert(ChatAttachment attachment);
+
+    /**
+     * 按主键查询未删除的附件记录。
+     */
+    ChatAttachment selectById(@Param("id") Long id);
+
+    /**
+     * 分批查询超期未删除的附件（清理任务用）。
+     *
+     * @param cutoffTime 截止时间：created_at 早于该时间的视为超期
+     * @param limit      单批最大条数
+     */
+    List<ChatAttachment> selectExpired(@Param("cutoffTime") LocalDateTime cutoffTime,
+                                       @Param("limit") int limit);
+
+    /**
+     * 按主键逻辑删除附件记录（清理任务用）。
+     */
+    int markDeleted(@Param("id") Long id);
+}

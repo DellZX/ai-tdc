@@ -1,0 +1,1 @@
+{"message":"调用工具 generateWordDocument,fileName 填 FastDFS存储验证测试,content 填以下 Markdown:\n\n# FastDFS存储验证测试\n\n本测试用于验证 FastDFS 文件存储系统的基本功能。\n\n| 测试项 | 结果 |\n|--------|------|\n| 文件上传 | 成功 |\n| 文件下载 | 一致 |\n\n不要输出任何图表或代码块,直接调用工具即可。"}

@@ -1,0 +1,1 @@
+{"message":"调用工具 generatePdfDocument,fileName 填 调研报告测试,content 填以下 Markdown:\n\n# 调研报告测试\n\n本报告验证 PDF 生成与中文渲染。\n\n| 项目 | 结论 |\n|------|------|\n| 中文渲染 | 正常 |\n\n不要输出图表,直接调用工具。"}

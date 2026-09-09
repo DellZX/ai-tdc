@@ -38,6 +38,17 @@ public class Skill {
     private Integer fileCount;
     /** Skill 类型: MARKDOWN_ONLY / WITH_SCRIPTS / WITH_ASSETS。 */
     private String skillType;
+    /** 状态：draft=AI自省草稿待审核 / published=已发布 / rejected=已驳回。 */
+    private String status;
+    /** 被 @技能 调用的次数（使用统计回流）。 */
+    private Integer useCount;
+
+    /** 状态常量：AI 自省生成的草稿 */
+    public static final String STATUS_DRAFT = "draft";
+    /** 状态常量：已发布 */
+    public static final String STATUS_PUBLISHED = "published";
+    /** 状态常量：已驳回 */
+    public static final String STATUS_REJECTED = "rejected";
 
     public Long getId() {
         return id;
@@ -205,5 +216,21 @@ public class Skill {
 
     public void setSkillType(String skillType) {
         this.skillType = skillType;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Integer getUseCount() {
+        return useCount;
+    }
+
+    public void setUseCount(Integer useCount) {
+        this.useCount = useCount;
     }
 }

@@ -130,6 +130,10 @@ public class SkillService {
         s.setIsDeleted(0);
         s.setDownloads(0);
         s.setFeishuEnabled(0);
+        // 状态兜底：用户手工创建默认已发布；AI 自省草稿由调用方显式设为 draft
+        if (s.getStatus() == null) {
+            s.setStatus(Skill.STATUS_PUBLISHED);
+        }
         s.setCreatedAt(LocalDateTime.now());
         s.setUpdatedAt(LocalDateTime.now());
         if (s.getCatalog() == null) {
@@ -137,6 +141,33 @@ public class SkillService {
         }
         skillMapper.insertSkill(s);
         return s;
+    }
+
+    // ======================== Skill 草稿审核 + 使用统计回流 ========================
+
+    /** 按名称精确查询（含草稿，供自省生成草稿时查重，名称唯一） */
+    public Skill findByName(String name) {
+        return skillMapper.selectByName(name);
+    }
+
+    /** 待审核的 AI 自省草稿列表（审核管理页用） */
+    public List<Skill> listDraftSkills() {
+        return skillMapper.selectDrafts();
+    }
+
+    /** 发布草稿（draft→published），仅 draft 状态可流转 */
+    public boolean publishDraft(Long id) {
+        return skillMapper.updateStatus(id, Skill.STATUS_PUBLISHED) > 0;
+    }
+
+    /** 驳回草稿（draft→rejected），仅 draft 状态可流转 */
+    public boolean rejectDraft(Long id) {
+        return skillMapper.updateStatus(id, Skill.STATUS_REJECTED) > 0;
+    }
+
+    /** @技能 被调用时使用次数 +1（使用统计回流，供技能市场排序与自省分析） */
+    public void recordSkillUse(Long skillId) {
+        skillMapper.incrementUseCount(skillId);
     }
 
     public boolean deleteSkill(Long id, Integer userId) {
@@ -203,6 +234,8 @@ public class SkillService {
         dto.put("size_bytes", skill.getSizeBytes());
         dto.put("file_count", skill.getFileCount());
         dto.put("skill_type", skill.getSkillType());
+        dto.put("status", skill.getStatus());
+        dto.put("use_count", skill.getUseCount());
         return dto;
     }
 

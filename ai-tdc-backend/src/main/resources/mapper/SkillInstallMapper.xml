@@ -64,7 +64,7 @@
         SELECT s.id, s.name, s.description, s.author, s.downloads, s.tags, s.is_public,
                s.feishu_enabled, s.system_prompt, s.overview, s.catalog, s.content, s.example,
                s.is_deleted, s.owner_id, s.created_at, s.updated_at,
-               s.version, s.size_bytes, s.file_count, s.skill_type
+               s.version, s.size_bytes, s.file_count, s.skill_type, s.status, s.use_count
         FROM ai_td_skill s
         INNER JOIN ai_td_skill_install si ON s.id = si.skill_id
         WHERE si.user_id = #{userId}

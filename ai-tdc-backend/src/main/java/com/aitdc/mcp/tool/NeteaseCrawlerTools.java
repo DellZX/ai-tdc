@@ -12,11 +12,12 @@ import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 网易爬虫工具集。
- * 对应 center-data 后端 3 个网易相关 Controller：
+ * 对应 center-data 后端 4 个网易相关 Controller：
  * <ul>
  *   <li>NeteaseCrawlerController：/center-data/backend/netease/crawler/* 网易爬虫通用接口</li>
  *   <li>NeteaseAdvisorArtistController：/center-data/backend/artist/netease/advisor-artist/* 网易推歌艺人接口</li>
  *   <li>NeteaseTrackCompareController：/center-data/backend/lab-dmh-data/netease/* 网易版权歌曲比对接口</li>
+ *   <li>NeteasePlatformSearchController：/center-data/backend/netease/platform-search/* 网易全量曲库平台搜索</li>
  * </ul>
  *
  * <p>URL 拼接规则：base-url 已含 /center-data 前缀（见 application-local.yml），
@@ -379,5 +380,18 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
         Map<String, String> params = params();
         params.put("tsid", tsid);
         return executeGet("checkTsid", "/backend/lab-dmh-data/netease/check-tsid", params);
+    }
+
+    // ==================== NeteasePlatformSearchController：网易平台搜索接口 ====================
+
+    @Tool(description = "按歌曲名关键词在网易全量曲库中搜索（代理外部爬虫平台搜索）。"
+            + "当用户想查某首歌在网易云全量曲库（而非推歌池）中的歌曲ID、专辑、艺人等信息时使用。"
+            + "注意：与推歌池接口不同源；不分页、不排序，按爬虫返回顺序返回。"
+            + "参数：track_name（歌曲名关键词，必填）")
+    public String searchNeteasePlatform(
+            @ToolParam(description = "歌曲名关键词") String trackName) {
+        Map<String, String> params = params();
+        params.put("track_name", trackName);
+        return executeGet("searchNeteasePlatform", "/backend/netease/platform-search/search", params);
     }
 }

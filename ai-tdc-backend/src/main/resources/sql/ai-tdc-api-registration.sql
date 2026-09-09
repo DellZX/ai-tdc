@@ -87,6 +87,16 @@ SELECT id, 'ai-tdc:feishu', 'AI-TDC 飞书推送模块', NOW(), NOW()
 FROM backend_operation WHERE name = 'ai-tdc'
 ON DUPLICATE KEY UPDATE description = 'AI-TDC 飞书推送模块', updated_at = NOW();
 
+INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
+SELECT id, 'ai-tdc:user-profile', 'AI-TDC 用户画像模块', NOW(), NOW()
+FROM backend_operation WHERE name = 'ai-tdc'
+ON DUPLICATE KEY UPDATE description = 'AI-TDC 用户画像模块', updated_at = NOW();
+
+INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
+SELECT id, 'ai-tdc:reflection', 'AI-TDC 每日自省模块', NOW(), NOW()
+FROM backend_operation WHERE name = 'ai-tdc'
+ON DUPLICATE KEY UPDATE description = 'AI-TDC 每日自省模块', updated_at = NOW();
+
 -- ---------------------------------------------------------------------------
 -- 3. 注册 backend_api 记录（具体路径，无 ** 通配符）
 -- ---------------------------------------------------------------------------
@@ -161,6 +171,48 @@ INSERT INTO backend_api (pattern, http_method_id, description, created_at, updat
 VALUES ('/ai-tdc/feishu/send', 3, '飞书消息发送到指定接收者', NOW(), NOW())
 ON DUPLICATE KEY UPDATE description = '飞书消息发送到指定接收者', updated_at = NOW();
 
+-- === user-profile 模块（问题2：用户画像） ===
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/user-profile/facts', 1, '查看当前用户画像事实', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '查看当前用户画像事实', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/user-profile/facts', 3, '新增/更新画像事实', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '新增/更新画像事实', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/user-profile/facts/*', 6, '删除画像事实 (路径参数)', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '删除画像事实 (路径参数)', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/user-profile/extract', 3, '手动触发画像提炼', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '手动触发画像提炼', updated_at = NOW();
+
+-- === reflection 模块（问题3：每日自省） ===
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/reflection/reports', 1, '自省报告列表', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '自省报告列表', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/reflection/skill-drafts', 1, '待审核 Skill 草稿列表', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '待审核 Skill 草稿列表', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/reflection/skill-drafts/*/publish', 3, '发布 Skill 草稿', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '发布 Skill 草稿', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/reflection/skill-drafts/*/reject', 3, '驳回 Skill 草稿', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '驳回 Skill 草稿', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/reflection/run', 3, '手动触发每日自省', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '手动触发每日自省', updated_at = NOW();
+
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/reflection/coverage-check', 3, '手动触发工具覆盖率校验', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '手动触发工具覆盖率校验', updated_at = NOW();
+
 -- ---------------------------------------------------------------------------
 -- 4. 关联 API 与操作 (backend_api_operation)
 -- ---------------------------------------------------------------------------
@@ -204,6 +256,24 @@ SELECT a.id, o.id, NOW(), NOW()
 FROM backend_api a
 JOIN backend_operation o ON o.name = 'ai-tdc:feishu'
 WHERE a.pattern IN ('/ai-tdc/feishu/notify', '/ai-tdc/feishu/send')
+ON DUPLICATE KEY UPDATE updated_at = NOW();
+
+INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
+SELECT a.id, o.id, NOW(), NOW()
+FROM backend_api a
+JOIN backend_operation o ON o.name = 'ai-tdc:user-profile'
+WHERE (a.pattern = '/ai-tdc/user-profile/facts' AND a.http_method_id IN (1, 3))
+   OR (a.pattern = '/ai-tdc/user-profile/facts/*' AND a.http_method_id = 6)
+   OR a.pattern = '/ai-tdc/user-profile/extract'
+ON DUPLICATE KEY UPDATE updated_at = NOW();
+
+INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
+SELECT a.id, o.id, NOW(), NOW()
+FROM backend_api a
+JOIN backend_operation o ON o.name = 'ai-tdc:reflection'
+WHERE a.pattern IN ('/ai-tdc/reflection/reports', '/ai-tdc/reflection/skill-drafts',
+                    '/ai-tdc/reflection/skill-drafts/*/publish', '/ai-tdc/reflection/skill-drafts/*/reject',
+                    '/ai-tdc/reflection/run', '/ai-tdc/reflection/coverage-check')
 ON DUPLICATE KEY UPDATE updated_at = NOW();
 
 -- ---------------------------------------------------------------------------

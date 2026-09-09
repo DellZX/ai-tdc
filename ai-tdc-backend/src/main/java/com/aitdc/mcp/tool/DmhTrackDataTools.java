@@ -1,6 +1,8 @@
 package com.aitdc.mcp.tool;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -370,6 +372,60 @@ public class DmhTrackDataTools {
                 tdcApiClient.get("/backend/dmh-track-data/customize-config"));
     }
 
+    @Tool(description = "保存当前用户的歌曲数据个性化配置（工作台展示偏好）。"
+            + "当用户想调整工作台的汇总指标、平台筛选、热门歌曲/飙升歌曲/热门艺人板块或数字显示方式时使用。"
+            + "参数：summary_metrics（汇总指标编码列表，如 [1,2,3]，可选）、"
+            + "selected_platforms（展示的平台ID列表，可选）、"
+            + "top_songs_enabled/top_songs_limit/top_songs_change_rate_threshold（热门歌曲板块开关/条数/变化率阈值，可选）、"
+            + "soaring_songs_enabled/soaring_songs_play_threshold（飙升歌曲板块开关/播放量阈值，可选）、"
+            + "top_artists_enabled/top_artists_limit/top_artists_change_rate_threshold（热门艺人板块开关/条数/变化率阈值，可选）、"
+            + "number_format（数字显示方式：0=千分位、1=万/亿简写，可选）。"
+            + "建议先调用 getCustomizeConfig 获取当前配置，调整后再整体保存。")
+    public String saveCustomizeConfig(
+            @ToolParam(description = "汇总指标编码列表，可选，如 [1,2,3]", required = false) String summaryMetrics,
+            @ToolParam(description = "展示的平台ID列表，可选，如 [1,2,3]", required = false) String selectedPlatforms,
+            @ToolParam(description = "热门歌曲板块开关 true/false，可选", required = false) Boolean topSongsEnabled,
+            @ToolParam(description = "热门歌曲展示条数，可选", required = false) Integer topSongsLimit,
+            @ToolParam(description = "热门歌曲变化率阈值，可选", required = false) Double topSongsChangeRateThreshold,
+            @ToolParam(description = "飙升歌曲板块开关 true/false，可选", required = false) Boolean soaringSongsEnabled,
+            @ToolParam(description = "飙升歌曲播放量阈值，可选", required = false) Long soaringSongsPlayThreshold,
+            @ToolParam(description = "热门艺人板块开关 true/false，可选", required = false) Boolean topArtistsEnabled,
+            @ToolParam(description = "热门艺人展示条数，可选", required = false) Integer topArtistsLimit,
+            @ToolParam(description = "热门艺人变化率阈值，可选", required = false) Double topArtistsChangeRateThreshold,
+            @ToolParam(description = "数字显示方式：0=千分位、1=万/亿简写，可选", required = false) Integer numberFormat) {
+        // 后端 @RequestBody 反序列化为 snake_case 契约（CustomizeConfigParam 声明了 @JsonNaming）
+        Map<String, Object> body = new HashMap<>();
+        if (summaryMetrics != null) {
+            body.put("summary_metrics", parseIntegerList(summaryMetrics));
+        }
+        if (selectedPlatforms != null) {
+            body.put("selected_platforms", parseIntegerList(selectedPlatforms));
+        }
+        Map<String, Object> topSongs = new HashMap<>();
+        putBodyIfNotNull(topSongs, "enabled", topSongsEnabled);
+        putBodyIfNotNull(topSongs, "limit", topSongsLimit);
+        putBodyIfNotNull(topSongs, "change_rate_threshold", topSongsChangeRateThreshold);
+        if (!topSongs.isEmpty()) {
+            body.put("top_songs", topSongs);
+        }
+        Map<String, Object> soaringSongs = new HashMap<>();
+        putBodyIfNotNull(soaringSongs, "enabled", soaringSongsEnabled);
+        putBodyIfNotNull(soaringSongs, "play_threshold", soaringSongsPlayThreshold);
+        if (!soaringSongs.isEmpty()) {
+            body.put("soaring_songs", soaringSongs);
+        }
+        Map<String, Object> topArtists = new HashMap<>();
+        putBodyIfNotNull(topArtists, "enabled", topArtistsEnabled);
+        putBodyIfNotNull(topArtists, "limit", topArtistsLimit);
+        putBodyIfNotNull(topArtists, "change_rate_threshold", topArtistsChangeRateThreshold);
+        if (!topArtists.isEmpty()) {
+            body.put("top_artists", topArtists);
+        }
+        putBodyIfNotNull(body, "number_format", numberFormat);
+        return executeWithLog("saveCustomizeConfig", body.toString(), () ->
+                tdcApiClient.post("/backend/dmh-track-data/customize-config", body));
+    }
+
     // ==================== 私有辅助方法 ====================
 
     /**
@@ -411,6 +467,38 @@ public class DmhTrackDataTools {
         } catch (RuntimeException ignored) {
             // 日志记录失败不影响工具调用
             log.warn("tool log failed,不影响主流程", ignored);
+        }
+    }
+
+    /**
+     * 把大模型传入的整数序列字符串解析为 List<Integer>，供 @RequestBody 列表字段直传。
+     * 兼容两种格式："1,2,3" 或 "[1,2,3]"。
+     */
+    private List<Integer> parseIntegerList(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String cleaned = raw.trim();
+        if (cleaned.matches("\\[.*\\]")) {
+            cleaned = cleaned.substring(1, cleaned.length() - 1).trim();
+        }
+        if (cleaned.isEmpty()) {
+            return null;
+        }
+        List<Integer> result = new ArrayList<>();
+        for (String part : cleaned.split(",")) {
+            String s = part.trim();
+            if (!s.isEmpty()) {
+                result.add(Integer.valueOf(s));
+            }
+        }
+        return result;
+    }
+
+    /** 向 JSON body 中放入非 null 值（null 表示不修改该配置项，由后端判断） */
+    private void putBodyIfNotNull(Map<String, Object> body, String key, Object value) {
+        if (value != null) {
+            body.put(key, value);
         }
     }
 }

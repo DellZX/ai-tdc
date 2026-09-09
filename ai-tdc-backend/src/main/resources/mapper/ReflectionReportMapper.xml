@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.ReflectionReportMapper">
+
+    <resultMap id="reflectionReportResultMap" type="com.aitdc.model.ReflectionReport">
+        <id property="id" column="id"/>
+        <result property="reportDate" column="report_date"/>
+        <result property="activeUsers" column="active_users"/>
+        <result property="questionCount" column="question_count"/>
+        <result property="faqJson" column="faq_json"/>
+        <result property="skillDraftsJson" column="skill_drafts_json"/>
+        <result property="toolSuggestionsJson" column="tool_suggestions_json"/>
+        <result property="feishuSent" column="feishu_sent"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, report_date, active_users, question_count, faq_json, skill_drafts_json,
+        tool_suggestions_json, feishu_sent, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.ReflectionReport" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_reflection_report
+            (report_date, active_users, question_count, faq_json, skill_drafts_json,
+             tool_suggestions_json, feishu_sent, created_at, updated_at)
+        VALUES
+            (#{reportDate}, #{activeUsers}, #{questionCount}, #{faqJson}, #{skillDraftsJson},
+             #{toolSuggestionsJson}, 0, NOW(), NOW())
+    </insert>
+
+    <select id="selectByDate" resultMap="reflectionReportResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_reflection_report
+        WHERE report_date = #{reportDate}
+    </select>
+
+    <select id="selectRecent" resultMap="reflectionReportResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_reflection_report
+        ORDER BY report_date DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="markFeishuSent">
+        UPDATE ai_td_reflection_report
+        SET feishu_sent = 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

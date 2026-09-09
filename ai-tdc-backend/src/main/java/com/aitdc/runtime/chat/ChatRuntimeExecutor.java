@@ -181,6 +181,10 @@ public class ChatRuntimeExecutor {
         if (resolved == null) {
             return null;
         }
+
+        // 使用统计回流：@技能 命中即计数，供技能市场排序与自省分析
+        skillService.recordSkillUse(resolved.getId());
+
         StringBuilder ctx = new StringBuilder();
         ctx.append("用户显式调用了技能「").append(resolved.getName()).append("」，你必须严格按照该技能（SKILL.md）的能力与步骤来执行当前任务，不再按默认通用流程回答。\n");
         ctx.append("技能能力如下：\n");

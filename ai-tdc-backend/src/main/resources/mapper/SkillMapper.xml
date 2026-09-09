@@ -25,19 +25,23 @@
         <result property="sizeBytes" column="size_bytes"/>
         <result property="fileCount" column="file_count"/>
         <result property="skillType" column="skill_type"/>
+        <result property="status" column="status"/>
+        <result property="useCount" column="use_count"/>
     </resultMap>
 
     <sql id="allColumns">
         id, name, description, author, downloads, tags, is_public, feishu_enabled,
         system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at,
-        version, size_bytes, file_count, skill_type
+        version, size_bytes, file_count, skill_type, status, use_count
     </sql>
 
+    <!-- 技能市场列表只展示已发布技能，AI 自省草稿(draft)与已驳回(rejected)不对外 -->
     <select id="selectAllPublic" resultMap="skillResultMap">
         SELECT <include refid="allColumns"/>
         FROM ai_td_skill
         WHERE is_public = 1
           AND is_deleted = 0
+          AND status = 'published'
         ORDER BY downloads DESC, id ASC
     </select>
 
@@ -79,6 +83,7 @@
         FROM ai_td_skill
         WHERE is_public = 1
           AND is_deleted = 0
+          AND status = 'published'
           AND (
             name ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
             OR description ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
@@ -92,10 +97,12 @@
     <insert id="insertSkill" parameterType="com.aitdc.model.Skill" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_skill
             (name, description, author, downloads, tags, is_public, feishu_enabled,
-             system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at)
+             system_prompt, overview, catalog, content, example, is_deleted, owner_id,
+             status, use_count, created_at, updated_at)
         VALUES
             (#{name}, #{description}, #{author}, 0, #{tags}, #{isPublic}, 0,
-             #{systemPrompt}, #{overview}, #{catalog}, #{content}, #{example}, 0, #{ownerId}, NOW(), NOW())
+             #{systemPrompt}, #{overview}, #{catalog}, #{content}, #{example}, 0, #{ownerId},
+             #{status}, 0, NOW(), NOW())
     </insert>
 
     <update id="softDeleteSkill">
@@ -118,6 +125,7 @@
         SELECT s.id, s.name, s.author, s.downloads, s.description
         FROM ai_td_skill s
         WHERE s.is_public = 1 AND s.is_deleted = 0
+          AND s.status = 'published'
         <!-- 补充 s.id ASC 作为稳定分页排序的 tiebreaker,避免相同 s.downloads 时翻页漂移 -->
         ORDER BY s.downloads DESC, s.id ASC
         LIMIT 10
@@ -131,6 +139,41 @@
             skill_type = #{skillType},
             updated_at = NOW()
         WHERE id = #{id}
+    </update>
+
+    <!-- 按名称精确查询（含草稿/驳回，自省草稿查重用，名称有唯一约束） -->
+    <select id="selectByName" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE name = #{name}
+    </select>
+
+    <!-- 全部待审核草稿（AI 自省生成，新在前） -->
+    <select id="selectDrafts" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE status = 'draft'
+          AND is_deleted = 0
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <!-- 状态流转：仅 draft 可发布/驳回，保证状态机单向 -->
+    <update id="updateStatus">
+        UPDATE ai_td_skill
+        SET status = #{status},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND status = 'draft'
+          AND is_deleted = 0
+    </update>
+
+    <!-- @技能 调用次数 +1（使用统计回流） -->
+    <update id="incrementUseCount">
+        UPDATE ai_td_skill
+        SET use_count = use_count + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND is_deleted = 0
     </update>
 
 </mapper>

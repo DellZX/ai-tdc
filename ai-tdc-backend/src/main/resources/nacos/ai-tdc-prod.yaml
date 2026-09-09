@@ -1,9 +1,11 @@
 # =====================================================================
-# ai-tdc 生产环境配置
+# ai-tdc 生产环境配置（全量）
 # 上传位置: Nacos -> namespace: prod -> group: CENTER_DATA_GROUP
 # data-id: ai-tdc-prod.yaml
-# 说明: 启动时由 NacosConfigEnvironmentPostProcessor 自动拉取并覆盖本地默认值,
-#       仅当环境变量 NACOS_NAMESPACE=prod 时生效
+# 说明: 启动时由 NacosConfigEnvironmentPostProcessor 自动拉取并注入（最高优先级），
+#       仅当环境变量 NACOS_NAMESPACE=prod 时生效。
+#       本地 application.yml 只保留 Nacos 接入说明（对齐 center-data bootstrap 模式），
+#       所有业务配置统一托管在本文件，勿在 application.yml 里再放同名配置。
 # 注意: 所有 TODO_PROD 标记项必须在上架前替换为生产真实值
 # =====================================================================
 spring:
@@ -51,6 +53,11 @@ spring:
       password: TODO_PROD_REDIS_PASSWORD
       database: 0
 
+# MyBatis(多数据源由 DataSourceConfig 中的 @MapperScan 管理)
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.aitdc.model
+
 # center-data 调用:统一走 Nacos 服务发现(不配 base-url 直连)
 tdc:
   api:
@@ -70,6 +77,40 @@ tdc:
     database: 7
     sentinel-master: redis-pro-centerservice-all
     sentinel-nodes: service-centerservice-pro-sentinels01.taihe.site:26379,service-centerservice-pro-sentinels02.taihe.site:26379,service-centerservice-pro-sentinels03.taihe.site:26379
+
+# 工具执行治理(超时/截断/并发限流) + 联网搜索 + 数据库直查
+ai:
+  tdc:
+    tool:
+      call-timeout-ms: 30000
+      max-result-chars: 8000
+      max-concurrent-per-tool: 2
+      max-concurrent-total: 8
+      acquire-timeout-ms: 5000
+      # Hybrid 分层挂载:直接挂载真实 schema 的高频工具白名单(工具名 = @Tool 方法名)。
+      # 注意:webSearch/searchTables/listDbTables/describeTable/queryDb 为深度思考(deep-research)专用,
+      # 仅 thinking=true 的对话会挂载,普通模式不生效。
+      direct-mount-tools: getSongList,getTrackDetail,getTopSongs,getSoaringSongs,getTopArtists,getPlatformStats,getWorkbenchSummary,getTrackTrend,getSongChart,getSongDouyinUsage,listMonitorTracks,listInfringingTracks,getInfringingSummary,listMonitorSongs,listHotspot,getHotspotDetail,songQuickStats,songBasicInfo,fuzzySearchNeteaseTrack,searchDmhSongs,webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument
+    # AI 文档生成(Word/Excel/PDF 附件):渲染后上传 FastDFS(与 center-data 共用集群)
+    document:
+      # 附件保留天数:超期附件由定时任务(每天 3:30)先删 FastDFS 文件再逻辑删除记录
+      retention-days: 30
+      # PDF 中文字体(单文件 ttf/otf,不支持 ttc;生产服务器需预先部署思源黑体等)
+      pdf-font-path: ""
+      max-content-chars: 200000
+    # TODO_PROD: 联网搜索生产 key(博查/Tavily,建议与测试隔离便于费用归属)
+    websearch:
+      bocha-api-key: TODO_PROD_BOCHA_KEY
+      tavily-api-key: TODO_PROD_TAVILY_KEY
+    # 数据库直查(深度思考专用):ClickHouse 只读。
+    # TODO_PROD: 替换为 AI 专用只读账号(禁止沿用读写账号)
+    dbquery:
+      url: jdbc:clickhouse://10.16.100.155:8123/view_data
+      username: TODO_PROD_CH_USER
+      password: TODO_PROD_CH_PASSWORD
+      allowed-databases: view_data,center_data
+      max-rows: 200
+      timeout-seconds: 30
 
 # 生产环境关闭本地固定密码登录,登录口径统一走 center-data
 ai-tdc:
@@ -102,6 +143,17 @@ feishu:
     dmh-code-compare: AAqKoBi4jKRzP
     task-center: AAqeUUMnGV9EG
     new-track-chart: AAqtRPLD3jxFO
+
+# FastDFS 集群(与 center-data 共用):AI 生成文档附件存储
+# tracker-list: 上传/删除走 tracker 私有协议;domain: 下载走 HTTP 网关拉流
+# TODO_PROD: 若生产有独立 FastDFS 集群,替换为生产 tracker/domain 地址
+fdfs:
+  tracker-list:
+    - 10.16.20.11:22122
+    - 10.16.20.12:22122
+
+fastdfs:
+  domain: https://inside-fastdfs.taihe.com
 
 server:
   port: 8280

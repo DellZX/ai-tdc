@@ -6,6 +6,7 @@ import {
   FileSearchOutlined,
   TeamOutlined,
   FieldTimeOutlined,
+  BulbOutlined,
 } from '@ant-design/icons'
 import './BasicLayout.css'
 
@@ -16,6 +17,7 @@ const menuItems = [
   { key: '/knowledge', icon: <FileSearchOutlined />, label: '知识库' },
   { key: '/skills', icon: <TeamOutlined />, label: 'Skill 社区' },
   { key: '/innovation', icon: <FieldTimeOutlined />, label: '定时任务' },
+  { key: '/reflection', icon: <BulbOutlined />, label: '自我升级' },
 ]
 
 function BasicLayout() {

@@ -51,6 +51,7 @@ import type {
 import { listKbs } from '../../services/rag'
 import type { KbItem } from '../../services/rag.data'
 import { getMyTools } from '../../services/mcp'
+import { getAuthHeaders } from '../../services/request'
 import {
   AI_AVATAR,
   CHAT_MODELS,
@@ -176,6 +177,114 @@ function ToolCallChain({ toolCalls }: { toolCalls: ToolCallInfo[] }) {
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+/** 文档生成工具名（与后端 DocumentTools 的 @Tool 方法名一致） */
+const DOCUMENT_TOOL_NAMES = new Set([
+  'generateWordDocument',
+  'generateExcelDocument',
+  'generatePdfDocument',
+])
+
+/** 文件类型展示配置：角标文案与品牌色 */
+const FILE_TYPE_META: Record<string, { label: string; color: string }> = {
+  docx: { label: 'Word', color: '#2b579a' },
+  xlsx: { label: 'Excel', color: '#217346' },
+  pdf: { label: 'PDF', color: '#d93025' },
+}
+
+/** 从工具调用记录解析出的文档附件信息 */
+interface DocumentAttachmentInfo {
+  attachmentId: number
+  fileName: string
+  fileType: string
+  downloadUrl: string
+}
+
+/**
+ * 从工具调用列表提取生成文档的附件信息（流式与历史回放共用同一渲染依据）。
+ * 工具结果 JSON 由后端 DocumentTools 产出（attachment_id/file_name/file_type/download_url）。
+ */
+function extractDocumentAttachments(toolCalls?: ToolCallInfo[]): DocumentAttachmentInfo[] {
+  if (!toolCalls) return []
+  return toolCalls
+    .filter((tc) => DOCUMENT_TOOL_NAMES.has(tc.toolName) && tc.status === 'success' && tc.result)
+    .map((tc) => {
+      try {
+        const parsed = JSON.parse(tc.result as string)
+        if (parsed.attachment_id && parsed.download_url) {
+          return {
+            attachmentId: parsed.attachment_id,
+            fileName: parsed.file_name || 'AI文档',
+            fileType: parsed.file_type || '',
+            downloadUrl: parsed.download_url,
+          }
+        }
+      } catch {
+        // 结果不是合法 JSON（如被异常截断）时跳过，不阻断渲染
+      }
+      return null
+    })
+    .filter((a): a is DocumentAttachmentInfo => a !== null)
+}
+
+/**
+ * 文档附件卡片：AI 生成的 Word/Excel/PDF 以卡片形式展示，点击下载。
+ * 下载走 fetch 携带 Bearer 头（<a> 标签无法带 Authorization），blob 落地保存。
+ */
+function DocumentAttachmentCards({ attachments }: { attachments: DocumentAttachmentInfo[] }) {
+  const [downloadingId, setDownloadingId] = useState<number | null>(null)
+  if (attachments.length === 0) return null
+
+  const handleDownload = async (att: DocumentAttachmentInfo) => {
+    setDownloadingId(att.attachmentId)
+    try {
+      const resp = await fetch(`/api${att.downloadUrl}`, { headers: getAuthHeaders() })
+      if (!resp.ok) throw new Error(`下载失败（${resp.status}），请重新生成后再试`)
+      const blob = await resp.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = att.fileName
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : '下载失败，请稍后重试')
+    } finally {
+      setDownloadingId(null)
+    }
+  }
+
+  return (
+    <div className="doc-attachment-cards">
+      {attachments.map((att) => {
+        const meta = FILE_TYPE_META[att.fileType] ?? { label: '文件', color: '#595959' }
+        return (
+          <div key={att.attachmentId} className="doc-attachment-card">
+            <div className="doc-attachment-icon" style={{ backgroundColor: meta.color }}>
+              {meta.label}
+            </div>
+            <div className="doc-attachment-info">
+              <div className="doc-attachment-name" title={att.fileName}>
+                {att.fileName}
+              </div>
+              <div className="doc-attachment-type">{meta.label} 文档 · AI 生成</div>
+            </div>
+            <Button
+              type="primary"
+              size="small"
+              loading={downloadingId === att.attachmentId}
+              onClick={() => handleDownload(att)}
+            >
+              下载
+            </Button>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -818,13 +927,14 @@ function ChatPage() {
     if (m.role === 'ai' && !displayContent && hasErrorTool) {
       displayContent = `工具调用失败：${errorTool?.result || '未知错误'}`
     }
+    // AI 生成文档（Word/Excel/PDF）以附件卡片展示在回复内容下方
+    const docAttachments = m.role === 'ai' ? extractDocumentAttachments(m.toolCalls) : []
 
     return {
       key: m.key,
       role: m.role,
       content: displayContent,
       loading: m.role === 'ai' ? m.loading : undefined,
-      streaming: m.role === 'ai' ? m.streaming : undefined,
       // AI 回复用完整 Markdown 渲染（表格/代码高亮/引用等）；用户消息保持纯文本
       messageRender: (content: ReactNode) =>
         m.role === 'ai' ? <ChatMarkdown source={String(content ?? '')} /> : content,
@@ -832,20 +942,24 @@ function ChatPage() {
         m.role === 'ai' && m.toolCalls && m.toolCalls.length > 0 ? (
           <ToolCallChain toolCalls={m.toolCalls} />
         ) : undefined,
-      footer:
-        m.role === 'ai' && m.error ? (
-          <Alert
-            type="error"
-            showIcon
-            message={hasErrorTool ? '工具调用失败' : '请求失败'}
-            description={
-              hasErrorTool
-                ? errorTool?.result
-                : `${m.content || '模型服务调用失败'}。可在下方「模型」中切换其他模型后重新发送试试。`
-            }
-            className="chat-error-alert"
-          />
-        ) : undefined,
+      footer: (
+        <>
+          {docAttachments.length > 0 && <DocumentAttachmentCards attachments={docAttachments} />}
+          {m.role === 'ai' && m.error ? (
+            <Alert
+              type="error"
+              showIcon
+              message={hasErrorTool ? '工具调用失败' : '请求失败'}
+              description={
+                hasErrorTool
+                  ? errorTool?.result
+                  : `${m.content || '模型服务调用失败'}。可在下方「模型」中切换其他模型后重新发送试试。`
+              }
+              className="chat-error-alert"
+            />
+          ) : null}
+        </>
+      ),
     }
   })
 

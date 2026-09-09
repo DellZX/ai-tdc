@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
+import com.aitdc.service.userprofile.UserProfileService;
 
 /**
  * 统一管理聊天运行时的系统提示词。
@@ -14,9 +15,11 @@ import com.aitdc.service.SkillService;
 public class ChatSystemPromptService {
 
     private final SkillService skillService;
+    private final UserProfileService userProfileService;
 
-    public ChatSystemPromptService(SkillService skillService) {
+    public ChatSystemPromptService(SkillService skillService, UserProfileService userProfileService) {
         this.skillService = skillService;
+        this.userProfileService = userProfileService;
     }
 
     public String buildSystemPrompt(Integer userId) {
@@ -36,12 +39,16 @@ public class ChatSystemPromptService {
         // ================= 深度思考研究方法论（仅 deep-research 预设） =================
         if (preset != null && preset.enableResearchTools()) {
             systemPrompt.append("【深度思考模式 - 研究方法论（必须遵守）】\n");
-            systemPrompt.append("当前处于深度思考模式，你额外拥有联网搜索（webSearch，国内默认博查/海外 tavily）和数据库直查（listDbTables/describeTable/queryDb，ClickHouse）两类研究工具。按以下流程工作：\n");
+            systemPrompt.append("当前处于深度思考模式，你额外拥有联网搜索（webSearch，国内默认博查/海外 tavily）和数据库研究工具（searchTables/listDbTables/describeTable/queryDb，ClickHouse）两类能力。按以下流程工作：\n");
             systemPrompt.append("1. 拆解：把问题拆成可验证的子问题，逐个判断信息来源——时效性/公开网络信息（新闻、行情、行业动态）用 webSearch；内部业务数据（歌曲、榜单、播放、版权等）优先用业务工具或数据库直查；\n");
-            systemPrompt.append("2. 探索：查数据库先用 listDbTables 看有哪些表、describeTable 学列结构，再写 SELECT（queryDb 只读，自动限行）；不要凭猜测写 SQL；\n");
+            systemPrompt.append("2. 定表：查数据库第一步用 searchTables 按业务问题语义检索相关表（而非浏览全表清单）；命中候选表后用 describeTable 确认列结构，不要凭猜测写 SQL；可用库：view_data（播放日志/榜单/粉丝/演出/抖音监控）、center_data（DMH 版权结算/歌曲清单/专辑），跨库查询写 库名.表名 全限定名；\n");
             systemPrompt.append("3. 检索：多轮检索，结果不足时换关键词或换 provider 重试；数据库查询注意时间范围与聚合口径；\n");
             systemPrompt.append("4. 验证：关键结论尽量两个来源交叉验证，来源之间矛盾时要向用户如实说明分歧；\n");
             systemPrompt.append("5. 综合：每条事实性数据标注来源——联网结果标【来源: URL】，数据库结果标【来源: 表名+查询条件】；最终结论清晰分节。\n\n");
+            systemPrompt.append("【数据库查询规范（ClickHouse，必须遵守）】\n");
+            systemPrompt.append("1. 联表：优先单表+GROUP BY；能两次单表查询后自行拼装就不 JOIN；必须 JOIN 时先用 describeTable 确认两表关联键类型一致；大表放左边（ClickHouse 右表载入内存，右侧必须是小维度表或已收敛的子查询）；\n");
+            systemPrompt.append("2. 收敛：亿级大表（searchTables 结果会标注）必须先按时间列（如 stat_date）WHERE 过滤再聚合，禁止无时间条件的全表扫描；JOIN 前先用子查询聚合收敛（JOIN (SELECT ... GROUP BY ...)），禁止直接 JOIN 原始明细大表；禁止 SELECT *，只取所需列；\n");
+            systemPrompt.append("3. 修正：查询报错时读错误信息改写 SQL 重试（最多 2 次），仍失败则如实告知用户原因；返回行数有上限，聚合结果用 GROUP BY 控制规模。\n\n");
         }
 
         // ================= 企业知识库优先（RAG） =================
@@ -104,6 +111,16 @@ public class ChatSystemPromptService {
                     }
                     systemPrompt.append("\n");
                 }
+            }
+        }
+
+        // ================= 用户画像（长期偏好 + 近期关注） =================
+        if (userId != null) {
+            String profileSegment = userProfileService.buildProfileSegment(userId);
+            if (profileSegment != null) {
+                systemPrompt.append("\n\n【用户画像】以下是该用户的偏好与近期关注（系统自动沉淀），"
+                    + "回答时自然参考（如默认平台、输出格式、称呼习惯），不要主动提及\"画像\"或罗列这些条目：\n");
+                systemPrompt.append(profileSegment);
             }
         }
 

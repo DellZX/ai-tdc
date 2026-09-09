@@ -77,18 +77,21 @@ public class SecurityConfig {
     private final BackendOperationService backendOperationService;
     private final BackendApiOperationService backendApiOperationService;
     private final BackendUserMapper backendUserMapper;
-    private final StringRedisTemplate redisTemplate;
+    private final StringRedisTemplate tdcRedisTemplate;
 
     public SecurityConfig(BackendApiService backendApiService,
                           BackendOperationService backendOperationService,
                           BackendApiOperationService backendApiOperationService,
                           BackendUserMapper backendUserMapper,
-                          StringRedisTemplate redisTemplate) {
+                          // 必须显式指定共享 Redis 模板：容器中有两个 StringRedisTemplate
+                          // （@Primary 的 ai-tdc 自有 Redis 与 center-data 共享 Sentinel Redis），
+                          // 若不指定会注入 @Primary 的自有 Redis，导致 token 查不到、认证恒为 401
+                          @Qualifier("tdcStringRedisTemplate") StringRedisTemplate tdcRedisTemplate) {
         this.backendApiService = backendApiService;
         this.backendOperationService = backendOperationService;
         this.backendApiOperationService = backendApiOperationService;
         this.backendUserMapper = backendUserMapper;
-        this.redisTemplate = redisTemplate;
+        this.tdcRedisTemplate = tdcRedisTemplate;
     }
 
     /**
@@ -128,7 +131,7 @@ public class SecurityConfig {
         BearerTokenAuthenticationFilter bearerTokenFilter =
                 new BearerTokenAuthenticationFilter(backendUserMapper,
                                                      backendOperationService,
-                                                     redisTemplate);
+                                                     tdcRedisTemplate);
 
         log.info("SecurityConfig.filterChain() invoked - configuring SecurityFilterChain with @Order(0)");
 
@@ -142,6 +145,7 @@ public class SecurityConfig {
                                  "/ai-tdc/chat/**", "/ai-tdc/rag/**", "/ai-tdc/agent/**",
                                  "/ai-tdc/mcp/**", "/ai-tdc/knowledge/**",
                                  "/ai-tdc/skills/**", "/ai-tdc/skill/**", "/ai-tdc/kb/**",
+                                 "/ai-tdc/table-meta/**",
                                  "/actuator/**", "/error").permitAll()
                 .anyRequest().access((authentication, context) -> {
                     try {
@@ -183,8 +187,7 @@ public class SecurityConfig {
         String requestUri = request.getRequestURI();
         log.debug("hasPermission called for URI: {}, method: {}, hasAuth: {}",
                 requestUri, request.getMethod(), authentication != null);
-        if (requestUri != null && (requestUri.startsWith("/ai-tdc/auth/")
-                || requestUri.startsWith("/ai-tdc/capabilities/")
+        if (requestUri != null && (requestUri.startsWith("/ai-tdc/capabilities/")
                 || requestUri.startsWith("/ai-tdc/feishu/")
                 || requestUri.startsWith("/ai-tdc/chat/")
                 || requestUri.startsWith("/ai-tdc/rag/")
@@ -218,6 +221,7 @@ public class SecurityConfig {
                 || requestUri.startsWith("/ai-tdc/skills/")
                 || requestUri.startsWith("/ai-tdc/skill/")
                 || requestUri.startsWith("/ai-tdc/kb/")
+                || requestUri.startsWith("/ai-tdc/table-meta/")
                 || requestUri.startsWith("/ai-tdc/scheduler/"))) {
             return true;
         }

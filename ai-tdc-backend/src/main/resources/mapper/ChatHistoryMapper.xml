@@ -133,4 +133,47 @@
         ORDER BY t.created_at ASC, t.id ASC
     </insert>
 
+    <!-- 时间范围内有对话的活跃用户（每日画像提炼圈定用户范围） -->
+    <select id="selectActiveUserIds" resultType="integer">
+        SELECT DISTINCT user_id
+        FROM ai_td_chat_history
+        WHERE created_at &gt;= #{startTime}
+          AND created_at &lt; #{endTime}
+          AND is_deleted = 0
+          AND user_id IS NOT NULL
+    </select>
+
+    <!-- 某用户时间范围内全部对话（跨会话，画像提炼输入） -->
+    <select id="selectByUserAndTimeRange" resultMap="chatHistoryResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_chat_history
+        WHERE user_id = #{userId}
+          AND created_at &gt;= #{startTime}
+          AND created_at &lt; #{endTime}
+          AND is_deleted = 0
+        ORDER BY created_at ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 时间范围内全站所有用户对话（每日自省汇总输入） -->
+    <select id="selectByTimeRange" resultMap="chatHistoryResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_chat_history
+        WHERE created_at &gt;= #{startTime}
+          AND created_at &lt; #{endTime}
+          AND is_deleted = 0
+        ORDER BY created_at ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 统计时间范围内指定角色的消息数（每日自省统计提问量） -->
+    <select id="countByRoleInRange" resultType="int">
+        SELECT COUNT(*)
+        FROM ai_td_chat_history
+        WHERE created_at &gt;= #{startTime}
+          AND created_at &lt; #{endTime}
+          AND is_deleted = 0
+          AND role = #{role}
+    </select>
+
 </mapper>

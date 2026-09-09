@@ -8,6 +8,7 @@ import ChatPage from './pages/chat'
 import KnowledgePage from './pages/knowledge'
 import SkillsPage from './pages/skills'
 import InnovationPage from './pages/innovation'
+import ReflectionPage from './pages/reflection'
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
             <Route path="knowledge" element={<KnowledgePage />} />
             <Route path="skills" element={<SkillsPage />} />
             <Route path="innovation" element={<InnovationPage />} />
+            <Route path="reflection" element={<ReflectionPage />} />
           </Route>
         </Routes>
       </AntApp>

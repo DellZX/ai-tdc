@@ -326,3 +326,83 @@ ai-tdc/
 | 上下文管理 Drawer | ✅ 浏览器打开正常：进度条 + "0 / 1.0M tokens 已用/上限/占比/消息条数/用户轮数" + 压缩按钮 |
 | Drawer 压缩按钮请求链 | ✅ 网络捕获：`GET usage` → `POST compact` → `GET usage`（刷新） |
 | 50 轮提醒 | ✅ 前端事件解析 + 提醒条分支编译通过；真实触发需 ≥50 轮会话数据（未构造） |
+
+---
+
+## 十一、AI 文档生成（2026-09-08）
+
+> 背景：AI 对话中让 AI 直接生成二进制文件不可行。采用大厂通行方案——**LLM 只产出 Markdown/JSON 中间产物，后端渲染引擎统一生成 Word/Excel/PDF 文件**，落盘后以附件卡片形式展示在对话中，支持带鉴权下载。典型场景：让 AI 调研"许嵩值不值得在潮汕开演唱会"并产出调研报告文件。
+
+### 11.1 P0/P1 已交付能力
+
+| 能力 | 说明 |
+|------|------|
+| Word 生成 | `generateWordDocument(fileName, content)` — Markdown → DOCX（POI XWPF，支持标题/GFM 表格/列表/代码块/引用/加粗斜体行内代码） |
+| Excel 生成 | `generateExcelDocument(fileName, sheetName, headers, rows)` — 结构化表格 → XLSX（POI，表头灰底加粗 + 冻结首行 + 自适应列宽） |
+| PDF 生成 | `generatePdfDocument(fileName, content)` — Markdown → HTML（flexmark）→ PDF（openhtmltopdf，自动探测中文字体，Windows/Linux 单文件 ttf/otf） |
+| 附件存储 | 落盘 `document.storage-dir`（默认 `./data/attachments`，按月分目录 + UUID 文件名），元数据入 `ai_td_chat_attachment` 表 |
+| 附件下载 | `GET /ai-tdc/attachment/{id}/download` — 按 `user_id` 校验归属（防水平越权），带鉴权头下载 |
+| 会话关联 | `ChatContextHolder`（ThreadLocal）在工具调用线程中传递 session/turn 上下文，附件与会话/轮次绑定 |
+| 前端附件卡片 | AI 消息底部展示 Word(蓝)/Excel(绿)/PDF(红) 文件卡片 + 下载按钮（fetch blob 带 Authorization 头） |
+| 调研报告技能 | `research-report` Skill 种子（`sql/research-report-skill.sql`），安装后注入"拆解-检索-验证-测算-成稿-交付文档"调研工作流提示词 |
+
+### 11.2 新增接口与工具
+
+| 类型 | 名称 | 说明 |
+|------|------|------|
+| @Tool | `generateWordDocument` | 生成 Word 并返回附件 ID/下载 URL（已加入 direct-mount-tools 白名单） |
+| @Tool | `generateExcelDocument` | 生成 Excel 并返回附件信息 |
+| @Tool | `generatePdfDocument` | 生成 PDF 并返回附件信息 |
+| REST | `GET /ai-tdc/attachment/{id}/download` | 归属校验 + 文件流下载 |
+
+### 11.3 涉及文件清单
+
+**后端**（`ai-tdc-backend/src/main/java/com/aitdc/`）
+- `config/DocumentProperties.java` — 配置（storage-dir/pdf-font-path/max-content-chars）
+- `service/document/DocumentRenderService.java` — Markdown→DOCX / 表格→XLSX / Markdown→PDF 渲染核心
+- `service/document/ChatAttachmentService.java` — 落盘 + 元数据入库 + 归属校验
+- `mcp/tool/DocumentTools.java` — 3 个 @Tool 文档生成工具
+- `controller/chat/AttachmentController.java` — 下载接口
+- `model/ChatAttachment.java` + `mapper/ChatAttachmentMapper(.xml)` — 附件表实体与 Mapper
+- `context/ChatContextHolder.java` — session/turn 上下文 ThreadLocal
+- `runtime/chat/ToolCallbackEventWrapper.java` — 注入 Chat 上下文到工具线程
+- `runtime/chat/ChatToolRegistry.java` — 注册 DocumentTools
+- `resources/sql/attachment_upgrade.sql` — `ai_td_chat_attachment` 建表
+- `resources/sql/research-report-skill.sql` — 调研报告技能种子
+- `resources/nacos/ai-tdc-{test,prod}.yaml` — direct-mount-tools 白名单 + document 配置段
+
+**前端**（`ai-tdc-frontend/src/`）
+- `pages/chat/index.tsx` — `DocumentAttachmentCards` 附件卡片 + 从 toolCalls 提取附件信息
+- `pages/chat/trace-utils.ts` — 文档工具中文友好名
+- `pages/chat/chat.css` — 附件卡片样式
+
+### 11.4 验证状态（2026-09-08）
+
+| 项 | 结果 |
+|----|------|
+| 后端编译 | ✅ `mvn compile -DskipTests` BUILD SUCCESS |
+| 前端 TypeScript | ✅ `npx tsc --noEmit` 通过 |
+| 依赖修复 | ✅ flexmark 0.64.8（HtmlRenderer 在核心包）+ openhtmltopdf 1.1.85（io.github 社区版，PDFBox 3.x 兼容） |
+| 建表/种子 SQL | ⚠️ 待用户在 ai_tdc (PostgreSQL) 执行 `attachment_upgrade.sql` + `research-report-skill.sql` |
+| 端到端（对话→生成→下载） | ⚠️ 待运行态验证（需 Nacos 配置同步 + 执行上述 SQL 后） |
+
+### 11.5 P2 未来规划（PPT 生成 + 在线预览）
+
+> 以下为后续迭代方向，本期不实现。
+
+**1. PPT 生成（generatePptDocument）**
+- 技术选型：Apache POI XSLF（`poi-ooxml` 已引入，无新增依赖）生成 .pptx；每页 PPT = 标题 + 要点列表 + 表格/图片占位
+- LLM 中间产物协议：结构化 JSON（`slides: [{title, bullets[], table?, notes?}]`），由 AI 按调研报告章节自动拆页；封面页/目录页/章节页/结尾页四种版式模板
+- 大厂方案参考：Gamma/Microsoft Copilot 均为"大纲 JSON → 版式模板渲染"路线，禁止 LLM 直接排版
+- 工作量预估：后端渲染器 + 版式模板约 2~3 天，工具注册/白名单/前端卡片复用现有链路（卡片 meta 加 pptx 标签即可）
+
+**2. 附件在线预览（不下载直接看）**
+- 方案 A（轻量）：前端集成 `docx-preview` + `xlsx`（SheetJS）+ `pdf.js`（pdfjs-dist）纯前端渲染，docx/xlsx/pdf 三类均可覆盖，无后端改动，仅新增预览 Drawer/Modal
+- 方案 B（重）：后端 LibreOffice headless 转 PDF 统一预览（支持 pptx），需服务器安装 LibreOffice，部署成本高
+- 建议优先方案 A，pptx 预览留待 PPT 生成落地后用 pptx-preview 或转 PDF 方案补齐
+- 交互设计：附件卡片增加"预览"按钮 → 右侧 Drawer 展示（与现有上下文管理 Drawer 交互一致）
+
+**3. 其他增强（远期）**
+- 附件列表管理页：按会话/日期查看历史生成文件，支持删除（逻辑删除）
+- 文档模板化：支持企业品牌模板（Logo/页眉页脚/配色），按文档类型选择模板
+- 定时报告：结合 Skill 定时触发（如 netease-weekly-export），周期性生成报告文档并推送飞书

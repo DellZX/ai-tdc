@@ -14,6 +14,7 @@ import org.springframework.ai.tool.ToolCallback;
 
 import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.context.AuthContextHolder;
+import com.aitdc.context.ChatContextHolder;
 import com.aitdc.model.ToolCallRecord;
 import com.aitdc.service.chat.SessionEventService;
 import com.aitdc.service.mcp.McpToolLogService;
@@ -165,6 +166,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                 return delegate.call(toolInput);
             } finally {
                 AuthContextHolder.clear();
+                ChatContextHolder.clear();
             }
         });
         return future.get(toolProperties.getCallTimeoutMs(), TimeUnit.MILLISECONDS);
@@ -236,6 +238,13 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         }
         if (userEmail != null) {
             AuthContextHolder.setUserEmail(userEmail);
+        }
+        // 会话上下文：文档生成等工具需要用它把产物关联到 session/turn
+        if (sessionId != null) {
+            ChatContextHolder.setSessionId(sessionId);
+        }
+        if (turnId != null) {
+            ChatContextHolder.setTurnId(turnId);
         }
     }
 

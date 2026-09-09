@@ -83,4 +83,48 @@ public interface ChatHistoryMapper {
                     @Param("targetSessionId") String targetSessionId,
                     @Param("userId") Integer userId,
                     @Param("keepCount") int keepCount);
+
+    /**
+     * 查询时间范围内有对话的活跃用户 id 列表（用于每日画像提炼圈定用户）。
+     *
+     * @param startTime 开始时间（含）
+     * @param endTime   结束时间（不含）
+     */
+    List<Integer> selectActiveUserIds(@Param("startTime") java.time.LocalDateTime startTime,
+                                      @Param("endTime") java.time.LocalDateTime endTime);
+
+    /**
+     * 查询某用户在时间范围内的全部对话（跨会话，按时间正序，用于画像提炼）。
+     *
+     * @param userId    用户 id
+     * @param startTime 开始时间（含）
+     * @param endTime   结束时间（不含）
+     * @param limit     最大条数
+     */
+    List<ChatHistory> selectByUserAndTimeRange(@Param("userId") Integer userId,
+                                               @Param("startTime") java.time.LocalDateTime startTime,
+                                               @Param("endTime") java.time.LocalDateTime endTime,
+                                               @Param("limit") int limit);
+
+    /**
+     * 查询时间范围内全站所有用户的对话（按时间正序，每日自省汇总输入）。
+     *
+     * @param startTime 开始时间（含）
+     * @param endTime   结束时间（不含）
+     * @param limit     最大条数
+     */
+    List<ChatHistory> selectByTimeRange(@Param("startTime") java.time.LocalDateTime startTime,
+                                        @Param("endTime") java.time.LocalDateTime endTime,
+                                        @Param("limit") int limit);
+
+    /**
+     * 统计时间范围内指定角色的消息数（每日自省统计提问量，role=user）。
+     *
+     * @param startTime 开始时间（含）
+     * @param endTime   结束时间（不含）
+     * @param role      消息角色
+     */
+    int countByRoleInRange(@Param("startTime") java.time.LocalDateTime startTime,
+                           @Param("endTime") java.time.LocalDateTime endTime,
+                           @Param("role") String role);
 }

@@ -14,15 +14,20 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.ToolExecutionProperties;
+import com.aitdc.mcp.tool.AccessStatisticsTools;
 import com.aitdc.mcp.tool.ChartTools;
 import com.aitdc.mcp.tool.CopyrightKpiTools;
 import com.aitdc.mcp.tool.CrawlerTools;
 import com.aitdc.mcp.tool.DashiTrackTools;
 import com.aitdc.mcp.tool.DbQueryTools;
+import com.aitdc.mcp.tool.DmhWhitelistTools;
+import com.aitdc.mcp.tool.DocumentTools;
+import com.aitdc.mcp.tool.TableExploreTools;
 import com.aitdc.mcp.tool.DmhTrackDataTools;
 import com.aitdc.mcp.tool.DouyinMonitorTools;
 import com.aitdc.mcp.tool.MiscTools;
 import com.aitdc.mcp.tool.NeteaseCrawlerTools;
+import com.aitdc.mcp.tool.QishuiTools;
 import com.aitdc.mcp.tool.SandboxTools;
 import com.aitdc.mcp.tool.SchedulerTools;
 import com.aitdc.mcp.tool.ShowstartTools;
@@ -34,6 +39,7 @@ import com.aitdc.mcp.tool.ToolSearchMetaTool;
 import com.aitdc.mcp.tool.TmeRadarTools;
 import com.aitdc.mcp.tool.TrackMktKpiTools;
 import com.aitdc.mcp.tool.TrendHotspotTools;
+import com.aitdc.mcp.tool.UserProfileMemoryTools;
 import com.aitdc.mcp.tool.WebSearchTools;
 import com.aitdc.service.mcp.DynamicToolService;
 
@@ -54,6 +60,9 @@ public class ChatToolRegistry {
     private final DouyinMonitorTools douyinMonitorTools;
     private final CopyrightKpiTools copyrightKpiTools;
     private final NeteaseCrawlerTools neteaseCrawlerTools;
+    private final QishuiTools qishuiTools;
+    private final AccessStatisticsTools accessStatisticsTools;
+    private final DmhWhitelistTools dmhWhitelistTools;
     private final DashiTrackTools dashiTrackTools;
     private final ChartTools chartTools;
     private final TrendHotspotTools trendHotspotTools;
@@ -65,6 +74,9 @@ public class ChatToolRegistry {
     private final SchedulerTools schedulerTools;
     private final WebSearchTools webSearchTools;
     private final DbQueryTools dbQueryTools;
+    private final TableExploreTools tableExploreTools;
+    private final DocumentTools documentTools;
+    private final UserProfileMemoryTools userProfileMemoryTools;
     private final DynamicToolService dynamicToolService;
     private final ToolExecutionProperties toolProperties;
 
@@ -75,6 +87,9 @@ public class ChatToolRegistry {
                             DouyinMonitorTools douyinMonitorTools,
                             CopyrightKpiTools copyrightKpiTools,
                             NeteaseCrawlerTools neteaseCrawlerTools,
+                            QishuiTools qishuiTools,
+                            AccessStatisticsTools accessStatisticsTools,
+                            DmhWhitelistTools dmhWhitelistTools,
                             DashiTrackTools dashiTrackTools,
                             ChartTools chartTools,
                             TrendHotspotTools trendHotspotTools,
@@ -86,6 +101,9 @@ public class ChatToolRegistry {
                             SchedulerTools schedulerTools,
                             WebSearchTools webSearchTools,
                             DbQueryTools dbQueryTools,
+                            TableExploreTools tableExploreTools,
+                            DocumentTools documentTools,
+                            UserProfileMemoryTools userProfileMemoryTools,
                             DynamicToolService dynamicToolService,
                             ToolExecutionProperties toolProperties) {
         this.tdcTools = tdcTools;
@@ -95,6 +113,9 @@ public class ChatToolRegistry {
         this.douyinMonitorTools = douyinMonitorTools;
         this.copyrightKpiTools = copyrightKpiTools;
         this.neteaseCrawlerTools = neteaseCrawlerTools;
+        this.qishuiTools = qishuiTools;
+        this.accessStatisticsTools = accessStatisticsTools;
+        this.dmhWhitelistTools = dmhWhitelistTools;
         this.dashiTrackTools = dashiTrackTools;
         this.chartTools = chartTools;
         this.trendHotspotTools = trendHotspotTools;
@@ -106,6 +127,9 @@ public class ChatToolRegistry {
         this.schedulerTools = schedulerTools;
         this.webSearchTools = webSearchTools;
         this.dbQueryTools = dbQueryTools;
+        this.tableExploreTools = tableExploreTools;
+        this.documentTools = documentTools;
+        this.userProfileMemoryTools = userProfileMemoryTools;
         this.dynamicToolService = dynamicToolService;
         this.toolProperties = toolProperties;
     }
@@ -183,24 +207,42 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集全部静态工具回调（16 个业务 *Tools bean，不含研究工具） */
+    /** 收集全部静态工具回调（21 个业务 *Tools bean，不含研究工具） */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
                 tdcTools, dmhTrackDataTools, skillTools, tmeRadarTools,
                 douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
                 chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, miscTools,
-                crawlerTools, sandboxTools, schedulerTools)) {
+                crawlerTools, sandboxTools, schedulerTools, documentTools,
+                qishuiTools, accessStatisticsTools, dmhWhitelistTools, userProfileMemoryTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
         return callbacks;
     }
 
-    /** 收集研究工具回调（联网搜索 + 数据库直查三件套），仅深度思考预设挂载 */
+    /** 收集研究工具回调（联网搜索 + 数据库直查 + 表探索三件套），仅深度思考预设挂载 */
     private List<ToolCallback> collectResearchCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(webSearchTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dbQueryTools)));
+        callbacks.addAll(Arrays.asList(ToolCallbacks.from(tableExploreTools)));
         return callbacks;
+    }
+
+    /**
+     * 全部静态 + 研究工具的注册名集合（接口覆盖率周校验用）。
+     *
+     * <p>返回 ChatToolRegistry 实际会装配的全部工具名，
+     * 供覆盖率任务与 tool 包内 @Tool 方法声明做差集比对。</p>
+     */
+    public Set<String> listRegisteredToolNames() {
+        List<ToolCallback> all = collectStaticCallbacks();
+        all.addAll(collectResearchCallbacks());
+        Set<String> names = new HashSet<>();
+        for (ToolCallback callback : all) {
+            names.add(callback.getToolDefinition().name());
+        }
+        return names;
     }
 }

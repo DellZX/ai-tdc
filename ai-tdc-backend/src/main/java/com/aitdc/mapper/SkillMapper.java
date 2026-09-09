@@ -46,4 +46,22 @@ public interface SkillMapper {
                                 @Param("sizeBytes") Long sizeBytes,
                                 @Param("fileCount") Integer fileCount,
                                 @Param("skillType") String skillType);
+
+    /** 按名称精确查询（含草稿/驳回，供自省生成草稿时查重，名称唯一约束） */
+    Skill selectByName(@Param("name") String name);
+
+    /** 查询全部待审核草稿（draft 状态，新在前） */
+    List<Skill> selectDrafts();
+
+    /**
+     * 更新 Skill 状态（draft→published / draft→rejected）。
+     *
+     * @param id     Skill 主键
+     * @param status 目标状态：published / rejected
+     * @return 更新条数（仅 draft 状态可流转，非 draft 返回 0）
+     */
+    int updateStatus(@Param("id") Long id, @Param("status") String status);
+
+    /** @技能 被调用时使用次数 +1（使用统计回流） */
+    int incrementUseCount(@Param("id") Long id);
 }

@@ -842,6 +842,22 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("getExternalTableData", "/backend/lab/external/table-data", params);
     }
 
+    @Tool(description = "网易云外部数据聚合查询：一次返回统计卡、走势图、明细表三块数据，"
+            + "避免分别调用 statistics/chart-data/table-data 三次请求重复触发爬虫。"
+            + "当用户想看某关键词在网易云的整体外部数据表现时使用。"
+            + "参数：keyword（关键词，必填）、startDate（开始日期 yyyy-MM-dd，可选）、"
+            + "endDate（结束日期 yyyy-MM-dd，可选）")
+    public String getExternalNeteaseOverview(
+            @ToolParam(description = "关键词") String keyword,
+            @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate) {
+        Map<String, String> params = params();
+        params.put("keyword", keyword);
+        putIfNotNull(params, "startDate", startDate);
+        putIfNotNull(params, "endDate", endDate);
+        return executeGet("getExternalNeteaseOverview", "/backend/lab/external/netease-overview", params);
+    }
+
     // ==================== MarketNewsController：市场新闻 ====================
 
     @Tool(description = "查询市场新闻分类列表。无需传入任何参数。")
@@ -1193,6 +1209,25 @@ public class MiscTools extends BaseTdcTools {
     @Tool(description = "查询当前用户的任务中心统计信息，包括已导入、执行中、失败数量。无需传入任何参数。")
     public String getTaskStats() {
         return executeGet("getTaskStats", "/backend/task-center/stats", params());
+    }
+
+    @Tool(description = "创建任务中心任务。注意：本工具无法上传文件，仅支持无需上传文件的场景，"
+            + "即 type=7（评估三年播放量）且传入 parent_task_id（复用父任务的导入文件）时使用；"
+            + "其他任务类型因必须上传 Excel 文件，请引导用户到任务中心页面手动创建。"
+            + "参数：type（任务类型编码，必填，可通过 getTaskTypes 查询）、"
+            + "task_name（任务名，可选）、parent_task_id（父任务 ID，type=7 不上传文件时必填）、"
+            + "year_decline（年度衰减比例，可选）")
+    public String addTask(
+            @ToolParam(description = "任务类型编码，如 7=评估三年播放量") Integer type,
+            @ToolParam(description = "任务名，可选", required = false) String taskName,
+            @ToolParam(description = "父任务 ID，type=7 不上传文件时必填", required = false) Integer parentTaskId,
+            @ToolParam(description = "年度衰减比例，可选", required = false) String yearDecline) {
+        Map<String, String> params = params();
+        params.put("type", String.valueOf(type));
+        putIfNotNull(params, "taskName", taskName);
+        putIfNotNull(params, "parentTaskId", parentTaskId);
+        putIfNotNull(params, "yearDecline", yearDecline);
+        return executePostQuery("addTask", "/backend/task-center/add", params);
     }
 
     // ==================== TmeTrackCompareController：TME 版权歌曲比对 ====================

@@ -166,6 +166,23 @@ public class TdcApiClient {
     }
 
     /**
+     * Execute a DELETE request with query parameters.
+     * 用于后端 Controller 以 @RequestParam 接收参数的 DELETE 接口（如白名单删除 tsid）。
+     *
+     * @param path API path
+     * @param params query parameters
+     * @return response body as String (JSON)
+     */
+    public String delete(String path, Map<String, String> params) {
+        final String url = buildUrl(path, params);
+        return restClient.delete()
+            .uri(URI.create(url))
+            .headers(this::forwardAuthHeaders)
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
      * Forward authentication headers from the current incoming request to the TDC backend.
      *
      * <p>TDC 后端支持两种认证方式：
