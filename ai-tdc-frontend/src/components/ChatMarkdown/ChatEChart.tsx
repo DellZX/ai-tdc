@@ -17,16 +17,18 @@ interface ChatEChartProps {
 export function ChatEChart({ option }: ChatEChartProps) {
   const domRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<echarts.ECharts | null>(null)
+  // 缓存上一次渲染的 option 序列化结果，用于判断内容是否真正变化
+  const optionJsonRef = useRef<string>('')
 
+  // 挂载阶段：实例只初始化一次并跟随容器尺寸自适应，仅在卸载时销毁。
+  // 不能依赖 [option]：流式渲染中父组件每拍都产出新 option 引用，
+  // 若在此销毁重建实例，图表会每秒闪动约 40 次
   useEffect(() => {
     const el = domRef.current
     if (!el) return
 
     const chart = echarts.init(el)
     chartRef.current = chart
-
-    // 渲染图表：merge 默认底座 + 传入 option，避免 AI 输出缺失字段直接白屏
-    chart.setOption(baseOption(option) as EChartsOption)
 
     // 跟随容器尺寸变化自适应（气泡宽度改变、窗口缩放）
     const observer = new ResizeObserver(() => chart.resize())
@@ -37,6 +39,15 @@ export function ChatEChart({ option }: ChatEChartProps) {
       chart.dispose()
       chartRef.current = null
     }
+  }, [])
+
+  // 更新阶段：option 内容真正变化时才重绘（notMerge 保证与全新 init 语义一致），
+  // 内容没变则跳过，消除流式期间的销毁重建闪烁
+  useEffect(() => {
+    const json = JSON.stringify(option)
+    if (json === optionJsonRef.current) return
+    optionJsonRef.current = json
+    chartRef.current?.setOption(baseOption(option) as EChartsOption, { notMerge: true })
   }, [option])
 
   return <div ref={domRef} className="chat-md-echart" />

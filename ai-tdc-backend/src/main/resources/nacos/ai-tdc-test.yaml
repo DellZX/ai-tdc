@@ -41,13 +41,6 @@ spring:
       pool-name: AiTdcHikariPool
       maximum-pool-size: 10
       minimum-idle: 2
-  # 业务 Redis(对话记忆/缓存,测试环境)
-  data:
-    redis:
-      host: 192.168.11.128
-      port: 6379
-      password: REDACTED_REDIS_PASSWORD
-      database: 0
 
 # MyBatis(多数据源由 DataSourceConfig 中的 @MapperScan 管理)
 mybatis:
@@ -68,7 +61,8 @@ tdc:
       register-group: CENTER_SERVER_GROUP
       # 注册 IP 不在此配置:由部署机环境变量 NACOS_REGISTER_IP 注入真实 IP
       # (Nacos 配置优先级最高,若写死在此会覆盖环境变量,多实例部署不灵活)
-  # center-data 共享 token Redis(公用集群,按用户确认暂不改动)
+  # Redis 统一收口:ai-tdc 业务(对话记忆/缓存,key 前缀 ai_tdc:)与 center-data token(key 前缀 center_data:token:)
+  # 共用该 Sentinel 集群 database 7,通过 key 前缀隔离;业务独立 Redis(192.168.11.128)已下线
   redis:
     database: 7
     sentinel-master: redis-pro-centerservice-all
