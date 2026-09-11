@@ -98,6 +98,14 @@ public class ChatApplicationService {
             truncateForLog(request.message()),
             request.conversationId());
 
+        // 阶段0: 深度思考权限校验（深度思考可访问全部 ClickHouse 库，无权限直接返回错误事件，不进入对话链路）
+        if (Boolean.TRUE.equals(request.thinking()) && !currentUserService.hasDeepThinkingPermission()) {
+            log.warn("ChatApplicationService.send() denied: user has no deep-thinking permission");
+            return Flux.just(
+                "error:" + buildErrorEvent("permission_denied", "当前用户无深度思考权限，请联系管理员开通"),
+                "[DONE]");
+        }
+
         // 阶段1: 解析认证上下文(userId/userEmail/token),并落 turn_started/request_header 事件
         String sessionId = resolveSessionId(request.conversationId());
         String turnId = UUID.randomUUID().toString();
