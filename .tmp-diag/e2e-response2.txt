@@ -1,136 +1,0 @@
-﻿data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"tdc\"}"}
-
-data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_tdc_short_url\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/tdc-short-url\",\"description\":\"ç­é¾æå¡è·åè¯¦æãæ¥å£è·¯å¾ï¼/center-data/tdc-short-urlï¼è¯·æ±æ¹æ³ï¼GETãè°ç¨æ¶å°æ¥è¯¢/è¯·æ±ä½åæ°ä»¥ JSO..."}
-
-data:æ
-
-data:æ¾å°äºä¸ "tdc" ç¸å³çå·¥å·åè¡¨ãä»¥ä¸æ¯ä¸äºä¸ TDC ç¸å³çå·¥å·åå¶
-
-data:æè¿°ï¼
-data:
-data:1. **ç­é¾æå¡è·åè¯¦æ**
-data:   - **å·¥å·å**: `tdc
-
-data:_get_center_data_tdc_short_url`
-data:   - **æè¿°**: ç¨äºè·åç­é¾æå¡çè¯¦æã
-data:
-
-data:   - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool` è°ç¨ï¼åæ°æ¾å¨ `params` å¯¹è±¡ä¸­
-
-data:ã
-data:
-data:2. **ç­é¾æå¡åºäºç¨æ·IDè·åç­é¾åè¡¨**
-data:   - **å·¥å·å
-
-data:**: `tdc_get_center_data_tdc_short_url_query_by_user_id`
-data:   - **æè¿°
-
-data:**: æ ¹æ®ç¨æ·IDè·åç­é¾åè¡¨ã
-data:   - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool`
-
-data: è°ç¨ï¼åæ°æ¾å¨ `params` å¯¹è±¡ä¸­ã
-data:
-data:3. **ç­é¾æå¡è·åç­é¾ç»è®¡æ°æ®
-
-data:**
-data:   - **å·¥å·å**: `tdc_get_center_data_tdc_short_url_stat`
-data:  
-
-data: - **æè¿°**: è·åç­é¾çç»è®¡æ°æ®ã
-data:   - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool
-
-data:` è°ç¨ï¼åæ°æ¾å¨ `params` å¯¹è±¡ä¸­ã
-data:
-data:4. **ç­é¾æå¡åå»ºç­é¾
-
-data:**
-data:   - **å·¥å·å**: `tdc_post_center_data_tdc_short_url`
-data:   -
-
-data: **æè¿°**: ç¨äºåå»ºæ°çç­é¾ã
-data:   - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool`
-
-data: è°ç¨ï¼åæ°æ¾å¨ `params` å¯¹è±¡ä¸­ã
-data:
-data:5. **ç­é¾æå¡ä¿®æ¹ç­é¾**
-data:
-
-data:   - **å·¥å·å**: `tdc_put_center_data_tdc_short_url`
-data:   - **
-
-data:æè¿°**: ç¨äºä¿®æ¹ç°æçç­é¾ã
-data:   - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool` è°ç¨
-
-data:ï¼åæ°æ¾å¨ `params` å¯¹è±¡ä¸­ã
-data:
-data:6. **è°ç¨ TDC åç«¯æ¥å£ - 
-
-data:ç§»é¤æå®IDçè®°å½**
-data:   - **å·¥å·å**: `tdc_delete_center_data_backend_api
-
-data:_remove_by_ids`
-data:   - **æè¿°**: ç¨äºç§»é¤æå®IDçè®°å½ã
-data:   - **è°ç¨
-
-data:æ¹å¼**: ä½¿ç¨ `call_tool` è°ç¨ï¼åæ°æ¾å¨ `params` å¯¹è±¡ä¸­ã
-data:
-data:7. **
-
-data:è°ç¨ TDC åç«¯æ¥å£ - ç§»é¤è´¦æ·è¯¦æ**
-data:   - **å·¥å·å**: `td
-
-data:c_delete_center_data_backend_track_mkt_kpi_new_remove_acct_detail`
-data:   - **æè¿°
-
-data:**: ç¨äºç§»é¤è´¦æ·è¯¦æã
-data:   - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool` è°ç¨ï¼åæ°
-
-data:æ¾å¨ `params` å¯¹è±¡ä¸­ã
-data:
-data:8. **è°ç¨ TDC åç«¯æ¥å£ - ç§»é¤æå®
-
-data:èµäº§IDæ°ç»çè®°å½**
-data:   - **å·¥å·å**: `tdc_delete_center_data_backend_track
-
-data:_mkt_kpi_new_remove_by_asset_id_arr`
-data:   - **æè¿°**: ç¨äºç§»é¤æå®èµäº§
-
-data:IDæ°ç»çè®°å½ã
-data:   - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool` è°ç¨ï¼åæ°æ¾å¨
-
-data: `params` å¯¹è±¡ä¸­ã
-data:
-data:9. **è°ç¨ TDC åç«¯æ¥å£ - æ§çç§»é¤
-
-data:è´¦æ·è¯¦æ**
-data:   - **å·¥å·å**: `tdc_delete_center_data_backend_track_mkt_k
-
-data:pi_old_remove_acct_detail`
-data:   - **æè¿°**: ç¨äºç§»é¤æ§çè´¦æ·è¯¦æã
-data:  
-
-data: - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool` è°ç¨ï¼åæ°æ¾å¨ `params` å¯¹è±¡ä¸­ã
-data:
-data:
-
-data:10. **è°ç¨ TDC åç«¯æ¥å£ - æ§çç§»é¤æå®èµäº§IDæ°ç»çè®°å½
-
-data:**
-data:    - **å·¥å·å**: `tdc_delete_center_data_backend_track_mkt_kpi_old
-
-data:_remove_by_asset_id_arr`
-data:    - **æè¿°**: ç¨äºç§»é¤æ§çæå®èµäº§IDæ°ç»ç
-
-data:è®°å½ã
-data:    - **è°ç¨æ¹å¼**: ä½¿ç¨ `call_tool` è°ç¨ï¼åæ°æ¾å¨ `params`
-
-data: å¯¹è±¡ä¸­ã
-data:
-data:å¦æä½ éè¦ä½¿ç¨å¶ä¸­çæä¸ªå·¥å·ï¼è¯·åè¯æå·ä½çæä½éæ±ï¼æä¼ä¸ºä½ æä¾æ´è¯¦ç»çè°ç¨
-
-data:æå¯¼ã
-
-data:[DONE]
-
-
-
