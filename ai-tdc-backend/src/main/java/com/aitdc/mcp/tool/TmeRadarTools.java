@@ -235,18 +235,6 @@ public class TmeRadarTools extends BaseTdcTools {
         return executeGet("songChartRecords", "/backend/artist/tme-radar/song-chart-records", params);
     }
 
-    @Tool(description = "查询TME雷达歌曲快速统计，返回该歌的播放量、收藏量等核心概览指标。"
-            + "当用户想快速了解某首歌的关键指标时使用。"
-            + "参数：tme_id（TME歌曲ID，必填）、date（查询日期yyyy-MM-dd，可选）")
-    public String songQuickStats(
-            @ToolParam(description = "TME歌曲ID") String tmeId,
-            @ToolParam(description = "查询日期，格式yyyy-MM-dd，可选", required = false) String date) {
-        Map<String, String> params = params();
-        params.put("tme_id", tmeId);
-        putIfNotNull(params, "date", date);
-        return executeGet("songQuickStats", "/backend/artist/tme-radar/song-quick-stats", params);
-    }
-
     @Tool(description = "查询TME雷达歌曲热度统计，返回该歌的热度指标及变化。"
             + "当用户想了解某首歌的热度表现时使用。"
             + "参数：tme_id（TME歌曲ID，必填）、date（查询日期yyyy-MM-dd，可选）")
