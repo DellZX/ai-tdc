@@ -1,5 +1,0 @@
-{
-    "message":  "可以通过你查询趋势数据还是结算数据？告诉我最新数据到几月",
-    "model":  "deepseek-v4-flash",
-    "thinking":  true
-}
