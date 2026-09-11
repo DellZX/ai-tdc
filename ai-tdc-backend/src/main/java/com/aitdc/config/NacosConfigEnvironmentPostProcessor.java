@@ -35,7 +35,7 @@ import com.alibaba.nacos.api.config.ConfigService;
  */
 public class NacosConfigEnvironmentPostProcessor implements EnvironmentPostProcessor {
 
-    /** 部署环境环境变量名:test/prod 时激活 Nacos 配置拉取 */
+    /** 部署环境环境变量名:dev/test/prod 时激活 Nacos 配置拉取 */
     private static final String NAMESPACE_ENV_KEY = "NACOS_NAMESPACE";
 
     /** Nacos 服务地址环境变量名(可选,有默认值) */
@@ -51,9 +51,9 @@ public class NacosConfigEnvironmentPostProcessor implements EnvironmentPostProce
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-        // 环境变量 NACOS_NAMESPACE 未设置或不为 test/prod 时,视为本地开发,跳过
+        // 环境变量 NACOS_NAMESPACE 未设置或不在白名单时,视为本地开发,跳过
         String namespace = environment.getProperty(NAMESPACE_ENV_KEY);
-        if (!"test".equals(namespace) && !"prod".equals(namespace)) {
+        if (!"dev".equals(namespace) && !"test".equals(namespace) && !"prod".equals(namespace)) {
             return;
         }
 
