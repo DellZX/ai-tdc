@@ -1075,6 +1075,15 @@
   margin-top: 40px;
 }
 
+/* 历史会话底部分页控件：居中，随内容固定在抽屉底部 */
+.chat-history-pagination {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  border-top: 1px solid #f0f1f5;
+}
+
 .press {
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }

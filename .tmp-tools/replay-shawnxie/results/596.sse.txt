@@ -1,0 +1,4317 @@
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:需要
+
+data:找
+
+data:网易
+
+data:云
+
+data:结算
+
+data:报表
+
+data:相关
+
+data:表
+
+data:。
+
+data:先
+
+data:按
+
+data:业务
+
+data:语义
+
+data:检索
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云音乐 结算报表 播放量 结算金额 权利比例\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_vip_normal\\n  用途：网易云音乐(163)发布权普通VIP订阅收入临时报表,按日期 + 歌曲粒度记录播放下载量及实际/保底分成\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,普通VIP,会员订阅,分成,临时表\\n- view_data.dmh_sprepo..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"DMH 版权结算 录音 词曲 权利占比 月度结算金额\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT【亿级大表：超大表，建议按 royalty_date 分区裁剪并提前过滤 sp_id/DSP/asset_id，避免全表扫描】\\n  用途：DMH版权结算明细全量表（含曲目/专辑/艺人、合同、地区及人民币金额），按天×服务方×资产粒度\\n  业务域：版权结算；行数约：2563956..."}
+
+data:tool_call:{"tool_name":"listDbTables","status":"running","args":"{\"database\": \"view_data\"}"}
+
+data:tool_call:{"tool_name":"listDbTables","status":"success","result":"\"库 view_data 共有 358 张表：\\n- DMH_ROYALTY_DETAIL_2022PREVIEW_WITH_CONTENT 约 4773018 行\\n- DMH_ROYALTY_DETAIL_WITH_CONTENT 约 256395620 行\\n- SS_GOODS_ORDER_ALL 约 40291 行\\n- SS_SHOW_ORDER_ALL 约 5120563 行\\n- ..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云 月度 结算报表 歌曲 录音权利 词权利 曲权利 比例 播放量 结算金额\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_recording_vip_premium\\n  用途：网易云音乐录音版权VIP付费歌曲结算明细临时表，按歌曲+月份汇总授权比例及收益费用\\n  业务域：版权结算；行数约：0；关键词：网易云,163,录音版权,VIP付费,授权比例,版权结算,保底分成\\n- view_data.dmh_spreport..."}
+
+data:tool_call:{"tool_name":"listDbTables","status":"running","args":"{\"database\": \"center_data\"}"}
+
+data:tool_call:{"tool_name":"listDbTables","status":"success","result":"\"库 center_data 共有 24 张表：\\n- DMH_ROYALTY_DETAIL 约 302725927 行\\n- DMH_ROYALTY_DETAIL_2022PREVIEW 约 8548908 行\\n- DMH_ROYALTY_DETAIL_BAK 约 301317106 行\\n- DMH_ROYALTY_DETAIL_BAK_20260811 约 296314052 行\\n- D..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT name FROM system.tables WHERE database='view_data' AND (name LIKE '%sreport%' OR name LIKE '%settle%' OR name LIKE '%royalty%' OR name LIKE '%wy_%') ORDER BY name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"查询中包含不允许的写操作/运维关键词，仅支持只读 SELECT"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT name FROM system.tables WHERE database='center_data' ORDER BY name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"查询中包含不允许的写操作/运维关键词，仅支持只读 SELECT"}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"结算报表 sreport 权利比例 100 歌曲清单\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_artist_album_track_comments_backfill_20260101_20260825_stage\\n  用途：艺人专辑曲目评论数回填暂存表（按专辑/平台/天），用于2026年Q1-Q3历史数据回填\\n  业务域：专辑；行数约：27047361；关键词：专辑评论,曲目评论,歌曲评论,历史回填,stage暂存\\n-..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云音乐 歌曲 播放量 结算金额 月度汇总 报表\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_ad\\n  用途：网易云音乐(163)发布权广告收入临时报表,按日期 + 歌曲粒度统计非激励/激励广告播放下载量及分成收益\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,广告收入,激励广告,非激励广告,临时表,分成\\n- view_data.dmh_spreport_..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"tableName\": \"dmh_spreport_tmp_163_recording_vip_premium\", \"database\": \"view_data\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_spreport_tmp_163_recording_vip_premium 共 18 列：\\n- 日期 String\\n- 歌曲编码 String\\n- ISRC String\\n- UPC String\\n- 歌曲名 String\\n- 专辑 String\\n- 艺人 String\\n- 厂牌 String\\n- 付费类型 String\\n- 总播放量 Int..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"tableName\": \"dmh_spreport_tmp_163_publish_vip_premium\", \"database\": \"view_data\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_spreport_tmp_163_publish_vip_premium 共 18 列：\\n- 日期 String\\n- 歌曲编码 String\\n- ISRC String\\n- UPC String\\n- 歌曲名 String\\n- 专辑 String\\n- 艺人 String\\n- 厂牌 String\\n- 付费类型 String\\n- 总播放量 Int32..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS cnt, min(日期) AS min_d, max(日期) AS max_d FROM view_data.dmh_spreport_tmp_163_recording_vip_premium\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT count() AS cnt, min(日期) AS min_d, max(日期) AS max_d FROM view_data.dmh_spreport_tmp_163_recording_vip_premium) AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"tableName\": \"dmh_spreport_163_recording_vip_premium\", \"database\": \"view_data\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_163_recording_vip_premium 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count(*) AS cnt FROM view_data.dmh_spreport_tmp_163_recording_vip_premium\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 63ms）：\\ncnt\\n272314\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, `歌曲名`, `总播放量`, `录音授权比例`, `词授权比例`, `曲授权比例`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_premium LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 5 行（耗时 78ms）：\\n日期 | 歌曲名 | 总播放量 | 录音授权比例 | 词授权比例 | 曲授权比例 | 本月实际分成收益费用\\n2023-01 | Letting Go | 13662 | 1.0 | 0.0 | 0.0 | 199.6437\\n2023-01 | 唯一 | 13605 | 1.0 | 0.0 | 0.0 | 199.10071\\n2023-01 | ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期` AS d, count(*) AS cnt FROM view_data.dmh_spreport_tmp_163_publish_vip_premium GROUP BY `日期` ORDER BY d LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 5 行（耗时 55ms）：\\nd | cnt\\n2023-01 | 3005\\n2023-02 | 2966\\n2023-03 | 2977\\n2023-04 | 3193\\n2023-05 | 3226\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count(*) AS total, sum(`录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) AS all100 FROM view_data.dmh_spreport_tmp_163_publish_vip_premium\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 37ms）：\\ntotal | all100\\n35490 | 0\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT 'publish_vip_premium' AS t, min(`日期`) AS mn, max(`日期`) AS mx, count(*) AS c FROM view_data.dmh_spreport_tmp_163_publish_vip_premium\\nUNION ALL SELECT 'publish_vip_normal', min(`日期`), max(`日期`), count(*) FROM view_data.dmh_spreport_tmp_163_publish_vip_normal\\nUNION ALL SELECT 'publish_ad', min(`日期`), max(`日期`), count(*) FROM view_data.dmh_spreport_tmp_163_publish_ad\\nUNION ALL SELECT 'recording_vip_premium', min(`日期`), max(`日期`), count(*) FROM view_data.dmh_spreport_tmp_163_recording_vip_premium\\nUNION ALL SELECT 'recording_vip_normal', min(`日期`), max(`日期`), count(*) FROM view_data.dmh_spreport_tmp_163_recording_vip_normal\\nUNION ALL SELECT 'recording_ad', min(`日期`), max(`日期`), count(*) FROM view_data.dmh_spreport_tmp_163_recording_ad\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 55ms）：\\nt | mn | mx | c\\npublish_vip_premium | 2023-01 | 2024-12 | 35490\\npublish_vip_normal | 2023-01 | 2024-12 | 91917\\nrecording_vip_premium | 2023-01 | 2024-12 | 272314\\npublish_ad..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, `歌曲名`, `总播放量`, `录音授权比例`, `词授权比例`, `曲授权比例`, `本月单价收益费用`, `本月实际分成收益费用`, `本月保底分成收益费用` FROM view_data.dmh_spreport_tmp_163_publish_vip_premium LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 5 行（耗时 17ms）：\\n日期 | 歌曲名 | 总播放量 | 录音授权比例 | 词授权比例 | 曲授权比例 | 本月单价收益费用 | 本月实际分成收益费用 | 本月保底分成收益费用\\n2023-01 | 夏日漱石 (Summer Cozy Rock) | 6224 | 0.0 | 1.0 | 1.0 | 2.42781 | 17.293789 | 0\\n2023-01 | 指..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"2025年 网易云音乐 结算 播放量 分成 报表\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_ad\\n  用途：网易云音乐(163)发布权广告收入临时报表,按日期 + 歌曲粒度统计非激励/激励广告播放下载量及分成收益\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,广告收入,激励广告,非激励广告,临时表,分成\\n- view_data.dmh_spreport_..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"DMH_ROYALTY_DETAIL\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.DMH_ROYALTY_DETAIL 共 28 列：\\n- royalty_date Date（结算时间）\\n- sp_id Int32（渠道id）\\n- sp_name Nullable(String)（渠道名称）\\n- dsp Nullable(String)（使用客户名）\\n- track_assetId Nullable(String)（歌曲唯一码）\\n- t..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT table_name FROM information_schema.tables WHERE table_schema IN ('view_data','center_data') AND (table_name LIKE '%163%' OR table_name LIKE '%sreport%' OR table_name LIKE '%settle%' OR table_name LIKE '%wy%') ORDER BY table_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"SQL 中引用了未授权的库 'information_schema'，仅允许：view_data / center_data"}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"录音权利 词权利 曲权利 比例 自有 100 歌曲 结算\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT【亿级大表：超大表，建议按 royalty_date 分区裁剪并提前过滤 sp_id/DSP/asset_id，避免全表扫描】\\n  用途：DMH版权结算明细全量表（含曲目/专辑/艺人、合同、地区及人民币金额），按天×服务方×资产粒度\\n  业务域：版权结算；行数约：2563956..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"千次播放单价 结算金额 播放量 月度\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_promote_track_douyin_blacklist\\n  用途：抖音推广黑名单单曲列表，按资产记录被排除抖音推广投放的单曲\\n  业务域：抖音监控；行数约：417277；关键词：抖音黑名单,推广黑名单,屏蔽推广,抖音禁推,投放排除,黑名单曲目\\n- view_data.dmh_spreport_tmp_163_publish..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云音乐 163 结算 临时报表 播放量 分成 授权比例 VIP 广告\", \"limit\": 30}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_ad\\n  用途：网易云音乐(163)发布权广告收入临时报表,按日期 + 歌曲粒度统计非激励/激励广告播放下载量及分成收益\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,广告收入,激励广告,非激励广告,临时表,分成\\n- view_data.dmh_spreport_..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"dmh_spreport\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.dmh_taihe_track_sp_release_tmp\\n  用途：SP 上架时间临时缓冲表（极小表，约 400 行），用于临时装载与对账。\\n  业务域：版权结算；行数约：419；关键词：临时表,上架,SP,缓冲\\n- view_data.tdc_llm_key_usage_logs\\n  用途：LLM API Key 每次调用明..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"spreport 结算 明细 歌曲 月 播放 收益\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_royalty_preview_detail_with_content_new\\n  用途：版权方销售明细预览宽表，按 royalty_date + tsid + DSP 粒度记录每日每曲目在每个分发平台的销售数据，关联 SP 与 CP 双方曲目/专辑/艺人信息及合约授权比例\\n  业务域：版权结算；行数约：24984194；关键词：..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_vip_normal_2025\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_recording_vip_normal_2025 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_163_2025\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_163_2025 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_vip_normal_new\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_recording_vip_normal_new 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_163_recording_vip_normal\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_163_recording_vip_normal 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT `日期` FROM view_data.dmh_spreport_tmp_163_publish_vip_premium ORDER BY `日期`\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 24ms）：\\n日期\\n2023-01\\n2023-02\\n2023-03\\n2023-04\\n2023-05\\n2023-06\\n2023-07\\n2023-08\\n2023-09\\n2023-10\\n2023-11\\n2023-12\\n2024-01\\n2024-02\\n2024-03\\n2024-04\\n2024-05\\n2024-06\\n2024-07\\n..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"2025年1-10月 网易云 结算 歌曲 播放量 金额\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_chart_market_daily_company_fact\\n  用途：唱片/经纪公司榜单市场表现日聚合事实表（按天），按公司维度统计热度、上榜曲数、最佳排名与太合曲目数\\n  业务域：榜单；行数约：218417；关键词：公司榜单,日聚合,公司热度,太合,上榜曲数,市场表现\\n- view_data.tdc_artist_albu..."}
+
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:先
+
+data:确认
+
+data:这
+
+data: 
+
+data:6
+
+data: 
+
+data:张
+
+data:表
+
+data:里
+
+data:是否存在
+
+data:三项
+
+data:权利
+
+data:都为
+
+data:100
+
+data:的行
+
+data:，
+
+data:同时
+
+data:再
+
+data:找
+
+data:202
+
+data:5
+
+data:年的
+
+data:表
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT 'rec_vip_premium' AS t, count(*) AS c, sum(`录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) AS all100 FROM view_data.dmh_spreport_tmp_163_recording_vip_premium\\nUNION ALL SELECT 'rec_vip_normal', count(*), sum(`录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) FROM view_data.dmh_spreport_tmp_163_recording_vip_normal\\nUNION ALL SELECT 'rec_ad', count(*), sum(`录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) FROM view_data.dmh_spreport_tmp_163_recording_ad\\nUNION ALL SELECT 'pub_vip_normal', count(*), sum(`录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) FROM view_data.dmh_spreport_tmp_163_publish_vip_normal\\nUNION ALL SELECT 'pub_ad', count(*), sum(`录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) FROM view_data.dmh_spreport_tmp_163_publish_ad\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 5 行（耗时 92ms）：\\nt | c | all100\\npub_vip_normal | 91917 | 0\\nrec_vip_premium | 272314 | 1314\\npub_ad | 71450 | 0\\nrec_ad | 1103894 | 2509\\nrec_vip_normal | 2036744 | 2597\\n\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云 结算报表 综合表 录音 词曲 播放量 结算金额 单价\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_vip_normal\\n  用途：网易云音乐(163)发布权普通VIP订阅收入临时报表,按日期 + 歌曲粒度记录播放下载量及实际/保底分成\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,普通VIP,会员订阅,分成,临时表\\n- view_data.dmh_sprepo..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_vip_normal_all\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_recording_vip_normal_all 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_ad_all\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_recording_ad_all 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_publish_vip_normal_all\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_publish_vip_normal_all 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_yearly\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_recording_yearly 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"netease settlement report monthly play count revenue rights ratio\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.del_tdc_artist_score_formula_atom_test\\n  用途：艺人评分公式原子指标字典的测试环境副本，结构与生产一致\\n  业务域：其他；行数约：93；关键词：评分原子指标测试,指标字典测试,公式测试,metric atom test\\n- center_data.DMH_ROYALTY_DETAIL【亿级大表：超..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云 结算 数据 2025年 1月 10月 报表 录音 词 曲\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.wy_artist_trend_index_precalc【亿级大表：预聚合表，标签/源ID已展开，可直接用于多维分析】\\n  用途：网易云歌手热度趋势指数周预计算表，按周预聚合标签、源ID及指数增长率\\n  业务域：榜单；行数约：333093099；关键词：热度指数,预计算,周榜,增长率,指数趋势,标签聚合\\n- view_data.dmh..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"wy 网易云 版权 结算 收入 明细 表\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_ad\\n  用途：网易云音乐(163)发布权广告收入临时报表,按日期 + 歌曲粒度统计非激励/激励广告播放下载量及分成收益\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,广告收入,激励广告,非激励广告,临时表,分成\\n- view_data.dmh_spreport_..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"2025年 网易云 结算报表 上传 播放量 结算金额 千次播放\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_vip_normal\\n  用途：网易云音乐(163)发布权普通VIP订阅收入临时报表,按日期 + 歌曲粒度记录播放下载量及实际/保底分成\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,普通VIP,会员订阅,分成,临时表\\n- view_data.dmh_sprepo..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"录音 词 曲 权利 100% 自有歌曲 月度 结算 播放量\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT【亿级大表：超大表，建议按 royalty_date 分区裁剪并提前过滤 sp_id/DSP/asset_id，避免全表扫描】\\n  用途：DMH版权结算明细全量表（含曲目/专辑/艺人、合同、地区及人民币金额），按天×服务方×资产粒度\\n  业务域：版权结算；行数约：2563956..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"163 网易云 结算 2025\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_ad\\n  用途：网易云音乐(163)发布权广告收入临时报表,按日期 + 歌曲粒度统计非激励/激励广告播放下载量及分成收益\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,广告收入,激励广告,非激励广告,临时表,分成\\n- view_data.dmh_spreport_..."}
+
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:试试
+
+data:通过
+
+data:工具
+
+data:搜索
+
+data:，
+
+data:看
+
+data:是否有
+
+data:专门的
+
+data:“
+
+data:结算
+
+data:报表
+
+data:/
+
+data:版权
+
+data:K
+
+data:PI
+
+data:”
+
+data:查询
+
+data:工具
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"网易云 结算报表 版权 KPI 播放量 结算金额\", \"limit\": 15}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_copyright_kpi_center_kpi_workbench_track_release_play_compare\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/copyright-kpi/center-kpi/workbenc..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"结算 报表 权利比例 录音 词 曲 千次播放单价\", \"limit\": 15}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"listDistribution\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"pageNum\":{\"type\":\"integer\",\"description\":\"页码，默认1\"},..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"2025年1月至10月 结算 数据 表\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.tdc_dmh_currency_info\\n  用途：多币种对人民币的月度汇率表，按月记录各币种代码、名称和汇率\\n  业务域：版权结算；行数约：0；关键词：货币,汇率,外汇,币种,汇率表,月度汇率\\n- center_data.DMH_ROYALTY_DETAIL【亿级大表：超大数据表，查询务必带 royalty_date 范围与 s..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"月度单价收益费用 保底分成 播放下载量 授权比例\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_publish_ad\\n  用途：网易云音乐(163)发布权广告收入临时报表,按日期 + 歌曲粒度统计非激励/激励广告播放下载量及分成收益\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,发布权,广告收入,激励广告,非激励广告,临时表,分成\\n- view_data.dmh_spreport_..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"录音版权 普通VIP 结算 临时报表 2025 网易云音乐\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_recording_vip_premium\\n  用途：网易云音乐录音版权VIP付费歌曲结算明细临时表，按歌曲+月份汇总授权比例及收益费用\\n  业务域：版权结算；行数约：0；关键词：网易云,163,录音版权,VIP付费,授权比例,版权结算,保底分成\\n- view_data.dmh_spreport..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"网易云结算报表 权利比例 播放量 结算金额 月度\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"searchTables\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"query\":{\"type\":\"string\",\"description\":\"业务问题描述，如：网易云歌手粉丝..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"spreport 结算明细 导入 报表 歌曲 版权\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"songTable\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"startMonth\":{\"type\":\"string\",\"description\":\"起始月份，格式YYYY-MM..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"wy_settlement_report\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 wy_settlement_report 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"wy_royalty_report\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 wy_royalty_report 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"wy_spreport_163\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 wy_spreport_163 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"录音+词+曲权利都是100 总播放量 总结算金额 千次播放单价\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_recording_vip_normal\\n  用途：网易云音乐(163)录音版权普通VIP订阅收入临时报表,按日期 + 歌曲粒度记录播放下载量及实际/保底分成\\n  业务域：版权结算；行数约：0；关键词：网易云音乐,录音版权,普通VIP,会员订阅,分成,临时表\\n- view_data.dmh_sp..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"2025年1-10月结算报表 网易云 歌曲 播放量 金额\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_chart_market_daily_company_fact\\n  用途：唱片/经纪公司榜单市场表现日聚合事实表（按天），按公司维度统计热度、上榜曲数、最佳排名与太合曲目数\\n  业务域：榜单；行数约：218417；关键词：公司榜单,日聚合,公司热度,太合,上榜曲数,市场表现\\n- view_data.tdc_artist_albu..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT `日期` FROM view_data.dmh_spreport_tmp_163_recording_vip_normal ORDER BY `日期` DESC LIMIT 6\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 89ms）：\\n日期\\n2024-12\\n2024-11\\n2024-10\\n2024-09\\n2024-08\\n2024-07\\n\""}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"网易云 录音版权 发布权 结算 收益 播放量 报表\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"workbenchSummary\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"year\":{\"type\":\"integer\",\"description\":\"年份，如2026，可选，..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"结算金额 播放量 月度 歌曲 权利 比例 100\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"getTrackTrend\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"tsid\":{\"type\":\"string\",\"description\":\"歌曲TSID（唯一标识）\"},\"..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT EXISTS TABLE view_data.dmh_spreport_tmp_163_recording_vip_normal AS a, EXISTS TABLE view_data.dmh_spreport_tmp_163_recording_vip_normal_2025 AS b\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT EXISTS TABLE view_data.dmh_spreport_tmp_163_recording_vip_normal AS a, EXISTS TABLE view_data.dmh_spreport_tmp_163_recording_vip_normal_2025 AS b) AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_2025_recording_vip_normal\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_2025_recording_vip_normal 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_163_2025_recording_vip_normal\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_163_2025_recording_vip_normal 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_vip_normal_2025_01\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_recording_vip_normal_2025_01 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_vip_normal_2\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_spreport_tmp_163_recording_vip_normal_2 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 25, \"query\": \"settlement report track play amount rights 结算报表\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_gateway_tools_get_track_settlement_by_track\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/gateway/tools/get_track_settlement_by_track\",\"description\":\"版权歌曲结算数据按歌曲查询。接口路径：/gateway/too..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 25, \"query\": \"结算 明细 歌曲 播放量 金额 导出 报表 权利比例 100\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"getTrackTrend\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"tsid\":{\"type\":\"string\",\"description\":\"歌曲TSID（唯一标识）\"},\"..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_gateway_tools_get_track_settlement_by_sp\", \"params\": {}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 调用接口失败: 404 null: \"{\"code\":404,\"msg\":\"No handler found for GET /center-data/gateway/tools/get_track_settlement_by_sp\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_gateway_tools_get_track_settlement_summary\", \"params\": {}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 调用接口失败: 404 null: \"{\"code\":404,\"msg\":\"No handler found for GET /center-data/gateway/tools/get_track_settlement_summary\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '^dmh_spreport') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 60ms）：\\n_table\\ndmh_spreport_tmp_163_publish_ad\\ndmh_spreport_tmp_163_publish_vip_normal\\ndmh_spreport_tmp_163_publish_vip_premium\\ndmh_spreport_tmp_163_recording_ad\\ndmh_spreport_tmp_..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)(settle|sreport|royalty|163)') LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 14 行（耗时 2551ms）：\\n_table\\nDMH_ROYALTY_DETAIL_2022PREVIEW_WITH_CONTENT\\nDMH_ROYALTY_DETAIL_WITH_CONTENT\\ndmh_royalty_detail_with_content_new\\ndmh_royalty_preview_detail_with_content_new\\ndmh_s..."}
+
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:发现
+
+data: view
+
+data:_data
+
+data:.w
+
+data:y
+
+data:_set
+
+data:t
+
+data:lement
+
+data:，
+
+data:来看
+
+data:结构
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"wy_settlement\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.wy_settlement 共 11 列：\\n- royalty_date Date\\n- isrc String\\n- upc String\\n- track_name String\\n- album_name String\\n- artist_name String\\n- payment_type String\\n- sale_type String\\n- total..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count(*) AS c FROM view_data.wy_settlement\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 12ms）：\\nc\\n1442781\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table AS t FROM merge('view_data', '.*') ORDER BY t LIMIT 500\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table AS t FROM merge('view_data', '.*') ORDER BY t LIMIT 500]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table AS t FROM merge('center_data', '.*') ORDER BY t LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 18 行（耗时 3113ms）：\\nt\\nDMH_ROYALTY_DETAIL\\nDMH_ROYALTY_DETAIL_2022PREVIEW\\nDMH_ROYALTY_DETAIL_BAK\\nDMH_ROYALTY_DETAIL_BAK_20260811\\nDMH_ROYALTY_DETAIL_PREVIEW\\nDMH_ROYALTY_DETAIL_PREVIEW_test\\n..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '.*') LIMIT 500\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '.*') LIMIT 500]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '^[a-zA-Z]') LIMIT 500\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '^[a-zA-Z]') LIMIT 500]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)^w') LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '(?i)^w') LIMIT 200]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)(wy|settle)') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '(?i)(wy|settle)') LIMIT 100]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)(163|spreport|settle|wy)') LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '(?i)(163|spreport|settle|wy)') LIMIT 200]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '^dmh_spreport') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 85ms）：\\n_table\\ndmh_spreport_tmp_163_publish_ad\\ndmh_spreport_tmp_163_publish_vip_normal\\ndmh_spreport_tmp_163_publish_vip_premium\\ndmh_spreport_tmp_163_recording_ad\\ndmh_spreport_tmp_..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)(settle|sreport|royalty|163)') LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 14 行（耗时 4272ms）：\\n_table\\nDMH_ROYALTY_DETAIL_WITH_CONTENT\\nDMH_ROYALTY_DETAIL_2022PREVIEW_WITH_CONTENT\\ndmh_royalty_detail_with_content_new\\ndmh_royalty_detail_with_content_new_test\\ndmh_roya..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)2025') LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '(?i)2025') LIMIT 200]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)(report|settlement|jiesuan)') LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 8 行（耗时 196ms）：\\n_table\\ndmh_spreport_tmp_163_publish_ad\\ndmh_spreport_tmp_163_publish_vip_normal\\ndmh_spreport_tmp_163_publish_vip_premium\\ndmh_spreport_tmp_163_recording_ad\\ndmh_spreport_tmp..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SHOW TABLES FROM view_data\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"仅允许 SELECT 或 WITH 开头的只读查询"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)(结算|网易)') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '(?i)(结算|网易)') LIMIT 100]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)(sp_|sreport|sp_163)') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 90ms）：\\n_table\\ndmh_sp_playlog\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '报表') LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '报表') LIMIT 50]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)163') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 393ms）：\\n_table\\ndmh_spreport_tmp_163_publish_ad\\ndmh_spreport_tmp_163_publish_vip_normal\\ndmh_spreport_tmp_163_publish_vip_premium\\ndmh_spreport_tmp_163_recording_ad\\ndmh_spreport_tmp..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)spreport') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 53ms）：\\n_table\\ndmh_spreport_tmp_163_publish_ad\\ndmh_spreport_tmp_163_publish_vip_normal\\ndmh_spreport_tmp_163_recording_ad\\ndmh_spreport_tmp_163_publish_vip_premium\\ndmh_spreport_tmp_..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)^wy_[b-z]') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT DISTINCT _table FROM merge('view_data', '(?i)^wy_[b-z]') LIMIT 100]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)netease') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 13 行（耗时 15254ms）：\\n_table\\nartist_fan_netease_dimension_state_event\\nartist_fan_netease_incremental_state_run\\nartist_fan_netease_bucket_state_event\\nartist_fan_netease_membership_state_event..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)tmp') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 19 行（耗时 1862ms）：\\n_table\\ndmh_spreport_tmp_163_publish_ad\\ndmh_spreport_tmp_163_publish_vip_premium\\ndmh_spreport_tmp_163_publish_vip_normal\\ndmh_spreport_tmp_163_recording_vip_premium\\ndmh_s..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT _table FROM merge('view_data', '(?i)^dmh_(sp|w|t)[a-z_]*') LIMIT 100\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 27 行（耗时 5747ms）：\\n_table\\ndmh_sp_playlog\\ndmh_spreport_tmp_163_publish_vip_premium\\ndmh_spreport_tmp_163_publish_ad\\ndmh_spreport_tmp_163_publish_vip_normal\\ndmh_taihe_track_playlog_month\\ndm..."}
+
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:确认
+
+data:了
+
+data:只有
+
+data:6
+
+data:张
+
+data:网易
+
+data:云
+
+data:结算
+
+data:报表
+
+data:表
+
+data:。
+
+data:现在
+
+data:看看
+
+data:三项
+
+data:权利
+
+data:都为
+
+data:100
+
+data:的行
+
+data:样例
+
+data:，
+
+data:以及
+
+data:按月
+
+data:汇总
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, `歌曲名`, `总播放量`, `本月单价收益费用`, `本月实际分成收益费用`, `本月保底分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 ORDER BY `日期` DESC LIMIT 12\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 12 行（耗时 70ms）：\\n日期 | 歌曲名 | 总播放量 | 本月单价收益费用 | 本月实际分成收益费用 | 本月保底分成收益费用\\n2024-12 | 是你 | 188 | 0.50787 | 0.9131582 | 1\\n2024-12 | 光芒 | 223 | 0.59817 | 1.0822616 | 1\\n2024-12 | 蒹葭 | 223 | 0.73515 ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt_actual, sum(`本月单价收益费用`) AS amt_unit, sum(`本月保底分成收益费用`) AS amt_guarantee FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 55ms）：\\n日期 | songs | plays | amt_actual | amt_unit | amt_guarantee\\n2024-12 | 474 | 27595946 | 134285.28428600542 | 75709.13620748417 | 156335\\n2024-11 | 411 | 19953631 | 97595.695336..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT 'vip_premium' AS src, `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_vip_premium WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 68ms）：\\nsrc | 日期 | songs | plays | amt\\nvip_premium | 2024-12 | 161 | 15406 | 224.50553796160966\\nvip_premium | 2024-11 | 153 | 6936 | 109.36459514591843\\nvip_premium | 2024-10 | 136 ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT 'ad' AS src, `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT 'ad' AS src, `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `歌曲名`='光芒' AND `日期`='2024-12'\\nUNION ALL SELECT `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_premium WHERE `歌曲名`='光芒' AND `日期`='2024-12'\\nUNION ALL SELECT `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `歌曲名`='光芒' AND `日期`='2024-12'\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `歌曲名`='光芒' AND `日期`='2024-12'\nUNION ALL SELECT `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_premium WHERE `歌曲名`='光芒' AND `日期`='2024-12'\nUNION ALL SELECT `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `歌曲名`='光芒' AND `日期`='2024-12') AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT 歌曲编码, `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `歌曲名`='光芒' AND `日期`='2024-12' LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT 歌曲编码, `歌曲名`, `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `歌曲名`='光芒' AND `日期`='2024-12' LIMIT 5]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count(*) AS c FROM view_data.dmh_spreport_tmp_163_recording_ad\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 39ms）：\\nc\\n1103894\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, count(*), sum(`总播放量`), sum(`本月实际分成收益费用`) FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期`\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT `日期`, count(*), sum(`总播放量`), sum(`本月实际分成收益费用`) FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期`) AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count(*) FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 77ms）：\\ncount()\\n2509\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT t.`日期` AS ym, count(*) AS songs, sum(t.`总播放量`) AS plays, sum(t.`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad AS t WHERE t.`录音授权比例`=1 AND t.`词授权比例`=1 AND t.`曲授权比例`=1 GROUP BY ym ORDER BY ym DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT t.`日期` AS ym, count(*) AS songs, sum(t.`总播放量`) AS plays, sum(t.`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad AS t WHERE t.`录音授权比例`=1 AND t.`词授权比例`=1 AND t.`曲授权比例`=1 GROUP BY ym ORDER BY ym DESC LIMIT 26]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期` AS ym, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE 1=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT `日期` AS ym, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE 1=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, count(*) FROM view_data.dmh_spreport_tmp_163_recording_vip_premium GROUP BY `日期` LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 30ms）：\\n日期 | count()\\n2023-06 | 10977\\n2024-01 | 11541\\n2024-10 | 10571\\n2024-07 | 10839\\n2023-11 | 11533\\n2024-06 | 10667\\n2023-01 | 11236\\n2023-10 | 11142\\n2023-07 | 11303\\n2024-11 ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 59ms）：\\n日期 | songs | plays | amt\\n2024-12 | 474 | 27595946 | 134285.28428600542\\n2024-11 | 411 | 19953631 | 97595.69533670787\\n2024-10 | 324 | 11794405 | 59396.62871400686\\n2024-09 | ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期` AS ym, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `日期` >= '2023-01' AND `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT `日期` AS ym, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月实际分成收益费用`) AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `日期` >= '2023-01' AND `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` ORDER BY `日期` DESC LIMIT 26]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, count(*) FROM view_data.dmh_spreport_tmp_163_recording_ad GROUP BY `日期` LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 50ms）：\\n日期 | count()\\n2023-06 | 37918\\n2024-01 | 45872\\n2024-10 | 61621\\n2024-07 | 53569\\n2023-11 | 45508\\n2024-06 | 49780\\n2023-01 | 31205\\n2023-10 | 44864\\n2023-07 | 38833\\n2024-11 ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT ym, count(*) AS songs, sum(plays) AS plays, sum(amt) AS amt FROM (SELECT `日期` AS ym, `总播放量` AS plays, `本月实际分成收益费用` AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) GROUP BY ym ORDER BY ym DESC\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT ym, count(*) AS songs, sum(plays) AS plays, sum(amt) AS amt FROM (SELECT `日期` AS ym, `总播放量` AS plays, `本月实际分成收益费用` AS amt FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) GROUP BY ym ORDER BY ym DESC) AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, sum(`总播放量`) FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 36ms）：\\n日期 | sum(总播放量)\\n2023-06 | 509892\\n2024-01 | 513171\\n2024-10 | 9142251\\n2024-07 | 16678388\\n2023-11 | 647459\\n2024-06 | 19188047\\n2023-01 | 23502832\\n2023-10 | 781934\\n2023-07 ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, sum(`本月实际分成收益费用`) FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT `日期`, sum(`本月实际分成收益费用`) FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` LIMIT 30]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 LIMIT 3\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT `日期`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 LIMIT 3]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期`, sum(`本月单价收益费用`) AS a, sum(`本月保底分成收益费用`) AS b FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT `日期`, sum(`本月单价收益费用`) AS a, sum(`本月保底分成收益费用`) AS b FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY `日期` LIMIT 30]"}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_ad\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_spreport_tmp_163_recording_ad 共 22 列：\\n- 日期 String\\n- 歌曲编码 String\\n- ISRC String\\n- UPC String\\n- 歌曲名 String\\n- 专辑 String\\n- 艺人 String\\n- 厂牌 String\\n- 付费类型 String\\n- 非激励广告-总播放量 Int32\\..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_recording_vip_normal\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_spreport_tmp_163_recording_vip_normal 共 18 列：\\n- 日期 String\\n- 歌曲编码 String\\n- ISRC String\\n- UPC String\\n- 歌曲名 String\\n- 专辑 String\\n- 艺人 String\\n- 厂牌 String\\n- 付费类型 String\\n- 总播放量 Int3..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_publish_vip_normal\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_spreport_tmp_163_publish_vip_normal 共 18 列：\\n- 日期 String\\n- 歌曲编码 String\\n- ISRC String\\n- UPC String\\n- 歌曲名 String\\n- 专辑 String\\n- 艺人 String\\n- 厂牌 String\\n- 付费类型 String\\n- 总播放量 Int32\\..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_publish_ad\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_spreport_tmp_163_publish_ad 共 22 列：\\n- 日期 String\\n- 歌曲编码 String\\n- ISRC String\\n- UPC String\\n- 歌曲名 String\\n- 专辑 String\\n- 艺人 String\\n- 厂牌 String\\n- 付费类型 String\\n- 非激励广告-总播放量 Int32\\n-..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_spreport_tmp_163_publish_vip_premium\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_spreport_tmp_163_publish_vip_premium 共 18 列：\\n- 日期 String\\n- 歌曲编码 String\\n- ISRC String\\n- UPC String\\n- 歌曲名 String\\n- 专辑 String\\n- 艺人 String\\n- 厂牌 String\\n- 付费类型 String\\n- 总播放量 Int32..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `歌曲名`, `总播放量`, `录音授权比例`, `词授权比例`, `曲授权比例`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_publish_vip_normal WHERE `歌曲名`='光芒' AND `日期`='2024-12' LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 45ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `歌曲名`, `总播放量`, `录音授权比例`, `词授权比例`, `曲授权比例`, `本月分成收益费用`, `非激励广告-本月分成收益费用`, `激励广告-本月分成收益费用` FROM view_data.dmh_spreport_tmp_163_publish_ad WHERE `歌曲名`='光芒' AND `日期`='2024-12' LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 21ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `日期` AS ym, count(*) AS songs, sum(`总播放量`) AS plays, sum(`本月分成收益费用`) AS amt, sum(`非激励广告-本月分成收益费用`) AS amt_non, sum(`激励广告-本月分成收益费用`) AS amt_inc FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 GROUP BY ym ORDER BY ym DESC LIMIT 26\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 69ms）：\\nym | songs | plays | amt | amt_non | amt_inc\\n2024-12 | 446 | 15131733 | 29292.286932773888 | 0 | 0\\n2024-11 | 389 | 11504926 | 29280.335797929438 | 0 | 0\\n2024-10 | 304 | 914..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count(*) AS total, countIf(`录音授权比例` > 0) AS rec_pos FROM view_data.dmh_spreport_tmp_163_publish_vip_normal WHERE `日期` >= '2023-01'\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 21ms）：\\ntotal | rec_pos\\n91917 | 0\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT ym, sum(plays) AS plays, sum(amt) AS amt FROM (SELECT `日期` AS ym, `总播放量` AS plays, `本月实际分成收益费用` AS amt FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 UNION ALL SELECT `日期`, `总播放量`, `本月实际分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_premium WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 UNION ALL SELECT `日期`, `总播放量`, `本月分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) GROUP BY ym ORDER BY ym\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 141ms）：\\nym | plays | amt\\n2023-01 | 40856855 | 129941.19986587018\\n2023-02 | 36153512 | 114558.97063333355\\n2023-03 | 42543716 | 134737.06159300078\\n2023-04 | 29377912 | 161491.13354..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT ym, sum(plays) AS plays, sum(unit_amt) AS unit_amt FROM (SELECT `日期` AS ym, `总播放量` AS plays, `本月单价收益费用` AS unit_amt FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 UNION ALL SELECT `日期`, `总播放量`, `本月单价收益费用` FROM view_data.dmh_spreport_tmp_163_recording_vip_premium WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 UNION ALL SELECT `日期`, `总播放量`, `本月单价收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1) GROUP BY ym ORDER BY ym\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 24 行（耗时 72ms）：\\nym | plays | unit_amt\\n2023-01 | 40856855 | 113501.68349773716\\n2023-02 | 36153512 | 101224.59995650314\\n2023-03 | 42543716 | 118297.73811873607\\n2023-04 | 29377912 | 85053.93..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT `歌曲名`, `总播放量`, `本月分成收益费用` FROM view_data.dmh_spreport_tmp_163_recording_ad WHERE `歌曲名`='是你' AND `日期`='2024-12' LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 5 行（耗时 75ms）：\\n歌曲名 | 总播放量 | 本月分成收益费用\\n是你 | 9240 | 15.135121\\n是你 | 670 | 1.0974602\\n是你 | 163 | 0.26699403\\n是你 | 6 | 0.01161491\\n是你 | 5 | 0.00819\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count(DISTINCT `歌曲编码`) AS songs FROM view_data.dmh_spreport_tmp_163_recording_vip_normal WHERE `录音授权比例`=1 AND `词授权比例`=1 AND `曲授权比例`=1 AND `日期`='2024-10'\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 40ms）：\\nsongs\\n311\\n\""}
+
+data:##
+
+data: 
+
+data:一
+
+data:、
+
+data:数据
+
+data:可
+
+data:查
+
+data:性
+
+data:说明
+
+data:（
+
+data:重要
+
+data:）
+data:
+data:
+
+data:先
+
+data:说明
+
+data:一个
+
+data:前提
+
+data:：
+
+data:我把
+
+data:库里
+
+data:全部
+
+data:网易
+
+data:云
+
+data:结算
+
+data:报表
+
+data:（
+
+data:`
+
+data:dm
+
+data:h
+
+data:_sp
+
+data:report
+
+data:_t
+
+data:mp
+
+data:_
+
+data:163
+
+data:_
+
+data:*
+
+data:`
+
+data: 
+
+data:共
+
+data: 
+
+data:6
+
+data: 
+
+data:张
+
+data:：
+
+data:录音
+
+data:版权
+
+data:/
+
+data:发布
+
+data:权
+
+data: ×
+
+data: 
+
+data:普通
+
+data:VIP
+
+data:、
+
+data:黑
+
+data:胶
+
+data:VIP
+
+data:、
+
+data:广告
+
+data:）
+
+data:逐
+
+data:张
+
+data:核
+
+data:对了
+
+data:「
+
+data:日期
+
+data:」
+
+data:字段
+
+data:，
+
+data:**
+
+data:库
+
+data:内
+
+data:数据
+
+data:实际
+
+data:覆盖
+
+data:区间
+
+data:为
+
+data: 
+
+data:202
+
+data:3
+
+data:-
+
+data:01
+
+data: ~
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:12
+
+data:，
+
+data:未
+
+data:查询
+
+data:到
+
+data:任何
+
+data: 
+
+data:202
+
+data:5
+
+data: 
+
+data:年
+
+data:（
+
+data:含
+
+data: 
+
+data:202
+
+data:5
+
+data:-
+
+data:01
+
+data:~
+
+data:202
+
+data:5
+
+data:-
+
+data:10
+
+data:）
+
+data:的记录
+
+data:**
+
+data:。
+data:
+data:
+
+data:因此在
+
+data:下面
+
+data:，
+
+data:我
+
+data:按
+
+data:你
+
+data:要求的
+
+data:同一
+
+data:口径
+
+data:，
+
+data:给出
+
+data:**
+
+data:库
+
+data:内
+
+data:最新
+
+data:可
+
+data:得的
+
+data:「
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:」
+
+data:区间
+
+data: =
+
+data: 
+
+data:202
+
+data:4
+
+data: 
+
+data:年
+
+data: 
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:**
+
+data:的
+
+data:月度
+
+data:千
+
+data:次
+
+data:播放
+
+data:单价
+
+data:（
+
+data:202
+
+data:3
+
+data: 
+
+data:年
+
+data:同期
+
+data:数值
+
+data:在
+
+data:末尾
+
+data:一并
+
+data:给出
+
+data:，
+
+data:便于
+
+data:对照
+
+data:）。
+data:
+data:
+
+data:**
+
+data:口径
+
+data:说明
+
+data:**
+data:
+
+data:-
+
+data: 
+
+data:取
+
+data:数
+
+data:表
+
+data:：
+
+data:`
+
+data:dm
+
+data:h
+
+data:_sp
+
+data:report
+
+data:_t
+
+data:mp
+
+data:_
+
+data:163
+
+data:_rec
+
+data:ording
+
+data:_v
+
+data:ip
+
+data:_normal
+
+data:`
+
+data:、
+
+data:`
+
+data:_
+
+data:rec
+
+data:ording
+
+data:_v
+
+data:ip
+
+data:_pre
+
+data:mium
+
+data:`
+
+data:、
+
+data:`
+
+data:_
+
+data:rec
+
+data:ording
+
+data:_ad
+
+data:`
+data:
+
+data:-
+
+data: 
+
+data:筛选
+
+data:条件
+
+data:：
+
+data:`
+
+data:录音
+
+data:授权
+
+data:比例
+
+data: =
+
+data: 
+
+data:1
+
+data: AND
+
+data: 
+
+data:词
+
+data:授权
+
+data:比例
+
+data: =
+
+data: 
+
+data:1
+
+data: AND
+
+data: 
+
+data:曲
+
+data:授权
+
+data:比例
+
+data: =
+
+data: 
+
+data:1
+
+data:`
+
+data:（
+
+data:即
+
+data:录音
+
+data:+
+
+data:词
+
+data:+
+
+data:曲
+
+data:权利
+
+data:均为
+
+data: 
+
+data:100
+
+data:%
+
+data:）
+data:
+
+data:-
+
+data: 
+
+data:结算
+
+data:金额
+
+data:：
+
+data:VIP
+
+data: 
+
+data:两张
+
+data:表
+
+data:取
+
+data:「
+
+data:本月
+
+data:实际
+
+data:分成
+
+data:收益
+
+data:费用
+
+data:」，
+
+data:广告
+
+data:表
+
+data:取
+
+data:「
+
+data:本月
+
+data:分成
+
+data:收益
+
+data:费用
+
+data:」，
+
+data:三者
+
+data:相加
+
+data:
+data:
+
+data:-
+
+data: 
+
+data:总
+
+data:播放
+
+data:量
+
+data:：
+
+data:三
+
+data:张
+
+data:表的
+
+data:「
+
+data:总
+
+data:播放
+
+data:量
+
+data:」
+
+data:相加
+
+data:
+data:
+
+data:-
+
+data: 
+
+data:千
+
+data:次
+
+data:播放
+
+data:单价
+
+data: =
+
+data: 
+
+data:当月
+
+data:总结
+
+data:算
+
+data:金额
+
+data: ÷
+
+data: 
+
+data:当月
+
+data:总
+
+data:播放
+
+data:量
+
+data: ×
+
+data: 
+
+data:100
+
+data:0
+
+data:（
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:）
+data:
+data:
+
+data:>
+
+data: 
+
+data:补充
+
+data:：
+
+data:发布
+
+data:权
+
+data:（
+
+data:词
+
+data:曲
+
+data:口径
+
+data:）
+
+data:3
+
+data: 
+
+data:张
+
+data:表中
+
+data:「
+
+data:录音
+
+data:授权
+
+data:比例
+
+data:」
+
+data:恒
+
+data:为
+
+data: 
+
+data:0
+
+data:（
+
+data:全
+
+data:表
+
+data: 
+
+data:0
+
+data: 
+
+data:行
+
+data:大于
+
+data: 
+
+data:0
+
+data:），
+
+data:因此
+
+data:“
+
+data:三项
+
+data:权利
+
+data:均为
+
+data: 
+
+data:100
+
+data:%
+
+data:”
+
+data:的
+
+data:歌曲
+
+data:只会
+
+data:出现在
+
+data: 
+
+data:3
+
+data: 
+
+data:张
+
+data:录音
+
+data:版权
+
+data:表中
+
+data:。
+data:
+data:
+
+data:##
+
+data: 
+
+data:二
+
+data:、
+
+data:月度
+
+data:结果
+
+data:（
+
+data:202
+
+data:4
+
+data: 
+
+data:年
+
+data: 
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:，
+
+data:权利
+
+data: 
+
+data:100
+
+data:%
+
+data: 
+
+data:歌曲
+
+data:）
+data:
+data:
+
+data:```
+
+data:ech
+
+data:arts
+
+data:
+data:
+
+data:{
+data:
+
+data: 
+
+data: "
+
+data:tool
+
+data:tip
+
+data:":
+
+data: {
+
+data: "
+
+data:trigger
+
+data:":
+
+data: "
+
+data:axis
+
+data:"
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:legend
+
+data:":
+
+data: {
+
+data: "
+
+data:data
+
+data:":
+
+data: ["
+
+data:总结
+
+data:算
+
+data:金额
+
+data:(
+
+data:元
+
+data:)",
+
+data: "
+
+data:千
+
+data:次
+
+data:播放
+
+data:单价
+
+data:(
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:)
+
+data:"]
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:x
+
+data:Axis
+
+data:":
+
+data: {
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:category
+
+data:",
+
+data: "
+
+data:data
+
+data:":
+
+data: ["
+
+data:1
+
+data:月
+
+data:",
+
+data: "
+
+data:2
+
+data:月
+
+data:",
+
+data: "
+
+data:3
+
+data:月
+
+data:",
+
+data: "
+
+data:4
+
+data:月
+
+data:",
+
+data: "
+
+data:5
+
+data:月
+
+data:",
+
+data: "
+
+data:6
+
+data:月
+
+data:",
+
+data: "
+
+data:7
+
+data:月
+
+data:",
+
+data: "
+
+data:8
+
+data:月
+
+data:",
+
+data: "
+
+data:9
+
+data:月
+
+data:",
+
+data: "
+
+data:10
+
+data:月
+
+data:"]
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:y
+
+data:Axis
+
+data:":
+
+data: [
+data:
+
+data:   
+
+data: {
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:value
+
+data:",
+
+data: "
+
+data:name
+
+data:":
+
+data: "
+
+data:结算
+
+data:金额
+
+data:(
+
+data:元
+
+data:)"
+
+data: },
+data:
+
+data:   
+
+data: {
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:value
+
+data:",
+
+data: "
+
+data:name
+
+data:":
+
+data: "
+
+data:单价
+
+data:(
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:)",
+
+data: "
+
+data:min
+
+data:":
+
+data: 
+
+data:0
+
+data:,
+
+data: "
+
+data:max
+
+data:":
+
+data: 
+
+data:6
+
+data: }
+data:
+
+data: 
+
+data: ],
+data:
+
+data: 
+
+data: "
+
+data:series
+
+data:":
+
+data: [
+data:
+
+data:   
+
+data: {
+
+data: "
+
+data:name
+
+data:":
+
+data: "
+
+data:总结
+
+data:算
+
+data:金额
+
+data:(
+
+data:元
+
+data:)",
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:bar
+
+data:",
+
+data: "
+
+data:data
+
+data:":
+
+data: [
+
+data:729
+
+data:3
+
+data:.
+
+data:24
+
+data:,
+
+data: 
+
+data:664
+
+data:2
+
+data:.
+
+data:59
+
+data:,
+
+data: 
+
+data:775
+
+data:6
+
+data:.
+
+data:57
+
+data:,
+
+data: 
+
+data:902
+
+data:3
+
+data:.
+
+data:71
+
+data:,
+
+data: 
+
+data:878
+
+data:62
+
+data:.
+
+data:53
+
+data:,
+
+data: 
+
+data:166
+
+data:114
+
+data:.
+
+data:96
+
+data:,
+
+data: 
+
+data:127
+
+data:245
+
+data:.
+
+data:37
+
+data:,
+
+data: 
+
+data:104
+
+data:612
+
+data:.
+
+data:63
+
+data:,
+
+data: 
+
+data:811
+
+data:01
+
+data:.
+
+data:29
+
+data:,
+
+data: 
+
+data:876
+
+data:08
+
+data:.
+
+data:04
+
+data:]
+
+data: },
+data:
+
+data:   
+
+data: {
+
+data: "
+
+data:name
+
+data:":
+
+data: "
+
+data:千
+
+data:次
+
+data:播放
+
+data:单价
+
+data:(
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:)",
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:line
+
+data:",
+
+data: "
+
+data:y
+
+data:Axis
+
+data:Index
+
+data:":
+
+data: 
+
+data:1
+
+data:,
+
+data: "
+
+data:s
+
+data:mooth
+
+data:":
+
+data: true
+
+data:,
+
+data: "
+
+data:data
+
+data:":
+
+data: [
+
+data:4
+
+data:.
+
+data:22
+
+data:,
+
+data: 
+
+data:4
+
+data:.
+
+data:58
+
+data:,
+
+data: 
+
+data:4
+
+data:.
+
+data:03
+
+data:,
+
+data: 
+
+data:4
+
+data:.
+
+data:03
+
+data:,
+
+data: 
+
+data:4
+
+data:.
+
+data:10
+
+data:,
+
+data: 
+
+data:4
+
+data:.
+
+data:16
+
+data:,
+
+data: 
+
+data:3
+
+data:.
+
+data:69
+
+data:,
+
+data: 
+
+data:3
+
+data:.
+
+data:84
+
+data:,
+
+data: 
+
+data:4
+
+data:.
+
+data:10
+
+data:,
+
+data: 
+
+data:4
+
+data:.
+
+data:18
+
+data:]
+
+data: }
+data:
+
+data: 
+
+data: ]
+data:
+
+data:}
+data:
+
+data:```
+data:
+data:
+
+data:|
+
+data: 
+
+data:月份
+
+data: |
+
+data: 
+
+data:总
+
+data:播放
+
+data:量
+
+data:（
+
+data:次
+
+data:）
+
+data: |
+
+data: 
+
+data:总结
+
+data:算
+
+data:金额
+
+data:（
+
+data:元
+
+data:）
+
+data: |
+
+data: 
+
+data:千
+
+data:次
+
+data:播放
+
+data:单价
+
+data:（
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:）
+
+data: |
+
+data: 
+
+data:单价
+
+data:环比
+
+data: |
+data:
+
+data:|
+
+data: ---
+
+data: |
+
+data: ---
+
+data: |
+
+data: ---
+
+data: |
+
+data: ---
+
+data: |
+
+data: ---
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:01
+
+data: |
+
+data: 
+
+data:1
+
+data:,
+
+data:730
+
+data:,
+
+data:077
+
+data: |
+
+data: 
+
+data:7
+
+data:,
+
+data:293
+
+data:.
+
+data:24
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:22
+
+data:**
+
+data: |
+
+data: —
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:02
+
+data: |
+
+data: 
+
+data:1
+
+data:,
+
+data:450
+
+data:,
+
+data:612
+
+data: |
+
+data: 
+
+data:6
+
+data:,
+
+data:642
+
+data:.
+
+data:59
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:58
+
+data:**
+
+data: |
+
+data: +
+
+data:8
+
+data:.
+
+data:6
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:03
+
+data: |
+
+data: 
+
+data:1
+
+data:,
+
+data:925
+
+data:,
+
+data:859
+
+data: |
+
+data: 
+
+data:7
+
+data:,
+
+data:756
+
+data:.
+
+data:57
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:03
+
+data:**
+
+data: |
+
+data: -
+
+data:12
+
+data:.
+
+data:0
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:04
+
+data: |
+
+data: 
+
+data:2
+
+data:,
+
+data:236
+
+data:,
+
+data:724
+
+data: |
+
+data: 
+
+data:9
+
+data:,
+
+data:023
+
+data:.
+
+data:71
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:03
+
+data:**
+
+data: |
+
+data: +
+
+data:0
+
+data:.
+
+data:2
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:05
+
+data: |
+
+data: 
+
+data:21
+
+data:,
+
+data:414
+
+data:,
+
+data:188
+
+data: |
+
+data: 
+
+data:87
+
+data:,
+
+data:862
+
+data:.
+
+data:53
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:10
+
+data:**
+
+data: |
+
+data: +
+
+data:1
+
+data:.
+
+data:7
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:06
+
+data: |
+
+data: 
+
+data:39
+
+data:,
+
+data:977
+
+data:,
+
+data:086
+
+data: |
+
+data: 
+
+data:166
+
+data:,
+
+data:114
+
+data:.
+
+data:96
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:16
+
+data:**
+
+data: |
+
+data: +
+
+data:1
+
+data:.
+
+data:3
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:07
+
+data: |
+
+data: 
+
+data:34
+
+data:,
+
+data:501
+
+data:,
+
+data:447
+
+data: |
+
+data: 
+
+data:127
+
+data:,
+
+data:245
+
+data:.
+
+data:37
+
+data: |
+
+data: **
+
+data:3
+
+data:.
+
+data:69
+
+data:**
+
+data: |
+
+data: -
+
+data:11
+
+data:.
+
+data:2
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:08
+
+data: |
+
+data: 
+
+data:27
+
+data:,
+
+data:222
+
+data:,
+
+data:399
+
+data: |
+
+data: 
+
+data:104
+
+data:,
+
+data:612
+
+data:.
+
+data:63
+
+data: |
+
+data: **
+
+data:3
+
+data:.
+
+data:84
+
+data:**
+
+data: |
+
+data: +
+
+data:4
+
+data:.
+
+data:2
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:09
+
+data: |
+
+data: 
+
+data:19
+
+data:,
+
+data:779
+
+data:,
+
+data:567
+
+data: |
+
+data: 
+
+data:81
+
+data:,
+
+data:101
+
+data:.
+
+data:29
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:10
+
+data:**
+
+data: |
+
+data: +
+
+data:6
+
+data:.
+
+data:7
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:10
+
+data: |
+
+data: 
+
+data:20
+
+data:,
+
+data:940
+
+data:,
+
+data:670
+
+data: |
+
+data: 
+
+data:87
+
+data:,
+
+data:608
+
+data:.
+
+data:04
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:18
+
+data:**
+
+data: |
+
+data: +
+
+data:2
+
+data:.
+
+data:0
+
+data:%
+
+data: |
+data:
+
+data:|
+
+data: **
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:合计
+
+data:/
+
+data:加权
+
+data:均价
+
+data:**
+
+data: |
+
+data: **
+
+data:171
+
+data:,
+
+data:178
+
+data:,
+
+data:629
+
+data:**
+
+data: |
+
+data: **
+
+data:685
+
+data:,
+
+data:260
+
+data:.
+
+data:93
+
+data:**
+
+data: |
+
+data: **
+
+data:4
+
+data:.
+
+data:00
+
+data:**
+
+data: |
+
+data: —
+
+data: |
+data:
+data:
+
+data:**
+
+data:202
+
+data:3
+
+data: 
+
+data:年
+
+data:同期
+
+data:（
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:）
+
+data:参考
+
+data:**
+
+data:：
+
+data:总
+
+data:播放
+
+data:量
+
+data: 
+
+data:209
+
+data:,
+
+data:827
+
+data:,
+
+data:886
+
+data: 
+
+data:次
+
+data:、
+
+data:总结
+
+data:算
+
+data:金额
+
+data: 
+
+data:879
+
+data:,
+
+data:885
+
+data:.
+
+data:23
+
+data: 
+
+data:元
+
+data:、
+
+data:加权
+
+data:均价
+
+data: **
+
+data:4
+
+data:.
+
+data:19
+
+data: 
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:**
+
+data:（
+
+data:其中
+
+data: 
+
+data:4
+
+data:–
+
+data:6
+
+data: 
+
+data:月
+
+data:单价
+
+data:高达
+
+data: 
+
+data:5
+
+data:.
+
+data:50
+
+data:~
+
+data:5
+
+data:.
+
+data:90
+
+data: 
+
+data:元
+
+data:，
+
+data:7
+
+data: 
+
+data:月起
+
+data:回落
+
+data:至
+
+data: 
+
+data:3
+
+data:.
+
+data:66
+
+data:~
+
+data:4
+
+data:.
+
+data:49
+
+data: 
+
+data:元
+
+data:）。
+data:
+data:
+
+data:**
+
+data:另一个
+
+data:金额
+
+data:口径
+
+data:**
+
+data:：
+
+data:若
+
+data:“
+
+data:结算
+
+data:金额
+
+data:”
+
+data:改
+
+data:按
+
+data:报表
+
+data:中的
+
+data:「
+
+data:本月
+
+data:单价
+
+data:收益
+
+data:费用
+
+data:」
+
+data:口径
+
+data:（
+
+data:不含
+
+data:实际
+
+data:结算
+
+data:上
+
+data:浮
+
+data:），
+
+data:202
+
+data:4
+
+data: 
+
+data:年
+
+data: 
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:各
+
+data:月
+
+data:单价
+
+data:非常
+
+data:稳定
+
+data:，
+
+data:区间
+
+data: 
+
+data:2
+
+data:.
+
+data:67
+
+data:~
+
+data:2
+
+data:.
+
+data:73
+
+data: 
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:，
+
+data:均值
+
+data:约
+
+data: **
+
+data:2
+
+data:.
+
+data:70
+
+data: 
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:**
+
+data:。
+data:
+data:
+
+data:##
+
+data: 
+
+data:结论
+
+data:
+data:
+data:
+
+data:-
+
+data: **
+
+data:202
+
+data:5
+
+data: 
+
+data:年
+
+data: 
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:：
+
+data:库
+
+data:内
+
+data:未
+
+data:查询
+
+data:到
+
+data:数据
+
+data:**
+
+data:——
+
+data:网易
+
+data:云
+
+data:结算
+
+data:报表
+
+data: 
+
+data:6
+
+data: 
+
+data:张
+
+data:表
+
+data:的数据
+
+data:区间
+
+data:为
+
+data: 
+
+data:202
+
+data:3
+
+data:-
+
+data:01
+
+data: ~
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:12
+
+data:，
+
+data:202
+
+data:5
+
+data: 
+
+data:年
+
+data:报表
+
+data:尚未
+
+data:入库
+
+data:，
+
+data:因此
+
+data:无法
+
+data:直接
+
+data:给出
+
+data: 
+
+data:202
+
+data:5
+
+data: 
+
+data:年
+
+data:各
+
+data:月
+
+data:单价
+
+data:。
+data:
+
+data:-
+
+data: **
+
+data:替代
+
+data:结果
+
+data:（
+
+data:202
+
+data:4
+
+data: 
+
+data:年
+
+data: 
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:，
+
+data:录音
+
+data:+
+
+data:词
+
+data:+
+
+data:曲
+
+data:权利
+
+data:均为
+
+data: 
+
+data:100
+
+data:%
+
+data: 
+
+data:的
+
+data:歌曲
+
+data:）
+
+data:**
+
+data:：
+
+data:千
+
+data:次
+
+data:播放
+
+data:单价
+
+data:在
+
+data: **
+
+data:3
+
+data:.
+
+data:69
+
+data:~
+
+data:4
+
+data:.
+
+data:58
+
+data: 
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:**
+
+data:之间
+
+data:波动
+
+data:，
+
+data:1
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:加权
+
+data:均价
+
+data: **
+
+data:4
+
+data:.
+
+data:00
+
+data: 
+
+data:元
+
+data:/
+
+data:千
+
+data:次
+
+data:**
+
+data:（
+
+data:总结
+
+data:算
+
+data:金额
+
+data: 
+
+data:685
+
+data:,
+
+data:260
+
+data:.
+
+data:93
+
+data: 
+
+data:元
+
+data: ÷
+
+data: 
+
+data:总
+
+data:播放
+
+data:量
+
+data: 
+
+data:171
+
+data:,
+
+data:178
+
+data:,
+
+data:629
+
+data: 
+
+data:次
+
+data: ×
+
+data: 
+
+data:100
+
+data:0
+
+data:）。
+data:
+
+data:-
+
+data: 
+
+data:走势
+
+data:特征
+
+data:：
+
+data:2
+
+data: 
+
+data:月
+
+data:最高
+
+data:（
+
+data:4
+
+data:.
+
+data:58
+
+data:），
+
+data:3
+
+data:–
+
+data:4
+
+data: 
+
+data:月
+
+data:回落
+
+data:至
+
+data: 
+
+data:4
+
+data:.
+
+data:03
+
+data:；
+
+data:5
+
+data:–
+
+data:6
+
+data: 
+
+data:月
+
+data:（
+
+data:对应
+
+data:播放
+
+data:量
+
+data:跳
+
+data:增至
+
+data: 
+
+data:2
+
+data:,
+
+data:000
+
+data: 
+
+data:万
+
+data:+
+
+data:）
+
+data:单价
+
+data:回升
+
+data:至
+
+data: 
+
+data:4
+
+data:.
+
+data:10
+
+data:~
+
+data:4
+
+data:.
+
+data:16
+
+data:；
+
+data:7
+
+data: 
+
+data:月
+
+data:为
+
+data:全年
+
+data:低
+
+data:点
+
+data: 
+
+data:3
+
+data:.
+
+data:69
+
+data:，
+
+data:随后
+
+data: 
+
+data:8
+
+data:–
+
+data:10
+
+data: 
+
+data:月
+
+data:逐
+
+data:月
+
+data:回升
+
+data:至
+
+data: 
+
+data:4
+
+data:.
+
+data:18
+
+data:，
+
+data:整体
+
+data:呈
+
+data:“
+
+data:低位
+
+data:小幅
+
+data:波动
+
+data:、
+
+data:无
+
+data:趋势
+
+data:性
+
+data:下行
+
+data:”。
+data:
+data:
+
+data:【
+
+data:来源
+
+data::
+
+data: view
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_sp
+
+data:report
+
+data:_t
+
+data:mp
+
+data:_
+
+data:163
+
+data:_rec
+
+data:ording
+
+data:_v
+
+data:ip
+
+data:_normal
+
+data: /
+
+data: _
+
+data:rec
+
+data:ording
+
+data:_v
+
+data:ip
+
+data:_pre
+
+data:mium
+
+data: /
+
+data: _
+
+data:rec
+
+data:ording
+
+data:_ad
+
+data:，
+
+data:筛选
+
+data: 
+
+data:录音
+
+data:授权
+
+data:比例
+
+data:=
+
+data:词
+
+data:授权
+
+data:比例
+
+data:=
+
+data:曲
+
+data:授权
+
+data:比例
+
+data:=
+
+data:1
+
+data:，
+
+data:日期
+
+data: 
+
+data:202
+
+data:4
+
+data:-
+
+data:01
+
+data:~
+
+data:202
+
+data:4
+
+data:-
+
+data:10
+
+data:；
+
+data:同
+
+data:口径
+
+data: 
+
+data:202
+
+data:3
+
+data:-
+
+data:01
+
+data:~
+
+data:202
+
+data:3
+
+data:-
+
+data:10
+
+data: 
+
+data:为
+
+data:对照
+
+data:】
+data:
+data:
+
+data:如需
+
+data:，
+
+data:我可以
+
+data:：
+
+data:①
+
+data: 
+
+data:把
+
+data: 
+
+data:202
+
+data:3
+
+data:-
+
+data:01
+
+data:~
+
+data:202
+
+data:4
+
+data:-
+
+data:12
+
+data: 
+
+data:全
+
+data: 
+
+data:24
+
+data: 
+
+data:个月
+
+data:序列
+
+data:一起
+
+data:导出
+
+data:成
+
+data: Excel
+
+data:；
+
+data:②
+
+data: 
+
+data:换成
+
+data:「
+
+data:本月
+
+data:单价
+
+data:收益
+
+data:费用
+
+data:」
+
+data:或
+
+data:「
+
+data:含
+
+data:保
+
+data:底
+
+data:分成
+
+data:」
+
+data:口径
+
+data:重
+
+data:算
+
+data:；
+
+data:③
+
+data: 
+
+data:输出
+
+data:权利
+
+data:均为
+
+data: 
+
+data:100
+
+data:%
+
+data: 
+
+data:的
+
+data:歌曲
+
+data:明细
+
+data:清单
+
+data:（
+
+data:歌曲
+
+data:名
+
+data:/
+
+data:播放
+
+data:量
+
+data:/
+
+data:金额
+
+data:）。
+
+data:[DONE]
+

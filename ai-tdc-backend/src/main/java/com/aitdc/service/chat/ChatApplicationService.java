@@ -479,8 +479,25 @@ public class ChatApplicationService {
         return chatHistoryService.getHistoryByUser(sessionId, currentUserService.getCurrentUserId(), limit);
     }
 
-    public List<ChatHistory> sessions(Integer limit) {
-        return chatHistoryService.listUserSessions(currentUserService.getCurrentUserId(), limit);
+    public com.aitdc.vo.SessionPageVo sessions(int pageNum, int pageSize, String keyword) {
+        Integer userId = currentUserService.getCurrentUserId();
+        List<ChatHistory> records = chatHistoryService.listUserSessions(userId, pageNum, pageSize, keyword);
+        long total = chatHistoryService.countUserSessions(userId, keyword);
+        List<com.aitdc.vo.ChatHistoryVo> list = records.stream()
+            .map(com.aitdc.vo.ChatHistoryVo::from)
+            .toList();
+        return new com.aitdc.vo.SessionPageVo(list, total, pageNum, pageSize);
+    }
+
+    /**
+     * 定位某会话在历史分页列表中的页码（前端打开历史抽屉时直接定位当前会话用）。
+     *
+     * <p>会话不存在（如本地新建未发消息的新对话）时返回第 1 页。
+     */
+    public com.aitdc.vo.SessionLocateVo locateSession(String sessionId, int pageSize) {
+        Integer userId = currentUserService.getCurrentUserId();
+        return new com.aitdc.vo.SessionLocateVo(
+            chatHistoryService.locateSessionPage(userId, sessionId, pageSize));
     }
 
     /**

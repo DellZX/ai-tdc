@@ -29,6 +29,18 @@ export interface HistoryMessage {
   createdAt?: string
 }
 
+/** 会话分页结果（GET /chat/sessions，snake_case 已由 request 拦截器转为 camelCase） */
+export interface SessionPage {
+  /** 当前页会话列表（每个会话取第一条 user 消息作为标题） */
+  list: HistoryMessage[]
+  /** 会话总数 */
+  total: number
+  /** 当前页码（从 1 开始） */
+  pageNum: number
+  /** 每页条数 */
+  pageSize: number
+}
+
 /** 会话事件轨迹中的工具调用记录（assistant_message 事件 payload 内嵌） */
 export interface TraceToolCallRecord {
   name?: string

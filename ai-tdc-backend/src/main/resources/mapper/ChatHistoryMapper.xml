@@ -90,10 +90,14 @@
         </choose>
     </update>
 
-    <!-- 历史列表：按 session 分组取每个会话的第一条 user 消息作为标题，最近 created_at 排序 -->
+    <!--
+        历史列表：按 session 分组取每个会话的第一条 user 消息作为标题，按最近活跃时间倒序。
+        keyword 非空时用 EXISTS 匹配会话内任意消息内容（JSONB ->> 'text'），标题与 count 保持同口径。
+        外层 created_at 直接取 s.last_time（会话最近活跃时间），前端展示"最新时间"用。
+    -->
     <select id="listUserSessions" resultMap="chatHistoryResultMap">
         SELECT t.id, t.session_id, t.role, t.content, t.user_id, t.model, t.tokens,
-               t.tool_calls, t.metadata, t.is_deleted, t.created_at, t.updated_at
+               t.tool_calls, t.metadata, t.is_deleted, s.last_time AS created_at, t.updated_at
         FROM ai_td_chat_history t
         INNER JOIN (
             SELECT session_id, MIN(id) AS first_id, MAX(created_at) AS last_time
@@ -102,13 +106,72 @@
             <if test="userId != null">
               AND (user_id = #{userId} OR user_id IS NULL)
             </if>
+            <if test="keyword != null and keyword != ''">
+              AND EXISTS (
+                  SELECT 1 FROM ai_td_chat_history m
+                  WHERE m.session_id = ai_td_chat_history.session_id
+                    AND m.is_deleted = 0
+                    AND m.content-&gt;&gt;'text' LIKE CONCAT('%', CAST(#{keyword} AS text), '%')
+              )
+            </if>
             GROUP BY session_id
             <!-- 补充 session_id DESC 作为稳定分页排序的 tiebreaker,避免相同 last_time 时翻页漂移 -->
             ORDER BY last_time DESC, session_id DESC
-            LIMIT #{limit}
+            LIMIT #{pageSize} OFFSET #{offset}
         ) s ON t.id = s.first_id
         <!-- 主查询排序补充 s.session_id DESC,与子查询排序口径保持一致 -->
         ORDER BY s.last_time DESC, s.session_id DESC
+    </select>
+
+    <!-- 会话总数：与 listUserSessions 过滤口径一致（未删除 + 用户隔离 + keyword 命中），DISTINCT session_id 即分组后的会话数 -->
+    <select id="countUserSessions" resultType="long">
+        SELECT COUNT(DISTINCT session_id)
+        FROM ai_td_chat_history
+        WHERE is_deleted = 0
+        <if test="userId != null">
+          AND (user_id = #{userId} OR user_id IS NULL)
+        </if>
+        <if test="keyword != null and keyword != ''">
+          AND EXISTS (
+              SELECT 1 FROM ai_td_chat_history m
+              WHERE m.session_id = ai_td_chat_history.session_id
+                AND m.is_deleted = 0
+                AND m.content-&gt;&gt;'text' LIKE CONCAT('%', CAST(#{keyword} AS text), '%')
+          )
+        </if>
+    </select>
+
+    <!-- 目标会话的最近活跃时间（与列表口径一致：未删除 + 用户可见消息的 MAX(created_at)；会话不存在时为 NULL） -->
+    <sql id="targetSessionLastTime">
+        (SELECT MAX(m.created_at)
+         FROM ai_td_chat_history m
+         WHERE m.session_id = #{sessionId}
+           AND m.is_deleted = 0
+        <if test="userId != null">
+          AND (m.user_id = #{userId} OR m.user_id IS NULL)
+        </if>
+        )
+    </sql>
+
+    <!--
+        会话页码定位：统计按 last_time DESC, session_id DESC 排序时排在目标会话之前的会话数。
+        排在前面的条件：last_time 更大，或 last_time 相等且 session_id 更大（DESC 的 tiebreaker）。
+        目标会话不存在时子查询为 NULL，比较结果全为 false，返回 0（即第 1 页）。
+    -->
+    <select id="countSessionsBefore" resultType="int">
+        SELECT COUNT(*)
+        FROM (
+            SELECT session_id, MAX(created_at) AS last_time
+            FROM ai_td_chat_history
+            WHERE is_deleted = 0
+            <if test="userId != null">
+              AND (user_id = #{userId} OR user_id IS NULL)
+            </if>
+            GROUP BY session_id
+        ) s
+        WHERE s.last_time &gt; <include refid="targetSessionLastTime"/>
+           OR (s.last_time = <include refid="targetSessionLastTime"/>
+               AND s.session_id &gt; #{sessionId})
     </select>
 
     <!--

@@ -5,6 +5,7 @@ import type {
   ContextUsage,
   HistoryMessage,
   SessionForkResult,
+  SessionPage,
   StreamEvent,
   ToolCallInfo,
   ToolCallStatus,
@@ -177,14 +178,14 @@ export async function fetchHistory(sessionId: string, limit = 50): Promise<Histo
 }
 
 /**
- * 列出当前用户的所有会话（用于侧边栏历史列表）。
+ * 分页列出当前用户的会话（用于侧边栏历史列表）。
  * 对标 OpenAI GET /v1/threads。
  */
-export async function fetchSessions(limit = 50): Promise<HistoryMessage[]> {
+export async function fetchSessions(pageNum = 1, pageSize = 20): Promise<SessionPage> {
   const res = await request.get('/chat/sessions', {
-    params: { limit },
+    params: { page_num: pageNum, page_size: pageSize },
   })
-  return (res.data ?? []) as HistoryMessage[]
+  return res.data as SessionPage
 }
 
 /**

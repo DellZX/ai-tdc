@@ -19,10 +19,12 @@ import com.aitdc.dto.ChatRequest;
 import com.aitdc.dto.SessionForkRequest;
 import com.aitdc.dto.TurnReplayRequest;
 import com.aitdc.vo.ChatHistoryVo;
+import com.aitdc.vo.ChatModelVo;
 import com.aitdc.vo.SessionForkResultVo;
 import com.aitdc.vo.SessionTraceVo;
 import com.aitdc.vo.TurnReplayResultVo;
 import com.aitdc.service.chat.ChatApplicationService;
+import com.aitdc.service.chat.ModelCatalogService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -37,11 +39,25 @@ public class ChatController {
 
     private final ChatApplicationService chatApplicationService;
     private final com.aitdc.service.chat.TurnReplayService turnReplayService;
+    private final ModelCatalogService modelCatalogService;
 
     public ChatController(ChatApplicationService chatApplicationService,
-                          com.aitdc.service.chat.TurnReplayService turnReplayService) {
+                          com.aitdc.service.chat.TurnReplayService turnReplayService,
+                          ModelCatalogService modelCatalogService) {
         this.chatApplicationService = chatApplicationService;
         this.turnReplayService = turnReplayService;
+        this.modelCatalogService = modelCatalogService;
+    }
+
+    /**
+     * 动态查询可选模型列表（DeepSeek / MiniMax 各自的 /models 接口聚合）。
+     *
+     * <p>厂商新增/下线模型时前端下拉自动跟随，无需改代码。
+     * 结果后端缓存 10 分钟；全部厂商失败时返回内置默认列表兜底。</p>
+     */
+    @GetMapping("/models")
+    public List<ChatModelVo> models() {
+        return modelCatalogService.listModels();
     }
 
     /**
@@ -77,11 +93,24 @@ public class ChatController {
     }
 
     @GetMapping("/sessions")
-    public List<ChatHistoryVo> sessions(
-            @RequestParam(name = "limit", defaultValue = "50") @Positive @Max(200) Integer limit) {
-        return chatApplicationService.sessions(limit).stream()
-            .map(ChatHistoryVo::from)
-            .toList();
+    public com.aitdc.vo.SessionPageVo sessions(
+            @RequestParam(name = "page_num", defaultValue = "1") @Positive Integer pageNum,
+            @RequestParam(name = "page_size", defaultValue = "20") @Positive @Max(100) Integer pageSize,
+            @RequestParam(name = "keyword", required = false) @Size(max = 100) String keyword) {
+        return chatApplicationService.sessions(pageNum, pageSize, keyword);
+    }
+
+    /**
+     * 定位某会话在历史分页列表中的页码（按最近活跃时间倒序）。
+     *
+     * <p>前端打开历史抽屉时先调本接口得到当前会话所在页，再按页加载，
+     * 避免总是回到第 1 页。会话不存在（本地新建未发消息）时返回第 1 页。
+     */
+    @GetMapping("/sessions/locate")
+    public com.aitdc.vo.SessionLocateVo locateSession(
+            @RequestParam(name = "session_id") @Size(max = 100) String sessionId,
+            @RequestParam(name = "page_size", defaultValue = "20") @Positive @Max(100) Integer pageSize) {
+        return chatApplicationService.locateSession(sessionId, pageSize);
     }
 
     @DeleteMapping("/sessions/{sessionId}")

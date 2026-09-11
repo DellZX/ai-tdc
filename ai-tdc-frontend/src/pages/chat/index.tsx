@@ -11,6 +11,7 @@ import {
   Alert,
   Checkbox,
   Progress,
+  Pagination,
 } from 'antd'
 import {
   CheckCircleOutlined,
@@ -450,6 +451,12 @@ function ChatPage() {
   // 已安装技能（用于输入 @ 时动态唤起技能社区里安装的技能）
   const [installedSkills, setInstalledSkills] = useState<SkillItem[]>([])
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false)
+  // 历史会话分页状态：Drawer 内按页展示，按需查询，不再一次性全量拉取
+  const HISTORY_PAGE_SIZE = 20
+  const [historyPage, setHistoryPage] = useState<Conversation[]>([])
+  const [historyTotal, setHistoryTotal] = useState(0)
+  const [historyPageNum, setHistoryPageNum] = useState(1)
+  const [historyPageLoading, setHistoryPageLoading] = useState(false)
   const [traceDrawerOpen, setTraceDrawerOpen] = useState(false)
   // 上下文管理 Drawer：用量展示 + 手动压缩
   const [contextDrawerOpen, setContextDrawerOpen] = useState(false)
@@ -489,33 +496,33 @@ function ChatPage() {
     }
   }, [messages, isStreaming])
 
-  // 启动时从后端拉取会话列表（仅填充侧边抽屉，不改变当前选中的新会话）
-  useEffect(() => {
-    fetchSessions(50)
-      .then((sessions) => {
-        if (sessions.length === 0) {
-          // 后端没有历史会话，使用本地默认新会话
-          return
-        }
-        const convs: Conversation[] = sessions.map((s) => ({
-          key: s.sessionId,
-          label: s.content ? (s.content.length > 20 ? `${s.content.slice(0, 20)}…` : s.content) : '新对话',
-          messages: [],
-          createdAt: s.createdAt ? new Date(s.createdAt).getTime() : Date.now(),
-        }))
-        setConversations((prev) => {
-          // 合并：后端会话列表 + 本地新会话（仅保留 label 为"新对话"且后端不存在的）
-          const localNew = prev.filter(
-            (c) =>
-              c.label === '新对话' &&
-              c.messages.length === 0 &&
-              !convs.some((cc) => cc.key === c.key),
-          )
-          return [...convs, ...localNew]
-        })
+  // 拉取历史会话指定页（Drawer 打开/翻页时按需查询）
+  const loadHistoryPage = useCallback((pageNum: number) => {
+    setHistoryPageLoading(true)
+    fetchSessions(pageNum, HISTORY_PAGE_SIZE)
+      .then((page) => {
+        setHistoryPage(
+          page.list.map((s) => ({
+            key: s.sessionId,
+            // 标题保留完整内容，超出宽度由 CSS 省略号截断（hover 有 title 提示）
+            label: s.content || '新对话',
+            messages: [],
+            createdAt: s.createdAt ? new Date(s.createdAt).getTime() : Date.now(),
+          })),
+        )
+        setHistoryTotal(page.total)
+        setHistoryPageNum(pageNum)
       })
       .catch(() => {})
+      .finally(() => setHistoryPageLoading(false))
   }, [])
+
+  // 打开历史 Drawer 时拉取第一页
+  useEffect(() => {
+    if (historyDrawerOpen && historyPage.length === 0 && historyTotal === 0) {
+      loadHistoryPage(1)
+    }
+  }, [historyDrawerOpen, historyPage.length, historyTotal, loadHistoryPage])
 
   useEffect(() => {
     // 只加载知识库列表，不预勾选：由用户主动选择是否引用知识库
@@ -670,8 +677,12 @@ function ChatPage() {
       .finally(() => setCompacting(false))
   }, [activeKey, model])
 
-  const handleSelectConversation = useCallback((key: string) => {
-    setActiveKey(key)
+  const handleSelectConversation = useCallback((conv: Conversation) => {
+    // 分页后历史会话不再全量预载：选中时若不在内存会话列表中则补入
+    setConversations((prev) =>
+      prev.some((c) => c.key === conv.key) ? prev : [...prev, { ...conv }],
+    )
+    setActiveKey(conv.key)
     setHistoryDrawerOpen(false)
   }, [])
 
@@ -694,8 +705,12 @@ function ChatPage() {
         }
         return filtered
       })
+      // 刷新历史当前页；当前页只剩这一条且不是第一页时回退一页
+      const remainInPage = historyPage.filter((c) => c.key !== key).length
+      const targetPage = remainInPage === 0 && historyPageNum > 1 ? historyPageNum - 1 : historyPageNum
+      loadHistoryPage(targetPage)
     },
-    [activeKey],
+    [activeKey, historyPage, historyPageNum, loadHistoryPage],
   )
 
   const handleInputChange = (value: string) => {
@@ -985,8 +1000,8 @@ function ChatPage() {
         placement="right"
         open={historyDrawerOpen}
         onClose={() => setHistoryDrawerOpen(false)}
-        // 侧边抽屉宽度全局固定为 400，与事件轨迹抽屉保持一致
-        width={400}
+        // 侧边抽屉宽度全局固定为 480，与上下文管理抽屉保持一致
+        width={480}
         className="chat-history-drawer"
         rootClassName="chat-history-drawer-root"
       >
@@ -1001,18 +1016,18 @@ function ChatPage() {
         </Button>
         <div className="chat-history-label">历史对话</div>
         <div className="chat-history-list">
-          {sortedConversations.length === 0 ? (
+          {historyPage.length === 0 ? (
             <Empty
               description="暂无对话"
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               className="chat-history-empty"
             />
           ) : (
-            sortedConversations.map((conv) => (
+            historyPage.map((conv) => (
               <div
                 key={conv.key}
                 className={`chat-history-item ${conv.key === activeKey ? 'active' : ''} press`}
-                onClick={() => handleSelectConversation(conv.key)}
+                onClick={() => handleSelectConversation(conv)}
               >
                 <span className="chat-history-title" title={conv.label}>
                   {conv.label}
@@ -1028,6 +1043,19 @@ function ChatPage() {
             ))
           )}
         </div>
+        {/* 底部分页：按需查询历史会话，total 为会话总数 */}
+        {historyTotal > HISTORY_PAGE_SIZE && (
+          <div className="chat-history-pagination">
+            <Pagination
+              simple
+              size="small"
+              current={historyPageNum}
+              pageSize={HISTORY_PAGE_SIZE}
+              total={historyTotal}
+              onChange={(page) => loadHistoryPage(page)}
+            />
+          </div>
+        )}
       </Drawer>
 
       {/* 事件轨迹调试面板：轨迹查看 / 回放对比 / 会话分叉 */}
@@ -1044,7 +1072,7 @@ function ChatPage() {
         placement="right"
         open={contextDrawerOpen}
         onClose={() => setContextDrawerOpen(false)}
-        width={400}
+        width={480}
         className="chat-context-drawer"
         rootClassName="chat-context-drawer-root"
       >

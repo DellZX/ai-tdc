@@ -1,0 +1,3385 @@
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:用户
+
+data:问
+
+data: CP
+
+data: ID
+
+data: 
+
+data:347
+
+data: 
+
+data:下的
+
+data:专辑
+
+data:数和
+
+data:歌曲
+
+data:数
+
+data:是否为
+
+data: 
+
+data:86
+
+data: /
+
+data: 
+
+data:194
+
+data:，
+
+data:需要
+
+data:我去
+
+data:数据库
+
+data:核对
+
+data:。
+
+data:先
+
+data:检索
+
+data:相关
+
+data:表
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"CP ID 版权方 专辑数 歌曲数统计\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_artist_album_track_comments_backfill_20260101_20260825_stage\\n  用途：艺人专辑曲目评论数回填暂存表（按专辑/平台/天），用于2026年Q1-Q3历史数据回填\\n  业务域：专辑；行数约：27047361；关键词：专辑评论,曲目评论,歌曲评论,历史回填,stage暂存\\n-..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"DMH 歌曲清单 专辑 CP\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_artist_album_track_comments_backfill_20260101_20260825_stage\\n  用途：艺人专辑曲目评论数回填暂存表（按专辑/平台/天），用于2026年Q1-Q3历史数据回填\\n  业务域：专辑；行数约：27047361；关键词：专辑评论,曲目评论,歌曲评论,历史回填,stage暂存\\n-..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"tableName\": \"album_track\", \"database\": \"center_data\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.album_track 共 22 列：\\n- album_id Int32\\n- track_id Int32\\n- asset_id String\\n- sort Nullable(Int32)\\n- cd_num Nullable(Int32)\\n- cd_name Nullable(String)\\n- third_id Nullable(String)\\n- ..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"CP 版权方 信息表 cp_id 名称\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.DMH_ROYALTY_DETAIL_2022PREVIEW\\n  用途：2022 年版权结算预演明细，按天×SP×资产粒度\\n  业务域：版权结算；行数约：8548908；关键词：版权结算,2022预演,版税,收入,DMH\\n- center_data.dmh_taihe_cp_auth_list\\n  用途：太合版权CP授权清单，按合..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS rows_cnt, uniqExact(album_id) AS album_cnt, uniqExact(track_id) AS track_cnt, uniqExact(asset_id) AS asset_cnt FROM center_data.album_track WHERE cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 53ms）：\\nrows_cnt | album_cnt | track_cnt | asset_cnt\\n0 | 0 | 0 | 0\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT status, own, count() AS rows_cnt, uniqExact(album_id) AS album_cnt, uniqExact(track_id) AS track_cnt FROM center_data.album_track WHERE cp_id = 347 GROUP BY status, own ORDER BY rows_cnt DESC\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 34ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS total_rows, uniqExact(cp_id) AS cp_cnt, min(cp_id) AS min_cp, max(cp_id) AS max_cp, countIf(cp_id = 347) AS cnt_347 FROM center_data.album_track\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 93ms）：\\ntotal_rows | cp_cnt | min_cp | max_cp | cnt_347\\n23247999 | 13 | 1 | 78 | 0\\n\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_cp_auth_list\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_cp_auth_list 共 23 列：\\n- source_id UInt32\\n- source_name String\\n- cp_id UInt32\\n- cp_name String\\n- cp_type UInt32\\n- cp_test_flag UInt32\\n- contract_code String\\n- contract_s..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"版权方 CP 列表 名称 简称\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.DMH_ROYALTY_DETAIL_2022PREVIEW\\n  用途：2022 年版权结算预演明细，按天×SP×资产粒度\\n  业务域：版权结算；行数约：8548908；关键词：版权结算,2022预演,版税,收入,DMH\\n- view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT【亿级大表：超大表，建议按..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, any(source_name) AS source_name, count() AS auth_cnt, min(contract_start_time) AS min_start, max(contract_end_time) AS max_end FROM center_data.dmh_taihe_cp_auth_list WHERE cp_id = 347 GROUP BY cp_id, cp_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 2 行（耗时 37ms）：\\ncp_id | cp_name | source_name | auth_cnt | min_start | max_end\\n347 | LuxeJusplay | 秀动发行 | 1 | 2022-05-26 | 9999-12-31\\n347 | 友歌（上海）文化科技有限公司 | 太合音乐版权 | 42 | 2020-08-24 | 2030-0..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, count() AS auth_cnt FROM center_data.dmh_taihe_cp_auth_list GROUP BY cp_id, cp_name ORDER BY cp_id LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 200 行（耗时 46ms）：\\ncp_id | cp_name | auth_cnt\\n1 | 20190129郑芸莹 | 2\\n3 | 1.29-前台注册-个人CP | 13\\n3 | 薛之谦 | 25\\n4 | Vivo | 4\\n4 | 乐人线上测试-卫庄CP用户 | 12\\n5 | 1.29-注册公司CP | 1\\n5 | test1206 | 8\\n6 | 羽泉 | ..."}
+
+data:tool_call:{"tool_name":"listDbTables","status":"running","args":"{\"database\": \"center_data\"}"}
+
+data:tool_call:{"tool_name":"listDbTables","status":"success","result":"\"库 center_data 共有 24 张表：\\n- DMH_ROYALTY_DETAIL 约 302725927 行\\n- DMH_ROYALTY_DETAIL_2022PREVIEW 约 8548908 行\\n- DMH_ROYALTY_DETAIL_BAK 约 301317106 行\\n- DMH_ROYALTY_DETAIL_BAK_20260811 约 296314052 行\\n- D..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_track_list\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_track_list 共 19 列：\\n- tsid String\\n- track_id UInt32\\n- track_name String\\n- album_name String\\n- artist_name String\\n- release_date String\\n- cp_id UInt32\\n- cp_name String\\n..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_track_list_detail\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_track_list_detail 共 30 列：\\n- tsid String\\n- track_id UInt32\\n- track_name String\\n- album_name String\\n- artist_name String\\n- original_release_date String\\n- cp_id UInt16\\n- ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, uniqExact(track_id) AS track_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_name_cnt, count() AS rows_cnt FROM center_data.dmh_taihe_track_list WHERE cp_id = 347 GROUP BY cp_id\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 55ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, dept_id, uniqExact(track_id) AS track_cnt, uniqExact(album_name) AS album_cnt, count() AS rows_cnt FROM center_data.dmh_taihe_track_list_detail WHERE cp_id = 347 GROUP BY cp_id, cp_name, dept_id\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 31ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT min(cp_id) AS min_cp, max(cp_id) AS max_cp, uniqExact(cp_id) AS cp_cnt FROM center_data.dmh_taihe_track_list\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 44ms）：\\nmin_cp | max_cp | cp_cnt\\n23 | 76 | 3\\n\""}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"CP 版权方 歌曲数 专辑数 列表\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"CP列表 专辑数量 歌曲数量 版权方\", \"limit\": 20}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"子CP播放数据 CP详情 歌曲数 专辑数\", \"limit\": 20}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, count() AS c FROM center_data.album_track GROUP BY cp_id ORDER BY c DESC\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 14 行（耗时 37ms）：\\ncp_id | c\\nNULL | 19335945\\n23 | 3508192\\n76 | 218440\\n77 | 98895\\n4 | 56055\\n78 | 23515\\n24 | 6432\\n51 | 412\\n52 | 39\\n50 | 31\\n43 | 24\\n66 | 15\\n1 | 2\\n32 | 2\\n\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"CP 引入 歌曲 专辑 数量统计\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_artist_album_track_comments_backfill_20260101_20260825_stage\\n  用途：艺人专辑曲目评论数回填暂存表（按专辑/平台/天），用于2026年Q1-Q3历史数据回填\\n  业务域：专辑；行数约：27047361；关键词：专辑评论,曲目评论,歌曲评论,历史回填,stage暂存\\n-..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"owners\", \"params\": {\"cpId\": 347, \"mode\": \"trend\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"id\":\"0\",\"name\":\"其他\"},{\"id\":\"31\",\"name\":\"dinghongyu@taihe.com\"},{\"id\":\"71\",\"name\":\"jiajunfu@taihe.com\"},{\"id\":\"83\",\"name\":\"konglingxing@taihe.com\"},{\"id\":\"120\",\"nam..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"cpTable\", \"params\": {\"cpId\": 347, \"mode\": \"trend\", \"tableTab\": \"cp\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":0,\"list\":[],\"page_num\":1,\"page_size\":20,\"size\":0,\"start_row\":0,\"end_row\":0,\"pages\":0,\"pre_page\":0,\"next_page\":0,\"is_first_page\":true,\"is_last_page\":true,\"has_previou..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 25, \"query\": \"cp 专辑 歌曲 数量 详情\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"listDbTables","status":"running","args":"{\"database\": \"view_data\"}"}
+
+data:tool_call:{"tool_name":"listDbTables","status":"success","result":"\"库 view_data 共有 358 张表：\\n- DMH_ROYALTY_DETAIL_2022PREVIEW_WITH_CONTENT 约 4773018 行\\n- DMH_ROYALTY_DETAIL_WITH_CONTENT 约 256395620 行\\n- SS_GOODS_ORDER_ALL 约 40291 行\\n- SS_SHOW_ORDER_ALL 约 5120563 行\\n- ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT database, table, name FROM system.columns WHERE name LIKE '%cp_id%' AND database IN ('view_data','center_data') ORDER BY database, table LIMIT 200\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"查询中包含不允许的写操作/运维关键词，仅支持只读 SELECT"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_sub_cp_import_mgt_get_sub_cp\", \"params\": {\"cpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 调用接口失败: 400 null: \"{\"code\":400,\"msg\":\"Required int parameter 'cp_id' is not present\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_sub_cp_play_data_query_cp_detail\", \"params\": {\"cpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 调用接口失败: 400 null: \"{\"code\":400,\"msg\":\"Required int parameter 'src' is not present\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_sub_cp_import_mgt_get_sub_cp\", \"params\": {\"cp_id\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 调用接口失败: 400 null: \"{\"code\":400,\"msg\":\"Required int parameter 'sub_cp_id' is not present\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_sub_cp_play_data_query_cp_detail\", \"params\": {\"src\": 1, \"cp_id\": 347, \"page_num\": 1, \"page_size\": 20}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":0,\"list\":[],\"page_num\":1,\"page_size\":20,\"size\":0,\"start_row\":0,\"end_row\":0,\"pages\":0,\"pre_page\":0,\"next_page\":0,\"is_first_page\":true,\"is_last_page\":true,\"has_previou..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_track\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_track 共 9 列：\\n- third_id String\\n- track_name String\\n- album_id String\\n- album_name String\\n- artist_id Array(String)\\n- artist_name Array(String)\\n- version_ts DateTime\\n- is_activ..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"歌曲 专辑 版权方CP 歌曲数 专辑数 统计页面\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT【亿级大表：超大表，建议按 royalty_date 分区裁剪并提前过滤 sp_id/DSP/asset_id，避免全表扫描】\\n  用途：DMH版权结算明细全量表（含曲目/专辑/艺人、合同、地区及人民币金额），按天×服务方×资产粒度\\n  业务域：版权结算；行数约：2563956..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"cpTable\", \"params\": {\"mode\": \"trend\", \"tableTab\": \"cp\", \"pageSize\": 3, \"pageNum\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":7958,\"list\":[{\"cp_name\":\"太合音乐版权\",\"sub_cp_name\":\"廊坊原调文化传播有限公司\",\"total_usage\":27577738539,\"total_usage_before\":41893387449,\"usage_grow\":-14315648910,\"usage_grow_rate\":..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 25, \"query\": \"版权方 CP 引入 专辑数 歌曲数\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpCpDetail\", \"params\": {\"src\": 1, \"cpId\": 347, \"pageSize\": 5, \"pageNum\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":0,\"list\":[],\"page_num\":1,\"page_size\":5,\"size\":0,\"start_row\":0,\"end_row\":0,\"pages\":0,\"pre_page\":0,\"next_page\":0,\"is_first_page\":true,\"is_last_page\":true,\"has_previous..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"src\": 1, \"cpId\": 347, \"pageSize\": 3, \"pageNum\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":0,\"list\":[],\"page_num\":1,\"page_size\":3,\"size\":0,\"start_row\":0,\"end_row\":0,\"pages\":0,\"pre_page\":0,\"next_page\":0,\"is_first_page\":true,\"is_last_page\":true,\"has_previous..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"子CP 数据源 src 列表 选项\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"版权中心 DMH 引入管理 cp 专辑 歌曲 数量\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_lab_dmh_data_tme_cp_list\", \"params\": {}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"id\":23,\"name\":\"太合音乐版权\"},{\"id\":24,\"name\":\"太合乐人\"},{\"id\":76,\"name\":\"秀动发行\"}]}}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_royalty_preview_detail_with_content_new\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_royalty_preview_detail_with_content_new 共 30 列：\\n- royalty_date Date\\n- sp_id Int32\\n- sp_name String\\n- DSP String\\n- tsid String\\n- sub_asset_id String\\n- cp_id Int32\\n- cp_name Str..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"CP对应专辑数量 歌曲数量 汇总\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_artist_album_track_comments_backfill_20260101_20260825_stage\\n  用途：艺人专辑曲目评论数回填暂存表（按专辑/平台/天），用于2026年Q1-Q3历史数据回填\\n  业务域：专辑；行数约：27047361；关键词：专辑评论,曲目评论,歌曲评论,历史回填,stage暂存\\n-..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, uniqExact(tsid) AS tsid_cnt, uniqExact(dmh_album_name) AS album_cnt, count() AS rows_cnt FROM view_data.dmh_royalty_preview_detail_with_content_new WHERE royalty_date >= '2026-01-01' AND cp_id = 347 GROUP BY cp_id, cp_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 38ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS total, uniqExact(cp_id) AS cp_cnt, min(cp_id) AS min_cp, max(cp_id) AS max_cp, countIf(cp_id = 347) AS cnt347 FROM view_data.dmh_royalty_preview_detail_with_content_new WHERE royalty_date >= '2026-01-01'\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 34ms）：\\ntotal | cp_cnt | min_cp | max_cp | cnt347\\n8359670 | 9 | 0 | 76 | 0\\n\""}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"cp 列表 详情 版权方 歌曲 专辑\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"专辑数 歌曲数 统计 汇总\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"getNeteaseTrackCompareData\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"pageNum\":{\"type\":\"integer\",\"description\":..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 347, \"pageSize\": 5, \"pageNum\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"内容引入管理 CP列表 引入歌曲\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpImport\", \"params\": {\"cpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[]}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 347, \"isSummary\": 1, \"pageSize\": 5, \"pageNum\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"版权结算 CP 汇总 明细 专辑 歌曲\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"曲库 歌曲总数 专辑总数 版权方 查询\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"detailOwnerPoints\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"startMonth\":{\"type\":\"string\",\"description\":\"起始月份，格..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpCpDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 5, \"src\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":526,\"list\":[{\"rank\":1,\"cp_id\":23,\"sub_cp_id\":404,\"sub_cp_name\":\"廊坊原调文化传播有限公司\",\"import_date\":\"2021-11-30\",\"play_cnt\":183782316349,\"id_type\":3,\"lvl\":3,\"cp_type\":2},{\"r..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpCpDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 5, \"src\": 2}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":503,\"list\":[{\"rank\":1,\"cp_id\":23,\"sub_cp_id\":404,\"sub_cp_name\":\"廊坊原调文化传播有限公司\",\"import_date\":\"2021-11-30\",\"play_cnt\":156793879154,\"id_type\":3,\"lvl\":3,\"cp_type\":2},{\"r..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getSubCp\", \"params\": {\"cpId\": 23, \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"cp_id\":23,\"sub_cp_id\":347,\"sub_cp_name\":\"友歌（上海）文化科技有限公司\",\"id_type\":3,\"cp_type\":2}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getSubCpImportByCpIdAndSubCpId\", \"params\": {\"cpId\": 23, \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"cp_id\":23,\"sub_cp_id\":347,\"sub_cp_name\":\"友歌（上海）文化科技有限公司\",\"id_type\":3,\"lvl\":1,\"cp_type\":2,\"import_date\":\"2020-08-24\",\"dept_type\":1,\"user_id\":273,\"create_time\":\"2025-10-13 16..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"subCpIdArr\": \"347\", \"pageSize\": 2, \"pageNum\": 1, \"src\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":267,\"list\":[{\"rank\":1,\"asset_id\":\"T10058964506\",\"sub_system_asset_id\":\"HYT10003217550\",\"track_name\":\"你要的全拿走\",\"artist_name_list\":[\"胡彦斌\"],\"album_name\":\"覅忒好\",\"cp_id\":23..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpCpDetail\", \"params\": {\"cpId\": 23, \"subCpIdArr\": \"347\", \"pageSize\": 2, \"pageNum\": 1, \"src\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":1,\"list\":[{\"rank\":1,\"cp_id\":23,\"sub_cp_id\":347,\"sub_cp_name\":\"友歌（上海）文化科技有限公司\",\"import_date\":\"2020-08-24\",\"play_cnt\":2879432653,\"id_type\":3,\"lvl\":1,\"cp_type\":2}],\"pag..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 2, \"src\": 2, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":237,\"list\":[{\"rank\":1,\"asset_id\":\"T10058964506\",\"sub_system_asset_id\":\"HYT10003217550\",\"track_name\":\"你要的全拿走\",\"artist_name_list\":[\"胡彦斌\"],\"album_name\":\"覅忒好\",\"cp_id\":23..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_sub_cp_play_data_query_cp_detail\", \"params\": {\"src\": 1, \"cp_id\": 23, \"sub_cp_id_arr\": \"347\", \"page_num\": 1, \"page_size\": 5}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":1,\"list\":[{\"rank\":1,\"cp_id\":23,\"sub_cp_id\":347,\"sub_cp_name\":\"友歌（上海）文化科技有限公司\",\"import_date\":\"2020-08-24\",\"play_cnt\":2879432653,\"id_type\":3,\"lvl\":1,\"cp_type\":2}],\"pag..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, sub_cp_id, count() AS rows_cnt, uniqExact(track_id) AS track_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347 GROUP BY cp_id, sub_cp_id\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 95ms）：\\ncp_id | sub_cp_id | rows_cnt | track_cnt | tsid_cnt | album_cnt\\n23 | 347 | 291 | 230 | 291 | 84\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, sub_cp_id, sub_cp_name, count() AS rows_cnt, uniqExact(track_id) AS track_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list_detail WHERE sub_cp_id = 347 GROUP BY cp_id, sub_cp_id, sub_cp_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 59ms）：\\ncp_id | sub_cp_id | sub_cp_name | rows_cnt | track_cnt | tsid_cnt | album_cnt\\n23 | 347 | 友歌（上海）文化科技有限公司 | 291 | 230 | 291 | 84\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT track_status, track_own, test_flag, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347 GROUP BY track_status, track_own, test_flag ORDER BY rows_cnt DESC\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 2 行（耗时 66ms）：\\ntrack_status | track_own | test_flag | rows_cnt | tsid_cnt | album_cnt\\n1 | 0 | 0 | 267 | 267 | 84\\n-1 | 0 | 0 | 24 | 24 | 17\\n\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_plat_track\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_plat_track 共 6 列：\\n- asset_id String\\n- plat_id UInt8\\n- third_id String\\n- is_active Bool\\n- version_ts DateTime\\n- created_at DateTime\\n\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_track_list_dept\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_track_list_dept 共 19 列：\\n- tsid String\\n- track_id UInt32\\n- track_name String\\n- album_name String\\n- artist_name String\\n- release_date String\\n- cp_id UInt32\\n- cp_name Str..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_track_sp_release\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_track_sp_release 共 3 列：\\n- tsid String\\n- first_release_time DateTime\\n- sync_time DateTime\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, sub_cp_id, dept_name, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(track_id) AS track_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list_dept WHERE sub_cp_id = 347 GROUP BY cp_id, sub_cp_id, dept_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 112ms）：\\ncp_id | sub_cp_id | dept_name | rows_cnt | tsid_cnt | track_cnt | album_cnt\\n23 | 347 | 内容拓展 | 291 | 291 | 230 | 84\\n\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易版权歌曲比对 CP 子CP 专辑 歌曲明细\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_artist_album_track_comments_backfill_20260101_20260825_stage\\n  用途：艺人专辑曲目评论数回填暂存表（按专辑/平台/天），用于2026年Q1-Q3历史数据回填\\n  业务域：专辑；行数约：27047361；关键词：专辑评论,曲目评论,歌曲评论,历史回填,stage暂存\\n-..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, sub_cp_id, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(dmh_album_name) AS album_cnt FROM view_data.dmh_royalty_preview_detail_with_content_new WHERE royalty_date >= '2025-01-01' AND sub_cp_id = 347 GROUP BY cp_id, sub_cp_id\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 78ms）：\\ncp_id | sub_cp_id | rows_cnt | tsid_cnt | album_cnt\\n23 | 347 | 12139 | 183 | 65\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt, uniqExact(cp_name) AS cp_cnt FROM center_data.mean_garbage_placeholder\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt, uniqExact(cp_name) AS cp_cnt FROM center_data.mean_garbage_placeholder) AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"queryTmeTrackData\", \"params\": {\"cpId\": 23, \"subCpId\": 347, \"pageSize\": 1, \"pageNum\": 1, \"isSummary\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"queryTmeTrackData\", \"params\": {\"cpId\": 347, \"pageSize\": 1, \"pageNum\": 1, \"isSummary\": 1}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 1, \"src\": 3, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 1, \"src\": 4, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 1, \"src\": 5, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 1, \"src\": 6, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(sub_system_tsid) AS sub_sys_tsid_cnt, uniqExact(track_name) AS track_name_cnt, uniqExact(album_name) AS album_name_cnt, uniqExact(tuple(album_name, artist_name)) AS album_artist_cnt, uniqExact(tuple(album_name, track_name)) AS album_track_cnt, uniqExact(sub_system_auth_id) AS auth_cnt FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 99ms）：\\nrows_cnt | tsid_cnt | sub_sys_tsid_cnt | track_name_cnt | album_name_cnt | album_artist_cnt | album_track_cnt | auth_cnt\\n291 | 291 | 291 | 210 | 84 | 106 | 267 | 8\\n\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_track_release\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_track_release 共 4 列：\\n- asset_id String\\n- sp_id UInt16\\n- release_status UInt8\\n- created_at DateTime\\n\""}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"网易比对 CP列表 筛选项\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"sub_cp_id 347 歌曲数 专辑数\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_sub_cp_import_mgt_query\", \"params\": {}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 调用接口失败: 400 null: \"{\"code\":400,\"msg\":\"Required int parameter 'cp_id' is not present\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_sub_cp_import_mgt_query\", \"params\": {\"cp_id\": 23, \"page_num\": 1, \"page_size\": 3}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"cp_id\":23,\"sub_cp_id\":153903,\"sub_cp_name\":\"昆明钛酷文化传播有限公司\",\"id_type\":3,\"lvl\":0,\"cp_type\":2,\"import_date\":\"2026-02-28\",\"dept_type\":1,\"user_id\":273,\"create_time\":\"202..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 1, \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"queryTmeTrackData\", \"params\": {\"cpId\": 23, \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2026-08-01\", \"endDate\": \"2026-08-20\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT name FROM system.tables WHERE database = 'view_data' AND name LIKE '%cp%'\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"查询中包含不允许的写操作/运维关键词，仅支持只读 SELECT"}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"dmh 曲库 歌曲列表 cp 专辑\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 1, \"src\": 0, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 422 null: \"{\"code\":422,\"msg\":\"queryTrackDetail.src: must be greater than 0\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_dmh_track_data_songs_list\", \"params\": {\"page_num\": 1, \"page_size\": 2}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":160065,\"list\":[{\"tsid\":\"T10063716774\",\"song_name\":\"痛心（纯音乐）\",\"artist_name\":\"原调音乐\",\"album_name\":\"原调悦曲Ⅰ\",\"artist_ids\":\"\",\"release_date\":\"2023-03-17\",\"department\":\"内容拓展\"..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'center_data' LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"SQL 中引用了未授权的库 'information_schema'，仅允许：view_data / center_data"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT countIf(release_sp_num > 0) AS released_rows, uniqExactIf(tsid, release_sp_num > 0) AS tsid_released, uniqExactIf(album_name, release_sp_num > 0) AS album_released, uniqExactIf(tsid, track_status = 1) AS tsid_active, uniqExactIf(album_name, track_status = 1) AS album_active, min(release_date) AS min_rd, max(release_date) AS max_rd FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 58ms）：\\nreleased_rows | tsid_released | album_released | tsid_active | album_active | min_rd | max_rd\\n267 | 267 | 84 | 267 | 84 | 2004-07-16 | 2026-06-26\\n\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_lab_dmh_data_tme_sub_cp_list\", \"params\": {\"cp_id\": 23}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"id\":146727,\"name\":\" 新艺术家46147\"},{\"id\":306,\"name\":\" 黎秀冰（艺名：BING）\"},{\"id\":6287,\"name\":\" 龚豪杰Gonghaojie\"},{\"id\":1763,\"name\":\"#cmt\"},{\"id\":144572,\"name\":\"$HāDǒw_Kúi.\"},..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2026-08-01\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":2712,\"list\":[{\"date_range\":\"2026-08-01\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐版权\",\"sub_c..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_wy_song_playcnt\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_wy_song_playcnt 共 12 列：\\n- id UInt64\\n- song_name String\\n- album_name String\\n- artist_name String\\n- isrc String\\n- upc String\\n- play_cnt Int32\\n- ic_id String\\n- data_date Date\\n-..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_wy_playlog\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_wy_playlog 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"CP 引入专辑数量 引入歌曲数量 统计表 cp_album_cnt\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.sspub_core_track\\n  用途：歌曲主数据（曲库）表，记录歌曲基础信息（ISRC/UPC、艺人、专辑）以及版权授权合同信息（合同号、授权区间、合同金额、歌曲数量）。\\n  业务域：版权结算；行数约：697；关键词：歌曲主数据,曲库,版权合同,授权信息,ISRC,合约\\n- view_data.dmh_track\\n  用途：DM..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"版权方CP 歌曲数 专辑数 明细清单\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.DMH_ROYALTY_DETAIL_2022PREVIEW_WITH_CONTENT\\n  用途：2022年DMH版权结算明细预览表（含曲目/专辑/艺人及合同信息），按天×服务方×资产粒度\\n  业务域：版权结算；行数约：4773018；关键词：版税,版权,结算,明细,2022预览,销售明细\\n- view_data.DMH_ROYALTY..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"sspub_core_track\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.sspub_core_track 共 20 列：\\n- asset_id String\\n- sub_system_asset_id String\\n- isrc String\\n- upc String\\n- cp_id UInt8\\n- cp_name String\\n- track_name String\\n- artist_name_arr Array(Strin..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云 歌曲 白名单 比对 cp 子cp isrc play_count\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.netease_track【亿级大表：按third_id对齐专辑表；is_active=true取当前生效版本；高频查询建议以album_id过滤后关联专辑信息】\\n  用途：网易云音乐单曲维度表，记录歌曲名称、所属专辑及演唱歌手等基础信息，按歌曲粒度存储（含历史版本）\\n  业务域：歌曲库；行数约：61104680；关键词：网易云,单曲,歌..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getCoreTrackData\", \"params\": {\"pageNum\": 1, \"pageSize\": 2, \"tabType\": \"contract\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: 404 null: \"{\"code\":404,\"msg\":\"No handler found for GET /center-data/lab/ssp-data/core-track-data\",\"data\":{}}\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"cpTable\", \"params\": {\"cpId\": 23, \"mode\": \"trend\", \"pageNum\": 1, \"pageSize\": 2, \"subCpId\": 347, \"tableTab\": \"cp\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":1,\"list\":[{\"cp_name\":\"太合音乐版权\",\"sub_cp_name\":\"友歌（上海）文化科技有限公司\",\"total_usage\":815467799,\"total_usage_before\":680759787,\"usage_grow\":134708012,\"usage_grow_rate\":19.79}],..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"songTable\", \"params\": {\"cpId\": 23, \"mode\": \"trend\", \"pageNum\": 1, \"pageSize\": 2, \"subCpId\": 347, \"tableTab\": \"song\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":265,\"list\":[{\"tsid\":\"T10058964506\",\"cp_name\":\"太合音乐版权\",\"track_id\":\"12371626\",\"song_name\":\"你要的全拿走\",\"artist_name\":\"胡彦斌\",\"album_name\":\"覅忒好\",\"release_date\":\"2018-01-26\",\"..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"songTable\", \"params\": {\"cpId\": 23, \"mode\": \"settlement\", \"pageNum\": 1, \"pageSize\": 1, \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":237,\"list\":[{\"tsid\":\"T10058964506\",\"cp_name\":\"太合音乐版权\",\"track_id\":\"12371626\",\"song_name\":\"你要的全拿走\",\"artist_name\":\"胡彦斌\",\"album_name\":\"覅忒好\",\"release_date\":\"2018-01-26\",\"..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"cpTable\", \"params\": {\"cpId\": 23, \"mode\": \"settlement\", \"pageNum\": 1, \"pageSize\": 2, \"subCpId\": 347, \"tableTab\": \"cp\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":1,\"list\":[{\"cp_name\":\"太合音乐版权\",\"sub_cp_name\":\"友歌（上海）文化科技有限公司\",\"total_usage\":259889009,\"total_usage_before\":1196370723,\"usage_grow\":-936481714,\"usage_grow_rate\":-78.28..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(t.tsid) AS tsid_with_release, uniqExact(t.album_name) AS album_with_release, count() AS rows_cnt FROM (SELECT tsid, album_name FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347) AS t INNER JOIN (SELECT tsid FROM center_data.dmh_taihe_track_sp_release GROUP BY tsid) AS r ON t.tsid = r.tsid\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 2225ms）：\\ntsid_with_release | album_with_release | rows_cnt\\n213 | 66 | 213\\n\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"DMH_ROYALTY_DETAIL_PREVIEW\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.DMH_ROYALTY_DETAIL_PREVIEW 共 20 列：\\n- royalty_date Date\\n- sp_id Int32\\n- sp_name String\\n- DSP Nullable(String)\\n- asset_id Nullable(String)\\n- cp_id Nullable(Int32)\\n- sub_asset_id Nu..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, uniqExact(asset_id) AS asset_cnt, uniqExact(album_name) AS album_cnt, count() AS rows_cnt, min(royalty_date) AS min_d, max(royalty_date) AS max_d FROM center_data.DMH_ROYALTY_DETAIL_PREVIEW WHERE cp_id = 347 GROUP BY cp_id\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 115ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 10, \"query\": \"lab-dmh-data netease track compare 网易\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_lab_dmh_data_netease_export_track_data\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/lab-dmh-data/netease/export-track-data\",\"description\":\"网..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"detailCpOptions\", \"params\": {\"keyword\": \"友歌\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[]}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_lab_dmh_data_netease_track_data\", \"params\": {\"cp_id\": 23, \"page_num\": 1, \"page_size\": 2, \"sub_cp_id\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_lab_dmh_data_netease_track_data\", \"params\": {\"cp_id\": 23, \"end_date\": \"2026-08-20\", \"page_num\": 1, \"page_size\": 2, \"start_date\": \"2026-08-01\", \"sub_cp_id\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":2712,\"list\":[{\"date_range\":\"2026-08-01\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐版权\",\"sub_c..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_lab_dmh_data_netease_track_data\", \"params\": {\"cp_id\": 23, \"date_range\": \"2026-08-01\", \"page_num\": 1, \"page_size\": 2, \"sub_cp_id\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_content_ingest_log\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_content_ingest_log 共 7 列：\\n- cp_id Int32\\n- cp_name String\\n- rights_owner_id Nullable(Int32)\\n- rights_owner_name Nullable(String)\\n- add_date Date\\n- album_cnt Nullable(Int32)\\n- tr..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list_detail_old WHERE sub_cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 174ms）：\\nrows_cnt | tsid_cnt | album_cnt\\n291 | 291 | 84\\n\""}
+
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:找到
+
+data: view
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_content
+
+data:_
+
+data:ing
+
+data:est
+
+data:_log
+
+data:（
+
+data:cp
+
+data:_id
+
+data:、
+
+data:cp
+
+data:_name
+
+data:、
+
+data:right
+
+data:s
+
+data:_
+
+data:owner
+
+data:、
+
+data:add
+
+data:_date
+
+data:、
+
+data:album
+
+data:_cnt
+
+data:、
+
+data:track
+
+data:_cnt
+
+data:）。
+
+data:用它
+
+data:核对
+
+data: 
+
+data:347
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, rights_owner_id, rights_owner_name, add_date, album_cnt, track_cnt FROM view_data.dmh_content_ingest_log WHERE cp_id = 347 ORDER BY add_date\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 674ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, any(cp_name) AS cp_name, count() AS rows_cnt, sum(album_cnt) AS album_sum, sum(track_cnt) AS track_sum, uniqExact(add_date) AS date_cnt, min(add_date) AS min_d, max(add_date) AS max_d FROM view_data.dmh_content_ingest_log GROUP BY cp_id ORDER BY cp_id LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 18 行（耗时 413ms）：\\ncp_id | cp_name | rows_cnt | album_sum | track_sum | date_cnt | min_d | max_d\\n1 | The Orchard | 214 | 1085794 | 12497342 | 214 | 2017-07-29 | 2019-07-18\\n4 | LavaRadio | 111..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"内容引入 权利方 专辑数量 歌曲数量 rights_owner album_cnt track_cnt\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.album_track\\n  用途：专辑与曲目关联关系表，按专辑曲目粒度记录曲目所在碟号、排序、CP授权及合同信息\\n  业务域：歌曲库；行数约：23246163；关键词：专辑,曲目,碟号,歌曲关系,CP授权,曲目列表\\n- center_data.dmh_taihe_track_sub_track_list\\n  用途：子版权方维度曲目..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"引入歌曲数 引入专辑数 版权方 cp 统计日志\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_content_ingest_log\\n  用途：DMH 内容入库日志，按内容提供方按日汇总新增专辑与单曲数量\\n  业务域：版权结算；行数约：9948；关键词：内容入库,CP新增,专辑入库,单曲入库,DMH入库,每日入表\\n- view_data.dmh_track_month_play_log_all_test\\n  用途：歌曲月..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT rights_owner_id, rights_owner_name, count() AS rows_cnt, sum(album_cnt) AS album_sum, sum(track_cnt) AS track_sum, min(add_date) AS min_d, max(add_date) AS max_d FROM view_data.dmh_content_ingest_log WHERE rights_owner_id = 347 GROUP BY rights_owner_id, rights_owner_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 328ms）：\\nrights_owner_id | rights_owner_name | rows_cnt | album_sum | track_sum | min_d | max_d\\n347 | 友歌（上海）文化科技有限公司 | 6 | 106 | 694 | 2020-08-26 | 2026-08-29\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS rows_cnt, countIf(rights_owner_id IS NOT NULL) AS with_owner, uniqExact(rights_owner_id) AS owner_cnt, min(rights_owner_id) AS min_o, max(rights_owner_id) AS max_o FROM view_data.dmh_content_ingest_log\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 215ms）：\\nrows_cnt | with_owner | owner_cnt | min_o | max_o\\n9954 | 5183 | 1496 | 1 | 156751\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, rights_owner_id, rights_owner_name, add_date, album_cnt, track_cnt FROM view_data.dmh_content_ingest_log WHERE rights_owner_id = 347 ORDER BY add_date\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 628ms）：\\ncp_id | cp_name | rights_owner_id | rights_owner_name | add_date | album_cnt | track_cnt\\n23 | 太合音乐版权 | 347 | 友歌（上海）文化科技有限公司 | 2020-08-26 | 9 | 44\\n23 | 太合音乐版权 | 347 | 友歌（上海）文..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易 比对 曲目数据 date_range sub_cp 白名单 play_count 表\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.wy_user_redplaylist\\n  用途：用户红心歌单（收藏歌单）的曲目版本快照，按用户×歌单×版本粒度\\n  业务域：播放日志；行数约：240037；关键词：红心歌单,收藏歌单,用户歌单,网易云\\n- view_data.netease_track【亿级大表：按third_id对齐专辑表；is_active=true取当前生效版本..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"lab dmh data 网易 太合 曲目 比对 明细表\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_track_month_play_log_all_old\\n  用途：DMH 曲目月播放汇总历史全量表（旧版本），按月×曲目×SP×CP 聚合播放使用量，粒度为月×曲目\\n  业务域：播放日志；行数约：48945816；关键词：月播放,播放汇总,DMH,历史播放,曲目播放,旧数据\\n- view_data.tdc_chart_mark..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"dmh-access cp 列表 专辑 歌曲 数量 权限\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_dmh_access_subcp_search\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/dmh-access/subcp/search\",\"description\":\"DMH权限-子CP搜索。接口路径：/center-data/b..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 30, \"query\": \"内容入库 新增专辑 单曲 数量 cp 列表\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"DMH_ROYALTY_DETAIL_WITH_CONTENT\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT 共 28 列：\\n- royalty_date Date\\n- sp_id Int32\\n- sp_name String\\n- DSP Nullable(String)\\n- asset_id Nullable(String)\\n- sub_asset_id Nullable(String)\\n- cp_i..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt, count() AS rows_cnt FROM center_data.DMH_ROYALTY_DETAIL_PREVIEW WHERE royalty_date >= '2026-01-01' AND sub_auth_id = 347 GROUP BY cp_id, cp_name LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT cp_id, cp_name, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt, count() AS rows_cnt FROM center_data.DMH_ROYALTY_DETAIL_PREVIEW WHERE royalty_date >= '2026-01-01' AND sub_auth_id = 347 GROUP BY cp_id, cp_name LIMIT 5]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(tsid) AS tsid_cnt, uniqExact(dmh_album_name) AS album_cnt, count() AS rows_cnt, min(royalty_date) AS min_d, max(royalty_date) AS max_d FROM view_data.dmh_royalty_preview_detail_with_content_new WHERE sub_cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 97ms）：\\ntsid_cnt | album_cnt | rows_cnt | min_d | max_d\\n183 | 65 | 13402 | 2020-12-01 | 2026-08-01\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(tsid) AS tsid_cnt, uniqExact(dmh_album_name) AS album_cnt, count() AS rows_cnt, min(royalty_date) AS min_d, max(royalty_date) AS max_d FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE sub_cp_id = 347 AND royalty_date >= '2024-01-01'\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT uniqExact(tsid) AS tsid_cnt, uniqExact(dmh_album_name) AS album_cnt, count() AS rows_cnt, min(royalty_date) AS min_d, max(royalty_date) AS max_d FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE sub_cp_id = 347 AND royalty_date >= '2024-01-01') AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"detailTotals\", \"params\": {\"cpId\": 23, \"mode\": \"trend\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"month\":\"01\",\"year\":2025,\"value\":107476900.0000},{\"month\":\"01\",\"year\":2026,\"value\":97120680.0000},{\"month\":\"02\",\"year\":2025,\"value\":90594887.0000},{\"month\":\"02\",\"ye..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"detailTotals\", \"params\": {\"cpId\": 23, \"mode\": \"settlement\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"month\":\"01\",\"year\":2025,\"value\":113066697.0000},{\"month\":\"01\",\"year\":2026,\"value\":45313585.0000},{\"month\":\"02\",\"year\":2025,\"value\":93158025.0000},{\"month\":\"02\",\"ye..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toYear(import_date) AS yr, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(track_id) AS track_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list_detail WHERE sub_cp_id = 347 GROUP BY yr ORDER BY yr\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 104ms）：\\nyr | rows_cnt | tsid_cnt | track_cnt | album_cnt\\n2020 | 291 | 291 | 230 | 84\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toYear(add_time) AS yr, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347 GROUP BY yr ORDER BY yr\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 72ms）：\\nyr | rows_cnt | tsid_cnt | album_cnt\\n2020 | 1 | 1 | 1\\n2021 | 17 | 17 | 5\\n2022 | 2 | 2 | 1\\n2023 | 17 | 17 | 5\\n2025 | 25 | 25 | 5\\n2026 | 229 | 229 | 68\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT label_name, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347 GROUP BY label_name ORDER BY tsid_cnt DESC LIMIT 20\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 3 行（耗时 58ms）：\\nlabel_name | rows_cnt | tsid_cnt | album_cnt\\n友歌（上海）文化科技有限公司 | 254 | 254 | 72\\n上海太簇文化传媒有限公司 | 28 | 28 | 11\\n华宇世博音乐文化（北京）有限公司 | 9 | 9 | 1\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT release_sp_num, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347 GROUP BY release_sp_num ORDER BY release_sp_num LIMIT 20\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 17 行（耗时 34ms）：\\nrelease_sp_num | rows_cnt | tsid_cnt | album_cnt\\n0 | 24 | 24 | 17\\n1 | 54 | 54 | 21\\n23 | 30 | 30 | 1\\n24 | 6 | 6 | 2\\n25 | 54 | 54 | 23\\n26 | 73 | 73 | 24\\n28 | 1 | 1 | 1\\n2..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"网易云 白名单 比对 wy_track_id dmh_code date_range play_count 表结构\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.wy_user_recent_listen\\n  用途：用户最近收听歌曲的列表快照，按用户粒度\\n  业务域：播放日志；行数约：24830；关键词：最近播放,收听历史,用户行为,网易云\\n- view_data.wy_user_redplaylist_tmp\\n  用途：用户红心歌单的临时版本快照（中间过渡数据），按用户×歌单×版本粒度\\n ..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"实验室 dmh 数据 网易 曲目 比对 明细 白名单\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.netease_track【亿级大表：按third_id对齐专辑表；is_active=true取当前生效版本；高频查询建议以album_id过滤后关联专辑信息】\\n  用途：网易云音乐单曲维度表，记录歌曲名称、所属专辑及演唱歌手等基础信息，按歌曲粒度存储（含历史版本）\\n  业务域：歌曲库；行数约：61104680；关键词：网易云,单曲,歌..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS rows_cnt, uniqExact(album_id) AS album_cnt, uniqExact(track_id) AS track_cnt FROM center_data.album_track WHERE authorisation_company_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 48ms）：\\nrows_cnt | album_cnt | track_cnt\\n3 | 3 | 3\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS rows_cnt, uniqExact(album_id) AS album_cnt, uniqExact(track_id) AS track_cnt FROM center_data.album_track WHERE authorisation_id = 347 OR cp_subsystem_authorisation_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 42ms）：\\nrows_cnt | album_cnt | track_cnt\\n25 | 20 | 25\\n\""}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"太合版权 CP授权清单 合同 歌曲 专辑 列表\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"limit\": 20, \"query\": \"版权中心 KPI 详情 CP 歌曲数 专辑数 汇总卡片\"}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_copyright_kpi_center_kpi_cp_table\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/copyright-kpi/center-kpi/cp-table\",\"description\":\"版权KPI-CP表。接..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"tdc_get_center_data_backend_copyright_kpi_center_kpi_cp_table\", \"params\": {\"mode\": \"trend\", \"page_num\": 1, \"page_size\": 3}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":7958,\"list\":[{\"cp_name\":\"太合音乐版权\",\"sub_cp_name\":\"廊坊原调文化传播有限公司\",\"total_usage\":27577738539,\"total_usage_before\":41893387449,\"usage_grow\":-14315648910,\"usage_grow_rate\":..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExactIf(tsid, auth_end_time >= '2026-09-01') AS tsid_auth_valid, uniqExactIf(album_name, auth_end_time >= '2026-09-01') AS album_auth_valid, uniqExactIf(tsid, contract_end_time >= '2026-09-01') AS tsid_contract_valid, uniqExactIf(album_name, contract_end_time >= '2026-09-01') AS album_contract_valid, uniqExactIf(tsid, auth_start_time <= '2026-09-01' AND auth_end_time >= '2026-09-01') AS tsid_in_period, uniqExactIf(album_name, auth_start_time <= '2026-09-01' AND auth_end_time >= '2026-09-01') AS album_in_period FROM center_data.dmh_taihe_track_list_detail WHERE sub_cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 88ms）：\\ntsid_auth_valid | album_auth_valid | tsid_contract_valid | album_contract_valid | tsid_in_period | album_in_period\\n266 | 83 | 266 | 83 | 266 | 83\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, rights_owner_id, rights_owner_name, add_date, album_cnt, track_cnt FROM view_data.dmh_content_ingest_log WHERE (album_cnt = 86 AND track_cnt = 194) OR (album_cnt = 194 AND track_cnt = 86) LIMIT 20\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 517ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT rights_owner_id, rights_owner_name, add_date, album_cnt, track_cnt FROM view_data.dmh_content_ingest_log WHERE track_cnt = 194 OR album_cnt = 86 LIMIT 20\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 11 行（耗时 356ms）：\\nrights_owner_id | rights_owner_name | add_date | album_cnt | track_cnt\\nNULL | NULL | 2018-07-25 | 86 | 477\\nNULL | NULL | 2020-05-11 | 86 | 1647\\nNULL | NULL | 2018-08-14 | ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(d.album_id) AS album_id_cnt, uniqExact(d.album_name) AS album_name_cnt, uniqExact(d.third_id) AS track_cnt, count() AS rows_cnt, uniqExactIf(d.third_id, d.is_active) AS active_track, uniqExactIf(d.album_id, d.is_active) AS active_album FROM view_data.dmh_track AS d INNER JOIN (SELECT tsid FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347) AS t ON d.third_id = t.tsid\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 336ms）：\\nalbum_id_cnt | album_name_cnt | track_cnt | rows_cnt | active_track | active_album\\n86 | 82 | 253 | 253 | 246 | 85\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT r.release_status, uniqExact(r.asset_id) AS track_cnt, uniqExact(r.sp_id) AS sp_cnt FROM view_data.dmh_track_release AS r INNER JOIN (SELECT tsid FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347) AS t ON r.asset_id = t.tsid GROUP BY r.release_status ORDER BY track_cnt DESC\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 2 行（耗时 99ms）：\\nrelease_status | track_cnt | sp_cnt\\n22 | 175 | 84\\n24 | 105 | 20\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(asset_id) AS with_release_row, uniqExactIf(asset_id, release_status = 1) AS status1, uniqExactIf(asset_id, release_status = 0) AS status0 FROM view_data.dmh_track_release WHERE asset_id IN (SELECT tsid FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347)\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 42ms）：\\nwith_release_row | status1 | status0\\n175 | 0 | 0\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(asset_id) AS asset_cnt, uniqExactIf(asset_id, is_active) AS active_asset_cnt, uniqExact(plat_id) AS plat_cnt FROM view_data.dmh_plat_track WHERE asset_id IN (SELECT tsid FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347)\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 50ms）：\\nasset_cnt | active_asset_cnt | plat_cnt\\n175 | 173 | 7\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT plat_id, uniqExact(asset_id) AS asset_cnt, uniqExactIf(asset_id, is_active) AS active_cnt FROM view_data.dmh_plat_track WHERE asset_id IN (SELECT tsid FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347) GROUP BY plat_id ORDER BY active_cnt DESC LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 7 行（耗时 55ms）：\\nplat_id | asset_cnt | active_cnt\\n3 | 156 | 147\\n43 | 135 | 131\\n1 | 126 | 126\\n9 | 126 | 126\\n16 | 124 | 121\\n8 | 104 | 104\\n42 | 36 | 36\\n\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"startDate\": \"2020-01-01\", \"endDate\": \"2026-09-01\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"error","result":"调用工具失败: I/O error on GET request for \"http://10.20.120.173:8088/center-data/backend/lab-dmh-data/netease/track-data\": Request timed out: null"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2026-08-01\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":147,\"list\":[{\"date_range\":\"2026-08-01~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2026-08-01\", \"subCpId\": 347, \"trackOwn\": \"0\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":2712,\"list\":[{\"date_range\":\"2026-08-01\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐版权\",\"sub_c..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2026-06-01\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":151,\"list\":[{\"date_range\":\"2026-06-01~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2025-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2025-08-21~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2025-08-01\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2025-08-01~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-21\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2025-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2025-08-21~2026-08-21\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isOnlyWyId\": 1, \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2025-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2025-08-21~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isOnlyDmhCode\": 1, \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2025-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2025-08-21~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"queryTmeTrackData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isQuery\": true, \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2025-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"queryTmeTrackData\", \"params\": {\"cpId\": 23, \"isQuery\": true, \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":500,\"msg\":\"Internal Server Error\",\"data\":{}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"maxYearMth\": \"2026-08\", \"minYearMth\": \"2025-08\", \"pageNum\": 1, \"pageSize\": 1, \"src\": 1, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":265,\"list\":[{\"rank\":1,\"asset_id\":\"T10058964506\",\"sub_system_asset_id\":\"HYT10003217550\",\"track_name\":\"你要的全拿走\",\"artist_name_list\":[\"胡彦斌\"],\"album_name\":\"覅忒好\",\"cp_id\":23..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"pageNum\": 1, \"pageSize\": 1, \"src\": 1, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":267,\"list\":[{\"rank\":1,\"asset_id\":\"T10058964506\",\"sub_system_asset_id\":\"HYT10003217550\",\"track_name\":\"你要的全拿走\",\"artist_name_list\":[\"胡彦斌\"],\"album_name\":\"覅忒好\",\"cp_id\":23..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(tsid) AS a, uniqExact(track_id) AS b, uniqExact(track_name) AS c, uniqExact(tuple(album_name, track_name)) AS d, uniqExact(tuple(track_name, artist_name)) AS e, uniqExact(album_name) AS f, uniqExactIf(tsid, release_date >= '2020-01-01') AS g, uniqExactIf(album_name, release_date >= '2020-01-01') AS h, uniqExactIf(tsid, release_date >= '2021-01-01') AS i, uniqExactIf(album_name, release_date >= '2021-01-01') AS j FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 65ms）：\\na | b | c | d | e | f | g | h | i | j\\n291 | 230 | 210 | 267 | 212 | 84 | 146 | 45 | 122 | 35\\n\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2024-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2024-08-21~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 1, \"startDate\": \"2023-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2023-08-21~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"getNeteaseTrackCompareData\", \"params\": {\"cpId\": 23, \"endDate\": \"2026-08-20\", \"isSummary\": 1, \"pageNum\": 1, \"pageSize\": 200, \"startDate\": \"2025-08-21\", \"subCpId\": 347}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":190,\"list\":[{\"date_range\":\"2025-08-21~2026-08-20\",\"track_name\":\"你要的全拿走\",\"album_name\":\"覅忒好\",\"artist_name\":\"胡彦斌\",\"isrc\":\"CNZ501800019\",\"upc\":\"9555150715812\",\"cp\":\"太合音乐..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_wy_playlog\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_wy_playlog 共 10 列：\\n- use_date Date\\n- wy_third_id Int32\\n- track_name Nullable(String)\\n- play_cnt Nullable(String)\\n- play_cnt_30 Nullable(String)\\n- cover_url Nullable(String)\\n-..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"wy_track_compare\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 wy_track_compare 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"lab_dmh_netease_track_data\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 lab_dmh_netease_track_data 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_netease_track_compare\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 dmh_netease_track_compare 在库 view_data 中不存在，请先用 searchTables 检索或 listDbTables 查看可用表。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(third_id) AS all_tracks, uniqExactIf(third_id, album_id != '') AS tracks_with_album, uniqExactIf(third_id, album_id != '' AND is_active) AS tracks_with_album_active, uniqExactIf(album_id, album_id != '') AS albums_with_album, countIf(album_id = '') AS empty_album_rows FROM view_data.dmh_track WHERE third_id IN (SELECT tsid FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347)\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 76ms）：\\nall_tracks | tracks_with_album | tracks_with_album_active | albums_with_album | empty_album_rows\\n253 | 253 | 246 | 86 | 0\\n\""}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"maxYearMth\": \"2026-07\", \"minYearMth\": \"2026-07\", \"pageNum\": 1, \"pageSize\": 1, \"src\": 1, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":254,\"list\":[{\"rank\":1,\"asset_id\":\"T10058964506\",\"sub_system_asset_id\":\"HYT10003217550\",\"track_name\":\"你要的全拿走\",\"artist_name_list\":[\"胡彦斌\"],\"album_name\":\"覅忒好\",\"cp_id\":23..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"querySubCpTrackDetail\", \"params\": {\"cpId\": 23, \"maxYearMth\": \"2026-08\", \"minYearMth\": \"2026-01\", \"pageNum\": 1, \"pageSize\": 1, \"src\": 1, \"subCpIdArr\": \"347\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":265,\"list\":[{\"rank\":1,\"asset_id\":\"T10058964506\",\"sub_system_asset_id\":\"HYT10003217550\",\"track_name\":\"你要的全拿走\",\"artist_name_list\":[\"胡彦斌\"],\"album_name\":\"覅忒好\",\"cp_id\":23..."}
+
+data:tool_call:{"tool_name":"call_tool","status":"running","args":"{\"name\": \"detailSubCpOptions\", \"params\": {\"keyword\": \"友歌\"}}"}
+
+data:tool_call:{"tool_name":"call_tool","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"list\":[{\"id\":347,\"name\":\"友歌（上海）文化科技有限公司\"},{\"id\":206,\"name\":\"（曾用：太簇）友歌（上海）文化科技有限公司\"}]}}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT countIf(positionCaseInsensitive(track_name, '伴奏') > 0) AS accomp, countIf(positionCaseInsensitive(track_name, '纯音乐') > 0) AS instrumental, countIf(positionCaseInsensitive(track_name, 'remix') > 0) AS remix, countIf(positionCaseInsensitive(track_name, 'live') > 0) AS live, count() AS total FROM center_data.dmh_taihe_track_list WHERE sub_cp_id = 347\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 68ms）：\\naccomp | instrumental | remix | live | total\\n46 | 0 | 2 | 100 | 291\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sub_cp_id, sub_cp_name, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt, min(release_date) AS min_rd, max(release_date) AS max_rd FROM center_data.dmh_taihe_track_list WHERE sub_cp_id IN (347, 206) GROUP BY sub_cp_id, sub_cp_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"error","result":"StatementCallback; bad SQL grammar [SELECT * FROM (SELECT sub_cp_id, sub_cp_name, count() AS rows_cnt, uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt, min(release_date) AS min_rd, max(release_date) AS max_rd FROM center_data.dmh_taihe_track_list WHERE sub_cp_id IN (347, 206) GROUP BY sub_cp_id, sub_cp_name) AS _guarded LIMIT 200]"}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT uniqExact(tsid) AS tsid_cnt, uniqExact(album_name) AS album_cnt FROM center_data.dmh_taihe_track_list WHERE sub_cp_id IN (347, 206)\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 37ms）：\\ntsid_cnt | album_cnt\\n327 | 90\\n\""}
+
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:已
+
+data:核对
+
+data:完成
+
+data:：
+
+data:CP
+
+data: 
+
+data:347
+
+data: =
+
+data: 
+
+data:友
+
+data:歌
+
+data:（
+
+data:上海
+
+data:）
+
+data:文化
+
+data:科技有限公司
+
+data:。
+
+data:用户
+
+data:说的
+
+data: 
+
+data:86
+
+data: 
+
+data:张
+
+data:专辑
+
+data:与我
+
+data:按
+
+data:曲
+
+data:库
+
+data: album
+
+data:_id
+
+data: 
+
+data:去
+
+data:重的
+
+data:口径
+
+data:完全
+
+data:一致
+
+data:；
+
+data:但
+
+data: 
+
+data:194
+
+data: 
+
+data:首歌
+
+data:在
+
+data:多个
+
+data:口径
+
+data:下
+
+data:都
+
+data:复
+
+data:现
+
+data:不出来
+
+data:（
+
+data:我
+
+data:这边
+
+data:得到
+
+data:的是
+
+data: 
+
+data:190
+
+data:~
+
+data:291
+
+data:）。
+
+data:需要
+
+data:如实
+
+data:说明
+
+data:分歧
+
+data:并
+
+data:列出
+
+data:各
+
+data:口径
+
+data:数值
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+data:
+data:
+
+data:##
+
+data: 
+
+data:结论
+
+data:先说
+
+data:
+data:
+data:
+
+data:我
+
+data:这边
+
+data:**
+
+data:没有
+
+data:查到
+
+data:「
+
+data:专辑
+
+data: 
+
+data:86
+
+data: /
+
+data: 
+
+data:歌曲
+
+data: 
+
+data:194
+
+data:」
+
+data:这一
+
+data:组
+
+data:数字
+
+data:**
+
+data:。
+
+data:其中
+
+data: **
+
+data:专辑
+
+data:数
+
+data: 
+
+data:86
+
+data: 
+
+data:我可以
+
+data:完全
+
+data:复
+
+data:现
+
+data:**
+
+data:（
+
+data:按
+
+data:曲
+
+data:库
+
+data:专辑
+
+data:ID
+
+data:去
+
+data:重
+
+data:口径
+
+data:），
+
+data:但
+
+data: **
+
+data:歌曲
+
+data:数
+
+data: 
+
+data:194
+
+data: 
+
+data:复
+
+data:现
+
+data:不出来
+
+data:**
+
+data:——
+
+data:同一
+
+data:口径
+
+data:下
+
+data:我是
+
+data: 
+
+data:190
+
+data:~
+
+data:291
+
+data: 
+
+data:首
+
+data:不等
+
+data:。
+
+data:所以
+
+data:**
+
+data:暂时
+
+data:判定
+
+data:不一致
+
+data:**
+
+data:，
+
+data:很
+
+data:可能是
+
+data:页
+
+data:面的
+
+data:统计
+
+data:口径
+
+data:/
+
+data:时间
+
+data:范围
+
+data:与
+
+data:我的
+
+data:取
+
+data:数
+
+data:口径
+
+data:不同
+
+data:（
+
+data:见
+
+data:下表
+
+data:）。
+data:
+data:
+
+data:CP
+
+data: ID
+
+data: 
+
+data:347
+
+data: 
+
+data:的身份
+
+data:先
+
+data:确认
+
+data:清楚
+
+data:（
+
+data:这点
+
+data:完全
+
+data:一致
+
+data:）：
+data:
+data:
+
+data:|
+
+data: 
+
+data:项目
+
+data: |
+
+data: 
+
+data:值
+
+data: |
+data:
+
+data:|---|---
+
+data:|
+data:
+
+data:|
+
+data: 
+
+data:子
+
+data:CP
+
+data: ID
+
+data: |
+
+data: **
+
+data:347
+
+data:**
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:子
+
+data:CP
+
+data:名称
+
+data: |
+
+data: **
+
+data:友
+
+data:歌
+
+data:（
+
+data:上海
+
+data:）
+
+data:文化
+
+data:科技有限公司
+
+data:**
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:父
+
+data:CP
+
+data: |
+
+data: 
+
+data:太
+
+data:合
+
+data:音乐
+
+data:版权
+
+data:（
+
+data:CP
+
+data: ID
+
+data: =
+
+data: 
+
+data:23
+
+data:）
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:业务
+
+data:线
+
+data: /
+
+data: 
+
+data:负责人
+
+data:部门
+
+data: |
+
+data: 
+
+data:内容
+
+data:拓展
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:引入
+
+data:日期
+
+data: |
+
+data: 
+
+data:202
+
+data:0
+
+data:-
+
+data:08
+
+data:-
+
+data:24
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:同
+
+data:公司
+
+data:历史
+
+data:CP
+
+data: |
+
+data: 
+
+data:另有
+
+data: CP
+
+data: ID
+
+data: 
+
+data:206
+
+data:「
+
+data:（
+
+data:曾
+
+data:用
+
+data:：
+
+data:太
+
+data:簇
+
+data:）
+
+data:友
+
+data:歌
+
+data:（
+
+data:上海
+
+data:）
+
+data:文化
+
+data:科技有限公司
+
+data:」
+
+data:【
+
+data:来源
+
+data::
+
+data: center
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_t
+
+data:ai
+
+data:he
+
+data:_c
+
+data:p
+
+data:_a
+
+data:uth
+
+data:_list
+
+data: +
+
+data: 
+
+data:子
+
+data:CP
+
+data:引入
+
+data:管理
+
+data:接口
+
+data:】
+
+data: |
+data:
+data:
+
+data:<
+
+data:thinking
+
+data:>
+data:
+
+data:数据
+
+data:来源
+
+data:与
+
+data:口径
+
+data:如下
+
+data:，
+
+data:需要
+
+data:按
+
+data:口径
+
+data:区分
+
+data:展示
+
+data:，
+
+data:避免
+
+data:把
+
+data:不同
+
+data:口径
+
+data:的数字
+
+data:混
+
+data:为一
+
+data:谈
+
+data:。
+data:
+
+data:</
+
+data:thinking
+
+data:>
+data:
+data:
+
+data:##
+
+data: 
+
+data:各
+
+data:口径
+
+data:下的
+
+data:歌曲
+
+data:数
+
+data: /
+
+data: 
+
+data:专辑
+
+data:数
+
+data:（
+
+data:均为
+
+data: sub
+
+data:_c
+
+data:p
+
+data:_id
+
+data: =
+
+data: 
+
+data:347
+
+data:）
+data:
+data:
+
+data:```
+
+data:ech
+
+data:arts
+
+data:
+data:
+
+data:{
+data:
+
+data: 
+
+data: "
+
+data:title
+
+data:":
+
+data: {
+
+data: "
+
+data:text
+
+data:":
+
+data: "
+
+data:CP
+
+data: 
+
+data:347
+
+data:（
+
+data:友
+
+data:歌
+
+data:）
+
+data:不同
+
+data:口径
+
+data:下的
+
+data:歌曲
+
+data:数与
+
+data:专辑
+
+data:数
+
+data:",
+
+data: "
+
+data:left
+
+data:":
+
+data: "
+
+data:center
+
+data:"
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:tool
+
+data:tip
+
+data:":
+
+data: {
+
+data: "
+
+data:trigger
+
+data:":
+
+data: "
+
+data:axis
+
+data:"
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:legend
+
+data:":
+
+data: {
+
+data: "
+
+data:data
+
+data:":
+
+data: ["
+
+data:歌曲
+
+data:数
+
+data:",
+
+data: "
+
+data:专辑
+
+data:数
+
+data:"],
+
+data: "
+
+data:top
+
+data:":
+
+data: 
+
+data:28
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:grid
+
+data:":
+
+data: {
+
+data: "
+
+data:top
+
+data:":
+
+data: 
+
+data:80
+
+data:,
+
+data: "
+
+data:bottom
+
+data:":
+
+data: 
+
+data:70
+
+data:,
+
+data: "
+
+data:left
+
+data:":
+
+data: 
+
+data:60
+
+data:,
+
+data: "
+
+data:right
+
+data:":
+
+data: 
+
+data:30
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:x
+
+data:Axis
+
+data:":
+
+data: {
+data:
+
+data:   
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:category
+
+data:",
+data:
+
+data:   
+
+data: "
+
+data:axis
+
+data:Label
+
+data:":
+
+data: {
+
+data: "
+
+data:interval
+
+data:":
+
+data: 
+
+data:0
+
+data:,
+
+data: "
+
+data:rotate
+
+data:":
+
+data: 
+
+data:30
+
+data:,
+
+data: "
+
+data:font
+
+data:Size
+
+data:":
+
+data: 
+
+data:10
+
+data: },
+data:
+
+data:   
+
+data: "
+
+data:data
+
+data:":
+
+data: ["
+
+data:DM
+
+data:H
+
+data:曲
+
+data:库
+
+data:(
+
+data:全部
+
+data:)",
+
+data: "
+
+data:DM
+
+data:H
+
+data:曲
+
+data:库
+
+data:(
+
+data:在
+
+data:架
+
+data:)",
+
+data: "
+
+data:曲
+
+data:库
+
+data:基础
+
+data:信息
+
+data:",
+
+data: "
+
+data:版权
+
+data:K
+
+data:PI
+
+data:趋势
+
+data:",
+
+data: "
+
+data:版权
+
+data:K
+
+data:PI
+
+data:结算
+
+data:",
+
+data: "
+
+data:子
+
+data:CP
+
+data:播放
+
+data:数据
+
+data:①
+
+data:",
+
+data: "
+
+data:子
+
+data:CP
+
+data:播放
+
+data:数据
+
+data:②
+
+data:",
+
+data: "
+
+data:网易
+
+data:比对
+
+data:(
+
+data:近
+
+data:一年
+
+data:)",
+
+data: "
+
+data:内容
+
+data:入库
+
+data:日志
+
+data:(
+
+data:累计
+
+data:)"
+
+data:]
+data:
+
+data: 
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:y
+
+data:Axis
+
+data:":
+
+data: {
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:value
+
+data:",
+
+data: "
+
+data:name
+
+data:":
+
+data: "
+
+data:数量
+
+data:"
+
+data: },
+data:
+
+data: 
+
+data: "
+
+data:series
+
+data:":
+
+data: [
+data:
+
+data:   
+
+data: {
+
+data: "
+
+data:name
+
+data:":
+
+data: "
+
+data:歌曲
+
+data:数
+
+data:",
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:bar
+
+data:",
+
+data: "
+
+data:data
+
+data:":
+
+data: [
+
+data:291
+
+data:,
+
+data: 
+
+data:267
+
+data:,
+
+data: 
+
+data:253
+
+data:,
+
+data: 
+
+data:265
+
+data:,
+
+data: 
+
+data:237
+
+data:,
+
+data: 
+
+data:267
+
+data:,
+
+data: 
+
+data:237
+
+data:,
+
+data: 
+
+data:190
+
+data:,
+
+data: 
+
+data:694
+
+data:]
+
+data: },
+data:
+
+data:   
+
+data: {
+
+data: "
+
+data:name
+
+data:":
+
+data: "
+
+data:专辑
+
+data:数
+
+data:",
+
+data: "
+
+data:type
+
+data:":
+
+data: "
+
+data:bar
+
+data:",
+
+data: "
+
+data:data
+
+data:":
+
+data: [
+
+data:84
+
+data:,
+
+data: 
+
+data:84
+
+data:,
+
+data: 
+
+data:86
+
+data:,
+
+data: null
+
+data:,
+
+data: null
+
+data:,
+
+data: null
+
+data:,
+
+data: null
+
+data:,
+
+data: null
+
+data:,
+
+data: 
+
+data:106
+
+data:]
+
+data: }
+data:
+
+data: 
+
+data: ]
+data:
+
+data:}
+data:
+
+data:```
+data:
+data:
+
+data:|
+
+data: 
+
+data:口径
+
+data:（
+
+data:取
+
+data:数
+
+data:条件
+
+data:）
+
+data: |
+
+data: 
+
+data:歌曲
+
+data:数
+
+data: |
+
+data: 
+
+data:专辑
+
+data:数
+
+data: |
+
+data: 
+
+data:来源
+
+data: |
+data:
+
+data:|---|---
+
+data:|---|---
+
+data:|
+data:
+
+data:|
+
+data: DM
+
+data:H
+
+data: 
+
+data:曲
+
+data:库
+
+data:全部
+
+data:（
+
+data:sub
+
+data:_c
+
+data:p
+
+data:_id
+
+data:=
+
+data:347
+
+data:）
+
+data: |
+
+data: 
+
+data:291
+
+data: |
+
+data: 
+
+data:84
+
+data: |
+
+data: 【
+
+data:center
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_t
+
+data:ai
+
+data:he
+
+data:_t
+
+data:rack
+
+data:_list
+
+data: /
+
+data: _
+
+data:detail
+
+data:】
+
+data: |
+data:
+
+data:|
+
+data: DM
+
+data:H
+
+data: 
+
+data:曲
+
+data:库
+
+data:在
+
+data:架
+
+data:（
+
+data:track
+
+data:_status
+
+data:=
+
+data:1
+
+data:）
+
+data: |
+
+data: 
+
+data:267
+
+data: |
+
+data: 
+
+data:84
+
+data: |
+
+data: 
+
+data:同上
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:曲
+
+data:库
+
+data:基础
+
+data:信息
+
+data:按
+
+data: album
+
+data:_id
+
+data: 
+
+data:去
+
+data:重
+
+data: |
+
+data: 
+
+data:253
+
+data: |
+
+data: **
+
+data:86
+
+data:**
+
+data: |
+
+data: 【
+
+data:view
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_t
+
+data:rack
+
+data: 
+
+data:关联
+
+data: CP
+
+data: 
+
+data:歌曲
+
+data:】
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:版权
+
+data:中心
+
+data: K
+
+data:PI
+
+data:（
+
+data:趋势
+
+data:播放
+
+data:口径
+
+data:）
+
+data: |
+
+data: 
+
+data:265
+
+data: |
+
+data: —
+
+data: |
+
+data: 【
+
+data:版权
+
+data:K
+
+data:PI
+
+data: 
+
+data:歌曲
+
+data:表
+
+data:】
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:版权
+
+data:中心
+
+data: K
+
+data:PI
+
+data:（
+
+data:结算
+
+data:播放
+
+data:口径
+
+data:）
+
+data: |
+
+data: 
+
+data:237
+
+data: |
+
+data: —
+
+data: |
+
+data: 
+
+data:同上
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:子
+
+data:CP
+
+data:播放
+
+data:数据
+
+data:（
+
+data:DM
+
+data:H
+
+data: 
+
+data:曲
+
+data:库
+
+data:源
+
+data:）
+
+data: |
+
+data: 
+
+data:267
+
+data: |
+
+data: —
+
+data: |
+
+data: 【
+
+data:子
+
+data:CP
+
+data:播放
+
+data:数据
+
+data:接口
+
+data:】
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:子
+
+data:CP
+
+data:播放
+
+data:数据
+
+data:（
+
+data:另一
+
+data:数据
+
+data:源
+
+data:）
+
+data: |
+
+data: 
+
+data:237
+
+data: |
+
+data: —
+
+data: |
+
+data: 
+
+data:同上
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:网易
+
+data:版权
+
+data:比对
+
+data:（
+
+data:近
+
+data:一年
+
+data:汇总
+
+data:去
+
+data:重
+
+data:）
+
+data: |
+
+data: 
+
+data:190
+
+data: |
+
+data: —
+
+data: |
+
+data: 【
+
+data:网易
+
+data:版权
+
+data:比对
+
+data:数据
+
+data: 
+
+data:202
+
+data:5
+
+data:-
+
+data:08
+
+data:-
+
+data:21
+
+data:~
+
+data:202
+
+data:6
+
+data:-
+
+data:08
+
+data:-
+
+data:20
+
+data:】
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:内容
+
+data:入库
+
+data:日志
+
+data:累计
+
+data:（
+
+data:6
+
+data: 
+
+data:个
+
+data:入库
+
+data:批次
+
+data:）
+
+data: |
+
+data: 
+
+data:694
+
+data:（
+
+data:单
+
+data:曲
+
+data:累计
+
+data:）
+
+data: |
+
+data: 
+
+data:106
+
+data:（
+
+data:专辑
+
+data:累计
+
+data:）
+
+data: |
+
+data: 【
+
+data:view
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_content
+
+data:_
+
+data:ing
+
+data:est
+
+data:_log
+
+data:,
+
+data: rights
+
+data:_
+
+data:owner
+
+data:_id
+
+data:=
+
+data:347
+
+data:】
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:347
+
+data: +
+
+data: 
+
+data:历史
+
+data:CP
+
+data: 
+
+data:206
+
+data: 
+
+data:合并
+
+data: |
+
+data: 
+
+data:327
+
+data: |
+
+data: 
+
+data:90
+
+data: |
+
+data: 【
+
+data:center
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_t
+
+data:ai
+
+data:he
+
+data:_t
+
+data:rack
+
+data:_list
+
+data:,
+
+data: sub
+
+data:_c
+
+data:p
+
+data:_id
+
+data: IN
+
+data: (
+
+data:347
+
+data:,
+
+data:206
+
+data:)
+
+data:】
+
+data: |
+data:
+data:
+
+data:##
+
+data: 
+
+data:差异
+
+data:说明
+
+data:与
+
+data:建议
+
+data:
+data:
+data:
+
+data:1
+
+data:.
+
+data: **
+
+data:专辑
+
+data:数
+
+data: 
+
+data:86
+
+data: 
+
+data:能
+
+data:对上
+
+data:**
+
+data:：
+
+data:按
+
+data:曲
+
+data:库
+
+data:基础
+
+data:信息
+
+data:表
+
+data:里的
+
+data:专辑
+
+data:ID
+
+data:（
+
+data:album
+
+data:_id
+
+data:）
+
+data:去
+
+data:重
+
+data:，
+
+data:CP
+
+data: 
+
+data:347
+
+data: 
+
+data:名下
+
+data:歌曲
+
+data:正好
+
+data:落在
+
+data: **
+
+data:86
+
+data: 
+
+data:张
+
+data:专辑
+
+data:**
+
+data:上
+
+data:，
+
+data:与你
+
+data:看到的
+
+data: 
+
+data:86
+
+data: 
+
+data:一致
+
+data:。
+data:
+
+data:2
+
+data:.
+
+data: **
+
+data:歌曲
+
+data:数
+
+data: 
+
+data:194
+
+data: 
+
+data:对
+
+data:不上
+
+data:**
+
+data:：
+
+data:同一
+
+data:口径
+
+data:下
+
+data:歌曲
+
+data:数是
+
+data: 
+
+data:253
+
+data:；
+
+data:换成
+
+data:其他
+
+data:口径
+
+data:分别是
+
+data: 
+
+data:190
+
+data: /
+
+data: 
+
+data:237
+
+data: /
+
+data: 
+
+data:265
+
+data: /
+
+data: 
+
+data:267
+
+data: /
+
+data: 
+
+data:291
+
+data:，
+
+data:**
+
+data:没有任何
+
+data:一个
+
+data:口径
+
+data:落到
+
+data: 
+
+data:194
+
+data:**
+
+data:。
+
+data:所以我
+
+data:怀疑
+
+data:你
+
+data:页
+
+data:面的
+
+data:口径
+
+data:是
+
+data:「
+
+data:曲
+
+data:库
+
+data:专辑
+
+data:维度
+
+data:」
+
+data:或
+
+data:叠加
+
+data:了
+
+data:时间
+
+data:/
+
+data:上
+
+data:架
+
+data:/
+
+data:授权
+
+data:状态
+
+data:过滤
+
+data:。
+data:
+
+data:3
+
+data:.
+
+data: 
+
+data:如果你
+
+data:能
+
+data:告诉我
+
+data:**
+
+data:页面
+
+data:名称
+
+data: +
+
+data: 
+
+data:筛选
+
+data:的时间
+
+data:范围
+
+data:**
+
+data:（
+
+data:例如
+
+data:"
+
+data:曲
+
+data:库
+
+data:-
+
+data:专辑
+
+data:"
+
+data:、"
+
+data:近
+
+data: 
+
+data:30
+
+data: 
+
+data:天
+
+data:"
+
+data:之类
+
+data:），
+
+data:我可以
+
+data:按
+
+data:同一
+
+data:口径
+
+data:重
+
+data:算
+
+data:一次
+
+data:给你
+
+data:逐
+
+data:项
+
+data:对齐
+
+data:；
+
+data:也可以
+
+data:直接把
+
+data:该
+
+data: CP
+
+data: 
+
+data:的
+
+data:专辑
+
+data:明细
+
+data:/
+
+data:歌曲
+
+data:明细
+
+data:拉
+
+data:出来
+
+data:核对
+
+data:。
+
+data:[DONE]
+

@@ -1,0 +1,1028 @@
+data:tool_call:{"tool_name":"searchDmhSongs","status":"running","args":"{\"keyword\": \"Love it\", \"limit\": 20}"}
+
+data:tool_call:{"tool_name":"searchDmhSongs","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"results\":[],\"has_more\":false,\"total\":0}}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"歌曲版权归属 CP 查询\", \"limit\": 10}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id\",\"type\":\"dynamic\",\"http_method\":\"GET\",\"path\":\"/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id\",\"des..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"歌曲版权归属CP 歌曲名 艺人 版权方\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT【亿级大表：超大表，建议按 royalty_date 分区裁剪并提前过滤 sp_id/DSP/asset_id，避免全表扫描】\\n  用途：DMH版权结算明细全量表（含曲目/专辑/艺人、合同、地区及人民币金额），按天×服务方×资产粒度\\n  业务域：版权结算；行数约：2563956..."}
+
+data:tool_call:{"tool_name":"search_tools","status":"running","args":"{\"query\": \"歌曲列表 版权归属 查询\", \"limit\": 10}"}
+
+data:tool_call:{"tool_name":"search_tools","status":"success","result":"[{\"name\":\"queryTaiheChartTrackList\",\"type\":\"static\",\"params_schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"platId\":{\"type\":\"string\",\"description\":\"平台I..."}
+
+data:tool_call:{"tool_name":"listDbTables","status":"running","args":"{\"database\": \"center_data\"}"}
+
+data:tool_call:{"tool_name":"listDbTables","status":"success","result":"\"库 center_data 共有 24 张表：\\n- DMH_ROYALTY_DETAIL 约 302725927 行\\n- DMH_ROYALTY_DETAIL_2022PREVIEW 约 8548908 行\\n- DMH_ROYALTY_DETAIL_BAK 约 301317106 行\\n- DMH_ROYALTY_DETAIL_BAK_20260811 约 296314052 行\\n- D..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"tableName\": \"dmh_taihe_track_list\", \"database\": \"center_data\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_track_list 共 19 列：\\n- tsid String\\n- track_id UInt32\\n- track_name String\\n- album_name String\\n- artist_name String\\n- release_date String\\n- cp_id UInt32\\n- cp_name String\\n..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT tsid, track_name, artist_name, album_name, release_date, cp_id, cp_name, sub_cp_id, track_own, label_name FROM center_data.dmh_taihe_track_list WHERE track_name ILIKE '%love it%' AND (artist_name ILIKE '%戴燕妮%' OR artist_name ILIKE '%ICE%') LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 6 行（耗时 189ms）：\\ntsid | track_name | artist_name | album_name | release_date | cp_id | cp_name | sub_cp_id | track_own | label_name\\nT10065343961 | Love it MMMO | 戴燕妮/ICE杨长青 | Love it | 2025-1..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_cp_auth_list\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_cp_auth_list 共 23 列：\\n- source_id UInt32\\n- source_name String\\n- cp_id UInt32\\n- cp_name String\\n- cp_type UInt32\\n- cp_test_flag UInt32\\n- contract_code String\\n- contract_s..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT source_id, source_name, cp_id, cp_name, contract_code, contract_start_time, contract_end_time, auth_start_time, auth_end_time, dept_id, username FROM center_data.dmh_taihe_cp_auth_list WHERE cp_id = 23 AND source_id = 416 LIMIT 20\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 81ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT source_id, source_name FROM center_data.dmh_taihe_cp_auth_list WHERE source_id = 416 LIMIT 20\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 872ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"子版权方 子CP 名称 映射\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.DMH_ROYALTY_SALE_TYPE\\n  用途：DMH版权结算销售类型（业务线）映射字典表，按SP维度维护SP业务名到DMH业务标识的映射\\n  业务域：版权结算；行数约：0；关键词：销售类型,业务线,字典,SP映射,DMH\\n- view_data.dmh_taihe_artist_mapping\\n  用途：太合音乐艺人ID与..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT tsid, track_name, artist_name, cp_id, cp_name, sub_cp_id, track_own, track_status, label_name, add_time FROM center_data.dmh_taihe_track_list_detail WHERE track_name = 'Love it' AND artist_name LIKE '%戴燕妮%' LIMIT 10\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 78ms）：\\ntsid | track_name | artist_name | cp_id | cp_name | sub_cp_id | track_own | track_status | label_name | add_time\\nT10065343953 | Love it | 戴燕妮/ICE杨长青 | 23 | 太合音乐版权 | 416 | 0 | ..."}
+
+data:tool_call:{"tool_name":"getSongList","status":"running","args":"{\"keyword\": \"Love it\", \"searchType\": \"songName\", \"pageSize\": 20}"}
+
+data:tool_call:{"tool_name":"getSongList","status":"success","result":"{\"code\":0,\"msg\":\"\",\"data\":{\"total\":5,\"list\":[{\"tsid\":\"T10065343953\",\"song_name\":\"Love it\",\"artist_name\":\"戴燕妮/ICE杨长青\",\"album_name\":\"Love it\",\"artist_ids\":\"\",\"release_date\":\"2025-12-12\",\"department\":\"内容..."}
+
+data:##
+
+data: 《
+
+data:Love
+
+data: it
+
+data:》
+
+data:版权
+
+data:归属
+
+data:查询
+
+data:结果
+
+data:
+data:
+data:
+
+data:查询
+
+data:到
+
+data:戴
+
+data:燕
+
+data:妮
+
+data: /
+
+data: ICE
+
+data:杨
+
+data:长青
+
+data:演唱
+
+data:的
+
+data:《
+
+data:Love
+
+data: it
+
+data:》，
+
+data:其
+
+data:版权
+
+data:归属
+
+data:信息
+
+data:如下
+
+data:（
+
+data:两个
+
+data:数据
+
+data:源
+
+data:交叉
+
+data:验证
+
+data:一致
+
+data:）：
+data:
+data:
+
+data:|
+
+data: 
+
+data:项目
+
+data: |
+
+data: 
+
+data:内容
+
+data: |
+data:
+
+data:|---|---
+
+data:|
+data:
+
+data:|
+
+data: 
+
+data:歌曲
+
+data:名
+
+data: |
+
+data: Love
+
+data: it
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:演唱
+
+data: |
+
+data: 
+
+data:戴
+
+data:燕
+
+data:妮
+
+data: /
+
+data: ICE
+
+data:杨
+
+data:长青
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:专辑
+
+data: |
+
+data: Love
+
+data: it
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:发行
+
+data:日期
+
+data: |
+
+data: 
+
+data:202
+
+data:5
+
+data:-
+
+data:12
+
+data:-
+
+data:12
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:歌曲
+
+data: TS
+
+data:ID
+
+data: |
+
+data: T
+
+data:100
+
+data:653
+
+data:439
+
+data:53
+
+data: |
+data:
+
+data:|
+
+data: **
+
+data:所属
+
+data: CP
+
+data:（
+
+data:版权
+
+data:方
+
+data:）
+
+data:**
+
+data: |
+
+data: **
+
+data:太
+
+data:合
+
+data:音乐
+
+data:版权
+
+data:（
+
+data:CP
+
+data: ID
+
+data:：
+
+data:23
+
+data:）
+
+data:**
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:子
+
+data:版权
+
+data:方
+
+data: ID
+
+data: |
+
+data: 
+
+data:416
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:唱片
+
+data:/
+
+data:厂
+
+data:牌
+
+data:公司
+
+data: |
+
+data: 
+
+data:北京
+
+data:星
+
+data:峙
+
+data:影
+
+data:业
+
+data:文化
+
+data:传媒
+
+data:有限公司
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:版权
+
+data:归属
+
+data:类型
+
+data: |
+
+data: **
+
+data:代理
+
+data:**
+
+data:（
+
+data:非
+
+data:自有
+
+data:/
+
+data:共享
+
+data:）
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:所属
+
+data:业务
+
+data:线
+
+data: |
+
+data: 
+
+data:内容
+
+data:拓展
+
+data: |
+data:
+
+data:|
+
+data: 
+
+data:入库
+
+data:时间
+
+data: |
+
+data: 
+
+data:202
+
+data:5
+
+data:-
+
+data:12
+
+data:-
+
+data:04
+
+data: |
+data:
+data:
+
+data:**
+
+data:同一
+
+data:版权
+
+data:归属
+
+data:下
+
+data:还有其他
+
+data:版本
+
+data:：
+
+data:**
+data:
+data:
+
+data:|
+
+data: 
+
+data:版本
+
+data: |
+
+data: TS
+
+data:ID
+
+data: |
+
+data: 
+
+data:版权
+
+data:方
+
+data: |
+
+data: 
+
+data:归属
+
+data:类型
+
+data: |
+data:
+
+data:|---|---
+
+data:|---|---
+
+data:|
+data:
+
+data:|
+
+data: Love
+
+data: it
+
+data:（
+
+data:正
+
+data:曲
+
+data:）
+
+data: |
+
+data: T
+
+data:100
+
+data:653
+
+data:439
+
+data:53
+
+data: |
+
+data: 
+
+data:太
+
+data:合
+
+data:音乐
+
+data:版权
+
+data:（
+
+data:CP
+
+data: 
+
+data:23
+
+data: /
+
+data: 
+
+data:子
+
+data: CP
+
+data: 
+
+data:416
+
+data:）
+
+data: |
+
+data: 
+
+data:代理
+
+data: |
+data:
+
+data:|
+
+data: Love
+
+data: it
+
+data:（
+
+data:伴奏
+
+data:）
+
+data: |
+
+data: T
+
+data:100
+
+data:653
+
+data:439
+
+data:62
+
+data: |
+
+data: 
+
+data:太
+
+data:合
+
+data:音乐
+
+data:版权
+
+data:（
+
+data:CP
+
+data: 
+
+data:23
+
+data: /
+
+data: 
+
+data:子
+
+data: CP
+
+data: 
+
+data:416
+
+data:）
+
+data: |
+
+data: 
+
+data:代理
+
+data: |
+data:
+
+data:|
+
+data: Love
+
+data: it
+
+data: M
+
+data:MM
+
+data:O
+
+data: |
+
+data: T
+
+data:100
+
+data:653
+
+data:439
+
+data:61
+
+data: |
+
+data: 
+
+data:太
+
+data:合
+
+data:音乐
+
+data:版权
+
+data:（
+
+data:CP
+
+data: 
+
+data:23
+
+data: /
+
+data: 
+
+data:子
+
+data: CP
+
+data: 
+
+data:416
+
+data:）
+
+data: |
+
+data: 
+
+data:代理
+
+data: |
+data:
+data:
+
+data:**
+
+data:数据
+
+data:来源
+
+data:：
+
+data:**
+
+data: `
+
+data:center
+
+data:_data
+
+data:.d
+
+data:m
+
+data:h
+
+data:_t
+
+data:ai
+
+data:he
+
+data:_t
+
+data:rack
+
+data:_list
+
+data:`
+
+data: /
+
+data: `
+
+data:dm
+
+data:h
+
+data:_t
+
+data:ai
+
+data:he
+
+data:_t
+
+data:rack
+
+data:_list
+
+data:_detail
+
+data:`
+
+data:（
+
+data:按
+
+data:歌曲
+
+data:名
+
+data: +
+
+data: 
+
+data:艺人
+
+data:筛选
+
+data:），
+
+data:并与
+
+data:歌曲
+
+data:数据
+
+data:页
+
+data:列表
+
+data:（
+
+data:同
+
+data:口径
+
+data:"
+
+data:代理
+
+data:"
+
+data:标注
+
+data:、
+
+data:内容
+
+data:拓展
+
+data:业务
+
+data:线
+
+data:）
+
+data:交叉
+
+data:核对
+
+data:一致
+
+data:。
+data:
+data:
+
+data:##
+
+data: 
+
+data:结论
+
+data:
+data:
+data:
+
+data:戴
+
+data:燕
+
+data:妮
+
+data: /
+
+data: ICE
+
+data:杨
+
+data:长青
+
+data:的
+
+data:《
+
+data:Love
+
+data: it
+
+data:》
+
+data:版权
+
+data:归属于
+
+data: **
+
+data:太
+
+data:合
+
+data:音乐
+
+data:版权
+
+data:（
+
+data:CP
+
+data: ID
+
+data::
+
+data: 
+
+data:23
+
+data:）
+
+data:**
+
+data:，
+
+data:具体
+
+data:引入
+
+data:对应的
+
+data:子
+
+data:版权
+
+data:方
+
+data:/
+
+data:厂
+
+data:牌
+
+data:为
+
+data: **
+
+data:北京
+
+data:星
+
+data:峙
+
+data:影
+
+data:业
+
+data:文化
+
+data:传媒
+
+data:有限公司
+
+data:（
+
+data:子
+
+data: CP
+
+data: ID
+
+data::
+
+data: 
+
+data:416
+
+data:）
+
+data:**
+
+data:，
+
+data:版权
+
+data:归属
+
+data:类型
+
+data:为
+
+data: **
+
+data:代理
+
+data:**
+
+data:，
+
+data:业务
+
+data:线
+
+data:归
+
+data: **
+
+data:内容
+
+data:拓展
+
+data:**
+
+data:。
+
+data:正
+
+data:曲
+
+data:、
+
+data:伴奏
+
+data:及
+
+data: M
+
+data:MM
+
+data:O
+
+data: 
+
+data:三个
+
+data:版本
+
+data:均
+
+data:属
+
+data:同一
+
+data:版权
+
+data:方
+
+data:。
+
+data:[DONE]
+

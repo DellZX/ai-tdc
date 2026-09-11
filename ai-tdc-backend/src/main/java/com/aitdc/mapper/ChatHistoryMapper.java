@@ -57,10 +57,29 @@ public interface ChatHistoryMapper {
                                  @Param("userId") Integer userId);
 
     /**
-     * 查询用户的所有会话（去重，只返回 session_id 与最近一条消息时间，用于历史列表）。
+     * 分页查询用户的会话（去重，每个会话取第一条消息作为标题，按最近消息时间倒序）。
+     *
+     * @param keyword 搜索关键词，非空时只返回会话内任意消息内容命中的会话
      */
     List<ChatHistory> listUserSessions(@Param("userId") Integer userId,
-                                        @Param("limit") int limit);
+                                        @Param("offset") int offset,
+                                        @Param("pageSize") int pageSize,
+                                        @Param("keyword") String keyword);
+
+    /**
+     * 统计用户的会话总数（与 listUserSessions 过滤口径一致）。
+     */
+    long countUserSessions(@Param("userId") Integer userId,
+                           @Param("keyword") String keyword);
+
+    /**
+     * 统计按最近活跃时间倒序（last_time DESC, session_id DESC，与 listUserSessions 排序一致）
+     * 排在目标会话之前的会话数，用于前端打开历史抽屉时定位当前会话所在页码。
+     *
+     * <p>目标会话不存在或无可见消息时计数为 0（即第 1 页）。
+     */
+    int countSessionsBefore(@Param("userId") Integer userId,
+                            @Param("sessionId") String sessionId);
 
     /**
      * 会话 fork：把源会话最新 keepCount 条历史复制到目标会话。

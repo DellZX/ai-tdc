@@ -1,0 +1,4 @@
+data:error:{"error_code":"stream_error","error_message":"com.openai.errors.UnexpectedStatusCodeException: 402: Insufficient Balance"}
+
+data:[DONE]
+

@@ -120,10 +120,31 @@ public class ChatHistoryService {
     }
 
     /**
-     * 列出用户的所有会话（用于历史列表展示）。
+     * 分页列出用户的会话（用于历史列表展示）。
+     *
+     * @param keyword 搜索关键词，非空时只返回会话内任意消息命中的会话
      */
-    public List<ChatHistory> listUserSessions(Integer userId, int limit) {
-        return chatHistoryMapper.listUserSessions(userId, limit);
+    public List<ChatHistory> listUserSessions(Integer userId, int pageNum, int pageSize, String keyword) {
+        int offset = (pageNum - 1) * pageSize;
+        return chatHistoryMapper.listUserSessions(userId, offset, pageSize, keyword);
+    }
+
+    /**
+     * 统计用户的会话总数（与 listUserSessions 过滤口径一致）。
+     */
+    public long countUserSessions(Integer userId, String keyword) {
+        return chatHistoryMapper.countUserSessions(userId, keyword);
+    }
+
+    /**
+     * 定位某会话在用户历史列表中的页码（按最近活跃时间倒序、每页 pageSize 条）。
+     *
+     * <p>用于前端打开历史抽屉时直接定位到当前会话所在页。
+     * 会话不存在或无可见消息时计数为 0，返回第 1 页。
+     */
+    public int locateSessionPage(Integer userId, String sessionId, int pageSize) {
+        int beforeCount = chatHistoryMapper.countSessionsBefore(userId, sessionId);
+        return beforeCount / pageSize + 1;
     }
 
     /**

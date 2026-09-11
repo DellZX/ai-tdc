@@ -1,0 +1,188 @@
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"版权结算收益 CP收益 用户歌曲月度结算\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.dmh_spreport_tmp_163_recording_vip_premium\\n  用途：网易云音乐录音版权VIP付费歌曲结算明细临时表，按歌曲+月份汇总授权比例及收益费用\\n  业务域：版权结算；行数约：0；关键词：网易云,163,录音版权,VIP付费,授权比例,版权结算,保底分成\\n- view_data.dmh_spreport..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"DMH版权结算金额明细 平台收益\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.DMH_ROYALTY_DETAIL_2022PREVIEW\\n  用途：2022 年版权结算预演明细，按天×SP×资产粒度\\n  业务域：版权结算；行数约：8548908；关键词：版权结算,2022预演,版税,收入,DMH\\n- view_data.DMH_ROYALTY_DETAIL_2022PREVIEW_WITH_CONTENT\\..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"tableName\": \"DMH_ROYALTY_DETAIL_WITH_CONTENT\", \"database\": \"view_data\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT 共 28 列：\\n- royalty_date Date\\n- sp_id Int32\\n- sp_name String\\n- DSP Nullable(String)\\n- asset_id Nullable(String)\\n- sub_asset_id Nullable(String)\\n- cp_i..."}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"用户ID 公司 歌曲清单 太簇 友歌 授权\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- center_data.dmh_taihe_track_list_detail_old\\n  用途：旧版歌曲详细信息表（已下线，当前为空表），保留历史版权、合同及导入字段。\\n  业务域：版权结算；行数约：0；关键词：歌曲详情,历史,旧版,合同,授权\\n- view_data.tdc_artist_track_list\\n  用途：歌手曲目列表主表，记录歌手在多..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, count() AS cnt, min(royalty_date), max(royalty_date) FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE cp_id IN (206, 347) GROUP BY cp_id, cp_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 223ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"view_data\", \"tableName\": \"dmh_royalty_detail_with_content_new\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 view_data.dmh_royalty_detail_with_content_new 共 31 列：\\n- royalty_date Date\\n- sp_id Int32\\n- sp_name String\\n- DSP String\\n- tsid String\\n- sub_asset_id String\\n- cp_id Int32\\n- cp_name String\\n- s..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT cp_id, cp_name FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE cp_name LIKE '%太簇%' OR cp_name LIKE '%友歌%' OR cp_name LIKE '%彦斌%' LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 1261ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT cp_id, cp_name FROM view_data.dmh_royalty_detail_with_content_new WHERE cp_name LIKE '%太簇%' OR cp_name LIKE '%友歌%' OR cp_name LIKE '%彦斌%' LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 381ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"searchTables","status":"running","args":"{\"query\": \"DMH 歌曲清单 user_id 用户 太簇 友歌 曲库\"}"}
+
+data:tool_call:{"tool_name":"searchTables","status":"success","result":"\"与问题最相关的 5 张表：\\n- view_data.tdc_artist_track_list\\n  用途：歌手曲目列表主表，记录歌手在多平台的歌曲及所属专辑信息（当前生产版本）。\\n  业务域：歌曲库；行数约：764201；关键词：歌曲,曲目,作品,歌手歌曲,作品列表\\n- center_data.album_track\\n  用途：专辑与曲目关联关系表，按专辑曲目粒度记录曲目所在碟号、排序..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, count() AS cnt FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE royalty_date >= '2025-01-01' AND royalty_date < '2025-02-01' GROUP BY cp_id, cp_name ORDER BY cnt DESC LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 10 行（耗时 91ms）：\\ncp_id | cp_name | cnt\\n23 | 华宇世博 | 3296571\\n76 | 秀动发行 | 1371969\\n24 | 太合乐人 | 77805\\n51 | 其他 | 4200\\n1 | 其他 | 1545\\n47 | 其他 | 65\\n52 | 其他 | 36\\n0 | 其他 | 34\\n4 | 其他 | 2\\n50 | 其他..."}
+
+data:tool_call:{"tool_name":"listDbTables","status":"running","args":"{\"database\": \"center_data\"}"}
+
+data:tool_call:{"tool_name":"listDbTables","status":"success","result":"\"库 center_data 共有 24 张表：\\n- DMH_ROYALTY_DETAIL 约 302725927 行\\n- DMH_ROYALTY_DETAIL_2022PREVIEW 约 8548908 行\\n- DMH_ROYALTY_DETAIL_BAK 约 301317106 行\\n- DMH_ROYALTY_DETAIL_BAK_20260811 约 296314052 行\\n- D..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_track_list\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_track_list 共 19 列：\\n- tsid String\\n- track_id UInt32\\n- track_name String\\n- album_name String\\n- artist_name String\\n- release_date String\\n- cp_id UInt32\\n- cp_name String\\n..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"dmh_taihe_cp_auth_list\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.dmh_taihe_cp_auth_list 共 23 列：\\n- source_id UInt32\\n- source_name String\\n- cp_id UInt32\\n- cp_name String\\n- cp_type UInt32\\n- cp_test_flag UInt32\\n- contract_code String\\n- contract_s..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT DISTINCT cp_id, cp_name FROM center_data.dmh_taihe_track_list WHERE cp_name LIKE '%太簇%' OR cp_name LIKE '%友歌%' OR cp_id IN (206,347) LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 50ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, source_id, source_name, user_id, username FROM center_data.dmh_taihe_cp_auth_list WHERE cp_id IN (206,347) OR cp_name LIKE '%太簇%' OR cp_name LIKE '%友歌%' LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 50 行（耗时 41ms）：\\ncp_id | cp_name | source_id | source_name | user_id | username\\n347 | 友歌（上海）文化科技有限公司 | 23 | 太合音乐版权 | 273 | guoxuhan@taihe.com\\n347 | 友歌（上海）文化科技有限公司 | 23 | 太合音乐版权 | 273 | guoxu..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT cp_id, cp_name, count() AS cnt FROM center_data.dmh_taihe_track_list GROUP BY cp_id, cp_name ORDER BY cnt DESC LIMIT 40\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 3 行（耗时 65ms）：\\ncp_id | cp_name | cnt\\n23 | 太合音乐版权 | 3508192\\n76 | 秀动发行 | 218441\\n24 | 太合乐人 | 6432\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sub_cp_id, sub_cp_name, count() AS cnt, min(royalty_date) AS mn, max(royalty_date) AS mx FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE sub_cp_id IN (206,347) GROUP BY sub_cp_id, sub_cp_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，无匹配数据（耗时 89ms）。若结果不符合预期，请检查过滤条件与时间范围。\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sub_cp_id, sub_cp_name, count() AS cnt, min(royalty_date) AS mn, max(royalty_date) AS mx FROM view_data.dmh_royalty_detail_with_content_new WHERE sub_cp_id IN (206,347) GROUP BY sub_cp_id, sub_cp_name\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 3 行（耗时 189ms）：\\nsub_cp_id | sub_cp_name | cnt | mn | mx\\n206 | （曾用：太簇）友歌（上海）文化科技有限公司 | 137317 | 2017-09-01 | 2026-06-01\\n347 | 友歌（上海）文化科技有限公司 | 573029 | 2018-12-01 | 2026-07-01\\n206 | 天津市武清区谢..."}
+
+data:tool_call:{"tool_name":"describeTable","status":"running","args":"{\"database\": \"center_data\", \"tableName\": \"DMH_ROYALTY_DETAIL\"}"}
+
+data:tool_call:{"tool_name":"describeTable","status":"success","result":"\"表 center_data.DMH_ROYALTY_DETAIL 共 28 列：\\n- royalty_date Date（结算时间）\\n- sp_id Int32（渠道id）\\n- sp_name Nullable(String)（渠道名称）\\n- dsp Nullable(String)（使用客户名）\\n- track_assetId Nullable(String)（歌曲唯一码）\\n- t..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sub_cp_id, sub_cp_name, cp_name, count() AS cnt FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE royalty_date >= '2025-01-01' AND royalty_date < '2025-02-01' GROUP BY sub_cp_id, sub_cp_name, cp_name ORDER BY cnt DESC LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 4 行（耗时 72ms）：\\nsub_cp_id | sub_cp_name | cp_name | cnt\\nNULL | NULL | 华宇世博 | 3296571\\nNULL | NULL | 秀动发行 | 1371969\\nNULL | NULL | 太合乐人 | 77805\\nNULL | NULL | 其他 | 5883\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sp_id, sp_name, count() AS cnt FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE royalty_date >= '2025-01-01' AND royalty_date < '2025-02-01' GROUP BY sp_id, sp_name ORDER BY cnt DESC LIMIT 40\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 40 行（耗时 107ms）：\\nsp_id | sp_name | cnt\\n102 | Youtube | 938801\\n98 | Spotify | 883533\\n149 | 抖音 | 804208\\n75 | iTunesAppleMusic | 531929\\n227 | TikTok | 306986\\n112 | 网易云音乐 | 225980\\n508 | 汽水..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sp_id, sp_name, DSP, count() AS cnt FROM view_data.dmh_royalty_detail_with_content_new WHERE royalty_date >= '2025-01-01' AND royalty_date < '2025-02-01' GROUP BY sp_id, sp_name, DSP ORDER BY cnt DESC LIMIT 60\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 60 行（耗时 83ms）：\\nsp_id | sp_name | DSP | cnt\\n102 | Youtube | Youtube | 940046\\n98 | Spotify | Spotify | 883533\\n149 | 抖音 | 抖音 | 804208\\n75 | iTunesAppleMusic | Apple Music | 511170\\n227 | Tik..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toYear(royalty_date) AS y, sp_id, sp_name, round(sum(total_sale_amount_rmb),2) AS rmb, count() AS cnt FROM view_data.dmh_royalty_detail_with_content_new WHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) GROUP BY y, sp_id, sp_name ORDER BY y, rmb DESC\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 200 行（耗时 388ms）：\\ny | sp_id | sp_name | rmb | cnt\\n2017 | 217 | 中国音像著作权集体管理协会 | 1007.4900000000 | 10\\n2017 | 207 | Digi (OSM) | 61.0500000000 | 1\\n2017 | 96 | JOOX | 2.8000000000 | 13\\n2017 |..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT min(royalty_date) AS mn, max(royalty_date) AS mx, count() AS cnt FROM view_data.dmh_royalty_detail_with_content_new\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 22ms）：\\nmn | mx | cnt\\n2016-01-01 | 2026-07-01 | 285881361\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toYear(royalty_date) AS y,\\n  CASE WHEN sp_id IN (86,87,88,89,92) THEN 'TME'\\n       WHEN sp_id = 112 THEN '网易云'\\n       WHEN sp_id IN (75,102,98,103) THEN '海外(AM/YT/SP/KKBOX)'\\n       ELSE '其他' END AS grp,\\n  round(sum(total_sale_amount_rmb),2) AS rmb\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date >= '2023-01-01'\\nGROUP BY y, grp ORDER BY y, grp\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 15 行（耗时 196ms）：\\ny | grp | rmb\\n2023 | TME | 2200199.3200000000\\n2023 | 其他 | 166956.1500000000\\n2023 | 海外(AM/YT/SP/KKBOX) | 427429.0600000000\\n2023 | 网易云 | 758995.1400000000\\n2024 | TME | 239..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT max(royalty_date) AS mx, min(royalty_date) AS mn FROM view_data.dmh_royalty_detail_with_content_new WHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347)\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 195ms）：\\nmx | mn\\n2026-07-01 | 2017-09-01\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS dup_groups, sum(c) AS dup_rows FROM (\\n  SELECT royalty_date, sp_id, tsid, count() AS c FROM view_data.dmh_royalty_detail_with_content_new\\n  WHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date >= '2023-01-01'\\n  GROUP BY royalty_date, sp_id, tsid HAVING c > 1)\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 206ms）：\\ndup_groups | dup_rows\\n19294 | 458262\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT royalty_date, sp_id, tsid, count() AS c, sum(total_sale_amount_rmb) AS rmb, groupUniqArray(sale_country) AS countries, groupUniqArray(DSP) AS dsps, groupUniqArray(sale_type) AS stypes, groupUniqArray(sub_cp_id) AS subcps\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date >= '2025-06-01' AND royalty_date < '2025-07-01' AND sp_id = 87\\nGROUP BY royalty_date, sp_id, tsid HAVING c > 1 ORDER BY c DESC LIMIT 5\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 5 行（耗时 63ms）：\\nroyalty_date | sp_id | tsid | c | rmb | countries | dsps | stypes | subcps\\n2025-06-01 | 87 | T10058964510 | 7 | 89.1027906038 | [CHN] | [QQ音乐] | [免费用户(免模), 单曲订购, 免费用户(非免模), 基本..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT royalty_date, sp_id, tsid, contract_code, sale_type, sale_country, sale_currency, total_sale_unit, total_sale_amount_rmb, sub_cp_id, cp_id\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date = '2025-06-01' AND sp_id = 87\\nLIMIT 15\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 15 行（耗时 31ms）：\\nroyalty_date | sp_id | tsid | contract_code | sale_type | sale_country | sale_currency | total_sale_unit | total_sale_amount_rmb | sub_cp_id | cp_id\\n2025-06-01 | 87 | T100589..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toString(royalty_date) AS m,\\n  round(sumIf(total_sale_amount_rmb, sp_id IN (86,87,88,89,92)),2) AS tme,\\n  round(sumIf(total_sale_amount_rmb, sp_id = 112),2) AS netease,\\n  round(sumIf(total_sale_amount_rmb, sp_id IN (75,102,98,103)),2) AS overseas,\\n  round(sum(total_sale_amount_rmb),2) AS total\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date >= '2023-01-01'\\nGROUP BY m ORDER BY m\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 43 行（耗时 356ms）：\\nm | tme | netease | overseas | total\\n2023-01-01 | 66653.7900000000 | 23783.5500000000 | 22764.1200000000 | 116139.8500000000\\n2023-02-01 | 65485.2800000000 | 24779.580000000..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toYear(royalty_date) AS y, sp_id, sp_name, round(sum(total_sale_amount_rmb),2) AS rmb\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date >= '2023-01-01'\\n  AND sp_id NOT IN (86,87,88,89,92,112,75,102,98,103)\\nGROUP BY y, sp_id, sp_name ORDER BY y, rmb DESC LIMIT 50\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 50 行（耗时 197ms）：\\ny | sp_id | sp_name | rmb\\n2023 | 217 | 中国音像著作权集体管理协会 | 63441.3900000000\\n2023 | 508 | luna | 45937.8400000000\\n2023 | 341 | 华为音乐 | 22793.8500000000\\n2023 | 218 | 国航 | 7614.0..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toStartOfMonth(royalty_date) AS m, round(sum(total_sale_amount_rmb),0) AS tme_rmb, count() AS cnt\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sp_id IN (86,87,88,89,92) AND royalty_date >= '2025-10-01'\\nGROUP BY m ORDER BY m\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 3 行（耗时 45ms）：\\nm | tme_rmb | cnt\\n2025-10-01 | 13009555.0000000000 | 510482\\n2025-11-01 | 12369794.0000000000 | 507303\\n2025-12-01 | 11523418.0000000000 | 512158\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT tsid, any(dmh_track_name) AS track_name, any(dmh_album_name) AS album_name, any(dmh_artist_name) AS artist_name,\\n  round(sum(total_sale_amount_rmb),2) AS rmb, count() AS cnt\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date >= '2025-01-01' AND royalty_date < '2026-01-01'\\nGROUP BY tsid ORDER BY rmb DESC LIMIT 40\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 40 行（耗时 159ms）：\\ntsid | track_name | album_name | artist_name | rmb | cnt\\nT10058964506 | 你要的全拿走 | 覅忒好 | 胡彦斌 | 6833955.8700000000 | 25070\\nT10059607241 | 半生出走 | 半生出走 | 胡彦斌 | 221363.2700000000..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT round(sum(total_sale_amount_rmb),2) AS total_2025 FROM view_data.dmh_royalty_detail_with_content_new WHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND royalty_date >= '2025-01-01' AND royalty_date < '2026-01-01'\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 89ms）：\\ntotal_2025\\n7619305.1100000000\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT tsid, sub_cp_id, toString(min(royalty_date)) AS mn, toString(max(royalty_date)) AS mx, round(sum(total_sale_amount_rmb),2) AS rmb\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND dmh_track_name = '你要的全拿走'\\nGROUP BY tsid, sub_cp_id ORDER BY rmb DESC\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 3 行（耗时 414ms）：\\ntsid | sub_cp_id | mn | mx | rmb\\nT10058964506 | 347 | 2018-12-01 | 2026-07-01 | 16059796.7300000000\\nT10041237453 | 206 | 2018-01-01 | 2025-07-01 | 5972395.7500000000\\nT10040..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT tsid, sub_cp_id, count() AS cnt, round(sum(total_sale_amount_rmb),2) AS rmb FROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND tsid IN ('T10058964506','T10041237453')\\nGROUP BY tsid, sub_cp_id ORDER BY tsid, sub_cp_id\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 2 行（耗时 464ms）：\\ntsid | sub_cp_id | cnt | rmb\\nT10041237453 | 206 | 22306 | 5972395.7500000000\\nT10058964506 | 347 | 102394 | 16059796.7300000000\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toString(toStartOfMonth(royalty_date)) AS m, tsid, sp_id, round(sum(total_sale_amount_rmb),2) AS rmb\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND tsid IN ('T10058964506','T10041237453') AND sp_id=87 AND royalty_date >= '2024-06-01' AND royalty_date < '2024-09-01'\\nGROUP BY m, tsid, sp_id ORDER BY m, tsid\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 3 行（耗时 48ms）：\\nm | tsid | sp_id | rmb\\n2024-06-01 | T10058964506 | 87 | 131660.4400000000\\n2024-07-01 | T10058964506 | 87 | 118049.3900000000\\n2024-08-01 | T10058964506 | 87 | 175741.77000000..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT tsid, any(sp_track_name) AS sp_name, any(sp_album_name) AS sp_album, any(contract_code) AS contract, count() AS cnt, round(sum(total_sale_amount_rmb),2) AS rmb\\nFROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND tsid IN ('T10058964506','T10041237453','T10040899625') AND royalty_date >= '2025-01-01' AND royalty_date < '2025-08-01'\\nGROUP BY tsid\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 3 行（耗时 152ms）：\\ntsid | sp_name | sp_album | contract | cnt | rmb\\nT10040899625 | 你要的全拿走 | 你要的全拿走 |  | 47 | 241.3800000000\\nT10041237453 | 你要的全拿走 | 覅忒好 |  | 241 | 81542.4700000000\\nT1005896450..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT m, sp_id, sumIf(rmb, tsid='T10058964506') AS new_tsid, sumIf(rmb, tsid='T10041237453') AS old_tsid\\nFROM (\\n SELECT toString(toStartOfMonth(royalty_date)) AS m, tsid, sp_id, sum(total_sale_amount_rmb) AS rmb\\n FROM view_data.dmh_royalty_detail_with_content_new\\n WHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND tsid IN ('T10058964506','T10041237453')\\n GROUP BY m, tsid, sp_id)\\nGROUP BY m, sp_id\\nHAVING new_tsid > 0 AND old_tsid > 0\\nORDER BY m LIMIT 30\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 30 行（耗时 395ms）：\\nm | sp_id | new_tsid | old_tsid\\n2018-12-01 | 112 | 31407.9135039999 | 22424.0309149668\\n2019-04-01 | 87 | 91.2991453700 | 68675.6298833000\\n2019-04-01 | 103 | 38899.70058000..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toString(toStartOfMonth(royalty_date)) AS m, sp_id, round(sum(total_sale_amount_rmb),2) AS rmb FROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND tsid='T10041237453'\\nGROUP BY m, sp_id ORDER BY m DESC LIMIT 40\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 40 行（耗时 392ms）：\\nm | sp_id | rmb\\n2025-07-01 | 218 | 81.0000000000\\n2025-06-01 | 149 | 0E-10\\n2025-06-01 | 218 | 81.0000000000\\n2025-05-01 | 341 | 1639.4500000000\\n2025-05-01 | 102 | 160.7400..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sp_id, sp_name, round(sum(total_sale_amount_rmb),2) AS rmb FROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND dmh_track_name='你要的全拿走' AND royalty_date >= '2025-01-01' AND royalty_date < '2026-01-01'\\nGROUP BY sp_id, sp_name ORDER BY rmb DESC LIMIT 20\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 20 行（耗时 189ms）：\\nsp_id | sp_name | rmb\\n112 | 网易云音乐 | 3135428.6700000000\\n87 | QQ音乐 | 1903590.9800000000\\n89 | 酷狗音乐 | 906809.3900000000\\n508 | 汽水音乐 | 294870.5900000000\\n217 | 中国音像著作权集体管理协会 | ..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toYear(royalty_date) AS y, round(sum(total_sale_amount_rmb),2) AS rmb FROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) AND dmh_track_name='你要的全拿走'\\nGROUP BY y ORDER BY y\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 9 行（耗时 438ms）：\\ny | rmb\\n2018 | 1163776.8200000000\\n2019 | 2505000.6100000000\\n2020 | 1293734.0700000000\\n2021 | 1101288.4500000000\\n2022 | 1257942.8600000000\\n2023 | 3007200.9700000000\\n2024..."}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT count() AS n FROM (\\n  SELECT tsid FROM view_data.dmh_royalty_detail_with_content_new\\n  WHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347)\\n  GROUP BY tsid HAVING uniqExact(sub_cp_id) > 1)\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 242ms）：\\nn\\n0\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT sub_cp_id, count(DISTINCT tsid) AS tsids, round(sum(total_sale_amount_rmb),2) AS rmb FROM view_data.dmh_royalty_detail_with_content_new\\nWHERE sub_cp_name LIKE '%友歌%' AND sub_cp_id IN (206,347) GROUP BY sub_cp_id\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 2 行（耗时 809ms）：\\nsub_cp_id | tsids | rmb\\n347 | 237 | 19287733.5400000000\\n206 | 26 | 7409218.7600000000\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toStartOfMonth(royalty_date) AS m, round(sum(total_sale_amount_rmb),0) AS rmb FROM view_data.DMH_ROYALTY_DETAIL_WITH_CONTENT WHERE sp_id IN (86,87,88,89,92) AND royalty_date >= '2025-10-01' GROUP BY m ORDER BY m\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 71ms）：\\nm | rmb\\n2025-10-01 | 13992396.0000000000\\n\""}
+
+data:tool_call:{"tool_name":"queryDb","status":"running","args":"{\"sql\": \"SELECT toStartOfMonth(royalty_date) AS m, round(sum(sale_amount_rmb),0) AS rmb FROM center_data.DMH_ROYALTY_DETAIL WHERE sp_id IN (86,87,88,89,92) AND royalty_date >= '2025-12-01' GROUP BY m ORDER BY m\"}"}
+
+data:tool_call:{"tool_name":"queryDb","status":"success","result":"\"查询成功，返回 1 行（耗时 32ms）：\\nm | rmb\\n2025-12-01 | 11523418.0000000000\\n\""}
+
+data:error:{"error_code":"stream_error","error_message":"com.openai.errors.UnexpectedStatusCodeException: 402: Insufficient Balance"}
+
+data:[DONE]
+
