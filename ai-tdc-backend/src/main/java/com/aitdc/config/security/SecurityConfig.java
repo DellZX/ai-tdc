@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.slf4j.Logger;
@@ -141,6 +142,11 @@ public class SecurityConfig {
             .httpBasic(basic -> basic.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // ASYNC/ERROR dispatch 放行:SSE 聊天是异步请求,流结束或客户端断开时 Tomcat 会
+                // 再次 dispatch 请求走一遍过滤器链收尾;此时 OncePerRequestFilter 的 Bearer 过滤器
+                // 默认不重复执行,SecurityContext 为空,不放行会抛 AuthorizationDeniedException,
+                // 且响应已提交无法渲染错误页(导致前端把正常结束的 SSE 当成报错)
+                .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                 // 公开接口白名单:登录认证 + 监控端点 + 错误页;
                 // 其余所有请求(含 /ai-tdc/** 自有接口)统一进入下方 anyRequest 授权管理器,
                 // 由 hasPermission 区分"登录即放行"与"URL 级权限校验"
