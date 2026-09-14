@@ -52,7 +52,13 @@ public class DataAnalysisController {
      * @return 流式分析文本
      */
     @PostMapping(value = "/data-analysis", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<String> dataAnalysis(@Valid @RequestBody DataAnalysisRequest request) {
+    public Flux<String> dataAnalysis(@Valid @RequestBody DataAnalysisRequest request,
+            jakarta.servlet.http.HttpServletResponse servletResponse) {
+        // Cache-Control no-transform:禁止中间层(如前端 dev-server gzip 中间件)改写/缓冲响应体
+        servletResponse.setHeader(org.springframework.http.HttpHeaders.CACHE_CONTROL,
+            "no-cache, no-store, max-age=0, must-revalidate, no-transform");
+        // X-Accel-Buffering: no:通知链路上所有 nginx 反代对本响应禁用缓冲,保证 chunk 立即透传
+        servletResponse.setHeader("X-Accel-Buffering", "no");
         String userPrompt = (request.analysisType() == null || request.analysisType().isBlank())
             ? request.query()
             : "【分析类型：" + request.analysisType() + "】" + request.query();
