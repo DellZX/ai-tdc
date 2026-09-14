@@ -141,12 +141,10 @@ public class SecurityConfig {
             .httpBasic(basic -> basic.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/capabilities/**", "/ai-tdc/feishu/**",
-                                 "/ai-tdc/chat/**", "/ai-tdc/rag/**", "/ai-tdc/agent/**",
-                                 "/ai-tdc/mcp/**", "/ai-tdc/knowledge/**",
-                                 "/ai-tdc/skills/**", "/ai-tdc/skill/**", "/ai-tdc/kb/**",
-                                 "/ai-tdc/table-meta/**",
-                                 "/actuator/**", "/error").permitAll()
+                // 公开接口白名单:登录认证 + 监控端点 + 错误页;
+                // 其余所有请求(含 /ai-tdc/** 自有接口)统一进入下方 anyRequest 授权管理器,
+                // 由 hasPermission 区分"登录即放行"与"URL 级权限校验"
+                .requestMatchers("/ai-tdc/auth/**", "/actuator/**", "/error").permitAll()
                 .anyRequest().access((authentication, context) -> {
                     try {
                         return new CustomAuthorizationResult(
@@ -182,49 +180,34 @@ public class SecurityConfig {
      * @return true if access allowed
      */
     public boolean hasPermission(HttpServletRequest request, Authentication authentication) {
-        // 安全兜底：permitAll 路径直接放行，避免 Spring Security 7 的 AuthorizationFilter
-        // 对 permitAll 匹配的请求仍调用 anyRequest() 授权管理器导致误拦截
         String requestUri = request.getRequestURI();
         log.debug("hasPermission called for URI: {}, method: {}, hasAuth: {}",
                 requestUri, request.getMethod(), authentication != null);
-        if (requestUri != null && (requestUri.startsWith("/ai-tdc/capabilities/")
-                || requestUri.startsWith("/ai-tdc/feishu/")
-                || requestUri.startsWith("/ai-tdc/chat/")
-                || requestUri.startsWith("/ai-tdc/rag/")
-                || requestUri.startsWith("/ai-tdc/agent/")
-                || requestUri.startsWith("/ai-tdc/mcp/")
-                || requestUri.startsWith("/ai-tdc/knowledge/")
-                || requestUri.startsWith("/ai-tdc/skills/")
-                || requestUri.startsWith("/ai-tdc/skill/")
-                || requestUri.startsWith("/ai-tdc/kb/")
-                || requestUri.startsWith("/actuator/"))) {
+        // 公开接口兜底放行(登录认证/监控/错误页):避免 Spring Security 7 的 AuthorizationFilter
+        // 对 permitAll 匹配的请求仍调用 anyRequest() 授权管理器导致误拦截
+        if (requestUri != null && (requestUri.startsWith("/ai-tdc/auth/")
+                || requestUri.startsWith("/actuator/")
+                || requestUri.startsWith("/error"))) {
             return true;
         }
         if (ObjectUtils.isEmpty(authentication) || !authentication.isAuthenticated()) {
             return false;
         }
-        // 拒绝匿名认证（Spring Security 默认为未认证请求注入 AnonymousAuthenticationToken）
+        // 拒绝匿名认证(Spring Security 默认为未认证请求注入 AnonymousAuthenticationToken)
         // 返回 false 后会触发 AuthenticationEntryPoint 返回 401
         if (authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
             return false;
         }
 
-        // ai-tdc 自身功能端点（chat/rag/agent/mcp/knowledge/skills/kb/scheduler）：仅需认证通过即放行，
-        // 不走 center-data 的 backend_api URL 级权限校验。
-        // 原因：这些是 ai-tdc 自有功能，非 center-data 代理接口；
-        // center-data 细粒度权限仅用于动态工具调用（经 TdcApiClient 发起，不经过本过滤器）。
-        if (requestUri != null && (requestUri.startsWith("/ai-tdc/chat/")
-                || requestUri.startsWith("/ai-tdc/rag/")
-                || requestUri.startsWith("/ai-tdc/agent/")
-                || requestUri.startsWith("/ai-tdc/mcp/")
-                || requestUri.startsWith("/ai-tdc/knowledge/")
-                || requestUri.startsWith("/ai-tdc/skills/")
-                || requestUri.startsWith("/ai-tdc/skill/")
-                || requestUri.startsWith("/ai-tdc/kb/")
-                || requestUri.startsWith("/ai-tdc/table-meta/")
-                || requestUri.startsWith("/ai-tdc/scheduler/"))) {
+        // ai-tdc 自有功能端点(chat/rag/agent/mcp/scheduler/skills/tool-trace/table-meta 等):
+        // 登录认证通过即放行,不做 URL 级细粒度权限校验。
+        // 原因:这些是 ai-tdc 自有功能,非 center-data 代理接口;
+        // center-data 细粒度权限仅用于动态工具调用(经 TdcApiClient 发起,不经过本过滤器)。
+        if (requestUri != null && requestUri.startsWith("/ai-tdc/")) {
             return true;
         }
+
+        // center-data 代理接口:走 backend_api URL 级权限匹配
 
         List<BackendApi> backendApiList = backendApiService.queryAll();
         for (BackendApi backendApi : backendApiList) {

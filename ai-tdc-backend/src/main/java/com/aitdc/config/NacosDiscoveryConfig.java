@@ -56,11 +56,11 @@ public class NacosDiscoveryConfig {
     private String registerGroup;
 
     /**
-     * 注册 IP.本地开发默认 127.0.0.1(仅同机可用);
-     * 服务器部署必须通过环境变量 NACOS_REGISTER_IP 注入真实 IP,
-     * 否则 gateway 拿到回环地址会调用到自己,导致路由不通.
+     * 注册 IP:优先取配置文件的 tdc.api.nacos.register-ip;
+     * 未配置时兜底读部署机环境变量 NACOS_REGISTER_IP(嵌套占位符);
+     * 都没有才用 127.0.0.1(仅本机调试可用,网关跨机 lb 会解析到错误机器)。
      */
-    @Value("${tdc.api.nacos.register-ip:127.0.0.1}")
+    @Value("${tdc.api.nacos.register-ip:${NACOS_REGISTER_IP:127.0.0.1}}")
     private String registerIp;
 
     /**

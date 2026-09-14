@@ -285,3 +285,113 @@ ON DUPLICATE KEY UPDATE updated_at = NOW();
 -- JOIN backend_api_operation bao ON bao.api_id = a.id
 -- JOIN backend_operation o ON o.id = bao.operation_id
 -- WHERE a.pattern LIKE '/ai-tdc/%' ORDER BY a.pattern;
+
+-- ---------------------------------------------------------------------------
+-- 6. 全量补注册（对齐代码现存接口，幂等可重放）
+--    新增模块：scheduler / table-meta / skills / tool-trace
+--    补注册明细接口：chat 11 个、rag kb 系列 10 个、capabilities my-tools
+-- ---------------------------------------------------------------------------
+
+-- 6.1 新增模块 operation（parent_id 指向 ai-tdc 根节点）
+INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
+SELECT id, 'ai-tdc:scheduler', 'AI-TDC 定时任务模块', NOW(), NOW()
+FROM backend_operation WHERE name = 'ai-tdc'
+ON DUPLICATE KEY UPDATE description = 'AI-TDC 定时任务模块', updated_at = NOW();
+
+INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
+SELECT id, 'ai-tdc:table-meta', 'AI-TDC 表元数据模块', NOW(), NOW()
+FROM backend_operation WHERE name = 'ai-tdc'
+ON DUPLICATE KEY UPDATE description = 'AI-TDC 表元数据模块', updated_at = NOW();
+
+INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
+SELECT id, 'ai-tdc:skills', 'AI-TDC 技能市场模块', NOW(), NOW()
+FROM backend_operation WHERE name = 'ai-tdc'
+ON DUPLICATE KEY UPDATE description = 'AI-TDC 技能市场模块', updated_at = NOW();
+
+INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
+SELECT id, 'ai-tdc:tool-trace', 'AI-TDC 工具调用追踪模块', NOW(), NOW()
+FROM backend_operation WHERE name = 'ai-tdc'
+ON DUPLICATE KEY UPDATE description = 'AI-TDC 工具调用追踪模块', updated_at = NOW();
+
+-- 6.2 批量注册缺失的 backend_api 记录（具体路径，单段 * 匹配路径参数）
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+SELECT '/ai-tdc/chat/models', 1, '对话模型列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/history', 1, '历史消息列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/sessions', 1, '会话列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/sessions/locate', 1, '定位会话', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/sessions/*', 6, '删除会话 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/trace/*', 1, '会话调用链 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/replay', 3, '会话回放', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/fork', 3, '会话分叉', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/context/usage', 1, '上下文用量查询', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/context/compact', 3, '上下文压缩', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/attachments/*/download', 1, '附件下载 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/list', 1, '知识库列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/create', 3, '创建知识库', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/*/update', 3, '更新知识库 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/*', 6, '删除知识库 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/*/docs', 1, '知识库文档列表 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/*/doc/content', 1, '知识库文档内容 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/*/doc/download', 1, '知识库文档下载 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/*/doc', 6, '删除知识库文档 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/*/upload', 3, '上传知识库文档 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/example/preview', 1, '示例知识库预览', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/capabilities/my-tools', 1, '获取当前用户可用的 MCP 工具列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/scheduler/tasks', 1, '定时任务列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/scheduler/tasks', 3, '新建定时任务', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/scheduler/tasks/*/disable', 3, '停用定时任务 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/scheduler/tasks/*/enable', 3, '启用定时任务 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/scheduler/tasks/*', 6, '删除定时任务 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/sync', 3, '同步表元数据', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/status', 1, '表元数据同步状态', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/big-tables', 1, '大表清单', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills', 1, '技能列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills', 3, '创建技能', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/search', 1, '技能搜索', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/leaderboard', 1, '技能排行榜', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/installed', 1, '已安装技能列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/upload-by-package', 3, '按技能包上传', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/parse-package', 3, '解析技能包', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/*', 1, '技能详情 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/*', 6, '删除技能 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/*/install', 3, '安装技能 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/*/uninstall', 3, '卸载技能 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/*/files', 1, '技能文件列表 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/*/download', 1, '技能下载 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-trace/stats', 1, '工具调用统计', NOW(), NOW()
+ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
+
+-- 6.3 全量重刷 API 与模块 operation 的关联（按 URL 前缀映射，幂等）
+INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
+SELECT a.id, o.id, NOW(), NOW()
+FROM backend_api a
+JOIN backend_operation o ON (
+       (o.name = 'ai-tdc:chat'         AND a.pattern LIKE '/ai-tdc/chat/%')
+    OR (o.name = 'ai-tdc:agent'        AND a.pattern LIKE '/ai-tdc/agent/%')
+    OR (o.name = 'ai-tdc:mcp'          AND a.pattern LIKE '/ai-tdc/mcp/%')
+    OR (o.name = 'ai-tdc:rag'          AND a.pattern LIKE '/ai-tdc/rag/%')
+    OR (o.name = 'ai-tdc:capabilities' AND a.pattern LIKE '/ai-tdc/capabilities/%')
+    OR (o.name = 'ai-tdc:feishu'       AND a.pattern LIKE '/ai-tdc/feishu/%')
+    OR (o.name = 'ai-tdc:user-profile' AND a.pattern LIKE '/ai-tdc/user-profile/%')
+    OR (o.name = 'ai-tdc:reflection'   AND a.pattern LIKE '/ai-tdc/reflection/%')
+    OR (o.name = 'ai-tdc:scheduler'    AND a.pattern LIKE '/ai-tdc/scheduler/%')
+    OR (o.name = 'ai-tdc:table-meta'   AND a.pattern LIKE '/ai-tdc/table-meta/%')
+    OR (o.name = 'ai-tdc:skills'       AND (a.pattern = '/ai-tdc/skills' OR a.pattern LIKE '/ai-tdc/skills/%'))
+    OR (o.name = 'ai-tdc:tool-trace'   AND a.pattern LIKE '/ai-tdc/tool-trace/%')
+)
+ON DUPLICATE KEY UPDATE updated_at = NOW();
+
+-- 6.4 角色-权限分配：admin 角色获得全部 ai-tdc 权限，其余角色（业务角色误分配）一律清理（幂等）
+INSERT INTO backend_role_auth (role_id, auth_id, created_at, updated_at)
+SELECT 1, o.id, NOW(), NOW()
+FROM backend_operation o
+WHERE o.name LIKE 'ai-tdc%'
+  AND NOT EXISTS (
+      SELECT 1 FROM backend_role_auth ra
+      WHERE ra.role_id = 1 AND ra.auth_id = o.id
+  );
+
+DELETE ra FROM backend_role_auth ra
+JOIN backend_operation o ON o.id = ra.auth_id
+WHERE o.name LIKE 'ai-tdc%'
+  AND ra.role_id <> 1;
