@@ -66,7 +66,7 @@ public class ChatRuntimeExecutor {
     public PreparedChatRuntime prepare(ChatExecutionRequest request, Sinks.Many<String> sink) {
         ChatRuntimePreset preset = request.preset() != null ? request.preset() : ChatRuntimePreset.standard();
         List<Message> messages = buildMessages(request.history(), request.historySummary(),
-            request.message(), request.userId(), preset, request.skill());
+            request.message(), request.userId(), preset, request.skill(), request.pageRoute());
         List<ToolCallbackEventWrapper> wrappedTools = buildWrappedTools(request, preset, sink);
         return new PreparedChatRuntime(preset, messages, wrappedTools);
     }
@@ -134,10 +134,10 @@ public class ChatRuntimeExecutor {
 
     private List<Message> buildMessages(List<ChatHistory> history, String historySummary,
                                         String userMessage, Integer userId, ChatRuntimePreset preset,
-                                        String skill) {
+                                        String skill, String pageRoute) {
         List<Message> messages = new ArrayList<>();
-        // 传入 preset：深度思考（deep-research）预设会追加研究方法论段
-        messages.add(new SystemMessage(chatSystemPromptService.buildSystemPrompt(userId, preset)));
+        // 传入 preset 与 pageRoute：deep-research 追加研究方法论段；悬浮球路由命中字典时追加页面上下文段
+        messages.add(new SystemMessage(chatSystemPromptService.buildSystemPrompt(userId, preset, pageRoute)));
 
         // 长会话压缩：摘要作为 SystemMessage 前置（在原始 system prompt 之后、历史之前）
         // 让模型先看到关键事实再处理最近几轮原文，避免历史 token 爆炸

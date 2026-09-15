@@ -21,6 +21,8 @@ import jakarta.validation.constraints.Size;
  * @param thinking       深度思考模式，可选；true 时切 deep-research 预设
  *                       （联网搜索 + 数据库直查研究工具 + 研究方法论提示）
  *                       并向 DeepSeek 请求注入 thinking=enabled 推理参数
+ * @param pageRoute      悬浮球携带的前端当前路由（如 /lab/dmh-data/track-mkt-kpi/new），可选；
+ *                       命中页面字典时把页面说明与数据口径注入 system prompt
  */
 public record ChatRequest(
         @NotBlank(message = "message不能为空")
@@ -39,12 +41,14 @@ public record ChatRequest(
         @Size(max = 100, message = "skill长度不能超过100")
         @Pattern(regexp = "^$|^@?[A-Za-z0-9_\\-]{1,100}$",
                  message = "skill 只能以字母/数字/下划线/连字符组成，最长100")
-        String skill) {
+        String skill,
+        @Size(max = 200, message = "pageRoute长度不能超过200")
+        String pageRoute) {
 
     /**
      * 兼容老调用方：不传 preset 时默认 null，由后端自动推断。
      */
     public ChatRequest(String message, String conversationId, List<Long> kbIds) {
-        this(message, conversationId, kbIds, null, null, null, null);
+        this(message, conversationId, kbIds, null, null, null, null, null);
     }
 }

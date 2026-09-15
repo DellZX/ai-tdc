@@ -395,3 +395,39 @@ DELETE ra FROM backend_role_auth ra
 JOIN backend_operation o ON o.id = ra.auth_id
 WHERE o.name LIKE 'ai-tdc%'
   AND ra.role_id <> 1;
+
+-- ---------------------------------------------------------------------------
+-- 7. 本次新增：经验规则管理 + 页面上下文管理接口（reflection 模块，幂等可重放）
+--    http_method_id 映射：GET=1, POST=3, PUT=4, DELETE=6
+-- ---------------------------------------------------------------------------
+
+-- 7.1 注册 backend_api
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+SELECT '/ai-tdc/reflection/memory', 1, '经验规则列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory', 3, '手动新增经验规则草稿', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/*/adopt', 3, '采纳经验规则 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/*/archive', 3, '废弃经验规则 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/*', 6, '删除经验规则草稿 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts', 1, '页面上下文字典列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts', 3, '新增页面上下文', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts/*', 4, '更新页面上下文 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts/*', 6, '删除页面上下文 (路径参数)', NOW(), NOW()
+ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
+
+-- 7.2 关联到 reflection 模块 operation
+INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
+SELECT a.id, o.id, NOW(), NOW()
+FROM backend_api a
+JOIN backend_operation o ON o.name = 'ai-tdc:reflection'
+WHERE a.pattern LIKE '/ai-tdc/reflection/%'
+ON DUPLICATE KEY UPDATE updated_at = NOW();
+
+-- 7.3 admin 角色补齐分配
+INSERT INTO backend_role_auth (role_id, auth_id, created_at, updated_at)
+SELECT 1, o.id, NOW(), NOW()
+FROM backend_operation o
+WHERE o.name LIKE 'ai-tdc%'
+  AND NOT EXISTS (
+      SELECT 1 FROM backend_role_auth ra
+      WHERE ra.role_id = 1 AND ra.auth_id = o.id
+  );

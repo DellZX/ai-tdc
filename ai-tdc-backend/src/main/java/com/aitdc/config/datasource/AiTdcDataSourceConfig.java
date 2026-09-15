@@ -68,6 +68,7 @@ public class AiTdcDataSourceConfig {
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Scheduled*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/UserProfile*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Reflection*.xml")));
+        locations.addAll(List.of(resolver.getResources("classpath:mapper/Page*.xml")));
         factory.setMapperLocations(locations.toArray(new Resource[0]));
         factory.setTypeAliasesPackage("com.aitdc.model");
         return factory.getObject();

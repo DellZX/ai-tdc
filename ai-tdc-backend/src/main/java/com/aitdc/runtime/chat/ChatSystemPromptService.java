@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
+import com.aitdc.service.chat.PageContextService;
+import com.aitdc.service.reflection.AgentMemoryService;
 import com.aitdc.service.userprofile.UserProfileService;
 
 /**
@@ -16,25 +18,50 @@ public class ChatSystemPromptService {
 
     private final SkillService skillService;
     private final UserProfileService userProfileService;
+    private final AgentMemoryService agentMemoryService;
+    private final PageContextService pageContextService;
 
-    public ChatSystemPromptService(SkillService skillService, UserProfileService userProfileService) {
+    public ChatSystemPromptService(SkillService skillService,
+                                   UserProfileService userProfileService,
+                                   AgentMemoryService agentMemoryService,
+                                   PageContextService pageContextService) {
         this.skillService = skillService;
         this.userProfileService = userProfileService;
+        this.agentMemoryService = agentMemoryService;
+        this.pageContextService = pageContextService;
     }
 
     public String buildSystemPrompt(Integer userId) {
-        return buildSystemPrompt(userId, null);
+        return buildSystemPrompt(userId, null, null);
     }
 
     /**
-     * 构建系统提示词。
+     * 构建系统提示词（不带页面上下文的兼容入口）。
      *
      * @param userId 当前用户 id（用于注入已安装技能）
      * @param preset 运行时预设；深度思考（deep-research）时追加研究方法论段
      */
     public String buildSystemPrompt(Integer userId, ChatRuntimePreset preset) {
+        return buildSystemPrompt(userId, preset, null);
+    }
+
+    /**
+     * 构建系统提示词。
+     *
+     * @param userId    当前用户 id（用于注入已安装技能）
+     * @param preset    运行时预设；深度思考（deep-research）时追加研究方法论段
+     * @param pageRoute 悬浮球携带的前端当前路由；命中页面字典时注入页面上下文段
+     */
+    public String buildSystemPrompt(Integer userId, ChatRuntimePreset preset, String pageRoute) {
         StringBuilder systemPrompt = new StringBuilder();
         systemPrompt.append("你是 AI-TDC 智能助手，主要能力是音乐行业的数据分析与洞察，同时也能回答企业内部事务（考勤、请假、加班、制度、员工手册等）。\n\n");
+
+        // ================= 当前页面上下文（悬浮球携带路由时注入） =================
+        String pageSegment = pageContextService.buildPromptSegment(pageRoute);
+        if (pageSegment != null) {
+            systemPrompt.append("【当前页面上下文】用户正停留在以下页面提问，回答与该页面相关的问题时优先结合此背景：\n");
+            systemPrompt.append(pageSegment).append("\n\n");
+        }
 
         // ================= 深度思考研究方法论（仅 deep-research 预设） =================
         if (preset != null && preset.enableResearchTools()) {
@@ -122,6 +149,14 @@ public class ChatSystemPromptService {
                     + "回答时自然参考（如默认平台、输出格式、称呼习惯），不要主动提及\"画像\"或罗列这些条目：\n");
                 systemPrompt.append(profileSegment);
             }
+        }
+
+        // ================= 经验规则（每日自省沉淀，人工采纳后生效） =================
+        String memorySegment = agentMemoryService.buildPromptSegment();
+        if (memorySegment != null) {
+            systemPrompt.append("\n\n【经验规则（历史沉淀，必须遵守）】以下是系统从历史问题中沉淀的处置规则，"
+                + "命中触发条件时直接按规则执行，不再重复试探：\n");
+            systemPrompt.append(memorySegment);
         }
 
         // ================= 输出格式规范 =================

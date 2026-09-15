@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.PageContextMapper">
+
+    <resultMap id="pageContextResultMap" type="com.aitdc.model.PageContext">
+        <id property="id" column="id"/>
+        <result property="pageRoute" column="page_route"/>
+        <result property="pageName" column="page_name"/>
+        <result property="pageDesc" column="page_desc"/>
+        <result property="dataHint" column="data_hint"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, page_route, page_name, page_desc, data_hint, is_deleted, created_at, updated_at
+    </sql>
+
+    <select id="selectByRoute" resultMap="pageContextResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_page_context
+        WHERE page_route = #{pageRoute}
+          AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="selectById" resultMap="pageContextResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_page_context
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="pageContextResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_page_context
+        WHERE is_deleted = 0
+        ORDER BY page_route
+    </select>
+
+    <insert id="insert" parameterType="com.aitdc.model.PageContext" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_page_context
+            (page_route, page_name, page_desc, data_hint, is_deleted, created_at, updated_at)
+        VALUES
+            (#{pageRoute}, #{pageName}, #{pageDesc}, #{dataHint}, 0, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.aitdc.model.PageContext">
+        UPDATE ai_td_page_context
+        SET page_route = #{pageRoute},
+            page_name = #{pageName},
+            page_desc = #{pageDesc},
+            data_hint = #{dataHint},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="deleteById">
+        UPDATE ai_td_page_context
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

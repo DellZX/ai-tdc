@@ -251,7 +251,8 @@ public class ChatApplicationService {
             token,
             SecurityContextHolder.getContext().getAuthentication(),
             preset,
-            resolveSkillMention(request)
+            resolveSkillMention(request),
+            request.pageRoute()
         );
     }
 

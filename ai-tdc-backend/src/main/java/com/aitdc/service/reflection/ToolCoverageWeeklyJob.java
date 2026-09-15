@@ -61,6 +61,10 @@ public class ToolCoverageWeeklyJob {
     @Value("${ai.tdc.reflection.coverage-check-enabled:true}")
     private boolean coverageCheckEnabled;
 
+    /** 配置开关：ai.tdc.reflection.coverage-notify-only-on-issue，默认开启——全覆盖时静默，仅发现缺失才推飞书 */
+    @Value("${ai.tdc.reflection.coverage-notify-only-on-issue:true}")
+    private boolean notifyOnlyOnIssue;
+
     public ToolCoverageWeeklyJob(ApplicationContext applicationContext,
                                  ChatToolRegistry chatToolRegistry,
                                  FeishuService feishuService) {
@@ -140,6 +144,11 @@ public class ToolCoverageWeeklyJob {
             for (String name : missing) {
                 report.append("- ").append(name).append("\n");
             }
+        }
+
+        // 全覆盖时静默（结果只记日志），仅发现缺失才打扰飞书；配置关闭则始终推送
+        if (missing.isEmpty() && notifyOnlyOnIssue) {
+            return "全覆盖（静默，未推飞书）：" + declaredNames.size() + " 个工具全部注册";
         }
 
         try {

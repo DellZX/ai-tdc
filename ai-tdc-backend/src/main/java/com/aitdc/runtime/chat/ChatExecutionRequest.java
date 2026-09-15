@@ -22,6 +22,8 @@ import com.aitdc.model.ChatHistory;
  * @param token           当前用户 bearer token（工具调用认证用）
  * @param authentication  Spring Security 认证对象（动态工具权限判定用）
  * @param preset          本次运行时预设
+ * @param skill           用户 @技能 名（null 表示未指定）
+ * @param pageRoute       悬浮球携带的前端当前路由（null 表示非悬浮球/未传）
  */
 public record ChatExecutionRequest(
         String sessionId,
@@ -34,7 +36,8 @@ public record ChatExecutionRequest(
         String token,
         Authentication authentication,
         ChatRuntimePreset preset,
-        String skill) {
+        String skill,
+        String pageRoute) {
 
     /**
      * 兼容老调用方：不带 historySummary 的构造器。
@@ -43,7 +46,7 @@ public record ChatExecutionRequest(
                                 List<ChatHistory> history,
                                 Integer userId, String userEmail, String token,
                                 Authentication authentication, ChatRuntimePreset preset) {
-        this(sessionId, turnId, message, history, null, userId, userEmail, token, authentication, preset, null);
+        this(sessionId, turnId, message, history, null, userId, userEmail, token, authentication, preset, null, null);
     }
 
     /**
@@ -53,6 +56,6 @@ public record ChatExecutionRequest(
                                 List<ChatHistory> history, String historySummary,
                                 Integer userId, String userEmail, String token,
                                 Authentication authentication, ChatRuntimePreset preset) {
-        this(sessionId, turnId, message, history, historySummary, userId, userEmail, token, authentication, preset, null);
+        this(sessionId, turnId, message, history, historySummary, userId, userEmail, token, authentication, preset, null, null);
     }
 }
