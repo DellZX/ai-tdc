@@ -66,4 +66,14 @@ public interface McpToolLogMapper {
      */
     List<ToolTraceStat> selectToolStats(@Param("startTime") LocalDateTime startTime,
                                         @Param("endTime") LocalDateTime endTime);
+
+    /**
+     * 按会话 id 集合聚合工具调用统计（用户画像提炼用：把工具轨迹归到具体用户）。
+     *
+     * <p>工具日志表无 user_id，通过对话 session 关联，由 Service 层先查用户会话再传入。</p>
+     *
+     * @param sessionIds 会话 id 集合（非空，调用方负责判空）
+     * @return 按 tool_name 聚合的统计列表，按 total_calls 倒序
+     */
+    List<ToolTraceStat> selectToolStatsBySessions(@Param("sessionIds") List<String> sessionIds);
 }

@@ -10,9 +10,11 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.mapper.ChatHistoryMapper;
+import com.aitdc.mapper.McpToolLogMapper;
 import com.aitdc.mapper.UserProfileMapper;
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.UserProfileFact;
+import com.aitdc.vo.ToolTraceStat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -51,14 +53,17 @@ public class UserProfileService {
 
     private final UserProfileMapper userProfileMapper;
     private final ChatHistoryMapper chatHistoryMapper;
+    private final McpToolLogMapper mcpToolLogMapper;
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper;
 
     public UserProfileService(UserProfileMapper userProfileMapper,
                               ChatHistoryMapper chatHistoryMapper,
+                              McpToolLogMapper mcpToolLogMapper,
                               ChatClient chatClient) {
         this.userProfileMapper = userProfileMapper;
         this.chatHistoryMapper = chatHistoryMapper;
+        this.mcpToolLogMapper = mcpToolLogMapper;
         this.chatClient = chatClient;
         this.objectMapper = new ObjectMapper();
     }
@@ -204,7 +209,7 @@ public class UserProfileService {
     }
 
     /**
-     * 调用 LLM 从对话中提炼用户事实并合并入库。
+     * 调用 LLM 从对话与工具轨迹中提炼用户事实并合并入库。
      *
      * @return 实际写入（新增或更新）的事实条数
      */
@@ -214,25 +219,58 @@ public class UserProfileService {
             return 0;
         }
 
+        String toolTrace = buildToolTraceText(chats);
+
         String prompt = """
-                你是用户画像提取器。请从以下对话中提取该用户的稳定偏好与近期关注点。
+                你是用户画像提取器。请从以下对话与工具调用行为中提取该用户的稳定偏好与近期关注点。
 
                 要求：
                 1. type=stable：长期不变的偏好（如常用平台、偏好的输出格式、关注业务领域、称呼习惯）
                 2. type=dynamic：近期关注的具体对象（如最近常查的歌曲/艺人/榜单/数据主题）
-                3. key 用简短中文（2-6 字），如"常用平台""关注艺人""输出偏好"
-                4. value 是一句话事实，不要出现"用户"开头，直接描述（如"主要看 QQ 音乐和网易云的数据"）
-                5. 与对话内容无关的事实不要提取；没有可提取的就输出 []
-                6. 最多 %d 条
+                3. 工具调用行为也视为画像信号：反复调用某类工具（如总查某平台榜单、反复查同一艺人）说明近期关注，可提炼为 dynamic 事实
+                4. key 用简短中文（2-6 字），如"常用平台""关注艺人""输出偏好"
+                5. value 是一句话事实，不要出现"用户"开头，直接描述（如"主要看 QQ 音乐和网易云的数据"）
+                6. 与对话内容无关的事实不要提取；没有可提取的就输出 []
+                7. 最多 %d 条
 
                 只输出 JSON 数组，格式：[{"key":"...","value":"...","type":"stable 或 dynamic"}]，不要任何其他内容。
 
+                工具调用行为：
+                %s
+
                 对话内容：
                 %s
-                """.formatted(MAX_FACTS_PER_EXTRACT, dialog);
+                """.formatted(MAX_FACTS_PER_EXTRACT, toolTrace, dialog);
 
         String response = chatClient.prompt().user(prompt).call().content();
         return mergeExtractedFacts(userId, response);
+    }
+
+    /**
+     * 把该用户对话涉及会话的工具调用聚合成文本（供提炼"搜了很多次才知道"的行为事实）。
+     * 工具日志表无 user_id，通过对话 session_id 关联；无调用记录时返回占位文案。
+     */
+    private String buildToolTraceText(List<ChatHistory> chats) {
+        List<String> sessionIds = chats.stream()
+            .map(ChatHistory::getSessionId)
+            .filter(sid -> sid != null && !sid.isBlank())
+            .distinct()
+            .toList();
+        if (sessionIds.isEmpty()) {
+            return "（无工具调用记录）";
+        }
+        List<ToolTraceStat> stats = mcpToolLogMapper.selectToolStatsBySessions(sessionIds);
+        if (stats.isEmpty()) {
+            return "（无工具调用记录）";
+        }
+
+        StringBuilder text = new StringBuilder();
+        for (ToolTraceStat stat : stats) {
+            text.append("- ").append(stat.toolName())
+                .append("：调用 ").append(stat.totalCalls())
+                .append(" 次，失败 ").append(stat.failedCalls()).append(" 次\n");
+        }
+        return text.toString();
     }
 
     /** 把对话列表拼成文本（只保留 user/assistant 的文字，超长截断） */
@@ -256,13 +294,21 @@ public class UserProfileService {
         if (llmResponse == null || llmResponse.isBlank()) {
             return 0;
         }
-        String json = stripCodeFence(llmResponse.trim());
+        String json = stripCodeFence(stripThinkSegment(llmResponse.trim()));
+
+        // 容错：截取第一个 '[' 到最后一个 ']'，兼容 JSON 前后残留的多余文字
+        int arrayStart = json.indexOf('[');
+        int arrayEnd = json.lastIndexOf(']');
+        if (arrayStart >= 0 && arrayEnd > arrayStart) {
+            json = json.substring(arrayStart, arrayEnd + 1);
+        }
+
         JsonNode array;
         try {
             array = objectMapper.readTree(json);
         } catch (Exception e) {
             log.warn("profile extraction parse failed, userId={}, raw={}", userId,
-                json.length() > 200 ? json.substring(0, 200) : json);
+                json.length() > 1000 ? json.substring(0, 1000) : json);
             return 0;
         }
         if (!array.isArray()) {
@@ -272,7 +318,8 @@ public class UserProfileService {
         int merged = 0;
         for (JsonNode item : array) {
             String key = item.path("key").asText("").trim();
-            String value = item.path("value").asText("").trim();
+            // 值里的换行/多空白压成单空格，避免 LLM 输出把词条拆断（如"高\n频"）
+            String value = item.path("value").asText("").replaceAll("\\s+", " ").trim();
             String type = item.path("type").asText(UserProfileFact.TYPE_DYNAMIC).trim();
             if (key.isEmpty() || value.isEmpty()) {
                 continue;
@@ -284,6 +331,18 @@ public class UserProfileService {
             merged++;
         }
         return merged;
+    }
+
+    /** 去掉思考型模型输出的 think 标签段，只保留答案部分 */
+    private String stripThinkSegment(String text) {
+        int end = text.lastIndexOf("</think>");
+        if (end >= 0) {
+            int start = text.indexOf("<think>");
+            if (start >= 0 && start < end) {
+                return text.substring(end + "</think>".length()).trim();
+            }
+        }
+        return text;
     }
 
     /** 去掉 LLM 输出可能包裹的 ```json ... ``` 围栏 */

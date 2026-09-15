@@ -149,6 +149,16 @@ public class ChatSystemPromptService {
                     + "回答时自然参考（如默认平台、输出格式、称呼习惯），不要主动提及\"画像\"或罗列这些条目：\n");
                 systemPrompt.append(profileSegment);
             }
+            // 实时记忆触发规则：把"用户告知的偏好"与"多次搜索/被纠正才得到的关键认知"当场沉淀，
+            // 否则这些信息只能等每日提炼兜底，且工具试错过程对话文本里看不到
+            systemPrompt.append("\n\n【实时记忆规则（必须遵守）】你拥有 rememberUserFact / forgetUserFact / listMyFacts 三个记忆工具，"
+                + "遇到以下情况必须【立即主动】调用 rememberUserFact 沉淀，无需询问用户：\n");
+            systemPrompt.append("1. 用户明确表达偏好或要求记住某事（如\"记住\"\"以后\"\"我习惯\"\"叫我 XX\"）；\n");
+            systemPrompt.append("2. 用户纠正了你的错误认知（如纠正平台口径、参数含义、数据理解）——把纠正后的正确认知记住，避免下次再犯；\n");
+            systemPrompt.append("3. 你经过多次工具调用或搜索才得到的关键结论，且对该用户后续有复用价值"
+                + "（如用户常查的歌曲 asset_id、某查询的正确口径），fact_type 用 dynamic；\n");
+            systemPrompt.append("key 用 2-6 字中文键名（如 常用平台/关注艺人/输出偏好）；长期偏好用 stable，近期关注用 dynamic。"
+                + "用户要求删除记忆时调用 forgetUserFact。\n");
         }
 
         // ================= 经验规则（每日自省沉淀，人工采纳后生效） =================

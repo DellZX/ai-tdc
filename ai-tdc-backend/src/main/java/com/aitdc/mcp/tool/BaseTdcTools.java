@@ -26,6 +26,28 @@ import com.aitdc.service.mcp.McpToolLogService;
  */
 public abstract class BaseTdcTools {
 
+    /**
+     * 全局渠道枚举文案（编译期常量，可被 @ToolParam description 直接引用）。
+     * 所有 plat_id 类参数描述统一引用此常量，防止各工具出现多套编号体系导致 LLM 传错平台 ID。
+     */
+    public static final String PLAT_ID_ENUM =
+            "平台ID（必填）。渠道枚举：86=TME, 112=网易云音乐, 508=汽水音乐, 341=华为音乐, "
+                    + "75=AppleMusic, 98=Spotify, 102=Youtube, 149=抖音, 132=咪咕音乐";
+
+    /**
+     * 日期区间半开区间提示（编译期常量）。
+     * end 参数描述统一追加，避免 LLM 引导用户传同日 start=end 导致后端按 &lt; 处理查出 0 行。
+     */
+    public static final String DATE_RANGE_HALF_OPEN_NOTE =
+            "（半开区间，不含当日；查单日数据请传次日日期）";
+
+    /**
+     * 零起始页码警示（编译期常量）。
+     * 页码从 0 开始的接口统一追加，避免 LLM 按主流 1 起始习惯传错首页页码。
+     */
+    public static final String PAGE_ZERO_BASED_NOTE =
+            "注意：页码从 0 开始（非 1），首页传 0";
+
     protected final Logger log = LoggerFactory.getLogger(getClass());
 
     protected final TdcApiClient tdcApiClient;
