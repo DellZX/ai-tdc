@@ -15,14 +15,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * DeepSeek 备用模型配置。
+ * 备用对话模型配置（阿里云百炼 qwen3.8-flash）。
  *
- * <p>主模型（MiniMax）调用失败时自动降级到 DeepSeek；也用于前端手动选择
- * DeepSeek 模型或开启"深度思考"模式（deepseek-reasoner）。
- * DeepSeek 提供 OpenAI 兼容 API，复用 Spring AI 的 OpenAiChatModel
- * （Spring AI 2.0 底层为 openai-java SDK，手动构建 DeepSeek 专用 client）。</p>
+ * <p>主模型（deepseek-v4.1-flash）调用失败时自动降级到备用模型 qwen3.8-flash，
+ * 两者同走百炼 OpenAI 兼容 API，仅默认模型不同。手动构建独立 client，
+ * 与 Spring AI 自动装配的主客户端隔离（独立超时/重试）。</p>
  *
- * <p>注意：Spring AI 2.0 的 OpenAiChatModel.Builder 要求同时提供 sync/async 客户端，
+ * <p>注意：Spring AI 的 OpenAiChatModel.Builder 要求同时提供 sync/async 客户端，
  * 否则 build() 会走 OpenAiSetup 从 spring.ai.openai.* 属性重建客户端并校验凭据。
  * 这里以 OpenAIClientAsyncImpl 为主，sync 客户端通过其 sync() 派生，共享同一套配置。</p>
  *
@@ -30,13 +29,13 @@ import org.springframework.context.annotation.Configuration;
  * @date 2026-08-31
  */
 @Configuration
-public class DeepSeekClientConfig {
+public class FallbackChatClientConfig {
 
     @Bean("fallbackChatClient")
     public ChatClient fallbackChatClient(
-            @Value("${deepseek.api-key}") String apiKey,
-            @Value("${deepseek.base-url}") String baseUrl,
-            @Value("${deepseek.timeout:3600s}") Duration timeout) {
+            @Value("${fallback.api-key}") String apiKey,
+            @Value("${fallback.base-url}") String baseUrl,
+            @Value("${fallback.timeout:3600s}") Duration timeout) {
         // openai-java SDK 的 HTTP 层由 Spring AI 提供的 OkHttp 客户端实现
         SpringAiOpenAiHttpClient httpClient = SpringAiOpenAiHttpClient.builder()
                 .timeout(timeout)
@@ -53,16 +52,17 @@ public class DeepSeekClientConfig {
         OpenAIClientAsyncImpl asyncClient = new OpenAIClientAsyncImpl(options);
         OpenAIClient syncClient = asyncClient.sync();
 
-        // DeepSeek 最新模型为 deepseek-v4-flash（V4 全系列）。
-        // 旧的 deepseek-chat / deepseek-reasoner 已于 2026-07-24 官方停用，再调用会直接报错。
+        // 备用模型:qwen3.8-flash(百炼实测可调,与主模型 deepseek-v4.1-flash 不同厂商互为备份)
         OpenAiChatOptions defaultOptions = OpenAiChatOptions.builder()
-                .model("deepseek-v4-flash")
+                .model("qwen3.8-flash")
                 .build();
 
         OpenAiChatModel chatModel = OpenAiChatModel.builder()
                 .openAiClient(syncClient)
                 .openAiClientAsync(asyncClient)
                 .options(defaultOptions)
+                // retryTemplate 不显式指定:builder 默认套用内部重试模板(限流/瞬时错误自动重试),
+                // 与主客户端(spring.ai.openai.retry 配置)形成同等韧性
                 .build();
 
         // 系统提示词已在 prepared.messages() 内（SystemMessage），此处无需默认 system

@@ -35,6 +35,23 @@ public abstract class BaseTdcTools {
                     + "75=AppleMusic, 98=Spotify, 102=Youtube, 149=抖音, 132=咪咕音乐";
 
     /**
+     * 平台内部编号枚举文案（编译期常量）。
+     * 与 center-data 的 com.centerdata.model.Plat 枚举一一对应（43 个成员），
+     * 使用 Plat.valueOf(platId) 系接口的 plat_id 参数统一引用此常量，防止再出现多套编号描述。
+     */
+    public static final String PLAT_INTERNAL_ENUM =
+            "平台内部编号（Plat 枚举，非全局渠道ID，勿与 86/112 等渠道枚举混用）："
+                    + "1=QQ(QQ音乐), 2=DMH, 3=NETEASE(网易云音乐), 4=SHOWSTART(秀动), 5=OWHAT, 6=WEIBO(微博), "
+                    + "7=DOUYIN(抖音), 8=KUWO(酷我音乐), 9=KUGOU(酷狗音乐), 10=MORETICKETS, 11=PIAONIU(票牛), "
+                    + "12=DAMAI(大麦), 13=XIAMI(虾米), 14=KUAISHOU(快手), 15=BILLBOARD(公告牌), 16=YO_BANG, "
+                    + "17=BAIDU_INDEX(百度指数), 18=BILIBILI(B站), 19=XIAOHONGSHU(小红书), 20=MGTV(芒果TV), "
+                    + "21=DOUBAN(豆瓣), 22=DOUBAN_MOVIE, 23=DOUBAN_MUSIC, 24=DOUBAN_SITE, "
+                    + "25=SPOTIFY, 26=YOUTUBE(YouTube), 27=INSTAGRAM, 28=SOUND_CLOUD(SoundCloud), 29=FACEBOOK, "
+                    + "30=I_TUNES(iTunes), 31=AMAZON(亚马逊), 32=DEEZER, 33=LAST_FM(Last.fm), 34=SONGKICK, "
+                    + "35=CHARTMETRIC, 36=DMH_B2B, 37=MIGU(咪咕音乐), 38=TDC, 39=QIANQIAN(千千音乐), 40=URBAN, "
+                    + "41=SSPUB_CP, 42=QISHUI(汽水音乐), 43=TME(腾讯音乐)";
+
+    /**
      * 日期区间半开区间提示（编译期常量）。
      * end 参数描述统一追加，避免 LLM 引导用户传同日 start=end 导致后端按 &lt; 处理查出 0 行。
      */

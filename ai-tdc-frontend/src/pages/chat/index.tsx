@@ -40,6 +40,7 @@ import {
   clearSession,
   fetchContextUsage,
   compactContext,
+  fetchChatModels,
 } from '../../services/chat'
 import { listInstalledSkills } from '../../services/skill'
 import type { SkillItem } from '../../services/skill.data'
@@ -445,8 +446,10 @@ function ChatPage() {
   // 后端通过 DeepSeek 请求的 thinking 参数（enabled/disabled）控制，不再切换到
   // 独立的 deepseek-reasoner 模型（该模型已随旧 deepseek-chat 于 2026-07-24 停用）
   const [deepThinking, setDeepThinking] = useState(false)
-  // 用户选择的模型（默认 DeepSeek V4-Flash：费用低、效果稳定，适合日常测试）
-  const [model, setModel] = useState<string>('deepseek-v4-flash')
+  // 用户选择的模型（默认 DeepSeek-v4.1-flash：费用低、效果稳定，适合日常测试）
+  const [model, setModel] = useState<string>('deepseek-v4.1-flash')
+  // 模型下拉选项：初始用静态兜底，挂载后从后端动态拉取（百炼按厂商筛选最新模型）
+  const [modelOptions, setModelOptions] = useState(CHAT_MODELS)
   const [activeSkill, setActiveSkill] = useState<string | null>(null)
   // 已安装技能（用于输入 @ 时动态唤起技能社区里安装的技能）
   const [installedSkills, setInstalledSkills] = useState<SkillItem[]>([])
@@ -528,6 +531,18 @@ function ChatPage() {
     // 只加载知识库列表，不预勾选：由用户主动选择是否引用知识库
     listKbs()
       .then((kbs) => setKbList(kbs))
+      .catch(() => {})
+  }, [])
+
+  // 动态拉取可选模型列表（后端从百炼按厂商筛选）；失败或为空时保留静态兜底 CHAT_MODELS
+  useEffect(() => {
+    fetchChatModels()
+      .then((models) => {
+        if (!models.length) return
+        setModelOptions(
+          models.map((m) => ({ label: m.label, value: m.modelId })),
+        )
+      })
       .catch(() => {})
   }, [])
 
@@ -1251,7 +1266,7 @@ function ChatPage() {
               <ChatDropdown
                 value={model}
                 onChange={setModel}
-                options={CHAT_MODELS.map((m) => ({
+                options={modelOptions.map((m) => ({
                   key: m.value,
                   label: m.label,
                 }))}
@@ -1259,7 +1274,7 @@ function ChatPage() {
                 triggerLabel={
                   <>
                     <RobotOutlined />
-                    <span>{CHAT_MODELS.find((m) => m.value === model)?.label || 'DeepSeek V4-Flash（默认）'}</span>
+                    <span>{modelOptions.find((m) => m.value === model)?.label || 'DeepSeek-v4.1-flash（默认）'}</span>
                     <DownOutlined className="chat-mode-caret" />
                   </>
                 }

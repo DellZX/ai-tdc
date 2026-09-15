@@ -52,20 +52,21 @@ public class MiscTools extends BaseTdcTools {
     // ==================== BackendApiController：系统 API 管理 ====================
 
     @Tool(description = "按 ID 查询后端 API 详情。当用户想查看某个 API 配置详情时使用。"
-            + "参数：id（API ID，必填）")
+            + "参数：id（TDC 系统 API ID，数字，必填）")
     public String getApiById(
-            @ToolParam(description = "API ID") Integer id) {
+            @ToolParam(description = "TDC 系统 API ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("getApiById", "/backend/api/get-by-id", params);
     }
 
     @Tool(description = "分页查询后端 API 列表，支持按 URL 模式与 HTTP 方法筛选。"
-            + "参数：page_num（页码，默认1）、page_size（每页条数，默认10）、"
-            + "pattern（URL 模式关键词，可选）、http_method_id（HTTP 方法 ID，可选，0=全部）")
+            + "参数：page_num（页码，默认1）、page_size（每页条数，默认10，最大500）、"
+            + "pattern（URL 模式关键词，可选）、http_method_id（HTTP 方法 ID，可选，0=全部）。"
+            + "返回：分页列表。")
     public String queryApis(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认10", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认10，最大500", required = false) Integer pageSize,
             @ToolParam(description = "URL 模式关键词，可选", required = false) String pattern,
             @ToolParam(description = "HTTP 方法 ID，0=全部，可选", required = false) Integer httpMethodId) {
         Map<String, String> params = params();
@@ -76,7 +77,7 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("queryApis", "/backend/api/query", params);
     }
 
-    @Tool(description = "批量删除后端 API。参数：ids（API ID 列表，必填）")
+    @Tool(description = "批量删除后端 API。参数：ids（TDC 系统 API ID 列表，数字，必填）")
     public String removeApisByIds(
             @ToolParam(description = "API ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
@@ -98,10 +99,10 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "编辑后端 API。"
-            + "参数：id（API ID，必填）、pattern（URL 模式，必填）、"
+            + "参数：id（TDC 系统 API ID，数字，必填）、pattern（URL 模式，必填）、"
             + "http_method_id（HTTP 方法 ID，必填）、description（描述，可选）")
     public String editApiById(
-            @ToolParam(description = "API ID") Integer id,
+            @ToolParam(description = "TDC 系统 API ID，数字") Integer id,
             @ToolParam(description = "URL 模式") String pattern,
             @ToolParam(description = "HTTP 方法 ID") Integer httpMethodId,
             @ToolParam(description = "描述说明，可选", required = false) String description) {
@@ -113,17 +114,17 @@ public class MiscTools extends BaseTdcTools {
         return executePost("editApiById", "/backend/api/edit-by-id", body);
     }
 
-    @Tool(description = "按 API ID 查询其关联的操作权限列表。参数：id（API ID，必填）")
+    @Tool(description = "按 API ID 查询其关联的操作权限列表。参数：id（TDC 系统 API ID，数字，必填）")
     public String queryApiOperations(
-            @ToolParam(description = "API ID") Integer id) {
+            @ToolParam(description = "TDC 系统 API ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryApiOperations", "/backend/api/query-operation-by-id", params);
     }
 
-    @Tool(description = "为指定 API 授权操作权限。参数：id（API ID，必填）、operation_ids（操作 ID 列表，必填）")
+    @Tool(description = "为指定 API 授权操作权限。参数：id（TDC 系统 API ID，数字，必填）、operation_ids（TDC 系统操作权限 ID 列表，数字，必填）")
     public String authApi(
-            @ToolParam(description = "API ID") Integer id,
+            @ToolParam(description = "TDC 系统 API ID，数字") Integer id,
             @ToolParam(description = "操作 ID 列表，如 [1,2,3]") String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
@@ -163,9 +164,9 @@ public class MiscTools extends BaseTdcTools {
 
     // ==================== BackendGroupController：用户组管理 ====================
 
-    @Tool(description = "按 ID 查询用户组详情。参数：id（用户组 ID，必填）")
+    @Tool(description = "按 ID 查询用户组详情。参数：id（TDC 系统用户组 ID，数字，必填）")
     public String getGroupById(
-            @ToolParam(description = "用户组 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户组 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("getGroupById", "/backend/group/get-by-id", params);
@@ -185,9 +186,9 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "新增用户组。"
-            + "参数：parent_id（父组 ID，必填）、name（名称，必填）、description（描述，可选）")
+            + "参数：parent_id（父组的 ID（TDC 系统用户组，数字），必填）、name（名称，必填）、description（描述，可选）")
     public String addGroup(
-            @ToolParam(description = "父组 ID") Integer parentId,
+            @ToolParam(description = "父组的 ID（TDC 系统用户组，数字）") Integer parentId,
             @ToolParam(description = "用户组名称") String name,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
@@ -198,11 +199,11 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "编辑用户组。"
-            + "参数：id（用户组 ID，必填）、parent_id（父组 ID，必填）、"
+            + "参数：id（TDC 系统用户组 ID，数字，必填）、parent_id（父组的 ID（TDC 系统用户组，数字），必填）、"
             + "name（名称，必填）、description（描述，可选）")
     public String editGroupById(
-            @ToolParam(description = "用户组 ID") Integer id,
-            @ToolParam(description = "父组 ID") Integer parentId,
+            @ToolParam(description = "TDC 系统用户组 ID，数字") Integer id,
+            @ToolParam(description = "父组的 ID（TDC 系统用户组，数字）") Integer parentId,
             @ToolParam(description = "用户组名称") String name,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
@@ -213,38 +214,38 @@ public class MiscTools extends BaseTdcTools {
         return executePost("editGroupById", "/backend/group/edit-by-id", body);
     }
 
-    @Tool(description = "按用户组 ID 查询其直接关联的角色列表。参数：id（用户组 ID，必填）")
+    @Tool(description = "按用户组 ID 查询其直接关联的角色列表。参数：id（TDC 系统用户组 ID，数字，必填）")
     public String queryGroupDirectRole(
-            @ToolParam(description = "用户组 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户组 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryGroupDirectRole", "/backend/group/query-direct-role-by-id", params);
     }
 
-    @Tool(description = "按用户组 ID 查询其直接关联的菜单列表。参数：id（用户组 ID，必填）")
+    @Tool(description = "按用户组 ID 查询其直接关联的菜单列表。参数：id（TDC 系统用户组 ID，数字，必填）")
     public String queryGroupDirectMenu(
-            @ToolParam(description = "用户组 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户组 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryGroupDirectMenu", "/backend/group/query-direct-menu-by-id", params);
     }
 
-    @Tool(description = "按用户组 ID 查询其直接关联的操作权限列表。参数：id（用户组 ID，必填）")
+    @Tool(description = "按用户组 ID 查询其直接关联的操作权限列表。参数：id（TDC 系统用户组 ID，数字，必填）")
     public String queryGroupDirectOperation(
-            @ToolParam(description = "用户组 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户组 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryGroupDirectOperation", "/backend/group/query-direct-operation-by-id", params);
     }
 
     @Tool(description = "为用户组授权角色、菜单、操作权限。"
-            + "参数：id（用户组 ID，必填）、role_ids（角色 ID 列表，可选）、"
-            + "menu_ids（菜单 ID 列表，可选）、operation_ids（操作 ID 列表，可选）")
+            + "参数：id（TDC 系统用户组 ID，数字，必填）、role_ids（TDC 系统角色 ID 列表，数字，可选）、"
+            + "menu_ids（TDC 系统菜单 ID 列表，数字，可选）、operation_ids（TDC 系统操作权限 ID 列表，数字，可选）")
     public String authGroup(
-            @ToolParam(description = "用户组 ID") Integer id,
-            @ToolParam(description = "角色 ID 列表，如 [1,2]，可选", required = false) String roleIds,
-            @ToolParam(description = "菜单 ID 列表，如 [1,2]，可选", required = false) String menuIds,
-            @ToolParam(description = "操作 ID 列表，如 [1,2]，可选", required = false) String operationIds) {
+            @ToolParam(description = "TDC 系统用户组 ID，数字") Integer id,
+            @ToolParam(description = "TDC 系统角色 ID 列表，数字，如 [1,2]，可选", required = false) String roleIds,
+            @ToolParam(description = "TDC 系统菜单 ID 列表，数字，如 [1,2]，可选", required = false) String menuIds,
+            @ToolParam(description = "TDC 系统操作权限 ID 列表，数字，如 [1,2]，可选", required = false) String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
         putIfNotNullBody(body, "role_ids", parseIntSet(roleIds));
@@ -260,9 +261,9 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("queryCurrentMenuTree", "/backend/menu/query-current-tree", params());
     }
 
-    @Tool(description = "按 ID 查询菜单详情。参数：id（菜单 ID，必填）")
+    @Tool(description = "按 ID 查询菜单详情。参数：id（TDC 系统菜单 ID，数字，必填）")
     public String getMenuById(
-            @ToolParam(description = "菜单 ID") Integer id) {
+            @ToolParam(description = "TDC 系统菜单 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("getMenuById", "/backend/menu/get-by-id", params);
@@ -273,7 +274,7 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("queryMenuTree", "/backend/menu/query-tree", params());
     }
 
-    @Tool(description = "批量删除菜单。参数：ids（菜单 ID 列表，必填）")
+    @Tool(description = "批量删除菜单。参数：ids（TDC 系统菜单 ID 列表，数字，必填）")
     public String removeMenusByIds(
             @ToolParam(description = "菜单 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
@@ -282,10 +283,10 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "新增菜单。"
-            + "参数：parent_id（父菜单 ID，必填）、name（菜单名称，必填）、path（前端路由路径，必填）、"
+            + "参数：parent_id（父菜单的 ID（TDC 系统菜单，数字），必填）、name（菜单名称，必填）、path（前端路由路径，必填）、"
             + "icon（图标，可选）、leaf（是否叶子节点，必填）、position（排序位置，必填）、description（描述，可选）")
     public String addMenu(
-            @ToolParam(description = "父菜单 ID") Integer parentId,
+            @ToolParam(description = "父菜单的 ID（TDC 系统菜单，数字）") Integer parentId,
             @ToolParam(description = "菜单名称") String name,
             @ToolParam(description = "前端路由路径") String path,
             @ToolParam(description = "图标，可选", required = false) String icon,
@@ -303,11 +304,11 @@ public class MiscTools extends BaseTdcTools {
         return executePost("addMenu", "/backend/menu/add", body);
     }
 
-    @Tool(description = "编辑菜单。增加 id（菜单 ID，必填），其余参数同 addMenu（"
+    @Tool(description = "编辑菜单。增加 id（TDC 系统菜单 ID，数字，必填），其余参数同 addMenu（"
             + "parent_id/name/path/leaf/position 必填，icon/description 可选）")
     public String editMenuById(
-            @ToolParam(description = "菜单 ID") Integer id,
-            @ToolParam(description = "父菜单 ID") Integer parentId,
+            @ToolParam(description = "TDC 系统菜单 ID，数字") Integer id,
+            @ToolParam(description = "父菜单的 ID（TDC 系统菜单，数字）") Integer parentId,
             @ToolParam(description = "菜单名称") String name,
             @ToolParam(description = "前端路由路径") String path,
             @ToolParam(description = "图标，可选", required = false) String icon,
@@ -328,9 +329,9 @@ public class MiscTools extends BaseTdcTools {
 
     // ==================== BackendOperationController：操作权限管理 ====================
 
-    @Tool(description = "按 ID 查询操作权限详情。参数：id（操作 ID，必填）")
+    @Tool(description = "按 ID 查询操作权限详情。参数：id（TDC 系统操作权限 ID，数字，必填）")
     public String getOperationById(
-            @ToolParam(description = "操作 ID") Integer id) {
+            @ToolParam(description = "TDC 系统操作权限 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("getOperationById", "/backend/operation/get-by-id", params);
@@ -341,7 +342,7 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("queryOperationTree", "/backend/operation/query-tree", params());
     }
 
-    @Tool(description = "批量删除操作权限。参数：ids（操作 ID 列表，必填）")
+    @Tool(description = "批量删除操作权限。参数：ids（TDC 系统操作权限 ID 列表，数字，必填）")
     public String removeOperationsByIds(
             @ToolParam(description = "操作 ID 列表，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
@@ -350,9 +351,9 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "新增操作权限。"
-            + "参数：parent_id（父操作 ID，必填）、name（名称，必填）、description（描述，可选）")
+            + "参数：parent_id（父操作的 ID（TDC 系统操作权限，数字），必填）、name（名称，必填）、description（描述，可选）")
     public String addOperation(
-            @ToolParam(description = "父操作 ID") Integer parentId,
+            @ToolParam(description = "父操作的 ID（TDC 系统操作权限，数字）") Integer parentId,
             @ToolParam(description = "操作名称") String name,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
@@ -363,11 +364,11 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "编辑操作权限。"
-            + "参数：id（操作 ID，必填）、parent_id（父操作 ID，必填）、"
+            + "参数：id（TDC 系统操作权限 ID，数字，必填）、parent_id（父操作的 ID（TDC 系统操作权限，数字），必填）、"
             + "name（名称，必填）、description（描述，可选）")
     public String editOperationById(
-            @ToolParam(description = "操作 ID") Integer id,
-            @ToolParam(description = "父操作 ID") Integer parentId,
+            @ToolParam(description = "TDC 系统操作权限 ID，数字") Integer id,
+            @ToolParam(description = "父操作的 ID（TDC 系统操作权限，数字）") Integer parentId,
             @ToolParam(description = "操作名称") String name,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
@@ -380,9 +381,9 @@ public class MiscTools extends BaseTdcTools {
 
     // ==================== BackendRoleController：角色管理 ====================
 
-    @Tool(description = "按 ID 查询角色详情。参数：id（角色 ID，必填）")
+    @Tool(description = "按 ID 查询角色详情。参数：id（TDC 系统角色 ID，数字，必填）")
     public String getRoleById(
-            @ToolParam(description = "角色 ID") Integer id) {
+            @ToolParam(description = "TDC 系统角色 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("getRoleById", "/backend/role/get-by-id", params);
@@ -402,9 +403,9 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "新增角色。"
-            + "参数：parent_id（父角色 ID，必填）、name（名称，必填）、description（描述，可选）")
+            + "参数：parent_id（父角色的 ID（TDC 系统角色，数字），必填）、name（名称，必填）、description（描述，可选）")
     public String addRole(
-            @ToolParam(description = "父角色 ID") Integer parentId,
+            @ToolParam(description = "父角色的 ID（TDC 系统角色，数字）") Integer parentId,
             @ToolParam(description = "角色名称") String name,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
@@ -415,11 +416,11 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "编辑角色。"
-            + "参数：id（角色 ID，必填）、parent_id（父角色 ID，必填）、"
+            + "参数：id（TDC 系统角色 ID，数字，必填）、parent_id（父角色的 ID（TDC 系统角色，数字），必填）、"
             + "name（名称，必填）、description（描述，可选）")
     public String editRoleById(
-            @ToolParam(description = "角色 ID") Integer id,
-            @ToolParam(description = "父角色 ID") Integer parentId,
+            @ToolParam(description = "TDC 系统角色 ID，数字") Integer id,
+            @ToolParam(description = "父角色的 ID（TDC 系统角色，数字）") Integer parentId,
             @ToolParam(description = "角色名称") String name,
             @ToolParam(description = "描述，可选", required = false) String description) {
         Map<String, Object> body = new HashMap<>();
@@ -430,28 +431,28 @@ public class MiscTools extends BaseTdcTools {
         return executePost("editRoleById", "/backend/role/edit-by-id", body);
     }
 
-    @Tool(description = "按角色 ID 查询其直接关联的菜单列表。参数：id（角色 ID，必填）")
+    @Tool(description = "按角色 ID 查询其直接关联的菜单列表。参数：id（TDC 系统角色 ID，数字，必填）")
     public String queryRoleDirectMenu(
-            @ToolParam(description = "角色 ID") Integer id) {
+            @ToolParam(description = "TDC 系统角色 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryRoleDirectMenu", "/backend/role/query-direct-menu-by-id", params);
     }
 
-    @Tool(description = "按角色 ID 查询其直接关联的操作权限列表。参数：id（角色 ID，必填）")
+    @Tool(description = "按角色 ID 查询其直接关联的操作权限列表。参数：id（TDC 系统角色 ID，数字，必填）")
     public String queryRoleDirectOperation(
-            @ToolParam(description = "角色 ID") Integer id) {
+            @ToolParam(description = "TDC 系统角色 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryRoleDirectOperation", "/backend/role/query-direct-operation-by-id", params);
     }
 
     @Tool(description = "为角色授权菜单与操作权限。"
-            + "参数：id（角色 ID，必填）、menu_ids（菜单 ID 列表，可选）、operation_ids（操作 ID 列表，可选）")
+            + "参数：id（TDC 系统角色 ID，数字，必填）、menu_ids（TDC 系统菜单 ID 列表，数字，可选）、operation_ids（TDC 系统操作权限 ID 列表，数字，可选）")
     public String authRole(
-            @ToolParam(description = "角色 ID") Integer id,
-            @ToolParam(description = "菜单 ID 列表，如 [1,2]，可选", required = false) String menuIds,
-            @ToolParam(description = "操作 ID 列表，如 [1,2]，可选", required = false) String operationIds) {
+            @ToolParam(description = "TDC 系统角色 ID，数字") Integer id,
+            @ToolParam(description = "TDC 系统菜单 ID 列表，数字，如 [1,2]，可选", required = false) String menuIds,
+            @ToolParam(description = "TDC 系统操作权限 ID 列表，数字，如 [1,2]，可选", required = false) String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
         putIfNotNullBody(body, "menu_ids", parseIntSet(menuIds));
@@ -483,10 +484,11 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "分页查询后端用户列表。"
-            + "参数：page_num（页码，默认1）、page_size（每页条数，默认10）、username（用户名关键词，可选）")
+            + "参数：page_num（页码，默认1）、page_size（每页条数，默认10，最大500）、"
+            + "username（用户名关键词，支持模糊匹配，可选）。返回：分页列表。")
     public String queryUsers(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认10", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认10，最大500", required = false) Integer pageSize,
             @ToolParam(description = "用户名关键词，可选", required = false) String username) {
         Map<String, String> params = params();
         putIfNotNull(params, "page_num", pageNum != null ? pageNum : 1);
@@ -495,33 +497,33 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("queryUsers", "/backend/user/query", params);
     }
 
-    @Tool(description = "批量启用后端用户。参数：ids（用户 ID 列表，必填）")
+    @Tool(description = "批量启用后端用户。参数：ids（TDC 系统用户 ID 列表，数字，必填）")
     public String enableUsers(
-            @ToolParam(description = "用户 ID 列表，如 [1,2,3]") String ids) {
+            @ToolParam(description = "TDC 系统用户 ID 列表，数字，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
         body.put("ids", parseIntSet(ids));
         return executePost("enableUsers", "/backend/user/enabled-by-ids", body);
     }
 
-    @Tool(description = "批量禁用后端用户。参数：ids（用户 ID 列表，必填）")
+    @Tool(description = "批量禁用后端用户。参数：ids（TDC 系统用户 ID 列表，数字，必填）")
     public String disableUsers(
-            @ToolParam(description = "用户 ID 列表，如 [1,2,3]") String ids) {
+            @ToolParam(description = "TDC 系统用户 ID 列表，数字，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
         body.put("ids", parseIntSet(ids));
         return executePost("disableUsers", "/backend/user/disabled-by-ids", body);
     }
 
-    @Tool(description = "批量删除后端用户。参数：ids（用户 ID 列表，必填）")
+    @Tool(description = "批量删除后端用户。参数：ids（TDC 系统用户 ID 列表，数字，必填）")
     public String removeUsersByIds(
-            @ToolParam(description = "用户 ID 列表，如 [1,2,3]") String ids) {
+            @ToolParam(description = "TDC 系统用户 ID 列表，数字，如 [1,2,3]") String ids) {
         Map<String, Object> body = new HashMap<>();
         body.put("ids", parseIntSet(ids));
         return executePost("removeUsersByIds", "/backend/user/remove-by-ids", body);
     }
 
-    @Tool(description = "按用户 ID 重置密码。参数：id（用户 ID，必填）、password（新密码，必填）")
+    @Tool(description = "按用户 ID 重置密码。参数：id（TDC 系统用户 ID，数字，必填）、password（新密码，必填）")
     public String resetPwdById(
-            @ToolParam(description = "用户 ID") Integer id,
+            @ToolParam(description = "TDC 系统用户 ID，数字") Integer id,
             @ToolParam(description = "新密码") String password) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
@@ -542,48 +544,48 @@ public class MiscTools extends BaseTdcTools {
         return executePost("addUser", "/backend/user/add", body);
     }
 
-    @Tool(description = "按用户 ID 查询其直接关联的用户组列表。参数：id（用户 ID，必填）")
+    @Tool(description = "按用户 ID 查询其直接关联的用户组列表。参数：id（TDC 系统用户 ID，数字，必填）")
     public String queryUserDirectGroup(
-            @ToolParam(description = "用户 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryUserDirectGroup", "/backend/user/query-direct-group-by-id", params);
     }
 
-    @Tool(description = "按用户 ID 查询其直接关联的角色列表。参数：id（用户 ID，必填）")
+    @Tool(description = "按用户 ID 查询其直接关联的角色列表。参数：id（TDC 系统用户 ID，数字，必填）")
     public String queryUserDirectRole(
-            @ToolParam(description = "用户 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryUserDirectRole", "/backend/user/query-direct-role-by-id", params);
     }
 
-    @Tool(description = "按用户 ID 查询其直接关联的菜单列表。参数：id（用户 ID，必填）")
+    @Tool(description = "按用户 ID 查询其直接关联的菜单列表。参数：id（TDC 系统用户 ID，数字，必填）")
     public String queryUserDirectMenu(
-            @ToolParam(description = "用户 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryUserDirectMenu", "/backend/user/query-direct-menu-by-id", params);
     }
 
-    @Tool(description = "按用户 ID 查询其直接关联的操作权限列表。参数：id（用户 ID，必填）")
+    @Tool(description = "按用户 ID 查询其直接关联的操作权限列表。参数：id（TDC 系统用户 ID，数字，必填）")
     public String queryUserDirectOperation(
-            @ToolParam(description = "用户 ID") Integer id) {
+            @ToolParam(description = "TDC 系统用户 ID，数字") Integer id) {
         Map<String, String> params = params();
         params.put("id", String.valueOf(id));
         return executeGet("queryUserDirectOperation", "/backend/user/query-direct-operation-by-id", params);
     }
 
     @Tool(description = "为用户授权用户组、角色、菜单、操作权限。"
-            + "参数：id（用户 ID，必填）、group_ids（用户组 ID 列表，可选）、"
-            + "role_ids（角色 ID 列表，可选）、menu_ids（菜单 ID 列表，可选）、"
-            + "operation_ids（操作 ID 列表，可选）")
+            + "参数：id（TDC 系统用户 ID，数字，必填）、group_ids（TDC 系统用户组 ID 列表，数字，可选）、"
+            + "role_ids（TDC 系统角色 ID 列表，数字，可选）、menu_ids（TDC 系统菜单 ID 列表，数字，可选）、"
+            + "operation_ids（TDC 系统操作权限 ID 列表，数字，可选）")
     public String authUser(
-            @ToolParam(description = "用户 ID") Integer id,
-            @ToolParam(description = "用户组 ID 列表，如 [1,2]，可选", required = false) String groupIds,
-            @ToolParam(description = "角色 ID 列表，如 [1,2]，可选", required = false) String roleIds,
-            @ToolParam(description = "菜单 ID 列表，如 [1,2]，可选", required = false) String menuIds,
-            @ToolParam(description = "操作 ID 列表，如 [1,2]，可选", required = false) String operationIds) {
+            @ToolParam(description = "TDC 系统用户 ID，数字") Integer id,
+            @ToolParam(description = "TDC 系统用户组 ID 列表，数字，如 [1,2]，可选", required = false) String groupIds,
+            @ToolParam(description = "TDC 系统角色 ID 列表，数字，如 [1,2]，可选", required = false) String roleIds,
+            @ToolParam(description = "TDC 系统菜单 ID 列表，数字，如 [1,2]，可选", required = false) String menuIds,
+            @ToolParam(description = "TDC 系统操作权限 ID 列表，数字，如 [1,2]，可选", required = false) String operationIds) {
         Map<String, Object> body = new HashMap<>();
         body.put("id", id);
         putIfNotNullBody(body, "group_ids", parseIntSet(groupIds));
@@ -604,7 +606,7 @@ public class MiscTools extends BaseTdcTools {
     // ==================== DmhAccessManageController：DMH 访问权限管理 ====================
 
     @Tool(description = "查询 DMH 权限用户列表，支持按实体类型与关键词筛选。"
-            + "参数：entity_type（实体类型，可选）、keyword（关键词，可选）")
+            + "参数：entity_type（实体类型，可选）、keyword（关键词，支持模糊匹配，可选）")
     public String listDmhAccessUsers(
             @ToolParam(description = "实体类型，可选", required = false) Integer entityType,
             @ToolParam(description = "关键词，可选", required = false) String keyword) {
@@ -615,10 +617,10 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "按关键词搜索 DMH 用户。"
-            + "参数：keyword（关键词，必填）、limit（返回条数，默认20，可选）")
+            + "参数：keyword（关键词，必填）、limit（返回条数，默认20，最大50）")
     public String searchDmhAccessUsers(
             @ToolParam(description = "关键词") String keyword,
-            @ToolParam(description = "返回条数，默认20，可选", required = false) Integer limit) {
+            @ToolParam(description = "返回条数，默认20，最大50，至少2个字符关键词生效，可选", required = false) Integer limit) {
         Map<String, String> params = params();
         params.put("keyword", keyword);
         putIfNotNull(params, "limit", limit != null ? limit : 20);
@@ -635,15 +637,16 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "分页查询 DMH 权限列表。"
             + "参数：user_id（用户ID或邮箱，可选）、email（邮箱，可选，与 user_id 二选一）、"
-            + "entity_type（实体类型，可选）、keyword（关键词，可选）、"
-            + "page（页码，默认0）、limit（每页条数，默认20）")
+            + "entity_type（实体类型，可选）、keyword（关键词，按实体名称/ID 包含匹配，可选）、"
+            + "page（页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE + "）、limit（每页条数，默认20，最大200）。"
+            + "返回：分页列表。")
     public String listDmhPermissions(
             @ToolParam(description = "用户ID或邮箱，可选", required = false) String userId,
             @ToolParam(description = "邮箱，可选，与 user_id 二选一", required = false) String email,
             @ToolParam(description = "实体类型，可选", required = false) Integer entityType,
-            @ToolParam(description = "关键词，可选", required = false) String keyword,
-            @ToolParam(description = "页码，默认0", required = false) Integer page,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer limit) {
+            @ToolParam(description = "关键词，按实体名称/ID 包含匹配，可选", required = false) String keyword,
+            @ToolParam(description = "页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE, required = false) Integer page,
+            @ToolParam(description = "每页条数，默认20，最大200", required = false) Integer limit) {
         Map<String, String> params = params();
         putIfNotNull(params, "user_id", userId);
         putIfNotNull(params, "email", email);
@@ -693,13 +696,16 @@ public class MiscTools extends BaseTdcTools {
         return executePost("copyDmhRights", "/backend/dmh-access/users/copy-rights", body);
     }
 
-    @Tool(description = "搜索 DMH 子 CP。"
-            + "参数：keyword（关键词，可选）、page（页码，默认0）、limit（每页条数，默认20）、user_id（用户ID，可选）")
+    @Tool(description = "搜索 DMH 子 CP，按名称或 ID 检索，用于 DMH 授权场景选择子 CP。"
+            + "参数：keyword（搜索关键词，支持名称模糊匹配，纯数字时同时按子 CP ID 匹配，可选）、"
+            + "page（页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE + "）、limit（每页条数，默认20，最大50）、"
+            + "user_id（用户ID，可选，传入时结果排除该用户已有权限的子 CP）。"
+            + "返回：分页列表。")
     public String searchDmhSubCp(
-            @ToolParam(description = "关键词，可选", required = false) String keyword,
-            @ToolParam(description = "页码，默认0", required = false) Integer page,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer limit,
-            @ToolParam(description = "用户ID，可选", required = false) String userId) {
+            @ToolParam(description = "搜索关键词，支持名称模糊匹配，纯数字时同时按子 CP ID 匹配，可选", required = false) String keyword,
+            @ToolParam(description = "页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE, required = false) Integer page,
+            @ToolParam(description = "每页条数，默认20，最大50", required = false) Integer limit,
+            @ToolParam(description = "用户ID，可选，传入时结果排除该用户已有权限的子 CP", required = false) String userId) {
         Map<String, String> params = params();
         putIfNotNull(params, "keyword", keyword);
         putIfNotNull(params, "page", page != null ? page : 0);
@@ -708,13 +714,16 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("searchDmhSubCp", "/backend/dmh-access/subcp/search", params);
     }
 
-    @Tool(description = "搜索 DMH 歌曲。"
-            + "参数：keyword（关键词，可选）、page（页码，默认0）、limit（每页条数，默认20）、user_id（用户ID，可选）")
+    @Tool(description = "搜索 DMH 歌曲，按歌名或 ID 检索，用于 DMH 授权场景选择歌曲；keyword 为空时返回空结果。"
+            + "参数：keyword（搜索关键词，支持歌名模糊匹配，纯数字时同时按歌曲 ID 匹配，可选）、"
+            + "page（页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE + "）、limit（每页条数，默认20，最大50）、"
+            + "user_id（用户ID，可选，传入时结果排除该用户已有权限的歌曲）。"
+            + "返回：分页列表。")
     public String searchDmhSongs(
-            @ToolParam(description = "关键词，可选", required = false) String keyword,
-            @ToolParam(description = "页码，默认0", required = false) Integer page,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer limit,
-            @ToolParam(description = "用户ID，可选", required = false) String userId) {
+            @ToolParam(description = "搜索关键词，支持歌名模糊匹配，纯数字时同时按歌曲 ID 匹配，为空时返回空结果，可选", required = false) String keyword,
+            @ToolParam(description = "页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE, required = false) Integer page,
+            @ToolParam(description = "每页条数，默认20，最大50", required = false) Integer limit,
+            @ToolParam(description = "用户ID，可选，传入时结果排除该用户已有权限的歌曲", required = false) String userId) {
         Map<String, String> params = params();
         putIfNotNull(params, "keyword", keyword);
         putIfNotNull(params, "page", page != null ? page : 0);
@@ -737,7 +746,8 @@ public class MiscTools extends BaseTdcTools {
             + "album_id/album_name_keyword/album_artist_keyword/album_upc（专辑维度筛选，可选）、"
             + "artist_id（艺人ID，可选）、track_id/track_name_keyword/track_album_keyword/"
             + "track_artist_keyword/track_isrc（歌曲维度筛选，可选）、"
-            + "album_tracks_album_id（专辑曲目专辑ID，可选）、limit（返回条数，默认40）、page（页码，默认0）")
+            + "album_tracks_album_id（专辑曲目专辑ID，可选）、limit（返回条数，默认40，最大500）、page（页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE + "）。"
+            + "返回：分页列表。")
     public String searchAppleMusic(
             @ToolParam(description = "搜索类型，可选", required = false) String searchType,
             @ToolParam(description = "搜索值，可选", required = false) String searchValue,
@@ -754,8 +764,8 @@ public class MiscTools extends BaseTdcTools {
             @ToolParam(description = "歌曲艺人关键词，可选", required = false) String trackArtistKeyword,
             @ToolParam(description = "歌曲ISRC，可选", required = false) String trackIsrc,
             @ToolParam(description = "专辑曲目的专辑ID，可选", required = false) String albumTracksAlbumId,
-            @ToolParam(description = "返回条数，默认40", required = false) Integer limit,
-            @ToolParam(description = "页码，默认0", required = false) Integer page) {
+            @ToolParam(description = "返回条数，默认40，最大500", required = false) Integer limit,
+            @ToolParam(description = "页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE, required = false) Integer page) {
         Map<String, String> params = params();
         putIfNotNull(params, "search_type", searchType);
         putIfNotNull(params, "search_value", searchValue);
@@ -782,7 +792,7 @@ public class MiscTools extends BaseTdcTools {
     @Tool(description = "按 ID 与平台查询外部曲目基本信息。"
             + "参数：id（歌曲ID，必填）、platform（平台，必填，43=网易云等）")
     public String getExternalSongInfo(
-            @ToolParam(description = "歌曲ID") String id,
+            @ToolParam(description = "外部平台歌曲ID，字符串") String id,
             @ToolParam(description = "平台，如 43=网易云") String platform) {
         Map<String, String> params = params();
         params.put("id", id);
@@ -792,11 +802,12 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "按关键词与时间范围查询外部曲目播放统计。"
             + "参数：keyword（关键词，必填）、startDate（开始日期 yyyy-MM-dd，必填）、"
-            + "endDate（结束日期 yyyy-MM-dd，必填）、platform（平台，默认43，可选）")
+            + "endDate（结束日期 yyyy-MM-dd，必填）、platform（平台，默认43，可选）。"
+            + "返回：汇总数值。")
     public String getExternalStatistics(
             @ToolParam(description = "关键词") String keyword,
             @ToolParam(description = "开始日期 yyyy-MM-dd") String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd") String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE) String endDate,
             @ToolParam(description = "平台，默认43=网易云，可选", required = false) String platform) {
         Map<String, String> params = params();
         params.put("keyword", keyword);
@@ -808,11 +819,12 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "按关键词与时间范围查询外部曲目图表数据。"
             + "参数：keyword（关键词，必填）、startDate（开始日期，必填）、"
-            + "endDate（结束日期，必填）、platform（平台，默认43，可选）")
+            + "endDate（结束日期，必填）、platform（平台，默认43，可选）。"
+            + "返回：按日期排列的走势序列数据。")
     public String getExternalChartData(
             @ToolParam(description = "关键词") String keyword,
             @ToolParam(description = "开始日期 yyyy-MM-dd") String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd") String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE) String endDate,
             @ToolParam(description = "平台，默认43，可选", required = false) String platform) {
         Map<String, String> params = params();
         params.put("keyword", keyword);
@@ -824,14 +836,15 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "按关键词与时间范围分页查询外部曲目表格数据。"
             + "参数：keyword（关键词，必填）、startDate（开始日期，必填）、endDate（结束日期，必填）、"
-            + "platform（平台，必填）、current（当前页，必填）、pageSize（每页条数，必填）")
+            + "platform（平台，必填）、current（当前页，必填）、pageSize（每页条数，必填）。"
+            + "返回：分页列表。")
     public String getExternalTableData(
             @ToolParam(description = "关键词") String keyword,
             @ToolParam(description = "开始日期 yyyy-MM-dd") String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd") String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE) String endDate,
             @ToolParam(description = "平台") String platform,
             @ToolParam(description = "当前页码") Integer current,
-            @ToolParam(description = "每页条数") Integer pageSize) {
+            @ToolParam(description = "每页条数，最大500") Integer pageSize) {
         Map<String, String> params = params();
         params.put("keyword", keyword);
         params.put("startDate", startDate);
@@ -850,7 +863,7 @@ public class MiscTools extends BaseTdcTools {
     public String getExternalNeteaseOverview(
             @ToolParam(description = "关键词") String keyword,
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate) {
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate) {
         Map<String, String> params = params();
         params.put("keyword", keyword);
         putIfNotNull(params, "startDate", startDate);
@@ -868,14 +881,15 @@ public class MiscTools extends BaseTdcTools {
     @Tool(description = "查询市场新闻列表，支持按分类、是否中国相关、关注领域、关键词筛选。"
             + "参数：category（分类，默认 all）、china_related（是否中国相关，默认 true）、"
             + "focus_area（关注领域，默认 all）、keyword（关键词，默认空）、"
-            + "page（页码，默认0）、size（每页条数，默认20）")
+            + "page（页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE + "）、size（每页条数，默认20，最大500）。"
+            + "返回：分页列表。")
     public String getMarketNewsData(
             @ToolParam(description = "分类，默认 all", required = false) String category,
             @ToolParam(description = "是否中国相关，默认 true", required = false) Boolean chinaRelated,
             @ToolParam(description = "关注领域，默认 all", required = false) String focusArea,
             @ToolParam(description = "关键词，默认空", required = false) String keyword,
-            @ToolParam(description = "页码，默认0", required = false) Integer page,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer size) {
+            @ToolParam(description = "页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE, required = false) Integer page,
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer size) {
         Map<String, String> params = params();
         putIfNotNull(params, "category", category != null ? category : "all");
         putIfNotNull(params, "china_related", chinaRelated != null ? chinaRelated : true);
@@ -896,15 +910,16 @@ public class MiscTools extends BaseTdcTools {
     @Tool(description = "分页查询 MCP 调用历史。"
             + "参数：service（服务名，默认 all）、tool（工具名，可选）、"
             + "status（状态，默认 all）、start_date（开始日期 yyyy-MM-dd，可选）、"
-            + "end_date（结束日期 yyyy-MM-dd，可选）、page_num（页码，默认1）、page_size（每页条数，默认20）")
+            + "end_date（结束日期 yyyy-MM-dd，可选）、page_num（页码，默认1）、page_size（每页条数，默认20，最大500）。"
+            + "返回：分页列表。")
     public String queryMcpHistory(
             @ToolParam(description = "服务名，默认 all", required = false) String service,
             @ToolParam(description = "工具名，可选", required = false) String tool,
             @ToolParam(description = "状态，默认 all", required = false) String status,
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize) {
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer pageSize) {
         Map<String, String> params = params();
         putIfNotNull(params, "service", service != null ? service : "all");
         putIfNotNull(params, "tool", tool);
@@ -958,12 +973,13 @@ public class MiscTools extends BaseTdcTools {
 
     @Tool(description = "管理员分页查询 MCP 用户列表。"
             + "参数：token_type（令牌类型，默认 all）、email（邮箱，可选）、"
-            + "page_num（页码，默认1）、page_size（每页条数，默认40）")
+            + "page_num（页码，默认1）、page_size（每页条数，默认40，最大500）。"
+            + "返回：分页列表。")
     public String queryMcpAdminUsers(
             @ToolParam(description = "令牌类型，默认 all", required = false) String tokenType,
             @ToolParam(description = "邮箱，可选", required = false) String email,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认40", required = false) Integer pageSize) {
+            @ToolParam(description = "每页条数，默认40，最大500", required = false) Integer pageSize) {
         Map<String, String> params = params();
         putIfNotNull(params, "token_type", tokenType != null ? tokenType : "all");
         putIfNotNull(params, "email", email);
@@ -975,15 +991,16 @@ public class MiscTools extends BaseTdcTools {
     @Tool(description = "管理员分页查询 MCP 用量明细。"
             + "参数：email（邮箱，可选）、token_type（令牌类型，默认 all）、tool（工具名，可选）、"
             + "start_date（开始日期 yyyy-MM-dd，可选）、end_date（结束日期 yyyy-MM-dd，可选）、"
-            + "page_num（页码，默认1）、page_size（每页条数，默认40）")
+            + "page_num（页码，默认1）、page_size（每页条数，默认40，最大500）。"
+            + "返回：分页列表。")
     public String queryMcpAdminUsage(
             @ToolParam(description = "邮箱，可选", required = false) String email,
             @ToolParam(description = "令牌类型，默认 all", required = false) String tokenType,
             @ToolParam(description = "工具名，可选", required = false) String tool,
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认40", required = false) Integer pageSize) {
+            @ToolParam(description = "每页条数，默认40，最大500", required = false) Integer pageSize) {
         Map<String, String> params = params();
         putIfNotNull(params, "email", email);
         putIfNotNull(params, "token_type", tokenType != null ? tokenType : "all");
@@ -1027,7 +1044,7 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("querySubCpImport", "/backend/sub-cp-import-mgt/query", params);
     }
 
-    @Tool(description = "按 CP ID 与子 CP ID 查询子 CP 引入详情。"
+    @Tool(description = "查询子 CP 引入记录详情（含层级、引入日期、部门类型、创建时间等引入信息）。"
             + "参数：cp_id（CP ID，必填）、sub_cp_id（子 CP ID，必填）")
     public String getSubCpImportByCpIdAndSubCpId(
             @ToolParam(description = "CP ID") Integer cpId,
@@ -1039,7 +1056,7 @@ public class MiscTools extends BaseTdcTools {
                 "/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id", params);
     }
 
-    @Tool(description = "按 CP ID 与子 CP ID 查询子 CP 信息。"
+    @Tool(description = "查询子 CP 本身的基础信息（仅 ID/名称/类型，不含引入记录信息；如需引入信息用 getSubCpImportByCpIdAndSubCpId）。"
             + "参数：cp_id（CP ID，必填）、sub_cp_id（子 CP ID，必填）")
     public String getSubCp(
             @ToolParam(description = "CP ID") Integer cpId,
@@ -1086,7 +1103,8 @@ public class MiscTools extends BaseTdcTools {
             + "参数：src（数据源，必填）、cp_id（CP ID，必填）、"
             + "sub_cp_id_arr（子 CP ID 列表，可选）、sp_id_arr（渠道 ID 列表，可选）、"
             + "min_year_mth（最小年月，格式 yyyy-MM，可选）、max_year_mth（最大年月，可选）、"
-            + "min_import_year_mth（最小引入年月，可选）、max_import_year_mth（最大引入年月，可选）")
+            + "min_import_year_mth（最小引入年月，可选）、max_import_year_mth（最大引入年月，可选）。"
+            + "返回：按月汇总数据。")
     public String querySubCpMthPlayCnt(
             @ToolParam(description = "数据源") Integer src,
             @ToolParam(description = "CP ID") Integer cpId,
@@ -1109,14 +1127,15 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "分页查询子 CP CP 维度明细。"
-            + "参数：page_num（页码，默认1）、page_size（每页条数，默认10）、"
+            + "参数：page_num（页码，默认1）、page_size（每页条数，默认10，最大500）、"
             + "src（数据源，必填）、cp_id（CP ID，必填）、"
             + "sub_cp_id_arr（子 CP ID 列表，可选）、sp_id_arr（渠道 ID 列表，可选）、"
             + "min_year_mth/max_year_mth（年月范围，可选）、"
-            + "min_import_year_mth/max_import_year_mth（引入年月范围，可选）")
+            + "min_import_year_mth/max_import_year_mth（引入年月范围，可选）。"
+            + "返回：分页列表。")
     public String querySubCpCpDetail(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认10", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认10，最大500", required = false) Integer pageSize,
             @ToolParam(description = "数据源") Integer src,
             @ToolParam(description = "CP ID") Integer cpId,
             @ToolParam(description = "子 CP ID 列表，逗号分隔，可选", required = false) String subCpIdArr,
@@ -1139,10 +1158,11 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("querySubCpCpDetail", "/backend/sub-cp-play-data/query-cp-detail", params);
     }
 
-    @Tool(description = "分页查询子 CP 歌曲维度明细。参数同 querySubCpCpDetail。")
+    @Tool(description = "分页查询子 CP 歌曲维度明细（与 querySubCpCpDetail 同参数，本工具按歌曲粒度返回）。"
+            + "参数同 querySubCpCpDetail。返回：分页列表。")
     public String querySubCpTrackDetail(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认10", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认10，最大500", required = false) Integer pageSize,
             @ToolParam(description = "数据源") Integer src,
             @ToolParam(description = "CP ID") Integer cpId,
             @ToolParam(description = "子 CP ID 列表，逗号分隔，可选", required = false) String subCpIdArr,
@@ -1168,18 +1188,18 @@ public class MiscTools extends BaseTdcTools {
     // ==================== TaskCenterController：任务中心 ====================
 
     @Tool(description = "分页查询任务中心任务列表。"
-            + "参数：page_num（页码，默认1）、page_size（每页条数，默认20）、"
+            + "参数：page_num（页码，默认1）、page_size（每页条数，默认20，最大500）、"
             + "biz_type（业务类型，可选）、status_code（状态码，可选）、"
-            + "task_name（任务名，可选）、start_date（开始时间 yyyy-MM-dd HH:mm:ss，可选）、"
-            + "end_date（结束时间 yyyy-MM-dd HH:mm:ss，可选）")
+            + "task_name（任务名关键词，支持模糊匹配，可选）、start_date（开始时间 yyyy-MM-dd HH:mm:ss，可选）、"
+            + "end_date（结束时间 yyyy-MM-dd HH:mm:ss，可选）。返回：分页列表。")
     public String queryTasksByPage(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer pageSize,
             @ToolParam(description = "业务类型，可选", required = false) Integer bizType,
             @ToolParam(description = "状态码，可选", required = false) Integer statusCode,
-            @ToolParam(description = "任务名，可选", required = false) String taskName,
+            @ToolParam(description = "任务名关键词，支持模糊匹配，可选", required = false) String taskName,
             @ToolParam(description = "开始时间 yyyy-MM-dd HH:mm:ss，可选", required = false) String startDate,
-            @ToolParam(description = "结束时间 yyyy-MM-dd HH:mm:ss，可选", required = false) String endDate) {
+            @ToolParam(description = "结束时间 yyyy-MM-dd HH:mm:ss，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate) {
         Map<String, String> params = params();
         putIfNotNull(params, "page_num", pageNum != null ? pageNum : 1);
         putIfNotNull(params, "page_size", pageSize != null ? pageSize : 20);
@@ -1215,11 +1235,12 @@ public class MiscTools extends BaseTdcTools {
             + "即 type=7（评估三年播放量）且传入 parent_task_id（复用父任务的导入文件）时使用；"
             + "其他任务类型因必须上传 Excel 文件，请引导用户到任务中心页面手动创建。"
             + "参数：type（任务类型编码，必填，可通过 getTaskTypes 查询）、"
-            + "task_name（任务名，可选）、parent_task_id（父任务 ID，type=7 不上传文件时必填）、"
-            + "year_decline（年度衰减比例，可选）")
+            + "taskName（任务名，可选；注意本接口请求参数名为 taskName，与 queryTasksByPage 的 task_name 不同）、"
+            + "parentTaskId（父任务 ID，type=7 不上传文件时必填）、"
+            + "yearDecline（年度衰减比例，可选）")
     public String addTask(
             @ToolParam(description = "任务类型编码，如 7=评估三年播放量") Integer type,
-            @ToolParam(description = "任务名，可选", required = false) String taskName,
+            @ToolParam(description = "任务名，可选；请求参数名为 taskName", required = false) String taskName,
             @ToolParam(description = "父任务 ID，type=7 不上传文件时必填", required = false) Integer parentTaskId,
             @ToolParam(description = "年度衰减比例，可选", required = false) String yearDecline) {
         Map<String, String> params = params();
@@ -1233,18 +1254,19 @@ public class MiscTools extends BaseTdcTools {
     // ==================== TmeTrackCompareController：TME 版权歌曲比对 ====================
 
     @Tool(description = "分页查询 TME 版权歌曲比对数据。GET 查询参数（camelCase）均可选："
-            + "startDate/endDate（日期范围）、trackName/albumName/artistName（歌曲/专辑/艺人名）、"
+            + "startDate/endDate（日期范围）、trackName/albumName/artistName（歌曲/专辑/艺人名，支持模糊匹配）、"
             + "dmhCode/cloudMapId/tmeCenterId（编码）、cpId/subCpId/subCpName（CP 信息，填 subCpId 需同时给 cpId）、"
             + "trackOwn（归属）、isOnlyTmeId/isOnlyDmhCode（0=仅无/1=仅有/2=不限）、"
             + "isSummary（0=按单日单歌曲/1=按歌曲汇总）、payMode/launchStatus/hideReason"
             + "（付费模式/上架状态/隐藏原因，数值选项）、recordCopyright/wordCopyright/songCopyright"
-            + "（各版权）、isQuery、sortFields/sortOrders（排序字段/方向，逗号分隔）")
+            + "（各版权）、isQuery、sortFields/sortOrders（排序字段/方向，逗号分隔）。"
+            + "返回：分页列表。")
     public String queryTmeTrackData(
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
-            @ToolParam(description = "歌曲名，可选", required = false) String trackName,
-            @ToolParam(description = "专辑名，可选", required = false) String albumName,
-            @ToolParam(description = "艺人名，可选", required = false) String artistName,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate,
+            @ToolParam(description = "歌曲名，支持模糊匹配，可选", required = false) String trackName,
+            @ToolParam(description = "专辑名，支持模糊匹配，可选", required = false) String albumName,
+            @ToolParam(description = "艺人名，支持模糊匹配，可选", required = false) String artistName,
             @ToolParam(description = "DMH 编码，可选", required = false) String dmhCode,
             @ToolParam(description = "云图 ID，可选", required = false) String cloudMapId,
             @ToolParam(description = "TME 中心 ID，可选", required = false) String tmeCenterId,
@@ -1306,10 +1328,10 @@ public class MiscTools extends BaseTdcTools {
             + "参数同 queryTmeTrackData；导出任务创建后需到任务中心查看进度。")
     public String exportTmeTrackData(
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
-            @ToolParam(description = "歌曲名，可选", required = false) String trackName,
-            @ToolParam(description = "专辑名，可选", required = false) String albumName,
-            @ToolParam(description = "艺人名，可选", required = false) String artistName,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate,
+            @ToolParam(description = "歌曲名，支持模糊匹配，可选", required = false) String trackName,
+            @ToolParam(description = "专辑名，支持模糊匹配，可选", required = false) String albumName,
+            @ToolParam(description = "艺人名，支持模糊匹配，可选", required = false) String artistName,
             @ToolParam(description = "DMH 编码，可选", required = false) String dmhCode,
             @ToolParam(description = "云图 ID，可选", required = false) String cloudMapId,
             @ToolParam(description = "TME 中心 ID，可选", required = false) String tmeCenterId,
@@ -1333,25 +1355,28 @@ public class MiscTools extends BaseTdcTools {
         return executeGet("exportTmeTrackData", "/backend/lab-dmh-data/tme/export-track-data", params);
     }
 
-    @Tool(description = "按歌曲名模糊查询 TME 歌曲列表。参数：name（歌曲名，必填）")
+    @Tool(description = "按歌曲名模糊查询 TME 歌曲列表，用于联想输入。参数：name（歌曲名，支持模糊匹配，必填）。"
+            + "返回：歌曲名候选列表。")
     public String getTmeTrackByFuzzyName(
-            @ToolParam(description = "歌曲名") String name) {
+            @ToolParam(description = "歌曲名，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("getTmeTrackByFuzzyName", "/backend/lab-dmh-data/tme/track-fuzzy-name", params);
     }
 
-    @Tool(description = "按专辑名模糊查询 TME 专辑列表。参数：name（专辑名，必填）")
+    @Tool(description = "按专辑名模糊查询 TME 专辑列表，用于联想输入。参数：name（专辑名，支持模糊匹配，必填）。"
+            + "返回：专辑名候选列表。")
     public String getTmeAlbumByFuzzyName(
-            @ToolParam(description = "专辑名") String name) {
+            @ToolParam(description = "专辑名，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("getTmeAlbumByFuzzyName", "/backend/lab-dmh-data/tme/album-fuzzy-name", params);
     }
 
-    @Tool(description = "按艺人名模糊查询 TME 艺人列表。参数：name（艺人名，必填）")
+    @Tool(description = "按艺人名模糊查询 TME 艺人列表，用于联想输入。参数：name（艺人名，支持模糊匹配，必填）。"
+            + "返回：艺人名候选列表。")
     public String getTmeArtistByFuzzyName(
-            @ToolParam(description = "艺人名") String name) {
+            @ToolParam(description = "艺人名，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("getTmeArtistByFuzzyName", "/backend/lab-dmh-data/tme/artist-fuzzy-name", params);
@@ -1368,9 +1393,11 @@ public class MiscTools extends BaseTdcTools {
         return executePost("updateTmeTrackData", "/backend/lab-dmh-data/tme/update-track-data", param);
     }
 
-    @Tool(description = "查询 TME 比对子 CP 列表。参数：keyword（关键词，可选）")
+    @Tool(description = "查询 TME 比对子 CP 列表，支持按名称筛选。"
+            + "参数：keyword（子 CP 名称关键词，支持模糊匹配，可选）。"
+            + "返回：子 CP ID 与名称的键值对列表。")
     public String getTmeSubCpList(
-            @ToolParam(description = "关键词，可选", required = false) String keyword) {
+            @ToolParam(description = "子 CP 名称关键词，支持模糊匹配，可选", required = false) String keyword) {
         Map<String, String> params = params();
         putIfNotNull(params, "keyword", keyword);
         return executeGet("getTmeSubCpList", "/backend/lab-dmh-data/tme/sub-cp-list", params);
@@ -1419,10 +1446,10 @@ public class MiscTools extends BaseTdcTools {
     // ==================== DmhVictorController：DMH Victor 白名单 ====================
 
     @Tool(description = "保存 DMH Victor 白名单。"
-            + "参数：asset_id（资产 ID，必填）、plat_id（平台 ID，必填）、third_code（第三方编码，必填）")
+            + "参数：asset_id（资产 ID，必填）、plat_id（平台 ID，内部 Plat 编号，必填）、third_code（第三方编码，必填）")
     public String saveVictorWhitelist(
             @ToolParam(description = "资产 ID") String assetId,
-            @ToolParam(description = "平台 ID") Integer platId,
+            @ToolParam(description = "平台 ID（内部 Plat 编号：43=TME、3=网易云、7=抖音、42=汽水等）") Integer platId,
             @ToolParam(description = "第三方编码") String thirdCode) {
         Map<String, Object> body = new HashMap<>();
         body.put("asset_id", assetId);
@@ -1434,10 +1461,10 @@ public class MiscTools extends BaseTdcTools {
     // ==================== TdcArController：AR 艺人粉丝 ====================
 
     @Tool(description = "记录 AR 私信日志（RPA 类型）。"
-            + "参数：plat_id（平台 ID，必填）、artist_third_id（艺人第三方 ID，必填）、"
+            + "参数：plat_id（平台 ID，内部 Plat 编号，必填）、artist_third_id（艺人第三方 ID，必填）、"
             + "fans_third_id（粉丝第三方 ID，必填）、send_ts（发送时间戳，毫秒，必填）")
     public String recordTdcArMsgLog(
-            @ToolParam(description = "平台 ID") Integer platId,
+            @ToolParam(description = "平台 ID（内部 Plat 编号：43=TME、3=网易云、7=抖音、42=汽水等）") Integer platId,
             @ToolParam(description = "艺人第三方 ID") String artistThirdId,
             @ToolParam(description = "粉丝第三方 ID") String fansThirdId,
             @ToolParam(description = "发送时间戳，毫秒") Long sendTs) {
@@ -1450,10 +1477,10 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "记录爬虫异常用户。"
-            + "参数：user_id（用户 ID，必填）、plat_id（平台 ID，必填）")
+            + "参数：user_id（爬虫平台用户标识，对应渠道的用户 ID，字符串，必填）、plat_id（平台 ID，内部 Plat 编号，必填）")
     public String recordErrorUser(
-            @ToolParam(description = "用户 ID") String userId,
-            @ToolParam(description = "平台 ID") Integer platId) {
+            @ToolParam(description = "爬虫平台用户标识（对应渠道的用户 ID，字符串）") String userId,
+            @ToolParam(description = "平台 ID（内部 Plat 编号：43=TME、3=网易云、7=抖音、42=汽水等）") Integer platId) {
         Map<String, Object> body = new HashMap<>();
         body.put("user_id", userId);
         body.put("plat_id", platId);
@@ -1461,11 +1488,11 @@ public class MiscTools extends BaseTdcTools {
     }
 
     @Tool(description = "新增 AR 艺人粉丝列表。"
-            + "参数：plat_id（平台 ID，必填）、artist_id_type（艺人 ID 类型，必填）、"
+            + "参数：plat_id（平台 ID，内部 Plat 编号，必填）、artist_id_type（艺人 ID 类型，必填）、"
             + "artist_third_id（艺人第三方 ID，必填）、user_detail_arr（用户详情列表 JSON，必填）、"
             + "create_ts（创建时间戳，毫秒，必填）")
     public String addTdcArArtistFans(
-            @ToolParam(description = "平台 ID") Integer platId,
+            @ToolParam(description = "平台 ID（内部 Plat 编号：43=TME、3=网易云、7=抖音、42=汽水等）") Integer platId,
             @ToolParam(description = "艺人 ID 类型") Integer artistIdType,
             @ToolParam(description = "艺人第三方 ID") String artistThirdId,
             @ToolParam(description = "用户详情列表 JSON 字符串") String userDetailArr,

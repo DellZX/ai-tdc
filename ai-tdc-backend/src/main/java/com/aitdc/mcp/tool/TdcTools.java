@@ -35,18 +35,18 @@ public class TdcTools extends BaseTdcTools {
     // ==================== 短链接 ====================
 
     @Tool(description = "查询当前用户创建的所有短链接列表。"
-            + "当用户想看自己创建过哪些短链接时使用。参数：user_id（用户ID，必填）")
+            + "当用户想看自己创建过哪些短链接时使用。参数：user_id（TDC 用户邮箱，必填）")
     public String listShortUrls(
-            @ToolParam(description = "用户ID") String userId) {
+            @ToolParam(description = "用户ID，TDC 用户邮箱（如 name@company.com）") String userId) {
         Map<String, String> params = params();
         params.put("user_id", userId);
         return executeGet("listShortUrls", "/tdc-short-url/query-by-user-id", params);
     }
 
     @Tool(description = "获取短链接详情及目标地址。"
-            + "参数：user_id（用户ID，必填）、short_path（短路径，必填）")
+            + "参数：user_id（TDC 用户邮箱，必填）、short_path（短路径，必填）")
     public String getShortUrl(
-            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "用户ID，TDC 用户邮箱（如 name@company.com）") String userId,
             @ToolParam(description = "短链接路径，如 abc123") String shortPath) {
         Map<String, String> params = params();
         params.put("user_id", userId);
@@ -55,10 +55,10 @@ public class TdcTools extends BaseTdcTools {
     }
 
     @Tool(description = "查询短链接的访问统计数据，包括 PV、UV 等。"
-            + "参数：user_id（用户ID，必填）、short_path（短路径，必填）、"
+            + "参数：user_id（TDC 用户邮箱，必填）、short_path（短路径，必填）、"
             + "min_request_ts（起始时间戳，秒级，可选）、max_request_ts（结束时间戳，秒级，可选）")
     public String getShortUrlStat(
-            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "用户ID，TDC 用户邮箱（如 name@company.com）") String userId,
             @ToolParam(description = "短链接路径") String shortPath,
             @ToolParam(description = "起始时间戳（秒级），可选", required = false) Long minRequestTs,
             @ToolParam(description = "结束时间戳（秒级），可选", required = false) Long maxRequestTs) {
@@ -71,10 +71,10 @@ public class TdcTools extends BaseTdcTools {
     }
 
     @Tool(description = "创建新的短链接。"
-            + "参数：user_id（用户ID，必填）、long_url（目标URL，必填）、"
+            + "参数：user_id（TDC 用户邮箱，必填）、long_url（目标URL，必填）、"
             + "remark（备注，可选）、tag_list（标签列表，可选）")
     public String createShortUrl(
-            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "用户ID，TDC 用户邮箱（如 name@company.com）") String userId,
             @ToolParam(description = "目标URL，需要缩短的长链接") String longUrl,
             @ToolParam(description = "备注说明，可选", required = false) String remark,
             @ToolParam(description = "标签列表，可选", required = false) Set<String> tagList) {
@@ -91,11 +91,11 @@ public class TdcTools extends BaseTdcTools {
     }
 
     @Tool(description = "编辑已有短链接的目标地址或备注。"
-            + "参数：user_id（用户ID，必填）、short_path（短路径，必填）、"
+            + "参数：user_id（TDC 用户邮箱，必填）、short_path（短路径，必填）、"
             + "long_url（新目标URL，可选）、remark（新备注，可选）、"
             + "tag_list（新标签列表，可选）")
     public String editShortUrl(
-            @ToolParam(description = "用户ID") String userId,
+            @ToolParam(description = "用户ID，TDC 用户邮箱（如 name@company.com）") String userId,
             @ToolParam(description = "短链接路径，如 abc123") String shortPath,
             @ToolParam(description = "新目标URL，可选", required = false) String longUrl,
             @ToolParam(description = "新备注，可选", required = false) String remark,
@@ -123,7 +123,7 @@ public class TdcTools extends BaseTdcTools {
             + "start_ts（起始时间戳，秒级，可选）、end_ts（结束时间戳，秒级，可选）")
     public String listWechatArticles(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer pageSize,
             @ToolParam(description = "公众号ID，可选", required = false) String accountId,
             @ToolParam(description = "搜索关键词，可选", required = false) String keyword,
             @ToolParam(description = "起始时间戳（秒级），可选", required = false) Long startTs,
@@ -141,7 +141,7 @@ public class TdcTools extends BaseTdcTools {
     @Tool(description = "获取微信公众号文章详情，包括正文内容、阅读数、点赞数等。"
             + "参数：article_id（文章ID，必填）")
     public String getWechatArticleDetail(
-            @ToolParam(description = "文章ID") String articleId) {
+            @ToolParam(description = "文章ID（微信文章唯一标识，可从 listWechatArticles 返回结果获取）") String articleId) {
         return executeGet("getWechatArticleDetail",
                 "/wechat/articles/" + articleId, null);
     }

@@ -52,7 +52,7 @@ public class DmhTrackDataTools {
             + "sp_id_arr（渠道ID列表，如86。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐，可选）")
     public String getWorkbenchSummary(
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，如86。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐。可选", required = false) String spIdArr) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
         return executeWithLog("getWorkbenchSummary", params.toString(), () ->
@@ -63,7 +63,7 @@ public class DmhTrackDataTools {
             + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道ID列表，可选）")
     public String getPlatformStats(
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐", required = false) String spIdArr) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
         return executeWithLog("getPlatformStats", params.toString(), () ->
@@ -74,7 +74,7 @@ public class DmhTrackDataTools {
             + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、limit（返回条数，默认10）")
     public String getTopSongs(
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐", required = false) String spIdArr,
             @ToolParam(description = "返回条数，默认10", required = false) Integer limit) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
@@ -90,7 +90,7 @@ public class DmhTrackDataTools {
             + "metric（指标类型：1=日播变化量/2=日播变化率/3=周期变化率，可选）、limit（返回条数，默认10）、change_rate_threshold（变化率阈值，可选）")
     public String getSoaringSongs(
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐", required = false) String spIdArr,
             @ToolParam(description = "指标类型：1=日播变化量，2=日播变化率，3=周期变化率，可选", required = false) Integer metric,
             @ToolParam(description = "返回条数，默认10", required = false) Integer limit,
@@ -113,7 +113,7 @@ public class DmhTrackDataTools {
             + "参数：start_date、end_date（日期范围，可选）、sp_id_arr（渠道，可选）、limit（返回条数，默认10）")
     public String getTopArtists(
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐", required = false) String spIdArr,
             @ToolParam(description = "返回条数，默认10", required = false) Integer limit) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
@@ -140,14 +140,14 @@ public class DmhTrackDataTools {
             @ToolParam(description = "搜索关键词，歌曲名/艺人名/专辑名/TSID", required = false) String keyword,
             @ToolParam(description = "搜索类型：songName(按歌名)/artistName(按艺人)/albumName(按专辑)/tsid(按TSID)", required = false) String searchType,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认20，最大200", required = false) Integer pageSize,
             @ToolParam(description = "排序字段：dailyPlay(播放量)/dailyChange(日变化)/changeRate(变化率)/releaseDate(发行日期)", required = false) String sortField,
             @ToolParam(description = "排序方向：asc(升序)/desc(降序)", required = false) String sortOrder,
             @ToolParam(description = "渠道ID列表，逗号分隔，如86,112。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐", required = false) String spIdArr,
             @ToolParam(description = "部门ID：1=内容拓展/2=秀动发行/3=版权演出/99=其他", required = false) Integer deptId,
             @ToolParam(description = "歌曲分类：1=自有/2=共享/0=代理", required = false) Integer trackOwn,
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd", required = false) String endDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "播放量下限，只返回播放量大于此值的歌曲", required = false) Long dailyPlayMin) {
         Map<String, String> params = new HashMap<>();
         if (followFilter != null) {
@@ -253,16 +253,16 @@ public class DmhTrackDataTools {
     // ==================== 歌曲榜单 / 抖音使用 ====================
 
     @Tool(description = "查询单首歌曲在各大平台的榜单上榜记录。当用户想知道某首歌上了哪些榜、排名多少时使用。"
-            + "参数：tsid（歌曲TSID，必填）、plat_id（平台ID，默认all）、chart_id（榜单ID，默认all）、"
+            + "参数：tsid（歌曲TSID，必填）、plat_id（平台ID，榜单内部编号如 1=QQ音乐/3=网易云音乐，默认all，勿与 86/112 等渠道枚举混用）、chart_id（榜单ID，默认all）、"
             + "start_date/end_date（日期范围，可选）、page_num/page_size（分页）")
     public String getSongChart(
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid,
-            @ToolParam(description = "平台ID，默认all", required = false) String platId,
+            @ToolParam(description = "平台ID，默认all。本接口使用榜单内部编号（如 1=QQ音乐、3=网易云音乐、7=抖音、8=酷我音乐、9=酷狗音乐），非全局渠道ID，勿与 86/112 等渠道枚举混用", required = false) String platId,
             @ToolParam(description = "榜单ID，默认all", required = false) String chartId,
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize) {
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer pageSize) {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
         params.put("plat_id", platId != null ? platId : "all");
@@ -375,7 +375,7 @@ public class DmhTrackDataTools {
     @Tool(description = "保存当前用户的歌曲数据个性化配置（工作台展示偏好）。"
             + "当用户想调整工作台的汇总指标、平台筛选、热门歌曲/飙升歌曲/热门艺人板块或数字显示方式时使用。"
             + "参数：summary_metrics（汇总指标编码列表，如 [1,2,3]，可选）、"
-            + "selected_platforms（展示的平台ID列表，可选）、"
+            + "selected_platforms（展示的平台ID列表，全局渠道ID如 86/112，可选）、"
             + "top_songs_enabled/top_songs_limit/top_songs_change_rate_threshold（热门歌曲板块开关/条数/变化率阈值，可选）、"
             + "soaring_songs_enabled/soaring_songs_play_threshold（飙升歌曲板块开关/播放量阈值，可选）、"
             + "top_artists_enabled/top_artists_limit/top_artists_change_rate_threshold（热门艺人板块开关/条数/变化率阈值，可选）、"
@@ -383,7 +383,7 @@ public class DmhTrackDataTools {
             + "建议先调用 getCustomizeConfig 获取当前配置，调整后再整体保存。")
     public String saveCustomizeConfig(
             @ToolParam(description = "汇总指标编码列表，可选，如 [1,2,3]", required = false) String summaryMetrics,
-            @ToolParam(description = "展示的平台ID列表，可选，如 [1,2,3]", required = false) String selectedPlatforms,
+            @ToolParam(description = "展示的平台ID列表，可选，如 [86,112]。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐", required = false) String selectedPlatforms,
             @ToolParam(description = "热门歌曲板块开关 true/false，可选", required = false) Boolean topSongsEnabled,
             @ToolParam(description = "热门歌曲展示条数，可选", required = false) Integer topSongsLimit,
             @ToolParam(description = "热门歌曲变化率阈值，可选", required = false) Double topSongsChangeRateThreshold,

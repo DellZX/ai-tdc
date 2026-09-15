@@ -258,3 +258,19 @@ export async function compactContext(sessionId: string, model?: string): Promise
   })
   return res.data as CompactResult
 }
+
+/** 可选对话模型项（后端 ChatModelVo 序列化字段：modelId/label/provider） */
+export interface ChatModelOption {
+  modelId: string
+  label: string
+  provider: string
+}
+
+/**
+ * 拉取可选对话模型列表（后端从百炼动态拉取并按厂商筛选，失败时后端返回内置兜底）。
+ * 调用方自行兜底：返回空数组时用前端静态 CHAT_MODELS。
+ */
+export async function fetchChatModels(): Promise<ChatModelOption[]> {
+  const res = await request.get('/chat/models')
+  return (res.data ?? []) as ChatModelOption[]
+}

@@ -13,17 +13,26 @@ spring:
     name: ai-tdc
   ai:
     openai:
-      # TODO_PROD: 替换为生产独立 MiniMax key(与测试隔离,便于费用归属和限额告警)
-      api-key: TODO_PROD_MINIMAX_KEY
-      base-url: https://api.minimaxi.com/v1
+      # 阿里云百炼:chat 主模型 + embedding 共用(生产建议替换为独立 key 便于费用归属与限额告警)
+      api-key: REDACTED_MINIMAX_API_KEY
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
       # 大模型单次调用超时(含流式读取整段)
       timeout: 3600s
+      # 限流(429)/瞬时错误自动重试:百炼高峰期常见限流,重试 5 次 + 指数退避
+      retry:
+        max-attempts: 5
+        backoff:
+          initial-interval: 2000
+          multiplier: 3
       chat:
         options:
-          model: MiniMax-M3
+          # 主模型
+          model: deepseek-v4.1-flash
       embedding:
         options:
-          model: embo-01
+          # RAG 向量化(1536 维与 pgvector vector(1536) 列对齐)
+          model: text-embedding-v4
+        dimensions: 1536
   # 多数据源:TDC 主库(生产 center-data MySQL) + AI-TDC 业务库(生产 PG,需 pgvector 扩展)
   datasource:
     tdc:
@@ -119,11 +128,10 @@ ai-tdc:
     local-password: disabled
     default-email-suffix: "@taihe.com"
 
-# DeepSeek 备用模型
-deepseek:
-  # TODO_PROD: 生产 key
-  api-key: TODO_PROD_DEEPSEEK_KEY
-  base-url: https://api.deepseek.com
+# 备用对话模型(与主模型同一把百炼 key;主模型失败自动降级到 qwen3.8-flash)
+fallback:
+  api-key: REDACTED_MINIMAX_API_KEY
+  base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
   timeout: 3600s
 
 # 飞书集成

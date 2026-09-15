@@ -587,6 +587,75 @@ public class RagService {
         return "已清空 " + count + " 条文档记录";
     }
 
+    /**
+     * 全量重灌向量：embedding 模型切换后调用，用当前模型对全部已入库分块重建向量。
+     *
+     * <p>入库与查询必须使用同一 embedding 模型，否则新旧向量空间不一致、检索失真。
+     * 逐文件处理：读原分块（content/heading/offset 元信息原样保留）→ 分批 embedding →
+     * 删旧 → 写新。单文件失败记录后继续，最后返回汇总。</p>
+     */
+    public Map<String, Object> reindexAll() {
+        // 按 (kb_id, 文件名) 分组收集待重灌文件，owner_id 取组内最大值（同文件同属主）
+        List<Map<String, Object>> groups = aiTdcJdbc.queryForList(
+            "SELECT kb_id, COALESCE(file_name, source) AS file_name, MAX(owner_id) AS owner_id, COUNT(*) AS chunk_count "
+                + "FROM ai_td_rag_document GROUP BY kb_id, COALESCE(file_name, source) ORDER BY kb_id");
+
+        long totalChunks = 0;
+        int fileCount = 0;
+        List<String> failedFiles = new ArrayList<>();
+        for (Map<String, Object> group : groups) {
+            Long kbId = group.get("kb_id") == null ? null : toLong(group.get("kb_id"));
+            String fileName = String.valueOf(group.get("file_name"));
+            Integer ownerId = group.get("owner_id") == null ? null : toInt(group.get("owner_id"));
+            try {
+                totalChunks += reindexFile(kbId, fileName, ownerId);
+                fileCount++;
+            } catch (Exception e) {
+                log.warn("[RAG] 重灌失败,跳过: kbId={}, file={}, error={}", kbId, fileName, e.getMessage());
+                failedFiles.add(kbId + "/" + fileName);
+            }
+        }
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("total_files", groups.size());
+        summary.put("reindexed_files", fileCount);
+        summary.put("reindexed_chunks", totalChunks);
+        summary.put("failed_files", failedFiles);
+        summary.put("embedding_dimensions", embeddingModel.dimensions());
+        log.info("[RAG] 全量重灌完成: files={}/{}, chunks={}, failed={}",
+            fileCount, groups.size(), totalChunks, failedFiles.size());
+        return summary;
+    }
+
+    /**
+     * 重灌单个文件：读分块 → 用当前 embedding 模型重建向量 → 删旧写新。
+     * 读取与删除都用 COALESCE(file_name, source) 口径，兼容老数据文件名落在 source 列的情况。
+     */
+    private long reindexFile(Long kbId, String fileName, Integer ownerId) {
+        List<Map<String, Object>> rows = aiTdcJdbc.queryForList(
+            "SELECT content, source, chunk_index, heading, start_offset, end_offset "
+                + "FROM ai_td_rag_document WHERE kb_id = ? AND COALESCE(file_name, source) = ? "
+                + "ORDER BY chunk_index",
+            kbId, fileName);
+        if (rows.isEmpty()) {
+            return 0;
+        }
+        // content 入库时已带【标题】前缀，重灌时原样 embed，不再二次拼接
+        List<TextDocument> docs = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            Map<String, String> metadata = new LinkedHashMap<>();
+            metadata.put("source", row.get("source") == null ? "unknown" : String.valueOf(row.get("source")));
+            metadata.put("chunk_index", String.valueOf(toInt(row.get("chunk_index"))));
+            metadata.put("heading", row.get("heading") == null ? "" : String.valueOf(row.get("heading")));
+            metadata.put("start_offset", String.valueOf(toInt(row.get("start_offset"))));
+            metadata.put("end_offset", String.valueOf(toInt(row.get("end_offset"))));
+            docs.add(TextDocument.of(String.valueOf(row.get("content")), metadata));
+        }
+        applyEmbeddings(docs, embedInBatches(docs.stream().map(TextDocument::content).toList()));
+        vectorStore.deleteByKbAndFileName(kbId, fileName);
+        vectorStore.addAll(docs, kbId, ownerId, fileName);
+        return docs.size();
+    }
+
     // ======================== Controller 业务下沉 ========================
 
     /**

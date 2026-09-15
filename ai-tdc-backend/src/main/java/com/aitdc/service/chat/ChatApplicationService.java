@@ -52,14 +52,14 @@ public class ChatApplicationService {
     private static final int CONVERSATION_TURN_LIMIT = 50;
     /** 会话过长提醒事件前缀（前端据此弹出"更换新对话"提醒条，不参与正文展示） */
     private static final String CONVERSATION_TOO_LONG_PREFIX = "conversation_too_long:";
-    /** DeepSeek 模型失败时的降级兜底默认模型（V4 最新）。
+    /** 主模型失败时的降级兜底备用模型（百炼 qwen3.8-flash）。
      *  注意：深度思考（thinking）不是独立模型，通过请求里的 thinking 参数控制（见 attemptStream），
-     *  旧的 deepseek-chat / deepseek-reasoner 已于 2026-07-24 官方停用。 */
-    private static final String DEEPSEEK_CHAT = "deepseek-v4-flash";
+     *  百炼上 deepseek/qwen 系均支持该参数（实测生效）。 */
+    private static final String FALLBACK_CHAT = "qwen3.8-flash";
     private static final com.fasterxml.jackson.databind.ObjectMapper ERROR_MAPPER = new com.fasterxml.jackson.databind.ObjectMapper();
 
     private final ChatClient chatClient;
-    /** 备用模型客户端（DeepSeek）：主模型失败时自动降级 / 深度思考模式使用 */
+    /** 备用模型客户端（百炼 qwen3.8-flash）：主模型失败时自动降级 */
     private final ChatClient fallbackChatClient;
     private final ChatHistoryService chatHistoryService;
     private final ChatRuntimeExecutor chatRuntimeExecutor;
@@ -281,11 +281,11 @@ public class ChatApplicationService {
      *
      * <p>模型路由与自动降级（用户无感知）：
      * <ul>
-     *   <li>用户手动选择 DeepSeek 系模型 → 备用客户端 + 该模型，失败自动退到默认 DeepSeek 模型</li>
-     *   <li>用户选择 MiniMax 系模型 → 主客户端，失败自动降级到默认 DeepSeek 模型重发</li>
+     *   <li>全部模型同走百炼（同一 base-url/key），用户选择的模型名经 options.model 透传主客户端</li>
+     *   <li>首次调用失败 → 自动降级到备用模型 qwen3.8-flash 重发</li>
      * </ul>
      *
-     * <p>“深度思考”（thinking）是与模型解耦的开关，通过 DeepSeek 请求的 thinking 参数（enabled/disabled）
+     * <p>“深度思考”（thinking）是与模型解耦的开关，通过请求的 thinking 参数（enabled/disabled）
      * 控制，不再切换模型（见 attemptStream）。
      *
      * <p>流式链路构造集中在这里, 主方法只做编排。
@@ -300,18 +300,11 @@ public class ChatApplicationService {
                                          Sinks.Many<String> sink,
                                          String modelOverride,
                                          boolean thinking) {
-        boolean deepSeekOverride = modelOverride != null
-            && modelOverride.toLowerCase().startsWith("deepseek");
-
         java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef =
             new java.util.concurrent.atomic.AtomicReference<>();
 
-        // 深度思考通过 thinking 参数控制，不再强制切到某个"推理模型"；
-        // 路由只看用户选的模型属于哪个客户端（deepseek 开头 → 备用客户端，其余 → 主客户端）
-        boolean firstUseFallback = deepSeekOverride;
-        String firstModel = modelOverride;
-
-        attemptStream(0, firstUseFallback, firstModel, thinking, prepared, responseBuilder,
+        // 所有模型统一走主客户端(备用客户端仅作失败降级兜底)
+        attemptStream(0, false, modelOverride, thinking, prepared, responseBuilder,
             sessionId, turnId, userId, startedAt, sink, upstreamRef);
 
         return sink.asFlux().doOnCancel(() -> {
@@ -328,10 +321,10 @@ public class ChatApplicationService {
     /**
      * 发起一次流式调用尝试。
      *
-     * @param attemptNo 尝试序号（0 起）；失败时若 attemptNo=0 统一降级到默认 DeepSeek 模型再试一次
-     * @param useFallback true=备用客户端（DeepSeek），false=主客户端（MiniMax）
+     * @param attemptNo 尝试序号（0 起）；失败时若 attemptNo=0 统一降级到备用模型再试一次
+     * @param useFallback true=备用客户端（qwen3.8-flash），false=主客户端（deepseek-v4.1-flash 默认 + 用户选模型）
      * @param model      模型名；null 表示用客户端默认模型
-     * @param thinking   深度思考开关：true=enabled，false=disabled。仅对 DeepSeek 请求注入 thinking 参数
+     * @param thinking   深度思考开关：true=enabled，false=disabled。deepseek/qwen 系请求注入 thinking 参数
      */
     private void attemptStream(int attemptNo,
                                boolean useFallback,
@@ -377,16 +370,16 @@ public class ChatApplicationService {
                 effectiveModel, thinking, lastResponse.get()
             ))
             .doOnError(error -> {
-                // 首次失败 → 统一降级到默认 DeepSeek 模型重发（用户无感知）
+                // 首次失败 → 统一降级到备用模型 qwen3.8-flash 重发（用户无感知）
                 if (attemptNo == 0) {
-                    log.warn("Model call failed, degrading to default DeepSeek model: sessionId={}, turnId={}, error={}",
+                    log.warn("Model call failed, degrading to fallback model: sessionId={}, turnId={}, error={}",
                         sessionId, turnId, error.getMessage());
                     if (!useFallback) {
                         String notice = "\n\n> ⚠️ 主模型调用失败，已自动切换备用模型重新回答…\n\n";
                         responseBuilder.append(notice);
                         sink.tryEmitNext(notice);
                     }
-                    attemptStream(1, true, DEEPSEEK_CHAT, thinking, prepared, responseBuilder,
+                    attemptStream(1, true, FALLBACK_CHAT, thinking, prepared, responseBuilder,
                         sessionId, turnId, userId, startedAt, sink, upstreamRef);
                     return;
                 }
@@ -404,7 +397,7 @@ public class ChatApplicationService {
         if (model != null && !model.isBlank()) {
             return model;
         }
-        return useFallback ? DEEPSEEK_CHAT : null;
+        return useFallback ? FALLBACK_CHAT : null;
     }
 
     /**
@@ -460,28 +453,26 @@ public class ChatApplicationService {
     /**
      * 把模型名与深度思考开关落到 ChatClient 的请求 options 上。
      *
-     * <p>DeepSeek（备用客户端）通过 openai-java SDK 的 extraBody 注入 thinking 参数
-     * （官方认 thinking={"type":"enabled/disabled"}），与模型选择解耦；
-     * MiniMax（主客户端）不支持该参数，仅设置模型名。
+     * <p>百炼上 deepseek/qwen 系通过 OpenAiChatOptions 的 extraBody 注入 thinking 参数
+     * （{"type":"enabled/disabled"}），与模型选择解耦；其他厂商模型不注入该参数。
      */
     private static void applyModelOptions(
             org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec promptSpec,
             boolean useFallback, String model, boolean thinking) {
-        if (useFallback) {
-            org.springframework.ai.openai.OpenAiChatOptions.Builder builder =
-                org.springframework.ai.openai.OpenAiChatOptions.builder();
-            if (model != null && !model.isBlank()) {
-                builder.model(model);
-            }
-            // deepseek-v4 的思考模式就是 thinking 参数开关，无需切换模型
+        org.springframework.ai.openai.OpenAiChatOptions.Builder builder =
+            org.springframework.ai.openai.OpenAiChatOptions.builder();
+        if (model != null && !model.isBlank()) {
+            builder.model(model);
+        }
+        // 百炼上 deepseek/qwen 系的思考模式由 thinking 参数开关控制(实测两种模型均生效);
+        // 其他厂商(glm/kimi/MiniMax)不注入,避免未知参数兼容性风险
+        String modelLower = model == null ? "" : model.toLowerCase();
+        if (modelLower.startsWith("deepseek") || modelLower.startsWith("qwen")) {
             builder.extraBody(java.util.Map.of("thinking",
                 java.util.Map.of("type", thinking ? "enabled" : "disabled")));
-            // Spring AI 2.0 的 options(...) 泛型要求 ChatOptions.Builder<?>，直接传 builder 而非 builder.build()
-            promptSpec.options(builder);
-        } else if (model != null && !model.isBlank()) {
-            promptSpec.options(
-                org.springframework.ai.chat.prompt.ChatOptions.builder().model(model));
         }
+        // Spring AI 2.0 的 options(...) 泛型要求 ChatOptions.Builder<?>，直接传 builder 而非 builder.build()
+        promptSpec.options(builder);
     }
 
     public List<ChatHistory> history(String sessionId, Integer limit) {

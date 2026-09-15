@@ -48,21 +48,25 @@ export const SKILLS: SkillOption[] = [
 ]
 
 /**
- * 可选模型列表（2026 最新版）。
- * - 默认选中 DeepSeek V4-Flash（费用低、效果稳定，适合测试）。
- * - deepseek-v4-flash / deepseek-v4-pro：DeepSeek V4 系（旧的 deepseek-chat / deepseek-reasoner 已停用）。
- *   "深度思考"不是模型，而是对话框上的独立开关，通过 DeepSeek 请求的 thinking 参数控制（见后端 attemptStream）。
- * - MiniMax-M3 / MiniMax-M2.7 / MiniMax-M2.7-highspeed：MiniMax 系。
- * 后端模型路由见 ChatApplicationService.subscribeStream：
- *   - 以 deepseek 开头 → 备用客户端(DeepSeek api.deepseek.com)
- *   - 其余（MiniMax 系） → 主客户端(MiniMax，base-url api.minimaxi.com)
+ * 可选模型列表（兜底）：页面加载时优先从后端 /chat/models 动态拉取
+ * （后端从百炼按厂商筛选最新模型，DeepSeek/通义千问/智谱GLM/Kimi/MiniMax 各 1-2 个），
+ * 拉取失败或为空时回退到本列表（与后端内置兜底保持一致）。
+ * - 默认选中 DeepSeek-v4.1-flash（费用低、效果稳定）。
+ * - "深度思考"不是模型，而是对话框上的独立开关，通过请求的 thinking 参数控制
+ *   （deepseek/qwen 系模型均生效，见后端 attemptStream）。
+ * - 所有模型统一走百炼主客户端（同一 base-url/key），失败自动降级到备用 qwen3.8-flash。
  */
 export const CHAT_MODELS: { label: string; value: string }[] = [
-  { label: 'DeepSeek V4-Flash（默认）', value: 'deepseek-v4-flash' },
-  { label: 'DeepSeek V4-Pro', value: 'deepseek-v4-pro' },
-  { label: 'MiniMax M3', value: 'MiniMax-M3' },
-  { label: 'MiniMax M2.7', value: 'MiniMax-M2.7' },
-  { label: 'MiniMax M2.7 高速版', value: 'MiniMax-M2.7-highspeed' },
+  { label: 'DeepSeek-v4.1-flash（默认）', value: 'deepseek-v4.1-flash' },
+  { label: 'DeepSeek-v4-pro', value: 'deepseek-v4-pro' },
+  { label: 'Qwen-3.8-max', value: 'qwen3.8-max' },
+  { label: 'Qwen-3.8-flash', value: 'qwen3.8-flash' },
+  { label: 'GLM-5.3', value: 'glm-5.3' },
+  { label: 'GLM-5.2', value: 'glm-5.2' },
+  { label: 'Kimi-k3', value: 'kimi-k3' },
+  { label: 'Kimi-k2.6', value: 'kimi-k2.6' },
+  { label: 'MiniMax-M3', value: 'MiniMax/MiniMax-M3' },
+  { label: 'MiniMax-M2.7', value: 'MiniMax/MiniMax-M2.7' },
 ]
 
 export const AI_AVATAR = '/logo-small-red.png'

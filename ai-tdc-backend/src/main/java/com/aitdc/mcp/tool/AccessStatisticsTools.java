@@ -35,7 +35,7 @@ public class AccessStatisticsTools extends BaseTdcTools {
             + "include_anonymous（是否包含匿名访问，true/false，默认false）")
     public String getAccessOverview(
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "是否包含匿名访问，默认false", required = false) Boolean includeAnonymous) {
         Map<String, String> params = params();
         putIfNotNull(params, "start_date", startDate);
@@ -52,9 +52,9 @@ public class AccessStatisticsTools extends BaseTdcTools {
             + "page_num（页码，默认1）、page_size（每页条数，默认20，最大200）")
     public String queryAccessPages(
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "页面路径关键词，可选", required = false) String keyword,
-            @ToolParam(description = "用户ID，可选", required = false) Integer userId,
+            @ToolParam(description = "用户ID（TDC 后台用户数字ID），可选", required = false) Integer userId,
             @ToolParam(description = "是否包含匿名访问，默认false", required = false) Boolean includeAnonymous,
             @ToolParam(description = "排序字段，可选，如 pv/uv", required = false) String sortField,
             @ToolParam(description = "排序方向 asc/desc，默认desc", required = false) String sortOrder,
@@ -82,12 +82,12 @@ public class AccessStatisticsTools extends BaseTdcTools {
             + "sort_order（asc/desc，默认desc）、page_num（页码，默认1）、page_size（每页条数，默认20，最大200）")
     public String queryAccessApis(
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "接口路径关键词，可选", required = false) String keyword,
             @ToolParam(description = "接口路径，可选", required = false) String apiPath,
             @ToolParam(description = "HTTP方法 GET/POST/PUT/PATCH/DELETE，可选", required = false) String method,
             @ToolParam(description = "状态分类 success/error/4xx/5xx，可选", required = false) String statusClass,
-            @ToolParam(description = "用户ID，可选", required = false) Integer userId,
+            @ToolParam(description = "用户ID（TDC 后台用户数字ID），可选", required = false) Integer userId,
             @ToolParam(description = "是否包含匿名访问，默认false", required = false) Boolean includeAnonymous,
             @ToolParam(description = "排序字段，可选，如调用次数", required = false) String sortField,
             @ToolParam(description = "排序方向 asc/desc，默认desc", required = false) String sortOrder,
@@ -116,7 +116,7 @@ public class AccessStatisticsTools extends BaseTdcTools {
             + "page_num（页码，默认1）、page_size（每页条数，默认20，最大200）")
     public String queryAccessUsers(
             @ToolParam(description = "开始日期 yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期 yyyy-MM-dd，可选", required = false) String endDate,
+            @ToolParam(description = "结束日期 yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "用户名/邮箱关键词，可选", required = false) String keyword,
             @ToolParam(description = "排序字段，可选，如访问次数", required = false) String sortField,
             @ToolParam(description = "排序方向 asc/desc，默认desc", required = false) String sortOrder,

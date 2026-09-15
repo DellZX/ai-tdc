@@ -84,7 +84,6 @@ Write-Host "===== AI-TDC Start =====" -ForegroundColor Cyan
 
 Write-Host "`n[1/4] Cleaning old processes..." -ForegroundColor Cyan
 Stop-PortProcess $BackendPort
-Stop-PortProcess $FrontendPort
 Start-Sleep -Seconds 1
 
 Write-Host "`n[2/4] Preparing environment..." -ForegroundColor Cyan

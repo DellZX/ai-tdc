@@ -431,3 +431,20 @@ WHERE o.name LIKE 'ai-tdc%'
       SELECT 1 FROM backend_role_auth ra
       WHERE ra.role_id = 1 AND ra.auth_id = o.id
   );
+
+-- ---------------------------------------------------------------------------
+-- 8. 本次新增：RAG 全量重灌向量接口（embedding 模型切换后调用，幂等可重放）
+-- ---------------------------------------------------------------------------
+
+-- 8.1 注册 backend_api
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+SELECT '/ai-tdc/rag/reindex', 3, 'RAG 全量重灌向量 (切换 embedding 模型后执行)', NOW(), NOW()
+ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
+
+-- 8.2 关联到 rag 模块 operation
+INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
+SELECT a.id, o.id, NOW(), NOW()
+FROM backend_api a
+JOIN backend_operation o ON o.name = 'ai-tdc:rag'
+WHERE a.pattern = '/ai-tdc/rag/reindex'
+ON DUPLICATE KEY UPDATE updated_at = NOW();

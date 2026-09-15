@@ -309,7 +309,7 @@ public class DynamicApiToolCallback implements ToolCallback {
             properties.set("pathParams", pathParamsProp);
         }
 
-        // params: 查询/请求体参数，开放结构（无独立参数元信息表时的兜底）
+        // params: 查询/请求体参数，开放结构（无独立参数元信息表时的兜底，参数引导由 description 维护）
         ObjectNode paramsProperty = OBJECT_MAPPER.createObjectNode();
         paramsProperty.put("type", "object");
         paramsProperty.put("description", "查询参数或请求体参数键值对，具体字段参见工具描述");

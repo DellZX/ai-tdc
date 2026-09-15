@@ -217,6 +217,13 @@ public class PgVectorStore {
         jdbcTemplate.update("DELETE FROM ai_td_rag_document WHERE kb_id = ?", kbId);
     }
 
+    /** 按知识库 + 文件名删除分块（文件名可能落在 file_name 或 source 列，与读取口径一致用 COALESCE） */
+    public void deleteByKbAndFileName(Long kbId, String fileName) {
+        jdbcTemplate.update(
+            "DELETE FROM ai_td_rag_document WHERE kb_id = ? AND COALESCE(file_name, source) = ?",
+            kbId, fileName);
+    }
+
     public void deleteById(Long id) {
         jdbcTemplate.update("DELETE FROM ai_td_rag_document WHERE id = ?", id);
     }

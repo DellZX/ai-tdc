@@ -92,11 +92,11 @@ public class TrendHotspotTools extends BaseTdcTools {
 
     @Tool(description = "查询音乐平台热搜榜单。"
             + "当用户想看某天音乐平台上的热搜歌曲/歌手时使用。"
-            + "参数：platform（音乐平台编号，必填，1=QQ音乐 3=网易云音乐 8=酷我音乐 9=酷狗音乐）、"
+            + "参数：platform（音乐平台热搜内部编号，必填，1=QQ音乐 3=网易云音乐 8=酷我音乐 9=酷狗音乐；非全局渠道ID，勿与 86/112 等渠道枚举混用）、"
             + "period（日期，格式 yyyy-MM-dd，必填）、"
             + "rank_hour（榜单小时，0-23，可选，不传则取最新一小时）")
     public String getSearchHot(
-            @ToolParam(description = "音乐平台编号：1=QQ音乐 3=网易云音乐 8=酷我音乐 9=酷狗音乐") Integer platform,
+            @ToolParam(description = "音乐平台热搜内部编号：1=QQ音乐、3=网易云音乐、8=酷我音乐、9=酷狗音乐。本接口使用热搜平台内部编号，非全局渠道ID，勿与 86/112 等渠道枚举混用") Integer platform,
             @ToolParam(description = "日期，格式 yyyy-MM-dd，如 2026-08-04") String period,
             @ToolParam(description = "榜单小时（0-23），可选，不传取最新", required = false) Integer rankHour) {
         Map<String, String> params = params();

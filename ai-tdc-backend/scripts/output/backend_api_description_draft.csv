@@ -1,0 +1,523 @@
+﻿id,pattern,http_method_id,现有description,现有描述长度,建议description,处置,参数来源,生成param_desc(参考)
+1,/center-data/backend/user/get,1,查询当前登录用户的详细信息（含用户名、邮箱、手机号、头像与访问令牌）,34,查询当前登录用户的详细信息（含用户名、邮箱、手机号、头像与访问令牌）,跳过（无参数）,路径兜底,(无参数)
+2,/center-data/backend/user/query,1,分页查询后台用户列表，可按用户名筛选,18,分页查询后台用户列表，可按用户名筛选。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; username: 字符串，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; username: 字符串，可选
+3,/center-data/backend/user/enabled-by-ids,3,按ID数组批量启用后台用户,13,按ID数组批量启用后台用户。参数：idsParam: ids(Set<Integer>)(必填),更新（追加参数）,路径兜底,idsParam: ids(Set<Integer>)(必填)
+4,/center-data/backend/user/disabled-by-ids,3,按ID数组批量禁用后台用户,13,按ID数组批量禁用后台用户。参数：idsParam: ids(Set<Integer>)(必填),更新（追加参数）,路径兜底,idsParam: ids(Set<Integer>)(必填)
+5,/center-data/backend/user/remove-by-ids,3,按ID数组批量删除后台用户,13,按ID数组批量删除后台用户。参数：idsParam: ids(Set<Integer>)(必填),更新（追加参数）,路径兜底,idsParam: ids(Set<Integer>)(必填)
+6,/center-data/backend/user/query-direct-group-by-id,1,查询指定用户直接所属的用户组列表,16,查询指定用户直接所属的用户组列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+7,/center-data/backend/user/query-direct-role-by-id,1,查询指定用户直接关联的角色列表,15,查询指定用户直接关联的角色列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+8,/center-data/backend/user/query-direct-menu-by-id,1,查询指定用户直接关联的菜单列表,15,查询指定用户直接关联的菜单列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+9,/center-data/backend/user/query-direct-operation-by-id,1,查询指定用户直接关联的操作权限列表,17,查询指定用户直接关联的操作权限列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+10,/center-data/backend/user/auth,3,为指定用户分配用户组、角色、菜单与操作权限（全量覆盖式授权）,30,为指定用户分配用户组、角色、菜单与操作权限（全量覆盖式授权）。参数：authParam: id(Integer)(必填); groupIds(Set<Integer>); roleIds(Set<Integer>); menuIds(Set<Integer>); operationIds(Set<Integer>),更新（追加参数）,路径兜底,authParam: id(Integer)(必填); groupIds(Set<Integer>); roleIds(Set<Integer>); menuIds(Set<Integer>); operationIds(Set<Integer>)
+11,/center-data/backend/user/has-role,1,判断当前登录用户是否拥有指定角色,16,判断当前登录用户是否拥有指定角色。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+12,/center-data/backend/group/get-by-id,1,按ID查询用户组详情,10,按ID查询用户组详情。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+13,/center-data/backend/group/query-tree,1,查询用户组树形结构（含层级关系）,16,查询用户组树形结构（含层级关系）,跳过（无参数）,路径兜底,(无参数)
+14,/center-data/backend/group/remove-by-ids,3,按ID数组批量删除用户组及其关联关系,18,按ID数组批量删除用户组及其关联关系。参数：idsParam: ids(Set<Integer>)(必填),更新（追加参数）,路径兜底,idsParam: ids(Set<Integer>)(必填)
+15,/center-data/backend/group/add,3,新增用户组（含父级、名称、描述）,16,新增用户组（含父级、名称、描述）。参数：addParam: parentId(int)(必填); name(String)(必填); description(String),更新（追加参数）,路径兜底,addParam: parentId(int)(必填); name(String)(必填); description(String)
+16,/center-data/backend/group/edit-by-id,3,按ID编辑用户组信息,10,按ID编辑用户组信息。参数：editByIdParam: id(int)(必填),更新（追加参数）,路径兜底,editByIdParam: id(int)(必填)
+17,/center-data/backend/group/query-direct-role-by-id,1,查询指定用户组直接关联的角色列表,16,查询指定用户组直接关联的角色列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+18,/center-data/backend/group/query-direct-menu-by-id,1,查询指定用户组直接关联的菜单列表,16,查询指定用户组直接关联的菜单列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+19,/center-data/backend/group/query-direct-operation-by-id,1,查询指定用户组直接关联的操作权限列表,18,查询指定用户组直接关联的操作权限列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+20,/center-data/backend/group/auth,3,为指定用户组分配角色、菜单与操作权限（全量覆盖式授权）,27,为指定用户组分配角色、菜单与操作权限（全量覆盖式授权）。参数：authParam: id(Integer)(必填); roleIds(Set<Integer>); menuIds(Set<Integer>); operationIds(Set<Integer>),更新（追加参数）,路径兜底,authParam: id(Integer)(必填); roleIds(Set<Integer>); menuIds(Set<Integer>); operationIds(Set<Integer>)
+21,/center-data/backend/role/get-by-id,1,按ID查询角色详情,9,按ID查询角色详情。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+22,/center-data/backend/role/query-tree,1,查询角色树形结构（含层级关系）,15,查询角色树形结构（含层级关系）,跳过（无参数）,路径兜底,(无参数)
+23,/center-data/backend/role/remove-by-ids,3,按ID数组批量删除角色及其关联关系,17,按ID数组批量删除角色及其关联关系。参数：idsParam: ids(Set<Integer>)(必填),更新（追加参数）,路径兜底,idsParam: ids(Set<Integer>)(必填)
+24,/center-data/backend/role/add,3,新增角色（含父级、名称）,12,新增角色（含父级、名称）。参数：addParam: parentId(int)(必填); name(String)(必填); description(String),更新（追加参数）,路径兜底,addParam: parentId(int)(必填); name(String)(必填); description(String)
+25,/center-data/backend/role/edit-by-id,3,按ID编辑角色信息,9,按ID编辑角色信息。参数：editByIdParam: id(int)(必填),更新（追加参数）,路径兜底,editByIdParam: id(int)(必填)
+26,/center-data/backend/role/query-direct-menu-by-id,1,查询指定角色直接关联的菜单列表,15,查询指定角色直接关联的菜单列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+27,/center-data/backend/role/query-direct-operation-by-id,1,查询指定角色直接关联的操作权限列表,17,查询指定角色直接关联的操作权限列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+28,/center-data/backend/role/auth,3,为指定角色分配菜单与操作权限（全量覆盖式授权）,23,为指定角色分配菜单与操作权限（全量覆盖式授权）。参数：authParam: id(Integer)(必填); menuIds(Set<Integer>); operationIds(Set<Integer>),更新（追加参数）,路径兜底,authParam: id(Integer)(必填); menuIds(Set<Integer>); operationIds(Set<Integer>)
+29,/center-data/backend/menu/query-current-tree,1,查询当前登录用户可见的菜单树（用于前端导航）,22,查询当前登录用户可见的菜单树（用于前端导航）,跳过（无参数）,路径兜底,(无参数)
+30,/center-data/backend/menu/get-by-id,1,按ID查询菜单详情,9,按ID查询菜单详情。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+31,/center-data/backend/menu/query-tree,1,查询全部菜单树形结构,10,查询全部菜单树形结构,跳过（无参数）,路径兜底,(无参数)
+32,/center-data/backend/menu/remove-by-ids,3,按ID数组批量删除菜单及其关联关系,17,按ID数组批量删除菜单及其关联关系。参数：idsParam: ids(Set<Integer>)(必填),更新（追加参数）,路径兜底,idsParam: ids(Set<Integer>)(必填)
+33,/center-data/backend/menu/add,3,新增菜单（含父级、名称）,12,新增菜单（含父级、名称）。参数：addParam: parentId(int)(必填); path(String)(必填); name(String)(必填); icon(String); leaf(boolean)(必填); position(int)(必填); description(String),更新（追加参数）,路径兜底,addParam: parentId(int)(必填); path(String)(必填); name(String)(必填); icon(String); leaf(boolean)(必填); position(int)(必填); description(String)
+34,/center-data/backend/menu/edit-by-id,3,按ID编辑菜单信息,9,按ID编辑菜单信息。参数：editByIdParam: id(int)(必填),更新（追加参数）,路径兜底,editByIdParam: id(int)(必填)
+35,/center-data/backend/operation/get-by-id,1,按ID查询操作权限详情,11,按ID查询操作权限详情。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+36,/center-data/backend/operation/query-tree,1,查询操作权限树形结构,10,查询操作权限树形结构,跳过（无参数）,路径兜底,(无参数)
+37,/center-data/backend/operation/remove-by-ids,3,按ID数组批量删除操作权限及其关联关系,19,按ID数组批量删除操作权限及其关联关系。参数：idsParam: ids(Set<Integer>)(必填),更新（追加参数）,路径兜底,idsParam: ids(Set<Integer>)(必填)
+38,/center-data/backend/operation/add,3,新增操作权限（含父级、名称）,14,新增操作权限（含父级、名称）。参数：addParam: parentId(int)(必填); name(String)(必填); description(String),更新（追加参数）,路径兜底,addParam: parentId(int)(必填); name(String)(必填); description(String)
+39,/center-data/backend/operation/edit-by-id,3,按ID编辑操作权限信息,11,按ID编辑操作权限信息。参数：editByIdParam: id(int)(必填),更新（追加参数）,路径兜底,editByIdParam: id(int)(必填)
+40,/center-data/backend/api/query,1,分页查询接口清单，可按URL路径与HTTP方法筛选,25,分页查询接口清单，可按URL路径与HTTP方法筛选。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; pattern: 字符串，可选; http_method_id: ID，默认0,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; pattern: 字符串，可选; http_method_id: ID，默认0
+41,/center-data/backend/api/remove-by-ids,6,按ID数组批量删除接口记录,13,按ID数组批量删除接口记录,未匹配,,
+42,/center-data/backend/api/add,3,新增接口记录（URL路径、HTTP方法、描述）,23,新增接口记录（URL路径、HTTP方法、描述）。参数：addParam: pattern(String)(必填); httpMethodId(int)(必填); description(String),更新（追加参数）,路径兜底,addParam: pattern(String)(必填); httpMethodId(int)(必填); description(String)
+43,/center-data/backend/api/query-operation-by-id,1,查询指定接口关联的操作权限列表,15,查询指定接口关联的操作权限列表。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+44,/center-data/backend/api/auth,3,为指定接口分配操作权限（全量覆盖式授权）,20,为指定接口分配操作权限（全量覆盖式授权）。参数：authParam: id(Integer)(必填); operationIds(Set<Integer>)(必填),更新（追加参数）,路径兜底,authParam: id(Integer)(必填); operationIds(Set<Integer>)(必填)
+45,/center-data/backend/sub-cp-import-mgt/query,1,按年份与CP查询子CP引入管理列表,17,按年份与CP查询子CP引入管理列表。参数：year: 参数，可选; cp_id: ID,更新（追加参数）,路径兜底,year: 参数，可选; cp_id: ID
+46,/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id,1,按CP与子CP查询引入管理详情,15,按CP与子CP查询引入管理详情。参数：cp_id: ID; sub_cp_id: ID,更新（追加参数）,路径兜底,cp_id: ID; sub_cp_id: ID
+47,/center-data/backend/sub-cp-import-mgt/get-sub-cp,1,按CP与子CP查询子CP基础信息,16,按CP与子CP查询子CP基础信息。参数：cp_id: ID; sub_cp_id: ID,更新（追加参数）,路径兜底,cp_id: ID; sub_cp_id: ID
+48,/center-data/backend/sub-cp-import-mgt,3,新增子CP引入记录（级别、引入日期、部门类型、负责人）,27,新增子CP引入记录（级别、引入日期、部门类型、负责人）。参数：addSubCpImportParam: cpId(int)(必填); subCpId(int)(必填); lvl(Integer); importDate(LocalDate)(必填); deptType(int)(必填); userId(int)(必填),更新（追加参数）,路径兜底,addSubCpImportParam: cpId(int)(必填); subCpId(int)(必填); lvl(Integer); importDate(LocalDate)(必填); deptType(int)(必填); userId(int)(必填)
+49,/center-data/backend/sub-cp-import-mgt/query-user,1,查询可指派的负责人用户列表,13,查询可指派的负责人用户列表,跳过（无参数）,路径兜底,(无参数)
+50,/center-data/backend/sub-cp-play-data/query-sp-id,1,查询引入CP播放数据可用的渠道（SP）ID列表,23,查询引入CP播放数据可用的渠道（SP）ID列表,跳过（无参数）,路径兜底,(无参数)
+51,/center-data/backend/sub-cp-play-data/query-mth-play-cnt,1,按月查询子CP播放量汇总（可按渠道、子CP、月份区间与引入月份区间筛选）,36,按月查询子CP播放量汇总（可按渠道、子CP、月份区间与引入月份区间筛选）。参数：src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选,更新（追加参数）,路径兜底,src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选
+52,/center-data/backend/sub-cp-play-data/query-cp-detail,1,分页查询引入CP播放数据的CP维度明细,19,分页查询引入CP播放数据的CP维度明细。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选
+53,/center-data/backend/sub-cp-play-data/query-track-detail,1,分页查询引入CP播放数据的歌曲维度明细,19,分页查询引入CP播放数据的歌曲维度明细。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选
+54,/center-data/backend/sub-cp-play-data/export-cp-detail,1,导出引入CP播放数据的CP维度明细Excel,22,导出引入CP播放数据的CP维度明细Excel。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选
+55,/center-data/backend/sub-cp-play-data/export-track-detail,1,导出引入CP播放数据的歌曲维度明细Excel,22,导出引入CP播放数据的歌曲维度明细Excel。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; src: 整数; cp_id: ID; sub_cp_id_arr: 参数，可选; sp_id_arr: 参数，可选; min_year_mth: 参数，可选; max_year_mth: 参数，可选; min_import_year_mth: 参数，可选; max_import_year_mth: 参数，可选
+56,/center-data/backend/track-mkt-kpi/new/query-year-data,1,按年份查询新歌营销KPI数据列表（可按平台、歌曲名、部门筛选）,31,按年份查询新歌营销KPI数据列表（可按平台、歌曲名、部门筛选）。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+57,/center-data/backend/track-mkt-kpi/new/query-data,1,不限年份查询新歌营销KPI数据列表（平台整体统计口径）,27,不限年份查询新歌营销KPI数据列表（平台整体统计口径）。参数：plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+58,/center-data/backend/track-mkt-kpi/new/query-year-prog,1,按年份查询新歌营销KPI完成度进度（含进度比例等汇总统计）,29,按年份查询新歌营销KPI完成度进度（含进度比例等汇总统计）。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+59,/center-data/backend/track-mkt-kpi/new/query-prog,1,不限年份查询新歌营销KPI完成度进度,18,不限年份查询新歌营销KPI完成度进度。参数：plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+60,/center-data/backend/track-mkt-kpi/new/export-year-data,1,导出指定年份的新歌营销KPI数据Excel,21,导出指定年份的新歌营销KPI数据Excel。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+61,/center-data/backend/track-mkt-kpi/new/export-data,1,导出新歌营销KPI数据Excel（不限年份）,22,导出新歌营销KPI数据Excel（不限年份）。参数：plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+62,/center-data/backend/track-mkt-kpi/new/get-year-detail,1,按年份查询单曲的新歌营销KPI详情,17,按年份查询单曲的新歌营销KPI详情。参数：year: 参数; plat_id: 平台ID; asset_id: ID,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; asset_id: ID
+63,/center-data/backend/track-mkt-kpi/new/get-mkt-date-range-cnt,1,查询新歌营销歌曲的营销日期范围数量统计,19,查询新歌营销歌曲的营销日期范围数量统计。参数：asset_id: ID,更新（追加参数）,路径兜底,asset_id: ID
+64,/center-data/backend/track-mkt-kpi/new/get-detail,1,按idx序号查询新歌营销歌曲的单条KPI明细,22,按idx序号查询新歌营销歌曲的单条KPI明细。参数：plat_id: 平台ID; asset_id: ID; idx: 整数,更新（追加参数）,路径兜底,plat_id: 平台ID; asset_id: ID; idx: 整数
+65,/center-data/backend/track-mkt-kpi/new/export-year-detail,1,导出指定年份的新歌营销单曲KPI详情Excel,23,导出指定年份的新歌营销单曲KPI详情Excel。参数：year: 参数; plat_id: 平台ID; asset_id: ID,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; asset_id: ID
+66,/center-data/backend/track-mkt-kpi/new/export-detail,1,导出新歌营销单曲KPI明细Excel,18,导出新歌营销单曲KPI明细Excel。参数：plat_id: 平台ID; asset_id: ID; idx: 整数,更新（追加参数）,路径兜底,plat_id: 平台ID; asset_id: ID; idx: 整数
+67,/center-data/backend/track-mkt-kpi/new/query-mgt,1,按年份查询新歌营销KPI管理列表（可管理/编辑视图）,26,按年份查询新歌营销KPI管理列表（可管理/编辑视图）。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+68,/center-data/backend/track-mkt-kpi/new/get-by-asset-id,1,按asset_id查询新歌营销KPI单条记录,22,按asset_id查询新歌营销KPI单条记录。参数：asset_id: ID; year: 参数,更新（追加参数）,路径兜底,asset_id: ID; year: 参数
+69,/center-data/backend/track-mkt-kpi/new/get-track-mkt-by-asset-id,1,按asset_id查询新歌营销基础信息（不含KPI指标）,28,按asset_id查询新歌营销基础信息（不含KPI指标）。参数：asset_id: ID,更新（追加参数）,路径兜底,asset_id: ID
+70,/center-data/backend/track-mkt-kpi/new/remove-by-asset-id-arr,6,按asset_id数组批量删除新歌营销KPI记录,24,按asset_id数组批量删除新歌营销KPI记录。参数：assetIdArrParam: assetIdArr(Set<String>)(必填),更新（追加参数）,路径兜底,assetIdArrParam: assetIdArr(Set<String>)(必填)
+71,/center-data/backend/track-mkt-kpi/new/edit-by-asset-id,4,按asset_id编辑新歌营销KPI记录（平台曲目、营销日期、推广费用）,36,按asset_id编辑新歌营销KPI记录（平台曲目、营销日期、推广费用）。参数：editByAssetIdParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDateArr(Set<LocalDate>)(必填); year(Year)(必填); promoCost(BigDecimal),更新（追加参数）,路径兜底,editByAssetIdParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDateArr(Set<LocalDate>)(必填); year(Year)(必填); promoCost(BigDecimal)
+72,/center-data/backend/track-mkt-kpi/new,3,新增新歌营销KPI记录,11,新增新歌营销KPI记录。参数：addNewTrackMktKpiParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDate(LocalDate)(必填); year(Year)(必填); promoCost(BigDecimal),更新（追加参数）,路径兜底,addNewTrackMktKpiParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDate(LocalDate)(必填); year(Year)(必填); promoCost(BigDecimal)
+73,/center-data/backend/track-mkt-kpi/new/upload-acct-detail,3,上传新歌营销账号明细文件,12,上传新歌营销账号明细文件。参数：asset_id: ID; file: 上传的文件,更新（追加参数）,路径兜底,asset_id: ID; file: 上传的文件
+74,/center-data/backend/track-mkt-kpi/new/remove-acct-detail,6,删除新歌营销账号明细,10,删除新歌营销账号明细。参数：assetIdParam: assetId(String)(必填),更新（追加参数）,路径兜底,assetIdParam: assetId(String)(必填)
+75,/center-data/backend/track-mkt-kpi/new/query-acct-detail,1,查询新歌营销账号明细列表,12,查询新歌营销账号明细列表。参数：asset_id: ID,更新（追加参数）,路径兜底,asset_id: ID
+76,/center-data/backend/track-mkt-kpi/old/query-year-data,1,按年份查询老歌营销KPI数据列表（可按平台、歌曲名、部门筛选）,31,按年份查询老歌营销KPI数据列表（可按平台、歌曲名、部门筛选）。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+77,/center-data/backend/track-mkt-kpi/old/query-data,1,不限年份查询老歌营销KPI数据列表（平台整体统计口径）,27,不限年份查询老歌营销KPI数据列表（平台整体统计口径）。参数：plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+78,/center-data/backend/track-mkt-kpi/old/query-year-prog,1,按年份查询老歌营销KPI完成度进度（含进度比例等汇总统计）,29,按年份查询老歌营销KPI完成度进度（含进度比例等汇总统计）。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+79,/center-data/backend/track-mkt-kpi/old/query-prog,1,不限年份查询老歌营销KPI完成度进度,18,不限年份查询老歌营销KPI完成度进度。参数：plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+80,/center-data/backend/track-mkt-kpi/old/export-year-data,1,导出指定年份的老歌营销KPI数据Excel,21,导出指定年份的老歌营销KPI数据Excel。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+81,/center-data/backend/track-mkt-kpi/old/export-data,1,导出老歌营销KPI数据Excel（不限年份）,22,导出老歌营销KPI数据Excel（不限年份）。参数：plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+82,/center-data/backend/track-mkt-kpi/old/get-year-detail,1,按年份查询单曲的老歌营销KPI详情,17,按年份查询单曲的老歌营销KPI详情。参数：year: 参数; plat_id: 平台ID; asset_id: ID,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; asset_id: ID
+83,/center-data/backend/track-mkt-kpi/old/get-mkt-date-range-cnt,1,查询老歌营销歌曲的营销日期范围数量统计,19,查询老歌营销歌曲的营销日期范围数量统计。参数：asset_id: ID,更新（追加参数）,路径兜底,asset_id: ID
+84,/center-data/backend/track-mkt-kpi/old/get-detail,1,按idx序号查询老歌营销歌曲的单条KPI明细,22,按idx序号查询老歌营销歌曲的单条KPI明细。参数：plat_id: 平台ID; asset_id: ID; idx: 整数,更新（追加参数）,路径兜底,plat_id: 平台ID; asset_id: ID; idx: 整数
+85,/center-data/backend/track-mkt-kpi/old/export-year-detail,1,导出指定年份的老歌营销单曲KPI详情Excel,23,导出指定年份的老歌营销单曲KPI详情Excel。参数：year: 参数; plat_id: 平台ID; asset_id: ID,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; asset_id: ID
+86,/center-data/backend/track-mkt-kpi/old/export-detail,1,导出老歌营销单曲KPI明细Excel,18,导出老歌营销单曲KPI明细Excel。参数：plat_id: 平台ID; asset_id: ID; idx: 整数,更新（追加参数）,路径兜底,plat_id: 平台ID; asset_id: ID; idx: 整数
+87,/center-data/backend/track-mkt-kpi/old/query-mgt,1,按年份查询老歌营销KPI管理列表（可管理/编辑视图）,26,按年份查询老歌营销KPI管理列表（可管理/编辑视图）。参数：year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选,更新（追加参数）,路径兜底,year: 参数; plat_id: 平台ID; track_name: 字符串，可选; dept_id: ID，可选
+88,/center-data/backend/track-mkt-kpi/old/get-by-asset-id,1,按asset_id查询老歌营销KPI单条记录,22,按asset_id查询老歌营销KPI单条记录。参数：asset_id: ID; year: 参数,更新（追加参数）,路径兜底,asset_id: ID; year: 参数
+89,/center-data/backend/track-mkt-kpi/old/get-track-mkt-by-asset-id,1,按asset_id查询老歌营销基础信息（不含KPI指标）,28,按asset_id查询老歌营销基础信息（不含KPI指标）。参数：asset_id: ID,更新（追加参数）,路径兜底,asset_id: ID
+90,/center-data/backend/track-mkt-kpi/old/remove-by-asset-id-arr,6,按asset_id数组批量删除老歌营销KPI记录,24,按asset_id数组批量删除老歌营销KPI记录。参数：assetIdArrParam: assetIdArr(Set<String>)(必填),更新（追加参数）,路径兜底,assetIdArrParam: assetIdArr(Set<String>)(必填)
+91,/center-data/backend/track-mkt-kpi/old/edit-by-asset-id,4,按asset_id编辑老歌营销KPI记录（平台曲目、营销日期、推广费用）,36,按asset_id编辑老歌营销KPI记录（平台曲目、营销日期、推广费用）。参数：editByAssetIdParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDateArr(Set<LocalDate>)(必填); year(Year)(必填); promoCost(BigDecimal),更新（追加参数）,路径兜底,editByAssetIdParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDateArr(Set<LocalDate>)(必填); year(Year)(必填); promoCost(BigDecimal)
+92,/center-data/backend/track-mkt-kpi/old,3,新增老歌营销KPI记录,11,新增老歌营销KPI记录。参数：addOldTrackMktKpiParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDate(LocalDate)(必填); year(Year)(必填); promoCost(BigDecimal),更新（追加参数）,路径兜底,addOldTrackMktKpiParam: assetId(String)(必填); platTrackArr(List<PlatTrackParam>)(必填); platTrackArr.platId(int); platTrackArr.thirdIdArr(Set<String>); mktDate(LocalDate)(必填); year(Year)(必填); promoCost(BigDecimal)
+93,/center-data/backend/track-mkt-kpi/old/upload-acct-detail,3,上传老歌营销账号明细文件,12,上传老歌营销账号明细文件。参数：asset_id: ID; file: 上传的文件,更新（追加参数）,路径兜底,asset_id: ID; file: 上传的文件
+94,/center-data/backend/track-mkt-kpi/old/remove-acct-detail,6,删除老歌营销账号明细,10,删除老歌营销账号明细。参数：assetIdParam: assetId(String)(必填),更新（追加参数）,路径兜底,assetIdParam: assetId(String)(必填)
+95,/center-data/backend/track-mkt-kpi/old/query-acct-detail,1,查询老歌营销账号明细列表,12,查询老歌营销账号明细列表。参数：asset_id: ID,更新（追加参数）,路径兜底,asset_id: ID
+96,/center-data/backend/track-mkt-kpi/query-third-track-by-asset-id-and-plat-id,1,按asset_id与平台查询第三方歌曲信息,21,按asset_id与平台查询第三方歌曲信息。参数：asset_id: ID; plat_id: 平台ID,更新（追加参数）,路径兜底,asset_id: ID; plat_id: 平台ID
+97,/center-data/backend/track-mkt-kpi/query-dept,1,查询营销KPI可用的部门下拉列表,16,查询营销KPI可用的部门下拉列表,跳过（无参数）,路径兜底,(无参数)
+98,/center-data/backend/auth/query,1,查询当前登录用户拥有的权限标识集合,17,查询当前登录用户拥有的权限标识集合,跳过（无参数）,路径兜底,(无参数)
+99,/center-data/backend/api/get-by-id,1,按ID查询接口详情,9,按ID查询接口详情。参数：id: 整数,更新（追加参数）,路径兜底,id: 整数
+100,/center-data/backend/api/query-http-method,1,查询HTTP方法枚举字典（1=GET、2=HEAD、3=POST、4=PUT、5=PATCH、6=DELETE、7=OPTIONS）,66,查询HTTP方法枚举字典（1=GET、2=HEAD、3=POST、4=PUT、5=PATCH、6=DELETE、7=OPTIONS）,跳过（无参数）,路径兜底,(无参数)
+101,/center-data/backend/artist/tme-radar/list,1,TME雷达-艺人列表查询,12,TME雷达-艺人列表查询。参数：type: 字符串，默认search; keyword: 关键词，模糊匹配,更新（追加参数）,路径兜底,type: 字符串，默认search; keyword: 关键词，模糊匹配
+102,/center-data/backend/artist/tme-radar/detail,1,TME雷达-艺人详情查询,12,TME雷达-艺人详情查询。参数：type: 字符串; third_id: ID; date: 字符串，可选; time_interval: 整数，默认90,更新（追加参数）,路径兜底,type: 字符串; third_id: ID; date: 字符串，可选; time_interval: 整数，默认90
+103,/center-data/backend/artist/tme-radar/song-detail,1,TME雷达-歌曲详情查询,12,TME雷达-歌曲详情查询。参数：tab: 字符串; tme_id: ID; time_dimension: 字符串，默认日维度; sub_tab: 字符串，可选; date: 字符串，可选; time_interval: 整数，默认7; platform: 字符串，默认tme; cycle: 字符串，默认day,更新（追加参数）,路径兜底,tab: 字符串; tme_id: ID; time_dimension: 字符串，默认日维度; sub_tab: 字符串，可选; date: 字符串，可选; time_interval: 整数，默认7; platform: 字符串，默认tme; cycle: 字符串，默认day
+105,/center-data/backend/artist/tme-radar/song-promotion-music-trend,1,TME雷达-歌曲推广音乐趋势,14,TME雷达-歌曲推广音乐趋势。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7; platform: 字符串，默认tme; cycle: 字符串，默认day,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7; platform: 字符串，默认tme; cycle: 字符串，默认day
+106,/center-data/backend/artist/tme-radar/song-promotion-music-overview,1,TME雷达-歌曲推广音乐总览,14,TME雷达-歌曲推广音乐总览。参数：tme_id: ID; date: 字符串，可选; platform: 字符串，默认tme,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; platform: 字符串，默认tme
+107,/center-data/backend/artist/tme-radar/song-promotion-video-trend,1,TME雷达-歌曲推广视频趋势,14,TME雷达-歌曲推广视频趋势。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+108,/center-data/backend/artist/tme-radar/song-promotion-video-top-videos,1,TME雷达-歌曲推广热门视频,14,TME雷达-歌曲推广热门视频。参数：tme_id: ID; date: 字符串，可选,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选
+111,/center-data/backend/artist/tme-radar/song-promotion-longtail-trend,1,TME雷达-歌曲推广长尾趋势,14,TME雷达-歌曲推广长尾趋势。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+112,/center-data/backend/artist/tme-radar/song-basic-info,1,TME雷达-歌曲基础信息,12,TME雷达-歌曲基础信息。参数：tme_id: ID,更新（追加参数）,路径兜底,tme_id: ID
+113,/center-data/backend/artist/tme-radar/song-chart-records,1,TME雷达-歌曲榜单记录,12,TME雷达-歌曲榜单记录。参数：tme_id: ID; date: 字符串，可选,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选
+114,/center-data/backend/artist/tme-radar/song-quick-stats,1,TME雷达-歌曲快速统计,12,TME雷达-歌曲快速统计。参数：tme_id: ID; date: 字符串，可选,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选
+115,/center-data/backend/artist/tme-radar/song-heat-stats,1,TME雷达-歌曲热度统计,12,TME雷达-歌曲热度统计。参数：tme_id: ID; date: 字符串，可选,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选
+116,/center-data/backend/artist/tme-radar/song-trend-data,1,TME雷达-歌曲趋势数据,12,TME雷达-歌曲趋势数据。参数：tme_id: ID; date: 字符串，可选,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选
+117,/center-data/backend/artist/tme-radar/song-platform-trend,1,TME雷达-歌曲平台趋势,12,TME雷达-歌曲平台趋势。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+118,/center-data/backend/artist/tme-radar/song-rank-trend,1,TME雷达-歌曲排名趋势,12,TME雷达-歌曲排名趋势。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+119,/center-data/backend/artist/tme-radar/song-play-source,1,TME雷达-歌曲播放来源,12,TME雷达-歌曲播放来源。参数：tme_id: ID; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; time_interval: 整数，默认7
+120,/center-data/backend/artist/tme-radar/song-profile-gender,1,TME雷达-歌曲用户画像性别,14,TME雷达-歌曲用户画像性别。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+121,/center-data/backend/artist/tme-radar/song-profile-age,1,TME雷达-歌曲用户画像年龄,14,TME雷达-歌曲用户画像年龄。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+122,/center-data/backend/artist/tme-radar/song-profile-education,1,TME雷达-歌曲用户画像学历,14,TME雷达-歌曲用户画像学历。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+123,/center-data/backend/artist/tme-radar/song-profile-occupation,1,TME雷达-歌曲用户画像职业,14,TME雷达-歌曲用户画像职业。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+124,/center-data/backend/artist/tme-radar/song-profile-region,1,TME雷达-歌曲用户画像地区,14,TME雷达-歌曲用户画像地区。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+125,/center-data/backend/artist/tme-radar/song-profile-city,1,TME雷达-歌曲用户画像城市,14,TME雷达-歌曲用户画像城市。参数：tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7,更新（追加参数）,路径兜底,tme_id: ID; date: 字符串，可选; time_interval: 整数，默认7
+126,/center-data/backend/artist/tme-radar/artist-profile-gender,1,TME雷达-艺人用户画像性别,14,TME雷达-艺人用户画像性别。参数：third_id: ID; date: 字符串，可选; time_interval: 整数，默认90,更新（追加参数）,路径兜底,third_id: ID; date: 字符串，可选; time_interval: 整数，默认90
+127,/center-data/backend/artist/tme-radar/artist-profile-age,1,TME雷达-艺人用户画像年龄,14,TME雷达-艺人用户画像年龄。参数：third_id: ID; date: 字符串，可选; time_interval: 整数，默认90,更新（追加参数）,路径兜底,third_id: ID; date: 字符串，可选; time_interval: 整数，默认90
+128,/center-data/backend/artist/tme-radar/artist-profile-education,1,TME雷达-艺人用户画像学历,14,TME雷达-艺人用户画像学历。参数：third_id: ID; date: 字符串，可选; time_interval: 整数，默认90,更新（追加参数）,路径兜底,third_id: ID; date: 字符串，可选; time_interval: 整数，默认90
+129,/center-data/backend/artist/tme-radar/artist-profile-occupation,1,TME雷达-艺人用户画像职业,14,TME雷达-艺人用户画像职业。参数：third_id: ID; date: 字符串，可选; time_interval: 整数，默认90,更新（追加参数）,路径兜底,third_id: ID; date: 字符串，可选; time_interval: 整数，默认90
+130,/center-data/backend/artist/tme-radar/artist-profile-region,1,TME雷达-艺人用户画像地区,14,TME雷达-艺人用户画像地区。参数：third_id: ID; date: 字符串，可选; time_interval: 整数，默认90,更新（追加参数）,路径兜底,third_id: ID; date: 字符串，可选; time_interval: 整数，默认90
+131,/center-data/backend/artist/tme-radar/artist-profile-city,1,TME雷达-艺人用户画像城市,14,TME雷达-艺人用户画像城市。参数：third_id: ID; date: 字符串，可选; time_interval: 整数，默认90,更新（追加参数）,路径兜底,third_id: ID; date: 字符串，可选; time_interval: 整数，默认90
+132,/center-data/backend/artist/tme-radar/queue-status,1,TME雷达-队列状态,10,TME雷达-队列状态,跳过（无参数）,路径兜底,(无参数)
+133,/center-data/backend/copyright-kpi/center-kpi/workbench/summary,1,版权KPI-工作台汇总,11,版权KPI-工作台汇总。参数：year: 整数，可选; mode: 字符串，可选,更新（追加参数）,路径兜底,year: 整数，可选; mode: 字符串，可选
+134,/center-data/backend/copyright-kpi/center-kpi/workbench/overall-month-compare,1,版权KPI-整体月度对比,12,版权KPI-整体月度对比。参数：year: 整数，可选; mode: 字符串，可选,更新（追加参数）,路径兜底,year: 整数，可选; mode: 字符串，可选
+135,/center-data/backend/copyright-kpi/center-kpi/workbench/track-release-play-compare,1,版权KPI-歌曲发行播放对比,14,版权KPI-歌曲发行播放对比。参数：year: 整数，可选; mode: 字符串，可选,更新（追加参数）,路径兜底,year: 整数，可选; mode: 字符串，可选
+136,/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-month-table,1,版权KPI-业务线月度表,12,版权KPI-业务线月度表。参数：year: 整数; mode: 字符串; biz_line: 整数，可选,更新（追加参数）,路径兜底,year: 整数; mode: 字符串; biz_line: 整数，可选
+137,/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-share,1,版权KPI-业务线份额,11,版权KPI-业务线份额。参数：year: 整数，可选; mode: 字符串，可选,更新（追加参数）,路径兜底,year: 整数，可选; mode: 字符串，可选
+138,/center-data/backend/copyright-kpi/center-kpi/detail/totals,1,版权KPI-明细汇总,10,版权KPI-明细汇总。参数：start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选,更新（追加参数）,路径兜底,start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选
+139,/center-data/backend/copyright-kpi/center-kpi/owners,1,版权KPI-权益人列表,11,版权KPI-权益人列表。参数：start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选,更新（追加参数）,路径兜底,start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选
+140,/center-data/backend/copyright-kpi/center-kpi/detail/sub-cp-options,1,版权KPI-子CP选项,11,版权KPI-子CP选项。参数：keyword: 关键词，模糊匹配,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配
+141,/center-data/backend/copyright-kpi/center-kpi/detail/owner-points,1,版权KPI-权益人点图,11,版权KPI-权益人点图。参数：start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选; owner_ids: ID数组，可选,更新（追加参数）,路径兜底,start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选; owner_ids: ID数组，可选
+142,/center-data/backend/copyright-kpi/center-kpi/song-table,1,版权KPI-歌曲表,9,版权KPI-歌曲表。参数：start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选;,更新（追加参数）,路径兜底,start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+143,/center-data/backend/copyright-kpi/center-kpi/cp-table,1,版权KPI-CP表,9,版权KPI-CP表。参数：start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选;,更新（追加参数）,路径兜底,start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+144,/center-data/backend/copyright-kpi/center-kpi/detail/export,1,版权KPI-明细导出,10,版权KPI-明细导出。参数：start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选,更新（追加参数）,路径兜底,start_month: 起始，可选; end_month: 结束，可选; mode: 字符串; biz_line: 字符串，可选; source: 字符串，可选; song_release_year_type: 字符串，可选; cp_import_year: 整数，可选; sub_cp_id: ID，可选; cp_id: ID，可选; table_tab: 字符串，可选
+145,/center-data/backend/copyright-kpi/center-kpi/biz-detail/matrix,1,版权KPI-业务明细矩阵,12,版权KPI-业务明细矩阵。参数：year: 整数; mode: 字符串; source: 字符串,更新（追加参数）,路径兜底,year: 整数; mode: 字符串; source: 字符串
+146,/center-data/backend/copyright-kpi/center-kpi/biz-detail/market-share,1,版权KPI-市场份额,10,版权KPI-市场份额。参数：year: 整数，可选; mode: 字符串，可选; platform: 字符串，可选,更新（追加参数）,路径兜底,year: 整数，可选; mode: 字符串，可选; platform: 字符串，可选
+147,/center-data/backend/dmh-access/users,1,DMH权限-用户列表,10,DMH权限-用户列表。参数：entity_type: 整数，可选; keyword: 关键词，模糊匹配，可选,更新（追加参数）,路径兜底,entity_type: 整数，可选; keyword: 关键词，模糊匹配，可选
+148,/center-data/backend/dmh-access/users/search,1,DMH权限-用户搜索,10,DMH权限-用户搜索。参数：keyword: 关键词，模糊匹配; limit: 整数，默认20,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配; limit: 整数，默认20
+149,/center-data/backend/dmh-access/users/batch-delete,6,DMH权限-批量删除用户,12,DMH权限-批量删除用户。参数：param: emails(List<String>)(必填),更新（追加参数）,路径兜底,param: emails(List<String>)(必填)
+150,/center-data/backend/dmh-access/permissions,1,DMH权限-权限列表,10,DMH权限-权限列表。参数：user_id: ID，可选; email: 字符串，可选; entity_type: 整数，可选; keyword: 关键词，模糊匹配，可选; page: 整数，默认0; limit: 整数，默认20,更新（追加参数）,路径兜底,user_id: ID，可选; email: 字符串，可选; entity_type: 整数，可选; keyword: 关键词，模糊匹配，可选; page: 整数，默认0; limit: 整数，默认20
+151,/center-data/backend/dmh-access/permissions,3,DMH权限-添加权限,10,DMH权限-添加权限。参数：param: userId(String); email(String); entityType(Integer)(必填); entityIds(List<String>)(必填),更新（追加参数）,路径兜底,param: userId(String); email(String); entityType(Integer)(必填); entityIds(List<String>)(必填)
+152,/center-data/backend/dmh-access/permissions/{id},6,DMH权限-删除权限,10,DMH权限-删除权限。参数：路径参数id,更新（追加参数）,路径兜底,路径参数id
+153,/center-data/backend/dmh-access/permissions/batch,6,DMH权限-批量删除权限,12,DMH权限-批量删除权限。参数：param: ids(List<Integer>)(必填),更新（追加参数）,路径兜底,param: ids(List<Integer>)(必填)
+154,/center-data/backend/dmh-access/users/copy-rights,3,DMH权限-复制权限,10,DMH权限-复制权限。参数：param: sourceEmail(String)(必填); targetEmail(String)(必填),更新（追加参数）,路径兜底,param: sourceEmail(String)(必填); targetEmail(String)(必填)
+155,/center-data/backend/dmh-access/subcp/search,1,DMH权限-子CP搜索,11,DMH权限-子CP搜索。参数：keyword: 关键词，模糊匹配，可选; page: 整数，默认0; limit: 整数，默认20; user_id: ID，可选,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配，可选; page: 整数，默认0; limit: 整数，默认20; user_id: ID，可选
+156,/center-data/backend/dmh-access/songs/search,1,DMH权限-歌曲搜索,10,DMH权限-歌曲搜索。参数：keyword: 关键词，模糊匹配，可选; page: 整数，默认0; limit: 整数，默认20; user_id: ID，可选,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配，可选; page: 整数，默认0; limit: 整数，默认20; user_id: ID，可选
+157,/center-data/backend/dmh-access/songs/verify/{tsid},1,DMH权限-歌曲验证,10,DMH权限-歌曲验证。参数：路径参数tsid,更新（追加参数）,路径兜底,路径参数tsid
+159,/center-data/backend/douyin/monitor/videos,1,抖音监控-视频列表,9,抖音监控-视频列表。参数：page: 整数，默认1; page_size: 每页条数，默认40; status: 整数，可选; owner_id: ID，可选; start_time: 起始，可选; end_time: 结束，可选; like_count: 整数，可选; is_rising: 整数，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选,更新（追加参数）,路径兜底,page: 整数，默认1; page_size: 每页条数，默认40; status: 整数，可选; owner_id: ID，可选; start_time: 起始，可选; end_time: 结束，可选; like_count: 整数，可选; is_rising: 整数，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选
+160,/center-data/backend/douyin/monitor/mgt/videos,1,抖音监控-管理视频列表,11,抖音监控-管理视频列表。参数：page: 整数，默认1; page_size: 每页条数，默认40,更新（追加参数）,路径兜底,page: 整数，默认1; page_size: 每页条数，默认40
+161,/center-data/backend/douyin/monitor/statistics,1,抖音监控-统计,7,抖音监控-统计,跳过（无参数）,路径兜底,(无参数)
+162,/center-data/backend/douyin/monitor/add,3,抖音监控-添加监控,9,抖音监控-添加监控。参数：req: videoId(String); title(String); authorName(String); publishTime(String); duration(Integer); ownerId(Integer); currentOwnerId(Integer); description(String); notifyType(Integer); notifyTimeType(Integer); incrementThresholds(Thresholds);,更新（追加参数）,路径兜底,req: videoId(String); title(String); authorName(String); publishTime(String); duration(Integer); ownerId(Integer); currentOwnerId(Integer); description(String); notifyType(Integer); notifyTimeType(Integer); incrementThresholds(Thresholds); totalThresholds(Thresholds); monitorBeginTime(String); monitorEndTime(String); like(Integer); comment(Integer); collect(Integer); share(Integer); bgm(Integer)
+163,/center-data/backend/douyin/monitor/videos/{id},1,抖音监控-视频详情,9,抖音监控-视频详情。参数：路径参数id; owner_id: ID，可选,更新（追加参数）,路径兜底,路径参数id; owner_id: ID，可选
+164,/center-data/backend/douyin/monitor/mgt/detail/{id},1,抖音监控-管理详情,9,抖音监控-管理详情。参数：路径参数id; owner_id: ID,更新（追加参数）,路径兜底,路径参数id; owner_id: ID
+165,/center-data/backend/douyin/monitor/videos/update,4,抖音监控-更新视频,9,抖音监控-更新视频。参数：req: videoId(String); title(String); authorName(String); publishTime(String); duration(Integer); ownerId(Integer); currentOwnerId(Integer); description(String); notifyType(Integer); notifyTimeType(Integer); incrementThresholds(Thresholds);,更新（追加参数）,路径兜底,req: videoId(String); title(String); authorName(String); publishTime(String); duration(Integer); ownerId(Integer); currentOwnerId(Integer); description(String); notifyType(Integer); notifyTimeType(Integer); incrementThresholds(Thresholds); totalThresholds(Thresholds); monitorBeginTime(String); monitorEndTime(String); like(Integer); comment(Integer); collect(Integer); share(Integer); bgm(Integer)
+166,/center-data/backend/douyin/monitor/videos/trend/{videoId},1,抖音监控-视频趋势,9,抖音监控-视频趋势。参数：路径参数videoId; start_time: 起始，可选; end_time: 结束，可选; owner_id: ID，可选,更新（追加参数）,路径兜底,路径参数videoId; start_time: 起始，可选; end_time: 结束，可选; owner_id: ID，可选
+167,/center-data/backend/douyin/monitor/owners,1,抖音监控-所有者列表,10,抖音监控-所有者列表,跳过（无参数）,路径兜底,(无参数)
+168,/center-data/backend/douyin/monitor/parse-url,3,抖音监控-解析URL,10,"抖音监控-解析URL。参数：body: Map<String, String>（源码未找到类定义，字段未解析）",更新（追加参数）,路径兜底,"body: Map<String, String>（源码未找到类定义，字段未解析）"
+169,/center-data/backend/lab/external/song-info,1,外发歌曲-歌曲信息,9,外发歌曲-歌曲信息。参数：id: 字符串; platform: 字符串,更新（追加参数）,路径兜底,id: 字符串; platform: 字符串
+170,/center-data/backend/lab/external/statistics,1,外发歌曲-统计,7,外发歌曲-统计。参数：keyword: 关键词，模糊匹配; startDate: 字符串; endDate: 字符串; platform: 字符串，默认43,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配; startDate: 字符串; endDate: 字符串; platform: 字符串，默认43
+171,/center-data/backend/lab/external/chart-data,1,外发歌曲-图表数据,9,外发歌曲-图表数据。参数：keyword: 关键词，模糊匹配; startDate: 字符串; endDate: 字符串; platform: 字符串，默认43,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配; startDate: 字符串; endDate: 字符串; platform: 字符串，默认43
+172,/center-data/backend/lab/external/table-data,1,外发歌曲-表格数据,9,外发歌曲-表格数据。参数：keyword: 关键词，模糊匹配; startDate: 字符串; endDate: 字符串; platform: 字符串; current: 整数; pageSize: 整数,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配; startDate: 字符串; endDate: 字符串; platform: 字符串; current: 整数; pageSize: 整数
+173,/center-data/backend/lab/external/export-table-data,1,外发歌曲-导出表格数据,11,外发歌曲-导出表格数据。参数：keyword: 关键词，模糊匹配; platform: 字符串; startDate: 字符串，可选; endDate: 字符串，可选,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配; platform: 字符串; startDate: 字符串，可选; endDate: 字符串，可选
+174,/center-data/backend/market/news/categories,1,市场新闻-分类列表,9,市场新闻-分类列表,跳过（无参数）,路径兜底,(无参数)
+175,/center-data/backend/market/news/data,1,市场新闻-数据列表,9,市场新闻-数据列表。参数：category: 字符串，默认all; china_related: 布尔值 true/false，默认true; focus_area: 字符串，默认all; keyword: 关键词，模糊匹配，可选; page: 整数，默认0; size: 整数，默认20,更新（追加参数）,路径兜底,category: 字符串，默认all; china_related: 布尔值 true/false，默认true; focus_area: 字符串，默认all; keyword: 关键词，模糊匹配，可选; page: 整数，默认0; size: 整数，默认20
+176,/center-data/backend/artist/netease/advisor-artist/list,1,网易指数-艺人列表,9,网易指数-艺人列表。参数：keyword: 艺人名称关键词，可选; artist_id: 艺人ID，可选; page: 页码(从0开始)，默认0; limit: 每页条数，默认20,更新（追加参数）,javadoc,keyword: 艺人名称关键词，可选; artist_id: 艺人ID，可选; page: 页码(从0开始)，默认0; limit: 每页条数，默认20
+177,/center-data/backend/artist/netease/advisor-artist/add-check,1,网易指数-添加艺人检查,11,网易指数-添加艺人检查。参数：artist_url: 艺人URL或ID,更新（追加参数）,javadoc,artist_url: 艺人URL或ID
+178,/center-data/backend/artist/netease/advisor-artist/add,3,网易指数-添加艺人,9,"网易指数-添加艺人。参数：body: Map<String, String>（源码未找到类定义，字段未解析）",更新（追加参数）,javadoc,"body: Map<String, String>（源码未找到类定义，字段未解析）"
+179,/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/artist-info,1,网易指数-艺人信息,9,网易指数-艺人信息。参数：路径参数artist_id,更新（追加参数）,路径兜底,路径参数artist_id
+180,/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/tracks,1,网易指数-艺人曲目列表,11,网易指数-艺人曲目列表。参数：路径参数artist_id; album_name: 字符串，可选; page: 整数，默认0; limit: 整数，默认20,更新（追加参数）,javadoc,路径参数artist_id; album_name: 字符串，可选; page: 整数，默认0; limit: 整数，默认20
+181,/center-data/backend/artist/netease/advisor-artist/track-trend/{song_id},1,网易指数-歌曲趋势,9,网易指数-歌曲趋势。参数：路径参数song_id,更新（追加参数）,javadoc,路径参数song_id
+182,/center-data/backend/netease/crawler/queue-status,1,网易爬虫-队列状态,9,网易爬虫-队列状态,跳过（无参数）,javadoc,(无参数)
+183,/center-data/backend/netease/crawler/trend-index,3,网易爬虫-趋势指数,9,网易爬虫-趋势指数。参数：third_code: 字符串,更新（追加参数）,javadoc,third_code: 字符串
+184,/center-data/backend/netease/crawler/paid-song-lifecycle,1,网易爬虫-付费歌曲生命周期,13,网易爬虫-付费歌曲生命周期。参数：song_id: ID; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd,更新（追加参数）,javadoc,song_id: ID; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd
+185,/center-data/backend/netease/crawler/song-profile,1,网易爬虫-歌曲概览,9,网易爬虫-歌曲概览。参数：song_id: ID,更新（追加参数）,路径兜底,song_id: ID
+186,/center-data/backend/netease/crawler/song-detail,1,网易爬虫-歌曲详情,9,网易爬虫-歌曲详情。参数：song_id: ID,更新（追加参数）,路径兜底,song_id: ID
+187,/center-data/backend/netease/crawler/song-toplist-outer,1,网易爬虫-歌曲外部榜单,11,网易爬虫-歌曲外部榜单。参数：song_id: ID,更新（追加参数）,路径兜底,song_id: ID
+188,/center-data/backend/netease/crawler/song-trend,1,网易爬虫-歌曲趋势,9,网易爬虫-歌曲趋势。参数：song_id: ID; field: 字符串,更新（追加参数）,路径兜底,song_id: ID; field: 字符串
+189,/center-data/backend/netease/crawler/real-time-song-sum,1,网易爬虫-实时歌曲汇总,11,网易爬虫-实时歌曲汇总。参数：song_id: ID,更新（追加参数）,路径兜底,song_id: ID
+190,/center-data/backend/netease/crawler/real-time-song-trend,1,网易爬虫-实时歌曲趋势,11,网易爬虫-实时歌曲趋势。参数：song_id: ID,更新（追加参数）,路径兜底,song_id: ID
+191,/center-data/backend/lab-dmh-data/netease/track-data,1,网易比对-曲目数据,9,网易比对-曲目数据。参数：page_num: 页码，从1开始，可选; page_size: 每页条数，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; track_name: 字符串，可选; album_name: 字符串，可选; artist_name: 字符串，可选; isrc: 字符串，可选; upc: 字符串，可选; netease_track_id: ID，可选; dmh_code: 字符串，可选;,更新（追加参数）,路径兜底,page_num: 页码，从1开始，可选; page_size: 每页条数，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; track_name: 字符串，可选; album_name: 字符串，可选; artist_name: 字符串，可选; isrc: 字符串，可选; upc: 字符串，可选; netease_track_id: ID，可选; dmh_code: 字符串，可选; is_only_wy_id: ID，可选; is_only_dmh_code: 整数，可选; is_summary: 整数，可选; cp_id: ID，可选; sub_cp_id: ID，可选; track_own: 整数，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选
+192,/center-data/backend/lab-dmh-data/netease/export-track-data,1,网易比对-导出曲目数据,11,网易比对-导出曲目数据。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; track_name: 字符串，可选; album_name: 字符串，可选; artist_name: 字符串，可选; isrc: 字符串，可选; upc: 字符串，可选; netease_track_id: ID，可选; dmh_code: 字符串，可选; is_only_wy_id: ID，可选;,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; track_name: 字符串，可选; album_name: 字符串，可选; artist_name: 字符串，可选; isrc: 字符串，可选; upc: 字符串，可选; netease_track_id: ID，可选; dmh_code: 字符串，可选; is_only_wy_id: ID，可选; is_only_dmh_code: 整数，可选; is_summary: 整数，可选; cp_id: ID，可选; sub_cp_id: ID，可选; track_own: 整数，可选
+193,/center-data/backend/lab-dmh-data/netease/track-fuzzy-name,1,网易比对-曲目模糊搜索,11,网易比对-曲目模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+194,/center-data/backend/lab-dmh-data/netease/album-fuzzy-name,1,网易比对-专辑模糊搜索,11,网易比对-专辑模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+195,/center-data/backend/lab-dmh-data/netease/artist-fuzzy-name,1,网易比对-艺人模糊搜索,11,网易比对-艺人模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+196,/center-data/backend/lab-dmh-data/netease/isrc-fuzzy,1,网易比对-ISRC模糊搜索,13,网易比对-ISRC模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+197,/center-data/backend/lab-dmh-data/netease/upc-fuzzy,1,网易比对-UPC模糊搜索,12,网易比对-UPC模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+198,/center-data/backend/lab-dmh-data/netease/update-track-data,3,网易比对-更新曲目数据,11,网易比对-更新曲目数据。参数：param: thirdId(String); oldThirdId(String); tsid(String); oldTsid(String); dateRange(String); trackName(String); albumName(String); artistName(String); isrc(String); upc(String),更新（追加参数）,路径兜底,param: thirdId(String); oldThirdId(String); tsid(String); oldTsid(String); dateRange(String); trackName(String); albumName(String); artistName(String); isrc(String); upc(String)
+199,/center-data/backend/lab-dmh-data/netease/check-tsid,1,网易比对-验证TSID,11,网易比对-验证TSID。参数：tsid: 字符串,更新（追加参数）,路径兜底,tsid: 字符串
+200,/center-data/backend/showstart-bi-activity/show-activity-data,1,秀动活动-活动数据,9,"秀动活动-活动数据。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_id: ID，可选; activity_title: 字符串，可选; artist_ids: ID数组，可选; site_ids: ID数组，可选;",更新（追加参数）,路径兜底,"page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_id: ID，可选; activity_title: 字符串，可选; artist_ids: ID数组，可选; site_ids: ID数组，可选; city_codes: 整数数组，如 id1,id2，可选; time_type: 字符串，可选; status: 整数数组，如 id1,id2，可选"
+201,/center-data/backend/showstart-bi-activity/artist-fuzzy-name,1,秀动活动-艺人模糊搜索,11,秀动活动-艺人模糊搜索。参数：name: 字符串，可选,更新（追加参数）,路径兜底,name: 字符串，可选
+202,/center-data/backend/showstart-bi-activity/site-fuzzy-name,1,秀动活动-场地模糊搜索,11,秀动活动-场地模糊搜索。参数：site_name: 字符串，可选,更新（追加参数）,路径兜底,site_name: 字符串，可选
+203,/center-data/backend/showstart-bi-activity/city-tree,1,秀动活动-城市树,8,秀动活动-城市树,跳过（无参数）,路径兜底,(无参数)
+204,/center-data/backend/lab/ssp-data/core-track-data,1,秀动核心歌曲-数据查询,11,秀动核心歌曲-数据查询。参数：pag_num: 整数，可选; page_size: 每页条数，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; data_source: 整数，可选; business_director: 整数，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选; tab_type: 字符串，可选,更新（追加参数）,路径兜底,pag_num: 整数，可选; page_size: 每页条数，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; data_source: 整数，可选; business_director: 整数，可选; sort_fields: 字符串，可选; sort_orders: 字符串，可选; tab_type: 字符串，可选
+205,/center-data/backend/lab/ssp-data/to-manage/contract-detail-code,1,秀动核心歌曲-合同详情查询,13,秀动核心歌曲-合同详情查询。参数：cont_code: 字符串,更新（追加参数）,路径兜底,cont_code: 字符串
+206,/center-data/backend/lab/ssp-data/to-manage/add-contract-relation,3,秀动核心歌曲-添加合同关联,13,秀动核心歌曲-添加合同关联。参数：reqParams: certNo(String); contCost(BigDecimal); contSongCnt(Integer); cpRemark(String); businessDirector(Integer),更新（追加参数）,路径兜底,reqParams: certNo(String); contCost(BigDecimal); contSongCnt(Integer); cpRemark(String); businessDirector(Integer)
+207,/center-data/backend/lab/ssp-data/all-user,1,秀动核心歌曲-全部用户,11,秀动核心歌曲-全部用户,跳过（无参数）,路径兜底,(无参数)
+208,/center-data/backend/lab/ssp-data/core-track-detail,1,秀动核心歌曲-详情查询,11,秀动核心歌曲-详情查询。参数：param: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; tab_type: 字符串，可选,更新（追加参数）,路径兜底,param: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; tab_type: 字符串，可选
+209,/center-data/backend/lab/ssp-data/export-data,1,秀动核心歌曲-数据导出,11,秀动核心歌曲-数据导出。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; data_source: 整数，可选; business_director: 整数，可选; tab_type: 字符串，可选,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; data_source: 整数，可选; business_director: 整数，可选; tab_type: 字符串，可选
+210,/center-data/backend/lab/ssp-data/export-song-detail,1,秀动核心歌曲-歌曲详情导出,13,秀动核心歌曲-歌曲详情导出。参数：tsid: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; song_info: 字符串，可选; contract_cost: 字符串，可选; contract_track_num: 整数，可选; play_count: 整数，可选; play_days: 整数，可选,更新（追加参数）,路径兜底,tsid: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; song_info: 字符串，可选; contract_cost: 字符串，可选; contract_track_num: 整数，可选; play_count: 整数，可选; play_days: 整数，可选
+211,/center-data/backend/lab/ssp-data/export-album-detail,1,秀动核心歌曲-专辑详情导出,13,秀动核心歌曲-专辑详情导出。参数：upc: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; album_name: 字符串，可选; album_artist_name: 字符串，可选; album_cost: 字符串，可选; album_track_cnt: 整数，可选; play_count: 整数，可选; play_days: 整数，可选,更新（追加参数）,路径兜底,upc: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; album_name: 字符串，可选; album_artist_name: 字符串，可选; album_cost: 字符串，可选; album_track_cnt: 整数，可选; play_count: 整数，可选; play_days: 整数，可选
+212,/center-data/backend/lab/ssp-data/export-contract-detail,1,秀动核心歌曲-合同详情导出,13,秀动核心歌曲-合同详情导出。参数：contract_code: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; cp_id: ID，可选; cp_name: 字符串，可选; contract_cost: 字符串，可选; contract_track_num: 整数，可选; play_count: 整数，可选; play_days: 整数，可选,更新（追加参数）,路径兜底,contract_code: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; cp_id: ID，可选; cp_name: 字符串，可选; contract_cost: 字符串，可选; contract_track_num: 整数，可选; play_count: 整数，可选; play_days: 整数，可选
+213,/center-data/backend/lab/ssp-data/export-business-detail,1,秀动核心歌曲-商务详情导出,13,秀动核心歌曲-商务详情导出。参数：business_director: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; business_cost: 字符串，可选; play_count: 整数，可选; play_days: 整数，可选,更新（追加参数）,路径兜底,business_director: 字符串; data_source: 整数; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; business_cost: 字符串，可选; play_count: 整数，可选; play_days: 整数，可选
+214,/center-data/backend/lab/ssp-data/to-manage/upload,3,秀动核心歌曲-文件上传,11,秀动核心歌曲-文件上传。参数：file: 上传的文件,更新（追加参数）,路径兜底,file: 上传的文件
+215,/center-data/backend/lab/ssp-data/to-manage/import-template,1,秀动核心歌曲-导入模板下载,13,秀动核心歌曲-导入模板下载,跳过（无参数）,路径兜底,(无参数)
+216,/center-data/backend/lab/ssp-data/to-manage/delete-contract,6,秀动核心歌曲-删除合同,11,秀动核心歌曲-删除合同。参数：reqParams: certNo(String); contCost(BigDecimal); contSongCnt(Integer); cpRemark(String); businessDirector(Integer),更新（追加参数）,路径兜底,reqParams: certNo(String); contCost(BigDecimal); contSongCnt(Integer); cpRemark(String); businessDirector(Integer)
+217,/center-data/backend/lab/ssp-data/core-track-statistics,1,秀动核心歌曲-统计,9,秀动核心歌曲-统计。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+218,/center-data/backend/lab/ssp-data/core-track-today-data,1,秀动核心歌曲-今日数据,11,秀动核心歌曲-今日数据,跳过（无参数）,路径兜底,(无参数)
+219,/center-data/backend/showstart-operation/summary-data,1,秀动运营-汇总,7,秀动运营-汇总。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+220,/center-data/backend/showstart-operation/line-data,1,秀动运营-折线图,8,秀动运营-折线图。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; type: 字符串,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; type: 字符串
+221,/center-data/backend/showstart-sale/show-sale-summary,1,秀动销售-汇总,7,"秀动销售-汇总。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_managers: 整数数组，如 id1,id2，可选; order_behave_type: 整数数组，如 id1,id2，可选",更新（追加参数）,路径兜底,"start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_managers: 整数数组，如 id1,id2，可选; order_behave_type: 整数数组，如 id1,id2，可选"
+222,/center-data/backend/showstart-sale/show-sale-data,1,秀动销售-数据,7,"秀动销售-数据。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_managers: 整数数组，如 id1,id2，可选; order_by: 字符串，可选; sort: 字符串，可选;",更新（追加参数）,路径兜底,"page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_managers: 整数数组，如 id1,id2，可选; order_by: 字符串，可选; sort: 字符串，可选; order_behave_type: 整数数组，如 id1,id2，可选"
+223,/center-data/backend/showstart-sale/activity-type-tree,1,秀动销售-活动类型树,10,秀动销售-活动类型树。参数：33: 整数，默认33,更新（追加参数）,路径兜底,33: 整数，默认33
+224,/center-data/backend/showstart-sale/admin-user-all,1,秀动销售-管理员列表,10,秀动销售-管理员列表,跳过（无参数）,路径兜底,(无参数)
+225,/center-data/backend/showstart-sale/export-show-sale-data,1,秀动销售-导出,7,"秀动销售-导出。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_managers: 整数数组，如 id1,id2，可选; order_behave_type: 整数数组，如 id1,id2，可选",更新（追加参数）,路径兜底,"start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; show_types: 整数数组，如 id1,id2，可选; activity_managers: 整数数组，如 id1,id2，可选; order_behave_type: 整数数组，如 id1,id2，可选"
+228,/center-data/backend/music/charts/taihe/detail/summary,1,太合榜单详情-汇总,9,"太合榜单详情-汇总。参数：plat_id: 平台ID，默认all; chart_id: 榜单ID，默认all; track_own: 版权归属列表(0-代理,1-自有,2-共享)，默认1,0,2; track_name: 字符串，可选; start: 开始日期(yyyy-MM-dd); end: 结束日期(yyyy-MM-dd)",更新（追加参数）,javadoc,"plat_id: 平台ID，默认all; chart_id: 榜单ID，默认all; track_own: 版权归属列表(0-代理,1-自有,2-共享)，默认1,0,2; track_name: 字符串，可选; start: 开始日期(yyyy-MM-dd); end: 结束日期(yyyy-MM-dd)"
+229,/center-data/backend/music/charts/taihe/detail/list,1,太合榜单详情-歌曲列表,11,"太合榜单详情-歌曲列表。参数：plat_id: 平台ID，默认all; chart_id: 榜单ID，默认all; track_own: 版权归属列表，默认1,0,2; track_name: 字符串，可选; start: 开始日期; end: 结束日期; limit: 每页条数，默认40; page: 页码(从0开始)，默认0",更新（追加参数）,javadoc,"plat_id: 平台ID，默认all; chart_id: 榜单ID，默认all; track_own: 版权归属列表，默认1,0,2; track_name: 字符串，可选; start: 开始日期; end: 结束日期; limit: 每页条数，默认40; page: 页码(从0开始)，默认0"
+230,/center-data/backend/music/charts/taihe/detail/export,1,太合榜单详情-导出,9,太合榜单详情-导出,未匹配,,
+231,/center-data/backend/music/charts/taihe/detail/trend,1,太合榜单详情-趋势,9,太合榜单详情-趋势。参数：platform: 整数; id: 字符串; start: 字符串; end: 字符串; chart_type: 字符串，默认day; chart: 字符串，默认all,更新（追加参数）,路径兜底,platform: 整数; id: 字符串; start: 字符串; end: 字符串; chart_type: 字符串，默认day; chart: 字符串，默认all
+232,/center-data/backend/task-center/query-by-page,1,任务中心-分页查询,9,任务中心-分页查询。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20; biz_type: 整数，可选; status_code: 整数，可选; task_name: 字符串，可选; start_date: 起始，可选; end_date: 结束，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20; biz_type: 整数，可选; status_code: 整数，可选; task_name: 字符串，可选; start_date: 起始，可选; end_date: 结束，可选
+233,/center-data/backend/task-center/download,1,任务中心-下载,7,任务中心-下载。参数：task_id: ID; file_type: 整数,更新（追加参数）,路径兜底,task_id: ID; file_type: 整数
+234,/center-data/backend/task-center/task-types,1,任务中心-任务类型列表,11,任务中心-任务类型列表,跳过（无参数）,路径兜底,(无参数)
+235,/center-data/backend/task-center/stats,1,任务中心-统计,7,任务中心-统计,跳过（无参数）,路径兜底,(无参数)
+236,/center-data/backend/task-center/add,3,任务中心-添加任务,9,任务中心-添加任务。参数：taskName: 字符串，可选; type: 字符串; file: 上传的文件，可选; yearDecline: 字符串，可选; parentTaskId: 数字ID，可选,更新（追加参数）,路径兜底,taskName: 字符串，可选; type: 字符串; file: 上传的文件，可选; yearDecline: 字符串，可选; parentTaskId: 数字ID，可选
+237,/center-data/backend/lab-dmh-data/tme/track-data,1,TME比对-曲目数据,10,TME比对-曲目数据,跳过（无参数）,路径兜底,(无参数)
+238,/center-data/backend/lab-dmh-data/tme/cp-list,1,TME比对-CP列表,10,TME比对-CP列表,跳过（无参数）,路径兜底,(无参数)
+239,/center-data/backend/lab-dmh-data/tme/track-own-list,1,TME比对-版权归属列表,12,TME比对-版权归属列表,跳过（无参数）,路径兜底,(无参数)
+240,/center-data/backend/lab-dmh-data/tme/export-track-data,1,TME比对-导出曲目数据,12,TME比对-导出曲目数据,跳过（无参数）,路径兜底,(无参数)
+241,/center-data/backend/lab-dmh-data/tme/track-fuzzy-name,1,TME比对-曲目模糊搜索,12,TME比对-曲目模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+242,/center-data/backend/lab-dmh-data/tme/album-fuzzy-name,1,TME比对-专辑模糊搜索,12,TME比对-专辑模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+243,/center-data/backend/lab-dmh-data/tme/artist-fuzzy-name,1,TME比对-艺人模糊搜索,12,TME比对-艺人模糊搜索。参数：name: 字符串,更新（追加参数）,路径兜底,name: 字符串
+244,/center-data/backend/lab-dmh-data/tme/update-track-data,3,TME比对-更新曲目数据,12,TME比对-更新曲目数据。参数：param: thirdId(String); oldThirdId(String); tsid(String); oldTsid(String); dateRange(String); trackName(String); albumName(String); artistName(String); isrc(String); upc(String),更新（追加参数）,路径兜底,param: thirdId(String); oldThirdId(String); tsid(String); oldTsid(String); dateRange(String); trackName(String); albumName(String); artistName(String); isrc(String); upc(String)
+245,/center-data/backend/lab/track-library-evaluation/stats,1,曲库评估-统计,7,曲库评估-统计,跳过（无参数）,路径兜底,(无参数)
+246,/center-data/backend/lab/track-library-evaluation/template,1,曲库评估-模板下载,9,曲库评估-模板下载。参数：type: 整数,更新（追加参数）,路径兜底,type: 整数
+247,/center-data/backend/auth/query-children,1,查询指定权限名称下的子权限列表,15,查询指定权限名称下的子权限列表。参数：name: 字符串，可选,更新（追加参数）,路径兜底,name: 字符串，可选
+248,/center-data/backend/auth/query-api,1,查询指定操作权限关联的接口列表,15,查询指定操作权限关联的接口列表。参数：name: 字符串，可选,更新（追加参数）,路径兜底,name: 字符串，可选
+249,/center-data/backend/plat-chart/query-chart-detail-by-daily,1,查询指定平台某天某榜单的歌曲详情列表（日榜）,22,查询指定平台某天某榜单的歌曲详情列表（日榜）。参数：plat_id: 平台ID; chart_id: ID; chart_date: 日期，格式 yyyy-MM-dd,更新（追加参数）,路径兜底,plat_id: 平台ID; chart_id: ID; chart_date: 日期，格式 yyyy-MM-dd
+250,/center-data/backend/plat-chart/query-chart-detail-by-weekly,1,查询指定平台某周某榜单的歌曲详情列表（周榜，周编号如2026-W31）,35,查询指定平台某周某榜单的歌曲详情列表（周榜，周编号如2026-W31）。参数：plat_id: 平台ID; chart_id: ID; week_num: 字符串,更新（追加参数）,路径兜底,plat_id: 平台ID; chart_id: ID; week_num: 字符串
+251,/center-data/backend/plat-chart/query-qq-chart-detail-by-daily,1,查询QQ音乐某天某榜单的歌曲详情列表（QQ日榜，含排名变化等专属字段）,35,查询QQ音乐某天某榜单的歌曲详情列表（QQ日榜，含排名变化等专属字段）。参数：plat_id: 平台ID; chart_id: ID; chart_date: 日期，格式 yyyy-MM-dd,更新（追加参数）,路径兜底,plat_id: 平台ID; chart_id: ID; chart_date: 日期，格式 yyyy-MM-dd
+252,/center-data/backend/plat-chart/query-qq-chart-detail-by-weekly,1,查询QQ音乐某周某榜单的歌曲详情列表（QQ周榜，含排名变化等专属字段）,35,查询QQ音乐某周某榜单的歌曲详情列表（QQ周榜，含排名变化等专属字段）。参数：plat_id: 平台ID; chart_id: ID; week_num: 字符串,更新（追加参数）,路径兜底,plat_id: 平台ID; chart_id: ID; week_num: 字符串
+253,/center-data/backend/plat-chart/query-chart-distinction,1,查询指定平台支持的榜单分类列表（如日榜/周榜/月榜）,26,查询指定平台支持的榜单分类列表（如日榜/周榜/月榜）。参数：plat_id: 平台ID,更新（追加参数）,路径兜底,plat_id: 平台ID
+254,/center-data/backend/plat-chart/query-chart,1,查询指定平台某榜单分类下的榜单列表,17,查询指定平台某榜单分类下的榜单列表。参数：plat_id: 平台ID; chart_distinction: 整数,更新（追加参数）,路径兜底,plat_id: 平台ID; chart_distinction: 整数
+255,/center-activity/activity-merge/search-by-page,1,获取演出中心合并演出列表,12,获取演出中心合并演出列表,未匹配,,
+256,/center-activity/activity-merge/{id},1,获取演出中心合并演出详情,12,获取演出中心合并演出详情,未匹配,,
+257,/center-activity/activity/get-by-third,1,获取演出中心三方演出详情,12,获取演出中心三方演出详情,未匹配,,
+258,center-activity/site/search-by-page,1,获取演出中心场地,8,获取演出中心场地,未匹配,,
+259,/center-activity/match/stat-query,1,获取演出中心演出合并统计,12,获取演出中心演出合并统计,未匹配,,
+260,/center-activity/activity-type-merge/query-all,1,获取演出中心演出类型列表,12,获取演出中心演出类型列表,未匹配,,
+261,center-activity/province/query-all,1,获取演出中心省列表,9,获取演出中心省列表,未匹配,,
+262,center-activity/activity-want-num/query,1,获取演出中心演出想看数,11,获取演出中心演出想看数,未匹配,,
+263,/center-activity/activity-status-merge/query-all,1,获取演出中心演出状态列表,12,获取演出中心演出状态列表,未匹配,,
+265,center-data/tdc-short-url/stat,1,短链服务获取短链统计数据,12,短链服务获取短链统计数据。参数：user_id: ID; short_path: 字符串; min_request_ts: 整数，可选; max_request_ts: 整数，可选,更新（追加参数）,路径兜底,user_id: ID; short_path: 字符串; min_request_ts: 整数，可选; max_request_ts: 整数，可选
+266,/center-data/tdc-short-url,1,短链服务获取详情,8,短链服务获取详情。参数：user_id: ID; short_path: 字符串,更新（追加参数）,路径兜底,user_id: ID; short_path: 字符串
+267,/center-data/tdc-short-url,4,锻炼服务修改短链,8,锻炼服务修改短链。参数：editTdcShortUrlParam: userId(String)(必填); shortPath(String)(必填); longUrl(String); remark(String); tagList(Set<String>),更新（追加参数）,路径兜底,editTdcShortUrlParam: userId(String)(必填); shortPath(String)(必填); longUrl(String); remark(String); tagList(Set<String>)
+268,/center-data/tdc-short-url,3,短链服务创建短链,8,短链服务创建短链。参数：addTdcShortUrlParam: userId(String)(必填); longUrl(String)(必填); remark(String); tagList(Set<String>),更新（追加参数）,路径兜底,addTdcShortUrlParam: userId(String)(必填); longUrl(String)(必填); remark(String); tagList(Set<String>)
+270,/gateway/tools/get_track_usage_summary,1,版权歌曲趋势数据,8,版权歌曲趋势数据,未匹配,,
+271,/gateway/tools/get_track_trend_series,1,版权歌曲趋势数据series,14,版权歌曲趋势数据series,未匹配,,
+272,/gateway/tools/get_track_usage_by_track,1,版权歌曲趋势数据按歌曲查询,13,版权歌曲趋势数据按歌曲查询,未匹配,,
+273,/gateway/tools/get_track_usage_by_sp,1,版权歌曲趋势数据按渠道查询,13,版权歌曲趋势数据按渠道查询,未匹配,,
+274,/gateway/tools/get_track_settlement_summary,1,版权歌曲结算数据摘要,10,版权歌曲结算数据摘要,未匹配,,
+276,/gateway/tools/get_track_settlement_by_track,1,版权歌曲结算数据按歌曲查询,13,版权歌曲结算数据按歌曲查询,未匹配,,
+277,/gateway/tools/get_track_settlement_by_sp,1,版权歌曲结算数据按渠道查询,13,版权歌曲结算数据按渠道查询,未匹配,,
+279,/gateway/tools/search_track_details,1,版权歌曲曲库查询,8,版权歌曲曲库查询,未匹配,,
+280,/gateway/tools/search_filter_entities,1,版权歌曲曲库对象查询,10,版权歌曲曲库对象查询,未匹配,,
+281,/gateway/tools/search_artist_candidates,1,版权歌曲曲库艺人查询,10,版权歌曲曲库艺人查询,未匹配,,
+282,/gateway/tools/get_chart_catalog,1,榜单数据,4,榜单数据,未匹配,,
+283,/gateway/tools/get_chart_summary,1,榜单数据摘要,6,榜单数据摘要,未匹配,,
+284,/gateway/tools/get_chart_detail,1,榜单数据详情,6,榜单数据详情,未匹配,,
+285,/gateway/tools/get_chart_track_history,1,获取榜单歌曲历史数据,10,获取榜单歌曲历史数据,未匹配,,
+286,/gateway/tools/search_showstart_entities,1,秀动数据查找对象,8,秀动数据查找对象,未匹配,,
+287,/gateway/tools/list_showstart_activity_property_values,1,秀动数据列出属性类型,10,秀动数据列出属性类型,未匹配,,
+288,/gateway/tools/get_showstart_business_summary,1,秀动数据获取业务摘要,10,秀动数据获取业务摘要,未匹配,,
+289,/gateway/tools/get_showstart_activity_breakdown,1,秀动数据按演出查看,9,秀动数据按演出查看,未匹配,,
+290,/gateway/tools/get_showstart_dimension_breakdown,1,秀动数据维度查询,8,秀动数据维度查询,未匹配,,
+291,/center-data/backend/music/dashi/monitor/list,1,大石监控管理列表,8,大石监控管理列表。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; keyword: 关键词，模糊匹配，可选; monitor_status: 布尔值 true/false，可选,更新（追加参数）,javadoc,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; keyword: 关键词，模糊匹配，可选; monitor_status: 布尔值 true/false，可选
+292,/center-data/backend/music/dashi/monitor/update-status,3,大石监控管理列表更新状态,12,大石监控管理列表更新状态。参数：param: id(Integer); isMonitor(Boolean),更新（追加参数）,javadoc,param: id(Integer); isMonitor(Boolean)
+293,/center-data/backend/music/dashi/monitor/import,3,大石监控管理列表导入,10,大石监控管理列表导入。参数：file: 上传的文件,更新（追加参数）,javadoc,file: 上传的文件
+294,/center-data/backend/music/dashi/monitor/import-template,1,大石监控管理列表导入模板,12,大石监控管理列表导入模板,跳过（无参数）,javadoc,(无参数)
+295,/center-data/backend/music/dashi/infringing/list,1,大石监控列表,6,大石监控列表。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; query_date_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; query_date_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; dashi_track_ids: ID数组，可选; publish_month_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选;,更新（追加参数）,javadoc,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认10; query_date_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; query_date_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; dashi_track_ids: ID数组，可选; publish_month_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; publish_month_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; public_time: 日期，格式 yyyy-MM-dd，可选; record_company: 字符串，可选; plat_id: 平台ID，可选; auth_valid: 布尔值 true/false，可选; link_valid: 布尔值 true/false，可选; keyword: 关键词，模糊匹配，可选; monitor_song_name: 字符串，可选; monitor_artist: 字符串，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; hot_song_filter: 字符串，可选; infringement_type: 字符串，可选
+296,/center-data/backend/music/dashi/infringing/update-auth-valid,3,大石监控列表更新授权,10,大石监控列表更新授权。参数：param: dashiTrackId(Integer)(必填); monitorSongName(String); monitorArtist(String); companyName(String); publicTime(LocalDateTime); isLicenseValid: 授权有效状态（仅 update-auth-valid 接口使用）,更新（追加参数）,javadoc,param: dashiTrackId(Integer)(必填); monitorSongName(String); monitorArtist(String); companyName(String); publicTime(LocalDateTime); isLicenseValid: 授权有效状态（仅 update-auth-valid 接口使用）
+297,/center-data/backend/music/dashi/infringing/export,1,大石监控列表导出,8,大石监控列表导出。参数：query_date_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; query_date_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; dashi_track_ids: ID数组，可选; publish_month_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; publish_month_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; record_company: 字符串，可选;,更新（追加参数）,javadoc,query_date_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; query_date_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; dashi_track_ids: ID数组，可选; publish_month_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; publish_month_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; record_company: 字符串，可选; plat_id: 平台ID，可选; auth_valid: 布尔值 true/false，可选; link_valid: 布尔值 true/false，可选; keyword: 关键词，模糊匹配，可选; hot_song_filter: 字符串，可选; infringement_type: 字符串，可选
+298,/center-data/backend/music/dashi/infringing/record-companies,1,大石监控列表唱片公司下拉选项,14,大石监控列表唱片公司下拉选项。参数：keyword: 可选，公司名模糊匹配关键字；为空时返回全量 distinct 列表，可选,更新（追加参数）,javadoc,keyword: 可选，公司名模糊匹配关键字；为空时返回全量 distinct 列表，可选
+300,/center-data/backend/music/charts/taihe/detail/screenshot-proxy,1,太合歌曲上榜明细单张截图下载,14,太合歌曲上榜明细单张截图下载,未匹配,,
+302,/center-data/backend/music/dashi/infringing/summary,1,大石侵权监控页汇总统计卡,12,大石侵权监控页汇总统计卡。参数：query_date_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; query_date_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; dashi_track_ids: ID数组，可选; publish_month_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; publish_month_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选;,更新（追加参数）,javadoc,query_date_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; query_date_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; dashi_track_ids: ID数组，可选; publish_month_start: 起始，格式 yyyy-MM-dd HH:mm:ss，可选; publish_month_end: 结束，格式 yyyy-MM-dd HH:mm:ss，可选; record_company: 字符串，可选; plat_id: 平台ID，可选; auth_valid: 布尔值 true/false，可选; link_valid: 布尔值 true/false，可选; keyword: 关键词，模糊匹配，可选; hot_song_filter: 字符串，可选; infringement_type: 字符串，可选
+303,/center-data/backend/music/dashi/infringing/monitor-songs,1,侵权页监控歌曲下拉选项,11,侵权页监控歌曲下拉选项。参数：keyword: 关键词，模糊匹配，可选,更新（追加参数）,javadoc,keyword: 关键词，模糊匹配，可选
+304,/center-data/backend/music/dashi/infringing/platforms,1,大石监控歌曲平台名,9,大石监控歌曲平台名,跳过（无参数）,javadoc,(无参数)
+305,/center-data/backend/ai-mcp-access/tokens,1,ai mcp接入token,13,ai mcp接入token,跳过（无参数）,路径兜底,(无参数)
+306,/center-data/backend/ai-mcp-access/history,1,ai mcp接入,8,ai mcp接入。参数：service: 字符串，默认all; tool: 字符串，可选; status: 字符串，默认all; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20,更新（追加参数）,路径兜底,service: 字符串，默认all; tool: 字符串，可选; status: 字符串，默认all; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+307,/center-data/backend/ai-mcp-access/history/detail,1,ai mcp接入,8,ai mcp接入。参数：timestamp: 字符串; tool_name: 字符串,更新（追加参数）,路径兜底,timestamp: 字符串; tool_name: 字符串
+308,/center-data/backend/ai-mcp-access/token/apply,3,ai mcp接入,8,ai mcp接入。参数：param: serviceType(String)(必填),更新（追加参数）,路径兜底,param: serviceType(String)(必填)
+309,/center-data/backend/ai-mcp-access/token/regenerate,3,ai mcp接入,8,ai mcp接入。参数：param: serviceType(String)(必填),更新（追加参数）,路径兜底,param: serviceType(String)(必填)
+310,/center-data/backend/ai-mcp-access/token/revoke,3,ai mcp接入,8,ai mcp接入。参数：param: serviceType(String)(必填),更新（追加参数）,路径兜底,param: serviceType(String)(必填)
+313,/center-data/backend/ai-mcp-access/admin/usage,1,查询 MCP 工具使用统计,13,查询 MCP 工具使用统计。参数：email: 字符串，可选; token_type: 字符串，默认all; tool: 字符串，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40,更新（追加参数）,路径兜底,email: 字符串，可选; token_type: 字符串，默认all; tool: 字符串，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40
+314,/center-data/backend/ai-mcp-access/admin/users/detail,1,查询 MCP 用户详情,11,查询 MCP 用户详情。参数：user_email: 字符串,更新（追加参数）,路径兜底,user_email: 字符串
+316,/center-data/backend/copyright-kpi/center-kpi/detail/cp-options,1,版权KPI的cp筛选,10,版权KPI的cp筛选。参数：keyword: 关键词，模糊匹配,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配
+317,/center-data/backend/api/edit-by-id,3,API接口管理编辑,9,API接口管理编辑。参数：editByIdParam: id(int)(必填),更新（追加参数）,路径兜底,editByIdParam: id(int)(必填)
+318,/center-data/backend/lab/douyin/track-mapping/list,1,抖音歌曲列表,6,抖音歌曲列表。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; tsid: 字符串，可选; douyin_id: ID，可选; track: 字符串，可选; artist: 字符串，可选; album: 字符串，可选; order: 字符串，默认pub_time; match: 字符串，默认all,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; tsid: 字符串，可选; douyin_id: ID，可选; track: 字符串，可选; artist: 字符串，可选; album: 字符串，可选; order: 字符串，默认pub_time; match: 字符串，默认all
+319,/center-data/backend/lab/douyin/track-mapping/candidates,1,输入歌曲网址展示,8,输入歌曲网址展示。参数：tsid: 字符串,更新（追加参数）,路径兜底,tsid: 字符串
+320,/center-data/backend/lab/dmh/douyin-track-list/platform-relations,3,添加平台匹配关系,8,添加平台匹配关系,未匹配,,
+321,/center-data/backend/lab/douyin/exclusion-rules/list,1,抖音数据监控歌曲排除规则列表,14,抖音数据监控歌曲排除规则列表。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; type: 字符串，默认all,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; type: 字符串，默认all
+322,/center-data/backend/lab/douyin/exclusion-rules/create,3,添加抖音数据监控歌曲排除规则,14,添加抖音数据监控歌曲排除规则。参数：type: 整数; keyword: 关键词，模糊匹配,更新（追加参数）,路径兜底,type: 整数; keyword: 关键词，模糊匹配
+323,/center-data/backend/lab/douyin/exclusion-rules/delete,3,删除抖音数据监控歌曲排除规则,14,删除抖音数据监控歌曲排除规则。参数：id: 数字ID,更新（追加参数）,路径兜底,id: 数字ID
+324,/center-data/backend/lab/douyin/distribution/list,1,太合抖音分发歌曲数据分析列表,14,太合抖音分发歌曲数据分析列表。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; date: 字符串，可选; type: 字符串，默认play_grow; track_type: 字符串，默认all; track_name: 字符串，可选; artist_name: 字符串，可选; album_name: 字符串，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; date: 字符串，可选; type: 字符串，默认play_grow; track_type: 字符串，默认all; track_name: 字符串，可选; artist_name: 字符串，可选; album_name: 字符串，可选
+325,/center-data/backend/lab-dmh-data/tme/sub-cp-list,1,tme对比子cp筛选,10,tme对比子cp筛选。参数：keyword: 关键词，模糊匹配，可选,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配，可选
+326,/center-data/backend/artist-manager/artists,1,艺人列表查询,6,艺人列表查询。参数：keyword: 关键词，模糊匹配，可选; artist_id: ID，可选; fav_filter: 字符串，默认all; overall_score_min: 字符串，可选; overall_score_max: 字符串，可选; weekly_heat_score_min: 字符串，可选; weekly_heat_score_max: 字符串，可选; sort_by: 字符串，默认overall_score; sort_order: 字符串，默认desc;,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配，可选; artist_id: ID，可选; fav_filter: 字符串，默认all; overall_score_min: 字符串，可选; overall_score_max: 字符串，可选; weekly_heat_score_min: 字符串，可选; weekly_heat_score_max: 字符串，可选; sort_by: 字符串，默认overall_score; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40
+327,/center-data/backend/artist-manager/favorite,3,艺人收藏切换,6,艺人收藏切换。参数：param: artistId(Integer)(必填); action(String)(必填),更新（追加参数）,路径兜底,param: artistId(Integer)(必填); action(String)(必填)
+328,/center-data/backend/artist-manager/detail/context,1,艺人详情上下文,7,艺人详情上下文。参数：artist_id: ID,更新（追加参数）,路径兜底,artist_id: ID
+329,/center-data/backend/artist-manager/detail/latest,1,艺人详情最新数据,8,艺人详情最新数据。参数：artist_id: ID,更新（追加参数）,路径兜底,artist_id: ID
+330,/center-data/backend/artist-manager/detail/platform-fans,1,艺人平台关系及粉丝详情,11,艺人平台关系及粉丝详情。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+331,/center-data/backend/artist-manager/detail/chart-rankings,1,艺人歌曲上榜,6,艺人歌曲上榜。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40
+332,/center-data/backend/artist-manager/detail/social-feed,1,艺人社交内容,6,艺人社交内容。参数：artist_id: ID; platform_id: ID; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40,更新（追加参数）,路径兜底,artist_id: ID; platform_id: ID; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40
+333,/center-data/backend/artist-manager/detail/weibo-sentiment,1,艺人微博舆情,6,艺人微博舆情。参数：artist_id: ID; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40,更新（追加参数）,路径兜底,artist_id: ID; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40
+334,/center-data/backend/artist-manager/detail/fan-analysis,1,艺人粉丝分析,6,艺人粉丝分析。参数：artist_id: ID; platform_id: ID，可选,更新（追加参数）,路径兜底,artist_id: ID; platform_id: ID，可选
+335,/center-data/backend/artist-manager/detail/platform-playlists,1,艺人平台歌单,6,艺人平台歌单。参数：artist_id: ID; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; platform_id: ID，可选,更新（追加参数）,路径兜底,artist_id: ID; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; platform_id: ID，可选
+336,/center-data/backend/artist-manager/detail/music-works,1,艺人音乐作品,6,艺人音乐作品。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; platform_id: ID，可选,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40; platform_id: ID，可选
+337,/center-data/backend/artist-manager/detail/indices,1,艺人指数,4,艺人指数。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+338,/center-data/backend/artist-manager/detail/timeline,1,艺人活跃时间线,7,艺人活跃时间线。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+339,/center-data/backend/artist-manager/detail/style-analysis,1,艺人风格分析,6,艺人风格分析。参数：artist_id: ID,更新（追加参数）,路径兜底,artist_id: ID
+340,/center-data/backend/artist-manager/detail/qq-song-index,1,艺人QQ音乐歌曲指数,10,艺人QQ音乐歌曲指数。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认40
+341,/center-data/backend/artist-manager/detail/all-links,1,艺人全网链接,6,艺人全网链接。参数：artist_id: ID,更新（追加参数）,路径兜底,artist_id: ID
+342,/center-data/backend/lab/douyin/track-mapping/confirm,3,确认匹配（加入白名单）,11,确认匹配（加入白名单）。参数：tsid: 字符串; douyin_track_id: ID,更新（追加参数）,路径兜底,tsid: 字符串; douyin_track_id: ID
+343,/center-data/backend/lab/douyin/track-mapping/reject,3,拒绝匹配（加入黑名单）,11,拒绝匹配（加入黑名单）。参数：tsid: 字符串; douyin_track_id: ID,更新（追加参数）,路径兜底,tsid: 字符串; douyin_track_id: ID
+344,/center-data/backend/lab/douyin/track-mapping/check,1,dmh抖音歌曲关系检查,11,dmh抖音歌曲关系检查。参数：url: 字符串,更新（追加参数）,路径兜底,url: 字符串
+345,/center-data/backend/artist-manager/detail/chart-ranking-summary,1,查询艺人歌曲上榜概况汇总（可按平台与日期区间筛选，返回Top N摘要）,35,查询艺人歌曲上榜概况汇总（可按平台与日期区间筛选，返回Top N摘要）。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; page_size: 每页条数，默认5,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; page_size: 每页条数，默认5
+346,/center-data/backend/artist-manager/detail/hot-search,1,分页查询艺人热搜记录（可按平台与日期区间筛选）,23,分页查询艺人热搜记录（可按平台与日期区间筛选）。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; page_num: 页码，从1开始，可选; page_size: 每页条数，可选,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; page_num: 页码，从1开始，可选; page_size: 每页条数，可选
+351,/center-data/backend/music/dashi/infringing/auto-collect,4,大石更新单首歌曲定期采集开关,14,大石更新单首歌曲定期采集开关。参数：third_id: QQ 平台 third_id; is_monitor_stats: 开关状态,更新（追加参数）,javadoc,third_id: QQ 平台 third_id; is_monitor_stats: 开关状态
+352,/center-data/backend/music/dashi/infringing/batch-auto-collect,3,大石批量定期采集 Top N,14,大石批量定期采集 Top N。参数：param: pageNum(Integer); pageSize(Integer); offset(Integer); dashiTrackId(Integer); dashiTrackIdList(List<Integer>); queryDateStart(LocalDateTime); queryDateEnd(LocalDateTime); publishMonthStart(LocalDateTime);,更新（追加参数）,javadoc,param: pageNum(Integer); pageSize(Integer); offset(Integer); dashiTrackId(Integer); dashiTrackIdList(List<Integer>); queryDateStart(LocalDateTime); queryDateEnd(LocalDateTime); publishMonthStart(LocalDateTime); publishMonthEnd(LocalDateTime); publicTime: 发行时间单值（URL 跳转场景，按日期精确匹配，仅到日）; recordCompany(String); authValid(Boolean); linkValid(Boolean); keyword(String); monitorSongName: 监控平台歌曲名（m.track_name），精确匹配; monitorArtist: 监控平台艺人名（m.artist_name），精确匹配; platIdList: 监控平台艺人名（m.artist_name），精确匹配; sortField: 排序字段：qqCommentCount / qqFavoriteCount，为空走默认排序; sortOrder: 排序方向：asc / desc，为空走默认排序; hotSongFilter: 热度歌曲筛选：rising=QQ音乐收藏量连续上涨，SQL 直接过滤 fav_trend > 2; infringementType: 侵权类型筛选：creator=作词作曲侵权(lyric 空)，lyric=歌词信息侵权(lyric 非空); topN: 批量定期采集 Top N 数量（200/300/400/500）
+353,/center-data/backend/artist-manager/detail/social-feed-trend,1,艺人社交内容数据,8,艺人社交内容数据。参数：platform_id: ID; item_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,platform_id: ID; item_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+354,/center-data/backend/trend-hotspot/douyin/hotspot,1,抖音热点,4,抖音热点。参数：period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选,更新（追加参数）,javadoc,period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选
+355,/center-data/backend/trend-hotspot/baidu/web,1,百度网页热点,6,百度网页热点。参数：period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选,更新（追加参数）,javadoc,period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选
+356,/center-data/backend/trend-hotspot/baidu/tb,1,百度贴吧话题,6,百度贴吧话题。参数：period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选,更新（追加参数）,javadoc,period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选
+357,/center-data/backend/trend-hotspot/weibo/hot,1,微博热搜,4,微博热搜。参数：period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选,更新（追加参数）,javadoc,period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选
+358,/center-data/backend/trend-hotspot/search/hot,1,音乐平台热搜,6,音乐平台热搜。参数：platform: 整数; period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选,更新（追加参数）,javadoc,platform: 整数; period: 日期，格式 yyyy-MM-dd; rank_hour: 整数，可选
+359,/center-data/backend/trend-hotspot/hotspot/source-list,1,热搜来源下拉,6,热搜来源下拉,跳过（无参数）,javadoc,(无参数)
+360,/center-data/backend/trend-hotspot/hotspot/list,1,热搜数据列表（分页）,10,热搜数据列表（分页）。参数：keyword: 关键词，模糊匹配，可选; source: 字符串，可选; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20,更新（追加参数）,javadoc,keyword: 关键词，模糊匹配，可选; source: 字符串，可选; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+361,/center-data/backend/trend-hotspot/hotspot/detail,1,热搜详情趋势（折线图）,11,热搜详情趋势（折线图）。参数：title: 字符串，可选; desc: 字符串，可选; source: 字符串; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd,更新（追加参数）,javadoc,title: 字符串，可选; desc: 字符串，可选; source: 字符串; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd
+362,/center-data/backend/music/dashi/monitor/update,4,编辑大石单条监控歌曲,10,编辑大石单条监控歌曲。参数：param: id(Integer)(必填); songName(String); originalSinger(String); lyricist(String); composer(String); category(String); ratio(String); lyric(String),更新（追加参数）,javadoc,param: id(Integer)(必填); songName(String); originalSinger(String); lyricist(String); composer(String); category(String); ratio(String); lyric(String)
+363,/center-data/backend/dmh-track-data/workbench-summary,1,歌曲数据工作台数据汇总,11,"歌曲数据工作台数据汇总。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选",更新（追加参数）,路径兜底,"start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选"
+364,/center-data/backend/dmh-track-data/platform-stats,1,歌曲数据渠道分布,8,"歌曲数据渠道分布。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选",更新（追加参数）,路径兜底,"start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选"
+365,/center-data/backend/dmh-track-data/top-songs,1,歌曲数据头部歌曲,8,"歌曲数据头部歌曲。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; limit: 整数，默认10",更新（追加参数）,路径兜底,"start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; limit: 整数，默认10"
+366,/center-data/backend/dmh-track-data/soaring-songs,1,歌曲数据飙升歌曲,8,"歌曲数据飙升歌曲。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; metric: 整数，可选; limit: 整数，默认10; change_rate_threshold: 字符串，可选",更新（追加参数）,路径兜底,"start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; metric: 整数，可选; limit: 整数，默认10; change_rate_threshold: 字符串，可选"
+367,/center-data/backend/dmh-track-data/top-artists,1,歌曲数据头部艺人,8,"歌曲数据头部艺人。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; limit: 整数，默认10",更新（追加参数）,路径兜底,"start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; limit: 整数，默认10"
+368,/center-data/backend/dmh-track-data/songs-list,1,歌曲数据歌曲列表,8,歌曲数据歌曲列表。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20; search_type: 字符串，可选; keyword: 关键词，模糊匹配，可选; dept_id: ID，可选; track_own: 整数，可选; follow_filter: 字符串，可选; artist_name: 字符串，可选; daily_play_min: 整数，可选; daily_change_min: 整数，可选; daily_change_max: 整数，可选;,更新（追加参数）,路径兜底,"page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20; search_type: 字符串，可选; keyword: 关键词，模糊匹配，可选; dept_id: ID，可选; track_own: 整数，可选; follow_filter: 字符串，可选; artist_name: 字符串，可选; daily_play_min: 整数，可选; daily_change_min: 整数，可选; daily_change_max: 整数，可选; change_rate_min: 字符串，可选; change_rate_max: 字符串，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; release_start_date: 日期，格式 yyyy-MM-dd，可选; release_end_date: 日期，格式 yyyy-MM-dd，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; sp_id_arr: 整数数组，如 id1,id2，可选"
+369,/center-data/backend/dmh-track-data/track-detail,1,歌曲数据歌曲详情,8,歌曲数据歌曲详情。参数：tsid: 字符串,更新（追加参数）,路径兜底,tsid: 字符串
+370,/center-data/backend/dmh-track-data/trend,1,歌曲数据趋势数据,8,"歌曲数据趋势数据。参数：tsid: 字符串; sp_id_arr: 整数数组，如 id1,id2，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选",更新（追加参数）,路径兜底,"tsid: 字符串; sp_id_arr: 整数数组，如 id1,id2，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选"
+371,/center-data/backend/dmh-track-data/platform-plays,1,歌曲数据渠道播放量,9,"歌曲数据渠道播放量。参数：tsid: 字符串; data_date: 日期，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选",更新（追加参数）,路径兜底,"tsid: 字符串; data_date: 日期，格式 yyyy-MM-dd，可选; sp_id_arr: 整数数组，如 id1,id2，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选"
+372,/center-data/backend/dmh-track-data/follow,3,歌曲数据关注歌曲,8,歌曲数据关注歌曲。参数：param: tsid(String)(必填),更新（追加参数）,路径兜底,param: tsid(String)(必填)
+373,/center-data/backend/dmh-track-data/unfollow,3,歌曲数据取消关注,8,歌曲数据取消关注。参数：param: tsid(String)(必填),更新（追加参数）,路径兜底,param: tsid(String)(必填)
+374,/center-data/backend/dmh-track-data/alert-config,1,歌曲数据获取预警配置,10,歌曲数据获取预警配置。参数：tsid: 字符串,更新（追加参数）,路径兜底,tsid: 字符串
+375,/center-data/backend/dmh-track-data/alert-config,3,歌曲数据保存预警配置,10,歌曲数据保存预警配置。参数：param: tsid(String)(必填); dailyChangeEnabled: 单日变化量预警开关; dailyChangeThreshold(Integer); dailyChangeRateEnabled: 单日变化率预警开关; dailyChangeRateThreshold(Double),更新（追加参数）,路径兜底,param: tsid(String)(必填); dailyChangeEnabled: 单日变化量预警开关; dailyChangeThreshold(Integer); dailyChangeRateEnabled: 单日变化率预警开关; dailyChangeRateThreshold(Double)
+376,/center-data/backend/dmh-track-data/customize-config,1,歌曲数据获取个性化配置,11,歌曲数据获取个性化配置,跳过（无参数）,路径兜底,(无参数)
+377,/center-data/backend/dmh-track-data/customize-config,3,歌曲数据保存个性化配置,11,歌曲数据保存个性化配置。参数：param: summaryMetrics(List<Integer>); selectedPlatforms(List<Integer>); topSongs(TopSectionParam); topSongs.enabled(Boolean); topSongs.platforms(List<Integer>); topSongs.limit(Integer);,更新（追加参数）,路径兜底,"param: summaryMetrics(List<Integer>); selectedPlatforms(List<Integer>); topSongs(TopSectionParam); topSongs.enabled(Boolean); topSongs.platforms(List<Integer>); topSongs.limit(Integer); topSongs.changeRateThreshold: 变化率阈值（百分比，如 10 表示 10%），仅头部歌曲使用，null 表示不限制; soaringSongs(SoaringSectionParam); soaringSongs.enabled(Boolean); soaringSongs.platforms(List<Integer>); soaringSongs.metrics(List<Integer>); soaringSongs.thresholds(Map<String,Number>); soaringSongs.playThreshold: 播放量下限阈值，null 表示不限制; topArtists(TopSectionParam); topArtists.enabled(Boolean); topArtists.platforms(List<Integer>); topArtists.limit(Integer); topArtists.changeRateThreshold: 变化率阈值（百分比，如 10 表示 10%），仅头部歌曲使用，null 表示不限制; numberFormat: 数字显示方式：0=千分位（默认），1=万/亿简写。 前端未传时后端按默认 0 处理。"
+386,/ai-tdc/chat/send,3,对话消息流式发送 (SSE),14,对话消息流式发送 (SSE)。参数：request: ChatRequest（无可解析字段）; Authorization: 请求头,更新（追加参数）,javadoc,request: ChatRequest（无可解析字段）; Authorization: 请求头
+387,/ai-tdc/agent/data-analysis,3,数据分析 (SSE),10,数据分析 (SSE)。参数：request: DataAnalysisRequest（无可解析字段）,更新（追加参数）,javadoc,request: DataAnalysisRequest（无可解析字段）
+388,/ai-tdc/agent/agents,1,智能体列表,5,智能体列表,跳过（无参数）,javadoc,(无参数)
+389,/ai-tdc/agent/workflow/run,3,工作流执行,5,工作流执行。参数：request: WorkflowRequest（无可解析字段）,更新（追加参数）,javadoc,request: WorkflowRequest（无可解析字段）
+393,/ai-tdc/mcp/tools,1,MCP 工具列表,8,MCP 工具列表,跳过（无参数）,javadoc,(无参数)
+394,/ai-tdc/mcp/tool-logs,1,MCP 工具日志列表,10,MCP 工具日志列表。参数：page_num: 页码（从1开始，默认1），默认1; page_size: 每页大小（默认20），默认20,更新（追加参数）,javadoc,page_num: 页码（从1开始，默认1），默认1; page_size: 每页大小（默认20），默认20
+396,/ai-tdc/mcp/stats,1,MCP 统计信息,8,MCP 统计信息,跳过（无参数）,javadoc,(无参数)
+397,/ai-tdc/rag/upload,3,上传知识库文档,7,上传知识库文档。参数：file: 上传的文件,更新（追加参数）,路径兜底,file: 上传的文件
+398,/ai-tdc/rag/upload-text,3,上传知识库文本,7,上传知识库文本。参数：request: UploadTextRequest（无可解析字段）,更新（追加参数）,路径兜底,request: UploadTextRequest（无可解析字段）
+399,/ai-tdc/rag/chat,3,知识库问答 (SSE),11,知识库问答 (SSE)。参数：request: RagChatRequest（无可解析字段）,更新（追加参数）,路径兜底,request: RagChatRequest（无可解析字段）
+400,/ai-tdc/rag/status,1,知识库状态,5,知识库状态,跳过（无参数）,路径兜底,(无参数)
+401,/ai-tdc/rag/clear,6,清空知识库,5,清空知识库,跳过（无参数）,路径兜底,(无参数)
+402,/center-data/backend/dmh-track-data/workbench-date-meta,1,查询歌曲数据工作台可用数据的最大日期,18,查询歌曲数据工作台可用数据的最大日期,跳过（无参数）,路径兜底,(无参数)
+403,/center-data/backend/dmh-track-data/song-chart,1,歌曲数据歌曲详情的上榜情况,13,歌曲数据歌曲详情的上榜情况。参数：tsid: 字符串; plat_id: 平台ID，默认all; chart_id: ID，默认all; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20,更新（追加参数）,javadoc,tsid: 字符串; plat_id: 平台ID，默认all; chart_id: ID，默认all; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+405,/center-data/backend/track-data-daily-audit/query-track-data-audit,1,按使用日期查询歌曲数据日审核信息,16,按使用日期查询歌曲数据日审核信息。参数：use_date: 日期，格式 yyyy-MM-dd,更新（追加参数）,路径兜底,use_date: 日期，格式 yyyy-MM-dd
+406,/center-data/backend/track-data-daily-audit/audit,3,提交歌曲数据日审核（按使用日期与审核类型）,21,提交歌曲数据日审核（按使用日期与审核类型）。参数：auditParam: useDate(LocalDate)(必填); auditType(int)(必填),更新（追加参数）,路径兜底,auditParam: useDate(LocalDate)(必填); auditType(int)(必填)
+407,/center-data/backend/track-data-daily-audit/get-final-max-use-date,1,查询精准表（清洗后）歌曲数据的最大使用日期,21,查询精准表（清洗后）歌曲数据的最大使用日期,跳过（无参数）,路径兜底,(无参数)
+408,/center-data/backend/track-data-daily-audit/get-all-max-use-date,1,查询全量表歌曲数据的最大使用日期,16,查询全量表歌曲数据的最大使用日期,跳过（无参数）,路径兜底,(无参数)
+410,/center-data/backend/artist-manager/detail/latest/scorecard,1,艺人详情当前周评分,9,艺人详情当前周评分。参数：artist_id: ID; as_of_release_id: ID，可选,更新（追加参数）,路径兜底,artist_id: ID; as_of_release_id: ID，可选
+411,/center-data/backend/artist-manager/detail/latest/trend,1,艺人详情周评分趋势,9,艺人详情周评分趋势,未匹配,,
+412,/center-data/backend/artist-manager/detail/performances,1,获取重点艺人演出,8,获取重点艺人演出。参数：artist_id: ID; keyword: 关键词，模糊匹配，可选; performance_type_id: ID，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20,更新（追加参数）,路径兜底,artist_id: ID; keyword: 关键词，模糊匹配，可选; performance_type_id: ID，可选; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; platform_id: ID，可选; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+416,/center-data/backend/netease/crawler/song-list,3,网易推歌列表查询,8,网易推歌列表查询。参数：param: pageNum: 翻页页码数，默认 1; pageSize: 每页条数，默认 10（允许 10/20/50/100）; keyword: 关键词搜索; genres: 风格多选（32 项枚举之一）; languages: 语种多选（华语/英语/日语/韩语）; areas: 地域多选（大陆/港台/华语/日本/韩国/欧美/其他/未知）; oppTags: 筛选标签多选（歌单热度高/成长潜力高-核心 等 8 项）;,更新（追加参数）,javadoc,param: pageNum: 翻页页码数，默认 1; pageSize: 每页条数，默认 10（允许 10/20/50/100）; keyword: 关键词搜索; genres: 风格多选（32 项枚举之一）; languages: 语种多选（华语/英语/日语/韩语）; areas: 地域多选（大陆/港台/华语/日本/韩国/欧美/其他/未知）; oppTags: 筛选标签多选（歌单热度高/成长潜力高-核心 等 8 项）; publishDateStart: 发布日期起始（yyyy-MM-dd，与 publishDateEnd 成对出现）; publishDateEnd: 发布日期结束（yyyy-MM-dd）; effectivePlayIndex1dStart: 有效播放指数 1d 区间起始; effectivePlayIndex1dEnd: 有效播放指数 1d 区间结束; modifiedLikeScoreStart: 喜好度区间起始; modifiedLikeScoreEnd: 喜好度区间结束; playIndex7dStart: 7 日播放指数区间起始; playIndex7dEnd: 7 日播放指数区间结束; playIndex7dWqoqStart: 7 日播放指数周环比区间起始; playIndex7dWqoqEnd: 7 日播放指数周环比区间结束; autoPlayIndex1dStart: 自动播放指数 1d 区间起始; autoPlayIndex1dEnd: 自动播放指数 1d 区间结束; autoPlayIndex1dRateStart: 自动播放指数 1d 占比起始; autoPlayIndex1dRateEnd: 自动播放指数 1d 占比结束; searchPlayIndex1dStart: 搜索播放指数 1d 区间起始; searchPlayIndex1dEnd: 搜索播放指数 1d 区间结束; searchPlayIndex1dRateStart: 搜索播放指数 1d 占比起始; searchPlayIndex1dRateEnd: 搜索播放指数 1d 占比结束; commentNumStart: 评论数区间起始; commentNumEnd: 评论数区间结束; playIndex1dQoqStart: 1d 播放指数环比区间起始; playIndex1dQoqEnd: 1d 播放指数环比区间结束; orderField: 排序字段（如 effectivePlayIndex1d），与 orderDirection 成对出现。默认按 1 日播放指数降序; orderDirection: 排序方向：asc / desc，与 orderField 成对出现。默认降序
+417,/center-data/backend/artist-manager/detail/tracks,1,获取重点艺人歌曲列表,10,获取重点艺人歌曲列表。参数：artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20,更新（追加参数）,路径兜底,artist_id: ID; start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; sort_field: 字符串，可选; sort_order: 字符串，可选; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+418,/center-data/backend/artist-manager/detail/latest/release,1,重点艺人获取最新数据,10,重点艺人获取最新数据,跳过（无参数）,路径兜底,(无参数)
+419,/center-data/backend/netease/platform-search/search,1,网易根据歌曲名搜索,9,"网易根据歌曲名搜索。参数：track_name: 歌曲名关键词(必填,爬虫接口要求)",更新（追加参数）,javadoc,"track_name: 歌曲名关键词(必填,爬虫接口要求)"
+420,/center-data/backend/artist-manager/relationship-audit/overview,1,重点艺人管理概况,8,重点艺人管理概况,未匹配,,
+421,/center-data/backend/artist-manager/relationship-audit/issues,1,重点艺人管理问题概况,10,重点艺人管理问题概况,未匹配,,
+422,/center-data/backend/artist-manager/relationship-audit/export,1,重点艺人管理问题导出,10,重点艺人管理问题导出,未匹配,,
+423,/center-data/backend/access-statistics/overview,1,访问统计汇总,6,访问统计汇总。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; include_anonymous: 布尔值 true/false，默认false,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; include_anonymous: 布尔值 true/false，默认false
+424,/center-data/backend/access-statistics/pages,1,访问统计页面,6,访问统计页面。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; keyword: 关键词，模糊匹配，可选; user_id: ID，可选; include_anonymous: 布尔值 true/false，默认false; sort_field: 字符串，可选; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; keyword: 关键词，模糊匹配，可选; user_id: ID，可选; include_anonymous: 布尔值 true/false，默认false; sort_field: 字符串，可选; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+425,/center-data/backend/access-statistics/apis,1,访问统计接口,6,访问统计接口。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; keyword: 关键词，模糊匹配，可选; api_path: 字符串，可选; method: 字符串，可选; status_class: 字符串，可选; user_id: ID，可选; include_anonymous: 布尔值 true/false，默认false; sort_field: 字符串，可选; sort_order: 字符串，默认desc;,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; keyword: 关键词，模糊匹配，可选; api_path: 字符串，可选; method: 字符串，可选; status_class: 字符串，可选; user_id: ID，可选; include_anonymous: 布尔值 true/false，默认false; sort_field: 字符串，可选; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+426,/center-data/backend/access-statistics/users,1,访问统计用户,6,访问统计用户。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; keyword: 关键词，模糊匹配，可选; sort_field: 字符串，可选; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选; keyword: 关键词，模糊匹配，可选; sort_field: 字符串，可选; sort_order: 字符串，默认desc; page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20
+432,/center-data/backend/music/dashi/infringing/link-valid-template,1,下载链接状态更新模板,10,下载链接状态更新模板,跳过（无参数）,javadoc,(无参数)
+433,/center-data/backend/lab/external/netease-overview,1,外部歌曲播放预估根据网易指数,14,外部歌曲播放预估根据网易指数。参数：keyword: 关键词，模糊匹配; startDate: 字符串，可选; endDate: 字符串，可选,更新（追加参数）,javadoc,keyword: 关键词，模糊匹配; startDate: 字符串，可选; endDate: 字符串，可选
+434,/center-data/backend/artist-manager/detail/music-work-trend,1,重点艺人获取专辑趋势详情,12,重点艺人获取专辑趋势详情。参数：artist_id: ID; album_key: 字符串; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd,更新（追加参数）,路径兜底,artist_id: ID; album_key: 字符串; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd
+435,/center-data/backend/artist-manager/detail/track-trend,1,重点艺人获取歌曲趋势详情,12,重点艺人获取歌曲趋势详情。参数：artist_id: ID; track_key: 字符串; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd,更新（追加参数）,路径兜底,artist_id: ID; track_key: 字符串; start_date: 起始，格式 yyyy-MM-dd; end_date: 结束，格式 yyyy-MM-dd
+436,/center-data/backend/dmh-plat-track-white-list/save-match-task,3,白名单S级歌曲添加监控任务,13,白名单S级歌曲添加监控任务,未匹配,,
+437,/center-data/backend/qishui-data/overview,1,汽水数据概览,6,汽水数据概览。参数：period: 整数，默认2,更新（追加参数）,路径兜底,period: 整数，默认2
+438,/center-data/backend/qishui-data/scale-trend,1,汽水数据规模趋势,8,汽水数据规模趋势。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+439,/center-data/backend/qishui-data/heat-trend,1,汽水数据热度趋势,8,汽水数据热度趋势。参数：start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选,更新（追加参数）,路径兜底,start_date: 起始，格式 yyyy-MM-dd，可选; end_date: 结束，格式 yyyy-MM-dd，可选
+441,/center-data/backend/qr/dashboard,1,快链仪表盘,5,快链仪表盘,未匹配,,
+442,/center-data/backend/qr/links,1,快链列表,4,快链列表,未匹配,,
+443,/center-data/backend/qr/links,3,快链新建,4,快链新建,未匹配,,
+444,/center-data/backend/qr/shared-links,1,快链分享列表,6,快链分享列表,未匹配,,
+445,/center-data/backend/qr/links/*,1,快链详情,4,快链详情,未匹配,,
+446,/center-data/backend/qr/links/*,4,快链修改,4,快链修改,未匹配,,
+447,/center-data/backend/qr/links/*/shares,3,快链新增分享用户,8,快链新增分享用户,未匹配,,
+448,/center-data/backend/qr/links/*/shares,6,快链取消分享用户,8,快链取消分享用户,未匹配,,
+449,/center-data/backend/qr/tags,1,快链用户标签列表,8,快链用户标签列表,未匹配,,
+450,/center-data/backend/qr/links/*/analytics,1,快链访问分析,6,快链访问分析,未匹配,,
+465,/ai-tdc/feishu/notify,3,飞书默认通知推送,8,飞书默认通知推送。参数：request: NotifyRequest（无可解析字段）,更新（追加参数）,javadoc,request: NotifyRequest（无可解析字段）
+466,/ai-tdc/feishu/send,3,飞书消息发送到指定接收者,12,飞书消息发送到指定接收者。参数：request: SendMessageRequest（无可解析字段）,更新（追加参数）,javadoc,request: SendMessageRequest（无可解析字段）
+467,/ai-tdc/user-profile/facts,1,查看当前用户画像事实,10,查看当前用户画像事实,跳过（无参数）,javadoc,(无参数)
+468,/ai-tdc/user-profile/facts,3,新增/更新画像事实,9,新增/更新画像事实。参数：param: factKey(String)(必填); factValue(String)(必填); factType(String),更新（追加参数）,javadoc,param: factKey(String)(必填); factValue(String)(必填); factType(String)
+469,/ai-tdc/user-profile/facts/*,6,删除画像事实 (路径参数),13,删除画像事实 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+470,/ai-tdc/user-profile/extract,3,手动触发画像提炼,8,手动触发画像提炼,跳过（无参数）,javadoc,(无参数)
+471,/ai-tdc/reflection/reports,1,自省报告列表,6,自省报告列表。参数：limit: 整数，默认30,更新（追加参数）,javadoc,limit: 整数，默认30
+472,/ai-tdc/reflection/skill-drafts,1,待审核 Skill 草稿列表,14,待审核 Skill 草稿列表,跳过（无参数）,javadoc,(无参数)
+473,/ai-tdc/reflection/skill-drafts/*/publish,3,发布 Skill 草稿,11,发布 Skill 草稿。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+474,/ai-tdc/reflection/skill-drafts/*/reject,3,驳回 Skill 草稿,11,驳回 Skill 草稿。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+475,/ai-tdc/reflection/run,3,手动触发每日自省,8,手动触发每日自省,跳过（无参数）,javadoc,(无参数)
+476,/ai-tdc/reflection/coverage-check,3,手动触发工具覆盖率校验,11,手动触发工具覆盖率校验,跳过（无参数）,javadoc,(无参数)
+503,/center-data/backend/artist/tme-radar/hotword-ranklist,3,TME雷达-热搜词榜查询,12,TME雷达-热搜词榜查询,未匹配,,
+504,/center-data/backend/show-center/types,1,演出中心 types,10,演出中心 types,未匹配,,
+505,/center-data/backend/show-center/regions,1,演出中心 regions,12,演出中心 regions,未匹配,,
+507,/center-data/backend/show-center/activities/export,1,演出中心 export,11,演出中心 export,未匹配,,
+508,/center-data/backend/show-center/detail,1,演出中心 detail,11,演出中心 detail,未匹配,,
+509,/center-data/backend/show-center/platforms,1,演出中心 platforms,14,演出中心 platforms,未匹配,,
+511,/center-data/backend/show-center/artists,1,演出中心 artists,12,演出中心 artists,未匹配,,
+520,/center-data/backend/show-center/concert-associations/export,1,演出中心 export,11,演出中心 export,未匹配,,
+521,/center-data/backend/show-center/tickets,1,演出中心 tickets,12,演出中心 tickets,未匹配,,
+525,/center-data/backend/lab-dmh-data/qishui/track-data,1,汽水比对-曲目数据,9,汽水比对-曲目数据,未匹配,,
+526,/center-data/backend/lab-dmh-data/qishui/export-track-data,1,汽水比对-导出曲目数据,11,汽水比对-导出曲目数据,未匹配,,
+527,/center-data/backend/lab-dmh-data/qishui/track-fuzzy-name,1,汽水比对-歌曲模糊搜索,11,汽水比对-歌曲模糊搜索,未匹配,,
+528,/center-data/backend/lab-dmh-data/qishui/artist-fuzzy-name,1,汽水比对-艺人模糊搜索,11,汽水比对-艺人模糊搜索,未匹配,,
+529,/center-data/backend/lab-dmh-data/qishui/update-track-data,3,汽水比对-更新曲目数据,11,汽水比对-更新曲目数据,未匹配,,
+530,/ai-tdc/chat/models,1,对话模型列表,6,对话模型列表,跳过（无参数）,javadoc,(无参数)
+531,/ai-tdc/chat/history,1,历史消息列表,6,历史消息列表。参数：session_id: ID; limit: 整数，默认50,更新（追加参数）,路径兜底,session_id: ID; limit: 整数，默认50
+532,/ai-tdc/chat/sessions,1,会话列表,4,会话列表。参数：page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20; keyword: 关键词，模糊匹配，可选,更新（追加参数）,路径兜底,page_num: 页码，从1开始，默认1; page_size: 每页条数，默认20; keyword: 关键词，模糊匹配，可选
+533,/ai-tdc/chat/sessions/locate,1,定位会话,4,定位会话。参数：session_id: ID; page_size: 每页条数，默认20,更新（追加参数）,javadoc,session_id: ID; page_size: 每页条数，默认20
+534,/ai-tdc/chat/sessions/*,6,删除会话 (路径参数),11,删除会话 (路径参数)。参数：路径参数sessionId,更新（追加参数）,路径兜底,路径参数sessionId
+535,/ai-tdc/chat/trace/*,1,会话调用链 (路径参数),12,会话调用链 (路径参数)。参数：路径参数sessionId; limit: 最大返回条数，默认 200，默认200,更新（追加参数）,javadoc,路径参数sessionId; limit: 最大返回条数，默认 200，默认200
+536,/ai-tdc/chat/replay,3,会话回放,4,会话回放。参数：request: TurnReplayRequest（无可解析字段）,更新（追加参数）,javadoc,request: TurnReplayRequest（无可解析字段）
+537,/ai-tdc/chat/fork,3,会话分叉,4,会话分叉。参数：request: SessionForkRequest（无可解析字段）,更新（追加参数）,javadoc,request: SessionForkRequest（无可解析字段）
+538,/ai-tdc/chat/context/usage,1,上下文用量查询,7,上下文用量查询。参数：session_id: 会话 id; model: 当前模型名（决定上下文窗口；默认用 DeepSeek V4-Flash），可选,更新（追加参数）,javadoc,session_id: 会话 id; model: 当前模型名（决定上下文窗口；默认用 DeepSeek V4-Flash），可选
+539,/ai-tdc/chat/context/compact,3,上下文压缩,5,上下文压缩。参数：session_id: ID; model: 字符串，可选,更新（追加参数）,javadoc,session_id: ID; model: 字符串，可选
+540,/ai-tdc/chat/attachments/*/download,1,附件下载 (路径参数),11,附件下载 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+541,/ai-tdc/rag/kb/list,1,知识库列表,5,知识库列表,跳过（无参数）,路径兜底,(无参数)
+542,/ai-tdc/rag/kb/create,3,创建知识库,5,创建知识库。参数：req: CreateKbRequest（无可解析字段）,更新（追加参数）,路径兜底,req: CreateKbRequest（无可解析字段）
+543,/ai-tdc/rag/kb/*/update,3,更新知识库 (路径参数),12,更新知识库 (路径参数)。参数：路径参数id; req: CreateKbRequest（无可解析字段）,更新（追加参数）,路径兜底,路径参数id; req: CreateKbRequest（无可解析字段）
+544,/ai-tdc/rag/kb/*,6,删除知识库 (路径参数),12,删除知识库 (路径参数)。参数：路径参数id,更新（追加参数）,路径兜底,路径参数id
+545,/ai-tdc/rag/kb/*/docs,1,知识库文档列表 (路径参数),14,知识库文档列表 (路径参数)。参数：路径参数id,更新（追加参数）,路径兜底,路径参数id
+546,/ai-tdc/rag/kb/*/doc/content,1,知识库文档内容 (路径参数),14,知识库文档内容 (路径参数)。参数：路径参数id; filename: 字符串,更新（追加参数）,javadoc,路径参数id; filename: 字符串
+547,/ai-tdc/rag/kb/*/doc/download,1,知识库文档下载 (路径参数),14,知识库文档下载 (路径参数)。参数：路径参数id; filename: 字符串,更新（追加参数）,javadoc,路径参数id; filename: 字符串
+548,/ai-tdc/rag/kb/*/doc,6,删除知识库文档 (路径参数),14,删除知识库文档 (路径参数)。参数：路径参数id; filename: 字符串,更新（追加参数）,javadoc,路径参数id; filename: 字符串
+549,/ai-tdc/rag/kb/*/upload,3,上传知识库文档 (路径参数),14,上传知识库文档 (路径参数)。参数：路径参数id; file: 上传的文件,更新（追加参数）,路径兜底,路径参数id; file: 上传的文件
+550,/ai-tdc/rag/kb/example/preview,1,示例知识库预览,7,示例知识库预览,跳过（无参数）,路径兜底,(无参数)
+552,/ai-tdc/scheduler/tasks,1,定时任务列表,6,定时任务列表,跳过（无参数）,javadoc,(无参数)
+553,/ai-tdc/scheduler/tasks,3,新建定时任务,6,新建定时任务。参数：request: CreateScheduledTaskRequest（无可解析字段）,更新（追加参数）,javadoc,request: CreateScheduledTaskRequest（无可解析字段）
+554,/ai-tdc/scheduler/tasks/*/disable,3,停用定时任务 (路径参数),13,停用定时任务 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+555,/ai-tdc/scheduler/tasks/*/enable,3,启用定时任务 (路径参数),13,启用定时任务 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+556,/ai-tdc/scheduler/tasks/*,6,删除定时任务 (路径参数),13,删除定时任务 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+557,/ai-tdc/table-meta/sync,3,同步表元数据,6,同步表元数据。参数：false: 布尔值 true/false，默认false,更新（追加参数）,路径兜底,false: 布尔值 true/false，默认false
+558,/ai-tdc/table-meta/status,1,表元数据同步状态,8,表元数据同步状态,跳过（无参数）,路径兜底,(无参数)
+559,/ai-tdc/table-meta/big-tables,1,大表清单,4,大表清单。参数：20: 整数，默认20,更新（追加参数）,javadoc,20: 整数，默认20
+560,/ai-tdc/skills,1,技能列表,4,技能列表,跳过（无参数）,路径兜底,(无参数)
+561,/ai-tdc/skills,3,创建技能,4,创建技能。参数：dto: name(String)(必填); description(String)(必填); tags(String); systemPrompt(String)(必填); overview(String); catalog(String); content(String)(必填); example(String),更新（追加参数）,javadoc,dto: name(String)(必填); description(String)(必填); tags(String); systemPrompt(String)(必填); overview(String); catalog(String); content(String)(必填); example(String)
+562,/ai-tdc/skills/search,1,技能搜索,4,技能搜索。参数：keyword: 关键词，模糊匹配，可选,更新（追加参数）,路径兜底,keyword: 关键词，模糊匹配，可选
+563,/ai-tdc/skills/leaderboard,1,技能排行榜,5,技能排行榜,跳过（无参数）,路径兜底,(无参数)
+564,/ai-tdc/skills/installed,1,已安装技能列表,7,已安装技能列表,跳过（无参数）,路径兜底,(无参数)
+565,/ai-tdc/skills/upload-by-package,3,按技能包上传,6,按技能包上传。参数：file: ZIP 压缩包,更新（追加参数）,javadoc,file: ZIP 压缩包
+566,/ai-tdc/skills/parse-package,3,解析技能包,5,解析技能包。参数：file: 上传的文件,更新（追加参数）,javadoc,file: 上传的文件
+567,/ai-tdc/skills/*,1,技能详情 (路径参数),11,技能详情 (路径参数)。参数：路径参数id,更新（追加参数）,路径兜底,路径参数id
+568,/ai-tdc/skills/*,6,删除技能 (路径参数),11,删除技能 (路径参数)。参数：路径参数id,更新（追加参数）,路径兜底,路径参数id
+569,/ai-tdc/skills/*/install,3,安装技能 (路径参数),11,安装技能 (路径参数)。参数：路径参数id,更新（追加参数）,路径兜底,路径参数id
+570,/ai-tdc/skills/*/uninstall,3,卸载技能 (路径参数),11,卸载技能 (路径参数)。参数：路径参数id,更新（追加参数）,路径兜底,路径参数id
+571,/ai-tdc/skills/*/files,1,技能文件列表 (路径参数),13,技能文件列表 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+572,/ai-tdc/skills/*/download,1,技能下载 (路径参数),11,技能下载 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+573,/ai-tdc/tool-trace/stats,1,工具调用统计,6,"工具调用统计。参数：start_time: 开始时间（含），ISO.DATE_TIME 格式，可空，格式 yyyy-MM-dd HH:mm:ss，可选; end_time: 结束时间（不含），ISO.DATE_TIME 格式，可空；半开区间 [start, end)，格式 yyyy-MM-dd HH:mm:ss，可选",更新（追加参数）,javadoc,"start_time: 开始时间（含），ISO.DATE_TIME 格式，可空，格式 yyyy-MM-dd HH:mm:ss，可选; end_time: 结束时间（不含），ISO.DATE_TIME 格式，可空；半开区间 [start, end)，格式 yyyy-MM-dd HH:mm:ss，可选"
+593,/center-data/backend/showstart-bi-artist/list,1,秀动BI艺人列表,8,秀动BI艺人列表,未匹配,,
+594,/center-data/backend/showstart-bi-artist/context,1,秀动BI艺人与TDC艺人关系,14,秀动BI艺人与TDC艺人关系,未匹配,,
+595,/center-data/backend/showstart-bi-artist/activity-types,1,秀动BI演出类型,8,秀动BI演出类型,未匹配,,
+596,/center-data/backend/showstart-bi-artist/activities,1,秀动BI艺人演出列表,10,秀动BI艺人演出列表,未匹配,,
+597,/center-data/backend/showstart-bi-artist/activity-summary,1,秀动BI艺人演出摘要,10,秀动BI艺人演出摘要,未匹配,,
+598,/center-data/backend/showstart-bi-artist/fans,1,秀动BI艺人粉丝数据,10,秀动BI艺人粉丝数据,未匹配,,
+599,/center-data/backend/showstart-bi-artist/similar-artists,1,秀动BI艺人粉丝相似艺人,12,秀动BI艺人粉丝相似艺人,未匹配,,
+602,/center-data/backend/showstart-bi-entity/site/list,1,秀动BI场地列表,8,秀动BI场地列表,未匹配,,
+603,/center-data/backend/showstart-bi-entity/site/context,1,秀动BI场地详情上下文,11,秀动BI场地详情上下文,未匹配,,
+604,/center-data/backend/showstart-bi-entity/site/activities,1,秀动BI场地演出列表,10,秀动BI场地演出列表,未匹配,,
+605,/center-data/backend/showstart-bi-entity/site/activity-summary,1,秀动BI场地演出摘要,10,秀动BI场地演出摘要,未匹配,,
+606,/center-data/backend/showstart-bi-entity/site/users,1,秀动BI场地用户画像,10,秀动BI场地用户画像,未匹配,,
+607,/center-data/backend/showstart-bi-entity/site/fans,1,秀动BI场地粉丝数据,10,秀动BI场地粉丝数据,未匹配,,
+608,/center-data/backend/showstart-bi-entity/site/similar,1,秀动BI场地相似数据,10,秀动BI场地相似数据,未匹配,,
+609,/center-data/backend/showstart-bi-entity/site/venues,1,秀动BI场地场地数据,10,秀动BI场地场地数据,未匹配,,
+610,/center-data/backend/showstart-bi-entity/host/list,1,秀动BI主办方列表,9,秀动BI主办方列表,未匹配,,
+611,/center-data/backend/showstart-bi-entity/host/context,1,秀动BI主办方详情上下文,12,秀动BI主办方详情上下文,未匹配,,
+612,/center-data/backend/showstart-bi-entity/host/activities,1,秀动BI主办方演出列表,11,秀动BI主办方演出列表,未匹配,,
+613,/center-data/backend/showstart-bi-entity/host/activity-summary,1,秀动BI主办方演出摘要,11,秀动BI主办方演出摘要,未匹配,,
+614,/center-data/backend/showstart-bi-entity/host/users,1,秀动BI主办方用户画像,11,秀动BI主办方用户画像,未匹配,,
+615,/center-data/backend/showstart-bi-entity/host/fans,1,秀动BI主办方粉丝数据,11,秀动BI主办方粉丝数据,未匹配,,
+616,/center-data/backend/showstart-bi-entity/host/similar,1,秀动BI主办方相似数据,11,秀动BI主办方相似数据,未匹配,,
+617,/center-data/backend/showstart-bi-entity/host/venues,1,秀动BI主办方场地数据,11,秀动BI主办方场地数据,未匹配,,
+618,/center-data/backend/showstart-bi-activity-detail/list,1,秀动BI演出列表,8,秀动BI演出列表,未匹配,,
+619,/center-data/backend/showstart-bi-activity-detail/context,1,秀动BI演出详情上下文,11,秀动BI演出详情上下文,未匹配,,
+620,/center-data/backend/showstart-bi-activity-detail/artists,1,秀动BI演出艺人信息,10,秀动BI演出艺人信息,未匹配,,
+621,/center-data/backend/showstart-bi-activity-detail/sales,1,秀动BI演出销售数据,10,秀动BI演出销售数据,未匹配,,
+622,/center-data/backend/showstart-bi-activity-detail/tickets,1,秀动BI演出秀动售票面板,12,秀动BI演出秀动售票面板,未匹配,,
+623,/center-data/backend/showstart-bi-activity-detail/ticket-trend,1,秀动BI演出售票进度,10,秀动BI演出售票进度,未匹配,,
+624,/center-data/backend/showstart-bi-activity-detail/heat,1,秀动BI演出演出热度,10,秀动BI演出演出热度,未匹配,,
+625,/center-data/backend/showstart-bi-activity-detail/users,1,秀动BI演出订单用户画像,12,秀动BI演出订单用户画像,未匹配,,
+626,/center-data/backend/showstart-bi-activity-detail/viewers,1,秀动BI演出观演人画像,11,秀动BI演出观演人画像,未匹配,,
+627,/center-data/backend/showstart-bi-activity-detail/purchase-history,1,秀动BI演出用户购买历史,12,秀动BI演出用户购买历史,未匹配,,
+628,/center-data/backend/showstart-bi-activity-detail/visits,1,秀动BI演出演出运营数据,12,秀动BI演出演出运营数据,未匹配,,
+629,/center-data/backend/showstart-bi-activity-detail/visit-sources,1,秀动BI演出详情页访问来源,13,秀动BI演出详情页访问来源,未匹配,,
+630,/center-data/backend/showstart-bi-activity-detail/visit-trend,1,秀动BI演出详情页访问趋势,13,秀动BI演出详情页访问趋势,未匹配,,
+631,/center-data/backend/showstart-bi-activity-detail/ticket-check,1,秀动BI演出验票数据,10,秀动BI演出验票数据,未匹配,,
+662,/ai-tdc/reflection/memory,1,经验规则列表,6,经验规则列表。参数：status: 字符串，可选,更新（追加参数）,javadoc,status: 字符串，可选
+663,/ai-tdc/reflection/memory,3,手动新增经验规则草稿,10,手动新增经验规则草稿。参数：param: MemoryCreateParam（无可解析字段）,更新（追加参数）,javadoc,param: MemoryCreateParam（无可解析字段）
+664,/ai-tdc/reflection/memory/*/adopt,3,采纳经验规则 (路径参数),13,采纳经验规则 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+665,/ai-tdc/reflection/memory/*/archive,3,废弃经验规则 (路径参数),13,废弃经验规则 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id
+667,/ai-tdc/reflection/page-contexts,1,页面上下文字典列表,9,页面上下文字典列表,跳过（无参数）,javadoc,(无参数)
+668,/ai-tdc/reflection/page-contexts,3,新增页面上下文,7,新增页面上下文。参数：param: PageContextParam（无可解析字段）,更新（追加参数）,javadoc,param: PageContextParam（无可解析字段）
+669,/ai-tdc/reflection/page-contexts/*,4,更新页面上下文 (路径参数),14,更新页面上下文 (路径参数)。参数：路径参数id; param: PageContextParam（无可解析字段）,更新（追加参数）,javadoc,路径参数id; param: PageContextParam（无可解析字段）
+670,/ai-tdc/reflection/page-contexts/*,6,删除页面上下文 (路径参数),14,删除页面上下文 (路径参数)。参数：路径参数id,更新（追加参数）,javadoc,路径参数id

@@ -49,7 +49,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想查看某艺人在网易云的趋势指数时使用。"
             + "参数：third_code（第三方艺人编码，必填）")
     public String trendIndex(
-            @ToolParam(description = "第三方艺人编码") String thirdCode) {
+            @ToolParam(description = "第三方艺人编码，字符串") String thirdCode) {
         Map<String, Object> body = new HashMap<>();
         body.put("third_code", thirdCode);
         return executePost("trendIndex", "/backend/netease/crawler/trend-index", body);
@@ -60,9 +60,9 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "参数：song_id（网易歌曲ID，必填）、start_date（起始日期yyyy-MM-dd，必填）、"
             + "end_date（结束日期yyyy-MM-dd，必填）")
     public String getPaidSongLifecycle(
-            @ToolParam(description = "网易歌曲ID") String songId,
+            @ToolParam(description = "网易歌曲ID，字符串") String songId,
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd") String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd") String endDate) {
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE) String endDate) {
         Map<String, String> params = params();
         params.put("song_id", songId);
         params.put("start_date", startDate);
@@ -105,7 +105,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "参数：song_id（网易歌曲ID，必填）、field（指标字段，必填，取值为 effectivePlayIndex1d / modifiedLikeScore "
             + "/ avgEffectivePlayIndex7d / modifiedLikeScore7d，对应爬虫契约固定 camelCase，原样透传）")
     public String getSongTrend(
-            @ToolParam(description = "网易歌曲ID") String songId,
+            @ToolParam(description = "网易歌曲ID，字符串") String songId,
             @ToolParam(description = "指标字段，必填，取值：effectivePlayIndex1d（日有效播放指数）/ modifiedLikeScore（修正红心分）/ avgEffectivePlayIndex7d（7日均有效播放指数）/ modifiedLikeScore7d（7日修正红心分）") String field) {
         Map<String, String> params = params();
         params.put("song_id", songId);
@@ -148,13 +148,14 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
 
     @Tool(description = "查询网易推歌艺人列表，支持按关键词或艺人ID搜索。"
             + "当用户想查看网易推歌艺人库或搜索某个艺人时使用。"
-            + "参数：keyword（搜索关键词，可选）、artist_id（艺人ID，可选）、"
-            + "page（页码，默认0）、limit（每页条数，默认20）")
+            + "参数：keyword（搜索关键词，可选）、artist_id（网易艺人ID，可选）、"
+            + "page（页码，默认0）、limit（每页条数，默认20，最大500）。"
+            + "返回：分页列表。")
     public String queryNeteaseArtistList(
             @ToolParam(description = "搜索关键词，可选", required = false) String keyword,
-            @ToolParam(description = "艺人ID，可选", required = false) String artistId,
-            @ToolParam(description = "页码，默认0", required = false) Integer page,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer limit) {
+            @ToolParam(description = "网易艺人ID，可选", required = false) String artistId,
+            @ToolParam(description = "页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE, required = false) Integer page,
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer limit) {
         Map<String, String> params = params();
         putIfNotNull(params, "keyword", keyword);
         putIfNotNull(params, "artist_id", artistId);
@@ -176,7 +177,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
     @Tool(description = "添加网易艺人到推歌艺人库。当用户确认要添加某个网易艺人时使用。"
             + "参数：artist_id（网易艺人ID，必填，通过请求体传入）")
     public String addNeteaseArtist(
-            @ToolParam(description = "网易艺人ID") String artistId) {
+            @ToolParam(description = "网易艺人ID，字符串") String artistId) {
         Map<String, Object> body = new HashMap<>();
         body.put("artist_id", artistId);
         return executePost("addNeteaseArtist", "/backend/artist/netease/advisor-artist/add", body);
@@ -186,7 +187,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想查看某个网易艺人的详细信息时使用。"
             + "参数：artist_id（艺人ID，必填，路径参数）")
     public String getNeteaseArtistInfo(
-            @ToolParam(description = "网易艺人ID") String artistId) {
+            @ToolParam(description = "网易艺人ID，字符串") String artistId) {
         // @PathVariable 参数拼接到路径
         return executeGet("getNeteaseArtistInfo",
                 "/backend/artist/netease/advisor-artist/detail/" + artistId + "/artist-info", params());
@@ -194,13 +195,14 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
 
     @Tool(description = "查询网易艺人曲目列表，支持按专辑名筛选和分页。"
             + "当用户想查看某个网易艺人有哪些歌曲时使用。"
-            + "参数：artist_id（艺人ID，必填，路径参数）、album_name（专辑名，可选）、"
-            + "page（页码，默认0）、limit（每页条数，默认20）")
+            + "参数：artist_id（艺人ID，必填，路径参数）、album_name（专辑名，支持模糊匹配，可选）、"
+            + "page（页码，默认0）、limit（每页条数，默认20，最大500）。"
+            + "返回：分页列表。")
     public String getNeteaseArtistTrackList(
-            @ToolParam(description = "网易艺人ID") String artistId,
-            @ToolParam(description = "专辑名，可选", required = false) String albumName,
-            @ToolParam(description = "页码，默认0", required = false) Integer page,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer limit) {
+            @ToolParam(description = "网易艺人ID，字符串") String artistId,
+            @ToolParam(description = "专辑名，支持模糊匹配，可选", required = false) String albumName,
+            @ToolParam(description = "页码，默认0，" + BaseTdcTools.PAGE_ZERO_BASED_NOTE, required = false) Integer page,
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer limit) {
         Map<String, String> params = params();
         putIfNotNull(params, "album_name", albumName);
         putIfNotNull(params, "page", page != null ? page : 0);
@@ -225,19 +227,19 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
     @Tool(description = "查询网易版权歌曲比对数据，支持按歌曲名、专辑名、艺人名、ISRC、UPC、网易歌曲ID、DMH编码等多维度筛选，"
             + "并支持排序、汇总、版权归属等过滤。当用户想比对网易与DMH版权歌曲数据时使用。"
             + "参数：page_num/page_size（分页，可选）、start_date/end_date（日期范围，可选）、"
-            + "track_name/album_name/artist_name（歌曲/专辑/艺人名，可选）、isrc/upc（ISRC/UPC，可选）、"
+            + "track_name/album_name/artist_name（歌曲/专辑/艺人名，支持模糊匹配，可选）、isrc/upc（ISRC/UPC，可选）、"
             + "netease_track_id（网易歌曲ID，可选）、dmh_code（DMH编码，可选）、"
             + "is_only_wy_id（仅看有网易ID，可选）、is_only_dmh_code（仅看有DMH编码，可选）、"
             + "is_summary（是否汇总，可选）、cp_id/sub_cp_id（CP/子CP ID，可选）、track_own（版权归属，可选）、"
-            + "sort_fields/sort_orders（排序字段与方向，可选）")
+            + "sort_fields/sort_orders（排序字段与方向，可选）。返回：分页列表。")
     public String getNeteaseTrackCompareData(
             @ToolParam(description = "页码，默认1", required = false) Integer pageNum,
-            @ToolParam(description = "每页条数，默认20", required = false) Integer pageSize,
+            @ToolParam(description = "每页条数，默认20，最大500", required = false) Integer pageSize,
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
-            @ToolParam(description = "歌曲名，可选", required = false) String trackName,
-            @ToolParam(description = "专辑名，可选", required = false) String albumName,
-            @ToolParam(description = "艺人名，可选", required = false) String artistName,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate,
+            @ToolParam(description = "歌曲名，支持模糊匹配，可选", required = false) String trackName,
+            @ToolParam(description = "专辑名，支持模糊匹配，可选", required = false) String albumName,
+            @ToolParam(description = "艺人名，支持模糊匹配，可选", required = false) String artistName,
             @ToolParam(description = "ISRC编码，可选", required = false) String isrc,
             @ToolParam(description = "UPC编码，可选", required = false) String upc,
             @ToolParam(description = "网易歌曲ID，可选", required = false) String neteaseTrackId,
@@ -275,16 +277,16 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
 
     @Tool(description = "导出网易版权歌曲比对数据，按筛选条件生成可下载的比对结果。"
             + "当用户想批量导出网易与DMH版权歌曲比对数据时使用。"
-            + "参数：start_date/end_date（日期范围，可选）、track_name/album_name/artist_name（歌曲/专辑/艺人名，可选）、"
+            + "参数：start_date/end_date（日期范围，可选）、track_name/album_name/artist_name（歌曲/专辑/艺人名，支持模糊匹配，可选）、"
             + "isrc/upc（ISRC/UPC，可选）、netease_track_id（网易歌曲ID，可选）、dmh_code（DMH编码，可选）、"
             + "is_only_wy_id/is_only_dmh_code（仅看有网易ID/DMH编码，可选）、is_summary（是否汇总，可选）、"
             + "cp_id/sub_cp_id（CP/子CP ID，可选）、track_own（版权归属，可选）")
     public String exportNeteaseTrackCompare(
             @ToolParam(description = "起始日期，格式：yyyy-MM-dd，可选", required = false) String startDate,
-            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选", required = false) String endDate,
-            @ToolParam(description = "歌曲名，可选", required = false) String trackName,
-            @ToolParam(description = "专辑名，可选", required = false) String albumName,
-            @ToolParam(description = "艺人名，可选", required = false) String artistName,
+            @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选" + BaseTdcTools.DATE_RANGE_HALF_OPEN_NOTE, required = false) String endDate,
+            @ToolParam(description = "歌曲名，支持模糊匹配，可选", required = false) String trackName,
+            @ToolParam(description = "专辑名，支持模糊匹配，可选", required = false) String albumName,
+            @ToolParam(description = "艺人名，支持模糊匹配，可选", required = false) String artistName,
             @ToolParam(description = "ISRC编码，可选", required = false) String isrc,
             @ToolParam(description = "UPC编码，可选", required = false) String upc,
             @ToolParam(description = "网易歌曲ID，可选", required = false) String neteaseTrackId,
@@ -318,7 +320,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想通过歌名模糊查找网易版权歌曲时使用。"
             + "参数：name（歌曲名关键词，必填）")
     public String fuzzySearchNeteaseTrack(
-            @ToolParam(description = "歌曲名关键词") String name) {
+            @ToolParam(description = "歌曲名关键词，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("fuzzySearchNeteaseTrack", "/backend/lab-dmh-data/netease/track-fuzzy-name", params);
@@ -328,7 +330,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想通过专辑名模糊查找网易版权歌曲时使用。"
             + "参数：name（专辑名关键词，必填）")
     public String fuzzySearchNeteaseAlbum(
-            @ToolParam(description = "专辑名关键词") String name) {
+            @ToolParam(description = "专辑名关键词，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("fuzzySearchNeteaseAlbum", "/backend/lab-dmh-data/netease/album-fuzzy-name", params);
@@ -338,7 +340,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想通过艺人名模糊查找网易版权歌曲时使用。"
             + "参数：name（艺人名关键词，必填）")
     public String fuzzySearchNeteaseArtist(
-            @ToolParam(description = "艺人名关键词") String name) {
+            @ToolParam(description = "艺人名关键词，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("fuzzySearchNeteaseArtist", "/backend/lab-dmh-data/netease/artist-fuzzy-name", params);
@@ -348,7 +350,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想通过ISRC模糊查找网易版权歌曲时使用。"
             + "参数：name（ISRC关键词，必填）")
     public String fuzzySearchNeteaseIsrc(
-            @ToolParam(description = "ISRC关键词") String name) {
+            @ToolParam(description = "ISRC关键词，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("fuzzySearchNeteaseIsrc", "/backend/lab-dmh-data/netease/isrc-fuzzy", params);
@@ -358,7 +360,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想通过UPC模糊查找网易版权歌曲时使用。"
             + "参数：name（UPC关键词，必填）")
     public String fuzzySearchNeteaseUpc(
-            @ToolParam(description = "UPC关键词") String name) {
+            @ToolParam(description = "UPC关键词，支持模糊匹配") String name) {
         Map<String, String> params = params();
         params.put("name", name);
         return executeGet("fuzzySearchNeteaseUpc", "/backend/lab-dmh-data/netease/upc-fuzzy", params);
@@ -376,7 +378,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
             + "当用户想确认某个TSID是否已纳入网易版权比对时使用。"
             + "参数：tsid（TSID，必填）")
     public String checkTsid(
-            @ToolParam(description = "TSID") String tsid) {
+            @ToolParam(description = "曲库 TSID（资产 ID），字符串") String tsid) {
         Map<String, String> params = params();
         params.put("tsid", tsid);
         return executeGet("checkTsid", "/backend/lab-dmh-data/netease/check-tsid", params);
@@ -387,7 +389,7 @@ public class NeteaseCrawlerTools extends BaseTdcTools {
     @Tool(description = "按歌曲名关键词在网易全量曲库中搜索（代理外部爬虫平台搜索）。"
             + "当用户想查某首歌在网易云全量曲库（而非推歌池）中的歌曲ID、专辑、艺人等信息时使用。"
             + "注意：与推歌池接口不同源；不分页、不排序，按爬虫返回顺序返回。"
-            + "参数：track_name（歌曲名关键词，必填）")
+            + "参数：track_name（歌曲名关键词，必填）。返回：歌曲列表（不分页）。")
     public String searchNeteasePlatform(
             @ToolParam(description = "歌曲名关键词") String trackName) {
         Map<String, String> params = params();

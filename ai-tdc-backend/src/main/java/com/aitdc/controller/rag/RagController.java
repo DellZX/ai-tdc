@@ -193,6 +193,18 @@ public class RagController {
         return ResponseEntity.ok(ragService.clear());
     }
 
+    /**
+     * 全量重灌向量：embedding 模型切换后调用，用当前模型对全部知识库分块重建向量。
+     * 耗时操作（逐文件分批调用 embedding 接口），切换向量模型后必须执行一次。
+     */
+    @PostMapping("/reindex")
+    public Map<String, Object> reindex() {
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("code", 0);
+        resp.put("data", ragService.reindexAll());
+        return resp;
+    }
+
     // ===================== 响应封装辅助方法 =====================
 
     private Map<String, Object> err(int code, String msg) {

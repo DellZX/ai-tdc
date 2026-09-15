@@ -47,18 +47,17 @@ public class ChatHistoryCompactionProperties {
 
     /**
      * 各模型上下文窗口（token 数）。
-     * 模型名对应前端 CHAT_MODELS 与后端路由：
-     * deepseek 系 / MiniMax-M3 为 1M 窗口，MiniMax-M2.7 系为 204800。
+     * 模型名对应前端下拉与后端百炼路由：deepseek 系为 1M 窗口，MiniMax-M3 为 1M，
+     * 其余（qwen/glm/kimi/MiniMax-M2.7）未逐一实测，走 defaultMaxContextTokens 兜底。
      */
     private Map<String, Integer> modelMaxContextTokens = modelDefaultContextTokens();
 
     private static Map<String, Integer> modelDefaultContextTokens() {
         Map<String, Integer> map = new LinkedHashMap<>();
-        map.put("deepseek-v4-flash", 1000000);
+        map.put("deepseek-v4.1-flash", 1000000);
         map.put("deepseek-v4-pro", 1000000);
-        map.put("MiniMax-M3", 1000000);
-        map.put("MiniMax-M2.7", 204800);
-        map.put("MiniMax-M2.7-highspeed", 204800);
+        map.put("MiniMax/MiniMax-M3", 1000000);
+        map.put("MiniMax/MiniMax-M2.7", 204800);
         return map;
     }
 
