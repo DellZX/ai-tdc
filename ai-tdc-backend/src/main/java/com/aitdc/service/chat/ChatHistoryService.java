@@ -1,9 +1,7 @@
 package com.aitdc.service.chat;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.mapper.ChatHistoryMapper;
@@ -15,12 +13,11 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * 对话历史服务，结合 Redis 缓存与 PostgreSQL 持久化。
+ * 对话历史服务，统一以 PostgreSQL（JSONB 结构化）持久化并读取。
  *
- * <p>Redis 用于快速读取最近对话上下文（List 结构，LPUSH/LRANGE），
- * PostgreSQL 用于长期持久化存储（JSONB 结构化）。
- *
- * <p>Redis Key 设计：{@code ai_tdc:chat:{sessionId}} — List of JSON messages
+ * <p>不维护 Redis 热缓存的原因：主链路每轮只需最近 20 条，PG 与应用同机且按
+ * session_id 走索引，一次查询即可；原先缓存的 List 存的是同一份消息 JSON，
+ * 省不掉 JSONB 反序列化开销，却要额外承担 fork/清空/过期等失效维护成本。
  *
  * <p>对标 OpenAI/Anthropic 标准：
  * <ul>
@@ -35,18 +32,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class ChatHistoryService {
 
-    private static final String CHAT_KEY_PREFIX = "ai_tdc:chat:";
-    private static final int MAX_RECENT_MESSAGES = 20;
-    private static final long REDIS_TTL_HOURS = 24;
-
     private final ChatHistoryMapper chatHistoryMapper;
-    private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
 
-    public ChatHistoryService(ChatHistoryMapper chatHistoryMapper,
-                              StringRedisTemplate redisTemplate) {
+    public ChatHistoryService(ChatHistoryMapper chatHistoryMapper) {
         this.chatHistoryMapper = chatHistoryMapper;
-        this.redisTemplate = redisTemplate;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -60,7 +50,6 @@ public class ChatHistoryService {
     public void saveUserMessage(String sessionId, Integer userId, String content) {
         ChatHistory record = buildRecord(sessionId, "user", userId, content, null, null, null, null);
         chatHistoryMapper.insert(record);
-        cacheToRedis(record);
     }
 
     /**
@@ -78,29 +67,6 @@ public class ChatHistoryService {
                                       String metadata) {
         ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens, metadata);
         chatHistoryMapper.insert(record);
-        cacheToRedis(record);
-    }
-
-    /**
-     * 获取会话的历史消息（优先从 Redis 读取，回退到 PostgreSQL）。
-     *
-     * <p>返回的消息按时间正序排列，可直接传给 Spring AI 的 messages() API。
-     *
-     * @param sessionId 会话ID
-     * @param limit     最大返回条数
-     * @return 按时间正序排列的消息列表
-     */
-    public List<ChatHistory> getHistory(String sessionId, int limit) {
-        String key = CHAT_KEY_PREFIX + sessionId;
-        List<String> jsonMessages = redisTemplate.opsForList().range(key, 0, limit - 1);
-        if (jsonMessages != null && !jsonMessages.isEmpty()) {
-            return jsonMessages.stream()
-                .map(this::fromJsonToChatHistory)
-                .filter(java.util.Objects::nonNull)
-                .toList()
-                .reversed();
-        }
-        return chatHistoryMapper.selectBySessionId(sessionId, limit);
     }
 
     /**
@@ -152,7 +118,6 @@ public class ChatHistoryService {
      */
     public void clearHistory(String sessionId) {
         chatHistoryMapper.deleteBySessionId(sessionId);
-        redisTemplate.delete(CHAT_KEY_PREFIX + sessionId);
     }
 
     /**
@@ -160,17 +125,12 @@ public class ChatHistoryService {
      */
     public void clearHistoryByUser(String sessionId, Integer userId) {
         chatHistoryMapper.deleteBySessionIdAndUser(sessionId, userId);
-        redisTemplate.delete(chatKey(sessionId, userId));
     }
 
     /**
      * 会话 fork：把源会话最新 N 条历史复制到目标会话。
      *
-     * <p>实现：
-     * <ol>
-     *   <li>调 {@link ChatHistoryMapper#forkSession} 在 DB 层 INSERT...SELECT 批量复制</li>
-     *   <li>从源会话读 forkedCount 条历史，LPUSH 到目标会话的 Redis List</li>
-     * </ol>
+     * <p>实现：调 {@link ChatHistoryMapper#forkSession} 在 DB 层 INSERT...SELECT 批量复制。
      *
      * <p>注意：不复制事件流（ai_td_agent_session_event），新会话的事件从 fork 那一刻起独立写入。
      *
@@ -181,60 +141,10 @@ public class ChatHistoryService {
      * @return 实际复制行数
      */
     public int forkSession(String sourceSessionId, String targetSessionId, Integer userId, int keepCount) {
-        // 1. DB 批量复制
-        int forkedCount = chatHistoryMapper.forkSession(sourceSessionId, targetSessionId, userId, keepCount);
-        if (forkedCount <= 0) {
-            return 0;
-        }
-        // 2. Redis 缓存重建：读目标会话最新 forkedCount 条历史，LPUSH 到目标 key
-        //    用 selectBySessionIdAndUser 限定权限，避免读到其它用户私有数据
-        List<ChatHistory> forkedHistory = chatHistoryMapper.selectBySessionIdAndUser(targetSessionId, userId, forkedCount);
-        cacheForkedToRedis(targetSessionId, userId, forkedHistory);
-        return forkedCount;
-    }
-
-    /**
-     * 把 fork 出来的历史按时间正序 LPUSH 到目标会话的 Redis List。
-     *
-     * <p>LPUSH 是栈语义（后插在前），所以要先按时间正序遍历再 push，
-     * 这样最新的一条会落在 List 头部，与 cacheToRedis 的语义保持一致。</p>
-     */
-    private void cacheForkedToRedis(String sessionId, Integer userId, List<ChatHistory> forkedHistory) {
-        String key = chatKey(sessionId, userId);
-        try {
-            // 先清掉目标 key 残留数据，避免与 fork 内容混入
-            redisTemplate.delete(key);
-            for (ChatHistory record : forkedHistory) {
-                var msgNode = objectMapper.createObjectNode();
-                msgNode.put("role", record.getRole());
-                msgNode.put("content", objectMapper.writeValueAsString(record.getContent()));
-                if (record.getCreatedAt() != null) {
-                    msgNode.put("timestamp", record.getCreatedAt().toString());
-                }
-                String json = objectMapper.writeValueAsString(msgNode);
-                redisTemplate.opsForList().leftPush(key, json);
-            }
-            if (!forkedHistory.isEmpty()) {
-                redisTemplate.expire(key, REDIS_TTL_HOURS, TimeUnit.HOURS);
-                redisTemplate.opsForList().trim(key, 0, MAX_RECENT_MESSAGES - 1);
-            }
-        } catch (JsonProcessingException e) {
-            // Redis 缓存失败不影响 fork 主流程，DB 已写入
-        }
+        return chatHistoryMapper.forkSession(sourceSessionId, targetSessionId, userId, keepCount);
     }
 
     // ======================== private ========================
-
-    /**
-     * 生成带用户维度的 Redis key：{@code ai_tdc:chat:{userId}:{sessionId}}。
-     * userId 为 null（历史/匿名路径）时回退到旧 key {@code ai_tdc:chat:{sessionId}}，
-     * 从而隔离不同用户对同一 sessionId 的缓存，避免跨用户串读。
-     */
-    private String chatKey(String sessionId, Integer userId) {
-        return userId == null
-                ? CHAT_KEY_PREFIX + sessionId
-                : CHAT_KEY_PREFIX + userId + ":" + sessionId;
-    }
 
     private ChatHistory buildRecord(String sessionId, String role, Integer userId, String text,
                                      List<ToolCallRecord> toolCalls, String model, Integer tokens,
@@ -258,39 +168,6 @@ public class ChatHistoryService {
         }
         record.setContent(content);
         return record;
-    }
-
-    private void cacheToRedis(ChatHistory record) {
-        try {
-            var msgNode = objectMapper.createObjectNode();
-            msgNode.put("role", record.getRole());
-            msgNode.put("content", objectMapper.writeValueAsString(record.getContent()));
-            if (record.getCreatedAt() != null) {
-                msgNode.put("timestamp", record.getCreatedAt().toString());
-            }
-            String json = objectMapper.writeValueAsString(msgNode);
-            String key = chatKey(record.getSessionId(), record.getUserId());
-            redisTemplate.opsForList().leftPush(key, json);
-            redisTemplate.expire(key, REDIS_TTL_HOURS, TimeUnit.HOURS);
-            redisTemplate.opsForList().trim(key, 0, MAX_RECENT_MESSAGES - 1);
-        } catch (JsonProcessingException e) {
-            // Redis 缓存失败不影响主流程
-        }
-    }
-
-    private ChatHistory fromJsonToChatHistory(String json) {
-        try {
-            var node = objectMapper.readTree(json);
-            ChatHistory history = new ChatHistory();
-            history.setRole(node.path("role").asText());
-            String contentStr = node.path("content").asText();
-            if (!contentStr.isEmpty()) {
-                history.setContent(objectMapper.readValue(contentStr, ChatHistoryContent.class));
-            }
-            return history;
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     /**

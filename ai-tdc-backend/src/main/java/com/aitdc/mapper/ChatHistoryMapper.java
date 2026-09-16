@@ -24,12 +24,6 @@ public interface ChatHistoryMapper {
     int insert(ChatHistory record);
 
     /**
-     * 查询某会话最近 N 条历史记录（按时间正序）。
-     */
-    List<ChatHistory> selectBySessionId(@Param("sessionId") String sessionId,
-                                        @Param("limit") int limit);
-
-    /**
      * 查询某会话最近 N 条历史记录（按时间正序，带用户鉴权）。
      */
     List<ChatHistory> selectBySessionIdAndUser(@Param("sessionId") String sessionId,

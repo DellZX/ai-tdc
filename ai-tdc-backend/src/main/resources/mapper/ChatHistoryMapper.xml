@@ -34,15 +34,6 @@
              #{userId}, #{model}, #{tokens}, #{toolCalls}, #{metadata}::jsonb, 0, NOW(), NOW())
     </insert>
 
-    <select id="selectBySessionId" resultMap="chatHistoryResultMap">
-        SELECT <include refid="allColumns"/>
-        FROM ai_td_chat_history
-        WHERE session_id = #{sessionId}
-          AND is_deleted = 0
-        ORDER BY created_at ASC, id ASC
-        LIMIT #{limit}
-    </select>
-
     <select id="selectBySessionIdAndUser" resultMap="chatHistoryResultMap">
         SELECT <include refid="allColumns"/>
         FROM ai_td_chat_history
