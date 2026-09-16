@@ -64,7 +64,7 @@ public class SchedulerController {
         }
         var task = scheduledTaskService.create(
             request.name(), "crawl_save", request.cron(), request.targetUrl(),
-            request.targetDatasetId(), request.remark(), userId, null);
+            request.targetDatasetId(), request.saveData(), request.remark(), userId, null);
         return ResponseEntity.ok(ScheduledTaskVo.from(task));
     }
 
@@ -86,6 +86,21 @@ public class SchedulerController {
         Integer userId = currentUserService.getCurrentUserId();
         return scheduledTaskService.enable(id, userId)
             ? ResponseEntity.ok().build() : ResponseEntity.notFound().build();
+    }
+
+    /**
+     * 手动立即执行一次指定任务（仅归属用户，不影响调度计划）。
+     */
+    @PostMapping("/tasks/{id}/run")
+    public ResponseEntity<Void> runTaskNow(@PathVariable Long id) {
+        Integer userId = currentUserService.getCurrentUserId();
+        Boolean result = scheduledTaskService.runNow(id, userId);
+        if (result == null) {
+            return ResponseEntity.notFound().build();
+        }
+        // 执行失败（如抓取异常）返回 500，前端据此提示
+        return Boolean.TRUE.equals(result)
+            ? ResponseEntity.ok().build() : ResponseEntity.internalServerError().build();
     }
 
     /**

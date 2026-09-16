@@ -38,7 +38,7 @@ public class ScheduledTaskService {
      * @param userId 归属用户ID；对话工具调用时传当前认证用户
      */
     public ScheduledTask create(String name, String taskType, String cron,
-                                String targetUrl, Long targetDatasetId,
+                                String targetUrl, Long targetDatasetId, Boolean saveData,
                                 String remark, Integer userId, String createdBy) {
         ScheduledTask task = new ScheduledTask();
         task.setName(name.trim());
@@ -46,6 +46,7 @@ public class ScheduledTaskService {
         task.setCron(cron.trim());
         task.setTargetUrl(targetUrl);
         task.setTargetDatasetId(targetDatasetId);
+        task.setSaveData(saveData == null || saveData);
         task.setUserId(userId);
         task.setRemark(remark);
         task.setStatus(STATUS_ENABLED);
@@ -87,6 +88,16 @@ public class ScheduledTaskService {
         taskMapper.updateStatus(id, STATUS_DISABLED, userId);
         schedulerManager.cancelTask(id);
         return true;
+    }
+
+    /**
+     * 手动立即执行一次指定任务（仅归属用户，与启用状态无关，不影响调度计划）。
+     *
+     * @return null 表示任务不存在；true/false 为执行结果
+     */
+    public Boolean runNow(Long id, Integer userId) {
+        ScheduledTask task = taskMapper.selectByIdAndUser(id, userId);
+        return task == null ? null : schedulerManager.executeTask(task);
     }
 
     /**

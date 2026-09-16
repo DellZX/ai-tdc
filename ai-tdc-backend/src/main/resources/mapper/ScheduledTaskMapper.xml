@@ -10,6 +10,7 @@
         <result property="cron" column="cron"/>
         <result property="targetUrl" column="target_url"/>
         <result property="targetDatasetId" column="target_dataset_id"/>
+        <result property="saveData" column="save_data"/>
         <result property="userId" column="user_id"/>
         <result property="remark" column="remark"/>
         <result property="status" column="status"/>
@@ -21,17 +22,18 @@
     </resultMap>
 
     <sql id="allColumns">
-        id, name, task_type, cron, target_url, target_dataset_id,
+        id, name, task_type, cron, target_url, target_dataset_id, save_data,
         user_id, remark, status, last_run_at, created_by, is_deleted, created_at, updated_at
     </sql>
 
     <insert id="insert" parameterType="com.aitdc.model.ScheduledTask"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_scheduled_task
-            (name, task_type, cron, target_url, target_dataset_id, user_id,
+            (name, task_type, cron, target_url, target_dataset_id, save_data, user_id,
              remark, status, created_by, is_deleted, created_at, updated_at)
         VALUES
-            (#{name}, #{taskType}, #{cron}, #{targetUrl}, #{targetDatasetId}, #{userId},
+            (#{name}, #{taskType}, #{cron}, #{targetUrl}, #{targetDatasetId},
+             COALESCE(#{saveData}, true), #{userId},
              #{remark}, 'enabled', #{createdBy}, 0, NOW(), NOW())
     </insert>
 

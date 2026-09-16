@@ -32,6 +32,9 @@ public class ScheduledTaskVo {
     /** 入库目标数据集ID（可空） */
     private Long targetDatasetId;
 
+    /** 是否保存抓取数据：true 入库数据沙箱，false 仅飞书推送不落库 */
+    private Boolean saveData;
+
     /** 备注 */
     private String remark;
 
@@ -56,6 +59,7 @@ public class ScheduledTaskVo {
         vo.cron = task.getCron();
         vo.targetUrl = task.getTargetUrl();
         vo.targetDatasetId = task.getTargetDatasetId();
+        vo.saveData = task.getSaveData();
         vo.remark = task.getRemark();
         vo.status = task.getStatus();
         vo.lastRunAt = task.getLastRunAt();
@@ -109,6 +113,14 @@ public class ScheduledTaskVo {
 
     public void setTargetDatasetId(Long targetDatasetId) {
         this.targetDatasetId = targetDatasetId;
+    }
+
+    public Boolean getSaveData() {
+        return saveData;
+    }
+
+    public void setSaveData(Boolean saveData) {
+        this.saveData = saveData;
     }
 
     public String getRemark() {

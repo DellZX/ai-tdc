@@ -31,25 +31,28 @@ public class SchedulerTools extends LocalToolSupport {
         this.scheduledTaskService = scheduledTaskService;
     }
 
-    @Tool(description = "创建定时抓取任务：按 cron 周期性抓取指定 URL，可选写入数据沙箱数据集。"
+    @Tool(description = "创建定时抓取任务：按 cron 周期性抓取指定 URL，数据可保存到数据沙箱或飞书推送。"
             + "当用户要求\"每隔一段时间抓取某个 URL 的数据\"时使用。"
             + "参数：name（任务名称，必填）、cron（cron 表达式，必填，支持 5 段或 6 段，如 0 9 * * * 表示每天9点）、"
-            + "target_url（目标抓取 URL，必填，http/https）、target_dataset_id（若需入库请填目标数据集ID，可选）、"
+            + "target_url（目标抓取 URL，必填，http/https）、save_data（是否保存入库，可选，默认 true；"
+            + "true 保存到数据沙箱并飞书提醒，false 不落库直接把抓取内容飞书发给用户）、"
             + "remark（备注，可选）")
     public String createScheduledTask(
             @ToolParam(description = "任务名称") String name,
             @ToolParam(description = "cron 表达式，支持5段或含秒的6段，如 '0 9 * * *' 每天9点") String cron,
             @ToolParam(description = "目标抓取 URL") String targetUrl,
-            @ToolParam(description = "目标数据集ID，用于抓取后入库沙箱，可留空", required = false) Long targetDatasetId,
+            @ToolParam(description = "是否保存抓取数据到数据沙箱：true 保存入库并飞书提醒；false 不落库，抓取内容直接飞书发给用户，默认 true", required = false)
+            Boolean saveData,
             @ToolParam(description = "任务备注，可选", required = false) String remark) {
         return run("createScheduledTask", "name=" + name + ", cron=" + cron, () -> {
             ScheduledTask task = scheduledTaskService.create(name, "crawl_save", cron,
-                targetUrl, targetDatasetId, remark, AuthContextHolder.getUserId(), null);
+                targetUrl, null, saveData, remark, AuthContextHolder.getUserId(), null);
+            boolean save = saveData == null || saveData;
             return "已创建定时任务（ID=" + task.getId() + "，名称=" + task.getName()
                 + "，cron=" + task.getCron() + "，状态=启用，归属当前用户）。"
-                + (targetDatasetId != null
-                    ? "每次触发将抓取并写入数据集ID=" + targetDatasetId + "。"
-                    : " 当前未绑定入库数据集，如需入库请先在 fetch_and_save 创建数据集后补建任务。");
+                + (save
+                    ? "每次触发将抓取并保存到数据沙箱，并通过飞书提醒。"
+                    : "每次触发将抓取内容直接通过飞书发送，不保存入库。");
         });
     }
 

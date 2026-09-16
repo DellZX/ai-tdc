@@ -194,6 +194,7 @@ CREATE TABLE IF NOT EXISTS ai_td_scheduled_task (
     cron              VARCHAR(50) NOT NULL,
     target_url        VARCHAR(500),
     target_dataset_id BIGINT,
+    save_data         BOOLEAN NOT NULL DEFAULT TRUE,
     user_id           INTEGER,
     remark            VARCHAR(255),
     status            VARCHAR(20) NOT NULL DEFAULT 'enabled',
@@ -214,6 +215,7 @@ COMMENT ON COLUMN ai_td_scheduled_task.task_type IS '任务类型：crawl_show(�
 COMMENT ON COLUMN ai_td_scheduled_task.cron IS 'cron表达式(5段)';
 COMMENT ON COLUMN ai_td_scheduled_task.target_url IS '目标抓取URL';
 COMMENT ON COLUMN ai_td_scheduled_task.target_dataset_id IS '目标数据集ID(入库时)';
+COMMENT ON COLUMN ai_td_scheduled_task.save_data IS '是否保存抓取数据：true入库数据沙箱，false仅飞书推送不落库';
 COMMENT ON COLUMN ai_td_scheduled_task.user_id IS '归属用户ID，NULL 表示历史遗留任务';
 COMMENT ON COLUMN ai_td_scheduled_task.remark IS '任务备注';
 COMMENT ON COLUMN ai_td_scheduled_task.status IS '任务状态：enabled启用/disabled停用';

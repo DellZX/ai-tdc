@@ -341,6 +341,7 @@ SELECT '/ai-tdc/scheduler/tasks', 1, '定时任务列表', NOW(), NOW() UNION AL
 SELECT '/ai-tdc/scheduler/tasks', 3, '新建定时任务', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/scheduler/tasks/*/disable', 3, '停用定时任务 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/scheduler/tasks/*/enable', 3, '启用定时任务 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/scheduler/tasks/*/run', 3, '手动执行定时任务 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/scheduler/tasks/*', 6, '删除定时任务 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/sync', 3, '同步表元数据', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/status', 1, '表元数据同步状态', NOW(), NOW() UNION ALL

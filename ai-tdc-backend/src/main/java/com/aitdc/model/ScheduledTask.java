@@ -16,6 +16,8 @@ public class ScheduledTask {
     private String cron;
     private String targetUrl;
     private Long targetDatasetId;
+    /** 是否保存抓取数据：true 入库数据沙箱，false 仅飞书推送不落库 */
+    private Boolean saveData;
     private String remark;
     private String status;
     private LocalDateTime lastRunAt;
@@ -80,6 +82,14 @@ public class ScheduledTask {
 
     public void setTargetDatasetId(Long targetDatasetId) {
         this.targetDatasetId = targetDatasetId;
+    }
+
+    public Boolean getSaveData() {
+        return saveData;
+    }
+
+    public void setSaveData(Boolean saveData) {
+        this.saveData = saveData;
     }
 
     public String getRemark() {

@@ -24,7 +24,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <p>这是"表精准定位"的元数据生成管道（Vanna 模式的 DDL 训练阶段）：</p>
  * <ol>
  *   <li>读 ClickHouse system.tables / system.columns，取全部业务表结构；</li>
- *   <li>按批（8 张/批）交主模型（MiniMax）生成：中文表描述 / 业务域 / 同义词关键词 / 大表查询提示；</li>
+ *   <li>按批（8 张/批）交主模型（百炼 deepseek-v4.1-flash）生成：中文表描述 / 业务域 / 同义词关键词 / 大表查询提示；</li>
  *   <li>拼接"表名+描述+业务域+关键词"文本做 embedding，UPSERT 进 ai_td_table_meta。</li>
  * </ol>
  *
