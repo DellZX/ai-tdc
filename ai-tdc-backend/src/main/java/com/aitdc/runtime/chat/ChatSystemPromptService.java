@@ -1,5 +1,7 @@
 package com.aitdc.runtime.chat;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -15,6 +17,9 @@ import com.aitdc.service.userprofile.UserProfileService;
  */
 @Service
 public class ChatSystemPromptService {
+
+    /** 星期中文映射：DayOfWeek.getValue() 返回 1(周一)~7(周日) */
+    private static final String[] WEEK_NAMES = {"星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"};
 
     private final SkillService skillService;
     private final UserProfileService userProfileService;
@@ -61,6 +66,15 @@ public class ChatSystemPromptService {
         systemPrompt.append("1. 全程使用简体中文：最终回答、结论、列表、表格、图表标题，以及 <thinking> 块内的思考与推理过程，都必须用中文书写；\n");
         systemPrompt.append("2. 严禁用英文写整段思考过程或整段正文（历史问题：模型把 \"I'll look up the chart data...\" 这类英文独白直接输出给用户）；\n");
         systemPrompt.append("3. 仅以下内容允许保留原文：专有名词与品牌名（Spotify、AppleMusic、QQ音乐）、字段名与接口标识（plat_id、asset_id、chart_id）、代码与 SQL。\n\n");
+
+        // ================= 当前时间感知（模型本身不知道今天日期，必须每次请求注入） =================
+        LocalDateTime now = LocalDateTime.now();
+        systemPrompt.append("【当前时间（最高优先级事实）】\n");
+        systemPrompt.append("当前服务器时间：").append(now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
+            .append("（").append(WEEK_NAMES[now.getDayOfWeek().getValue() - 1]).append("），时区 Asia/Shanghai。\n");
+        systemPrompt.append("1. 你自身的训练数据不含当前日期，以上时间为判断\"今天\"的唯一依据；\n");
+        systemPrompt.append("2. 用户提到相对时间（今天/昨天/本周/上周/本月/上月/今年/去年/近一周/近一个月/近一年等）时，必须先以上述时间为基准换算成明确的起止日期（yyyy-MM-dd），再把换算结果作为工具参数传入；\n");
+        systemPrompt.append("3. 严禁凭训练记忆或主观猜测填写日期；调用带时间参数的工具前，先确认换算出的起止日期。\n\n");
 
         // ================= 当前页面上下文（悬浮球携带路由时注入） =================
         String pageSegment = pageContextService.buildPromptSegment(pageRoute);
