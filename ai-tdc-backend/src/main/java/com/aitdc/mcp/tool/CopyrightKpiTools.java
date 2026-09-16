@@ -396,4 +396,40 @@ public class CopyrightKpiTools extends BaseTdcTools {
         return executeGet("marketShare",
                 "/backend/copyright-kpi/center-kpi/biz-detail/market-share", params);
     }
+
+    @Tool(description = "【版权KPI·TME日播趋势】查询TME日播趋势，固定趋势口径，按日展示六类型占TME大盘的份额。"
+            + "当用户想看六类型（如新歌/老歌等版权类型）每日在TME播放大盘中的占比走势时使用。"
+            + "参数：start_date（起始日期yyyy-MM-dd，必填）、end_date（结束日期yyyy-MM-dd，必填）。"
+            + "返回：按日的六类型占TME大盘份额序列")
+    public String tmeDailyTrend(
+            @ToolParam(description = "起始日期，格式yyyy-MM-dd", required = true) String startDate,
+            @ToolParam(description = "结束日期，格式yyyy-MM-dd", required = true) String endDate) {
+        Map<String, String> params = params();
+        params.put("start_date", startDate);
+        params.put("end_date", endDate);
+        return executeGet("tmeDailyTrend",
+                "/backend/copyright-kpi/center-kpi/biz-detail/tme-daily-trend", params);
+    }
+
+    @Tool(description = "【版权KPI·TME付费用户播放占比】查询TME付费用户播放占比趋势，固定口径，按日展示六类型付费用户播放占TME付费用户播放大盘的份额。"
+            + "当用户想看六类型在付费用户播放中的占比走势时使用。"
+            + "参数：start_date（起始日期yyyy-MM-dd，必填）、end_date（结束日期yyyy-MM-dd，必填，最早可选日期可先用 tmePayUserMinDate 查询）。"
+            + "返回：按日的六类型付费用户播放占比序列")
+    public String tmePayUserDailyTrend(
+            @ToolParam(description = "起始日期，格式yyyy-MM-dd", required = true) String startDate,
+            @ToolParam(description = "结束日期，格式yyyy-MM-dd", required = true) String endDate) {
+        Map<String, String> params = params();
+        params.put("start_date", startDate);
+        params.put("end_date", endDate);
+        return executeGet("tmePayUserDailyTrend",
+                "/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-daily-trend", params);
+    }
+
+    @Tool(description = "【版权KPI·TME付费数据最早日期】查询TME付费用户播放数据的最早日期。"
+            + "当用户使用 tmePayUserDailyTrend 前，需要确定起始日期可选的最小值时使用。无参数。"
+            + "返回：最早可用日期")
+    public String tmePayUserMinDate() {
+        return executeGet("tmePayUserMinDate",
+                "/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-min-date", params());
+    }
 }

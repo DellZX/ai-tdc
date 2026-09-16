@@ -72,7 +72,7 @@ public class ShowstartTools extends BaseTdcTools {
         putIfNotNull(params, "city_codes", cityCodes);
         putIfNotNull(params, "time_type", timeType);
         putIfNotNull(params, "status", status);
-        return executeGet("getShowstartActivityData", "/showstart-bi-activity/show-activity-data", params);
+        return executeGet("getShowstartActivityData", "/backend/showstart-bi-activity/show-activity-data", params);
     }
 
     @Tool(description = "按名称模糊查询艺人列表。"
@@ -82,7 +82,7 @@ public class ShowstartTools extends BaseTdcTools {
             @ToolParam(description = "艺人名称关键词，可选", required = false) String name) {
         Map<String, String> params = params();
         putIfNotNull(params, "name", name);
-        return executeGet("getArtistByFuzzyName", "/showstart-bi-activity/artist-fuzzy-name", params);
+        return executeGet("getArtistByFuzzyName", "/backend/showstart-bi-activity/artist-fuzzy-name", params);
     }
 
     @Tool(description = "按名称模糊查询演出场地列表。"
@@ -92,13 +92,13 @@ public class ShowstartTools extends BaseTdcTools {
             @ToolParam(description = "场地名称关键词，可选", required = false) String siteName) {
         Map<String, String> params = params();
         putIfNotNull(params, "site_name", siteName);
-        return executeGet("getSitesByFuzzyName", "/showstart-bi-activity/site-fuzzy-name", params);
+        return executeGet("getSitesByFuzzyName", "/backend/showstart-bi-activity/site-fuzzy-name", params);
     }
 
     @Tool(description = "获取城市树形结构数据（省-市层级）。"
             + "当用户需要获取地区筛选项或展示城市层级时使用。无参数。")
     public String getCityTree() {
-        return executeGet("getCityTree", "/showstart-bi-activity/city-tree", null);
+        return executeGet("getCityTree", "/backend/showstart-bi-activity/city-tree", null);
     }
 
     // ==================== 演出销售数据 ====================
@@ -120,7 +120,7 @@ public class ShowstartTools extends BaseTdcTools {
         putIfNotNull(params, "show_types", showTypes);
         putIfNotNull(params, "activity_managers", activityManagers);
         putIfNotNull(params, "order_behave_type", orderBehaveType);
-        return executeGet("getShowSaleSummary", "/showstart-sale/show-sale-summary", params);
+        return executeGet("getShowSaleSummary", "/backend/showstart-sale/show-sale-summary", params);
     }
 
     @Tool(description = "查询演出销售明细数据列表，支持分页、排序及多维度筛选。"
@@ -150,7 +150,7 @@ public class ShowstartTools extends BaseTdcTools {
         putIfNotNull(params, "order_by", orderBy);
         putIfNotNull(params, "sort", sort);
         putIfNotNull(params, "order_behave_type", orderBehaveType);
-        return executeGet("queryShowSaleData", "/showstart-sale/show-sale-data", params);
+        return executeGet("queryShowSaleData", "/backend/showstart-sale/show-sale-data", params);
     }
 
     @Tool(description = "获取演出活动类型树形结构。"
@@ -160,13 +160,13 @@ public class ShowstartTools extends BaseTdcTools {
             @ToolParam(description = "父节点ID，默认33", required = false) Integer parentId) {
         Map<String, String> params = params();
         putIfNotNull(params, "parentId", parentId != null ? parentId : 33);
-        return executeGet("getActivityTypeTree", "/showstart-sale/activity-type-tree", params);
+        return executeGet("getActivityTypeTree", "/backend/showstart-sale/activity-type-tree", params);
     }
 
     @Tool(description = "获取秀动系统所有管理员用户列表。"
             + "当用户需要获取活动负责人选项列表时使用。无参数。")
     public String getShowstartAllAdminUser() {
-        return executeGet("getShowstartAllAdminUser", "/showstart-sale/admin-user-all", null);
+        return executeGet("getShowstartAllAdminUser", "/backend/showstart-sale/admin-user-all", null);
     }
 
     // ==================== 演出运营数据 ====================
@@ -180,7 +180,7 @@ public class ShowstartTools extends BaseTdcTools {
         Map<String, String> params = params();
         putIfNotNull(params, "start_date", startDate);
         putIfNotNull(params, "end_date", endDate);
-        return executeGet("getShowOperationSummary", "/showstart-operation/summary-data", params);
+        return executeGet("getShowOperationSummary", "/backend/showstart-operation/summary-data", params);
     }
 
     @Tool(description = "查询演出运营折线图数据，按日期返回趋势指标。"
@@ -195,7 +195,7 @@ public class ShowstartTools extends BaseTdcTools {
         putIfNotNull(params, "start_date", startDate);
         putIfNotNull(params, "end_date", endDate);
         params.put("type", type);
-        return executeGet("getShowOperationLineData", "/showstart-operation/line-data", params);
+        return executeGet("getShowOperationLineData", "/backend/showstart-operation/line-data", params);
     }
 
     // ==================== 秀动发行-核心歌曲数据 ====================
@@ -227,7 +227,7 @@ public class ShowstartTools extends BaseTdcTools {
         putIfNotNull(params, "sort_fields", sortFields);
         putIfNotNull(params, "sort_orders", sortOrders);
         putIfNotNull(params, "tab_type", tabType);
-        return executeGet("getCoreTrackData", "/lab/ssp-data/core-track-data", params);
+        return executeGet("getCoreTrackData", "/backend/lab/ssp-data/core-track-data", params);
     }
 
     @Tool(description = "按合同编号查询合同详情及关联的核心歌曲数据。"
@@ -237,7 +237,7 @@ public class ShowstartTools extends BaseTdcTools {
             @ToolParam(description = "合同编号") String contCode) {
         Map<String, String> params = params();
         params.put("cont_code", contCode);
-        return executeGet("getContractDetailByContCode", "/lab/ssp-data/to-manage/contract-detail-code", params);
+        return executeGet("getContractDetailByContCode", "/backend/lab/ssp-data/to-manage/contract-detail-code", params);
     }
 
     @Tool(description = "新增合同与歌曲的关联关系。"
@@ -265,7 +265,7 @@ public class ShowstartTools extends BaseTdcTools {
         if (businessDirector != null) {
             body.put("business_director", businessDirector);
         }
-        return executePost("addContractRelation", "/lab/ssp-data/to-manage/add-contract-relation", body);
+        return executePost("addContractRelation", "/backend/lab/ssp-data/to-manage/add-contract-relation", body);
     }
 
     @Tool(description = "删除合同与歌曲的关联关系。"
@@ -292,13 +292,13 @@ public class ShowstartTools extends BaseTdcTools {
         if (cpRemark != null) {
             body.put("cp_remark", cpRemark);
         }
-        return executeDelete("deleteContract", "/lab/ssp-data/to-manage/delete-contract", body);
+        return executeDelete("deleteContract", "/backend/lab/ssp-data/to-manage/delete-contract", body);
     }
 
     @Tool(description = "查询所有有合同关联的用户列表。"
             + "当用户需要获取合同关联的用户选项列表时使用。无参数。")
     public String getAllUserByContract() {
-        return executeGet("getAllUserByContract", "/lab/ssp-data/all-user", null);
+        return executeGet("getAllUserByContract", "/backend/lab/ssp-data/all-user", null);
     }
 
     @Tool(description = "查询核心歌曲的每日播放详情数据。"
@@ -319,7 +319,7 @@ public class ShowstartTools extends BaseTdcTools {
         params.put("start_date", startDate);
         params.put("end_date", endDate);
         putIfNotNull(params, "tab_type", tabType);
-        return executeGet("getCoreTrackDetail", "/lab/ssp-data/core-track-detail", params);
+        return executeGet("getCoreTrackDetail", "/backend/lab/ssp-data/core-track-detail", params);
     }
 
     @Tool(description = "查询核心歌曲统计数据，包括总歌曲数、总播放量等概览指标。"
@@ -331,12 +331,12 @@ public class ShowstartTools extends BaseTdcTools {
         Map<String, String> params = params();
         putIfNotNull(params, "start_date", startDate);
         putIfNotNull(params, "end_date", endDate);
-        return executeGet("getCoreTrackStatistics", "/lab/ssp-data/core-track-statistics", params);
+        return executeGet("getCoreTrackStatistics", "/backend/lab/ssp-data/core-track-statistics", params);
     }
 
     @Tool(description = "查询核心歌曲今日数据，包括今日播放量、新增歌曲数等当日指标。"
             + "当用户想查看核心歌曲的当日实时数据时使用。无参数。")
     public String getCoreTrackTodayData() {
-        return executeGet("getCoreTrackTodayData", "/lab/ssp-data/core-track-today-data", null);
+        return executeGet("getCoreTrackTodayData", "/backend/lab/ssp-data/core-track-today-data", null);
     }
 }

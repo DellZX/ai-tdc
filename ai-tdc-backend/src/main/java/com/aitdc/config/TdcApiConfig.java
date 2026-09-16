@@ -11,8 +11,8 @@ import org.springframework.web.client.RestClient;
 /**
  * Configuration for TDC backend API client.
  *
- * <p>RestClient 不再固定 baseUrl,改由 TdcApiClient 在每次请求时通过
- * CenterDataServiceLocator 动态拼接 URL(从 Nacos 服务发现获取 center-data 实例)。
+ * <p>RestClient 不固定 baseUrl,由 TdcApiClient 在每次请求时拼接
+ * 配置项 tdc.api.base-url 指向的 center-data 固定域名地址。
  *
  * @author ai-tdc
  * @date 2026-07-03

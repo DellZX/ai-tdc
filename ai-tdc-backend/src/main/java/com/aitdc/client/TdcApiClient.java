@@ -5,6 +5,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -20,8 +21,8 @@ import jakarta.servlet.http.HttpServletRequest;
  * Forwards authentication headers (Authorization, X-User-Email, etc.)
  * from the incoming request to the TDC backend.
  *
- * <p>URL 拼接改为通过 CenterDataServiceLocator 从 Nacos 动态获取 center-data 实例地址,
- * 替代原来硬编码的 baseUrl。认证转发逻辑完全不变。
+ * <p>center-data 调用走固定域名直连(base-url 来自配置项 tdc.api.base-url),
+ * 已脱离 Nacos 服务发现。认证转发逻辑完全不变。
  *
  * @author ai-tdc
  * @date 2026-07-03
@@ -30,11 +31,14 @@ import jakarta.servlet.http.HttpServletRequest;
 public class TdcApiClient {
 
     private final RestClient restClient;
-    private final CenterDataServiceLocator serviceLocator;
 
-    public TdcApiClient(RestClient tdcRestClient, CenterDataServiceLocator serviceLocator) {
+    /** center-data 固定访问地址(含 context-path,如 https://tdc.taihe.com/center-data) */
+    private final String baseUrl;
+
+    public TdcApiClient(RestClient tdcRestClient,
+                        @Value("${tdc.api.base-url}") String baseUrl) {
         this.restClient = tdcRestClient;
-        this.serviceLocator = serviceLocator;
+        this.baseUrl = baseUrl;
     }
 
     /**
@@ -45,7 +49,7 @@ public class TdcApiClient {
      */
     public String get(String path) {
         return restClient.get()
-            .uri(serviceLocator.getBaseUrl() + path)
+            .uri(baseUrl + path)
             .headers(this::forwardAuthHeaders)
             .retrieve()
             .body(String.class);
@@ -89,7 +93,7 @@ public class TdcApiClient {
      * 拼接 base-url + path + query string。手动拼 query,避免 RestClient uriBuilder 无 baseUrl 时的行为差异。
      */
     private String buildUrl(String path, Map<String, String> params) {
-        String fullUrl = serviceLocator.getBaseUrl() + path;
+        String fullUrl = baseUrl + path;
         if (params != null && !params.isEmpty()) {
             StringBuilder qs = new StringBuilder();
             params.forEach((k, v) -> {
@@ -112,7 +116,7 @@ public class TdcApiClient {
      */
     public String post(String path, Object body) {
         return restClient.post()
-            .uri(serviceLocator.getBaseUrl() + path)
+            .uri(baseUrl + path)
             .headers(this::forwardAuthHeaders)
             .body(body)
             .retrieve()
@@ -128,7 +132,7 @@ public class TdcApiClient {
      */
     public String put(String path, Object body) {
         return restClient.put()
-            .uri(serviceLocator.getBaseUrl() + path)
+            .uri(baseUrl + path)
             .headers(this::forwardAuthHeaders)
             .body(body)
             .retrieve()
@@ -143,7 +147,7 @@ public class TdcApiClient {
      */
     public String delete(String path) {
         return restClient.delete()
-            .uri(serviceLocator.getBaseUrl() + path)
+            .uri(baseUrl + path)
             .headers(this::forwardAuthHeaders)
             .retrieve()
             .body(String.class);
@@ -158,7 +162,7 @@ public class TdcApiClient {
      */
     public String delete(String path, Object body) {
         return restClient.method(org.springframework.http.HttpMethod.DELETE)
-            .uri(serviceLocator.getBaseUrl() + path)
+            .uri(baseUrl + path)
             .headers(this::forwardAuthHeaders)
             .body(body)
             .retrieve()
@@ -187,26 +191,27 @@ public class TdcApiClient {
      *
      * <p>TDC 后端支持两种认证方式：
      * <ol>
-     *   <li>X-User-Email header（PreAuthenticated 模式，TDC 自动创建/查找用户）</li>
      *   <li>Bearer token（需与数据库 backend_user.credentials 匹配）</li>
+     *   <li>X-User-Email header（PreAuthenticated 模式，TDC 自动创建/查找用户）</li>
      * </ol>
-     * 优先使用 X-User-Email 方式，因为 TDC 的 Bearer token 是数据库验证而非 Redis。</p>
+     * 优先使用 Bearer token：实测 center-data 的 X-User-Email(PreAuthenticated) 流程
+     * 存在间歇性 500，Bearer 认证链路稳定（连续多次调用全部成功）。</p>
      *
      * <p>优先级：AuthContextHolder > RequestContextHolder。
      * AuthContextHolder 用于 Spring AI 工具调用等 RequestContextHolder 不可用的场景。</p>
      */
     private void forwardAuthHeaders(HttpHeaders headers) {
-        // 优先使用 X-User-Email 方式（TDC PreAuthenticated 认证）
-        String userEmail = AuthContextHolder.getUserEmail();
-        if (userEmail != null) {
-            headers.set("X-User-Email", userEmail);
-            return;
-        }
-
-        // 回退到 Bearer token 方式
+        // 优先使用 Bearer token 方式（center-data 实测该链路最稳定）
         String ctxToken = AuthContextHolder.getBearerToken();
         if (ctxToken != null) {
             headers.setBearerAuth(ctxToken);
+            return;
+        }
+
+        // 回退到 X-User-Email 方式（PreAuthenticated 认证）
+        String userEmail = AuthContextHolder.getUserEmail();
+        if (userEmail != null) {
+            headers.set("X-User-Email", userEmail);
             return;
         }
 
