@@ -13,7 +13,7 @@ import jakarta.annotation.PreDestroy;
 /**
  * 每日画像沉淀任务：凌晨 2 点把用户昨日对话交给 LLM 提炼画像。
  *
- * <p>仿 {@code TaskSchedulerManager} 的 ThreadPoolTaskScheduler + CronTrigger 模式，
+ * <p>采用 ThreadPoolTaskScheduler + CronTrigger 模式，
  * 独立单线程池，失败只记日志不影响主服务。</p>
  *
  * @author ai-tdc

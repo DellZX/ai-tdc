@@ -29,7 +29,6 @@ import com.aitdc.mcp.tool.MiscTools;
 import com.aitdc.mcp.tool.NeteaseCrawlerTools;
 import com.aitdc.mcp.tool.QishuiTools;
 import com.aitdc.mcp.tool.SandboxTools;
-import com.aitdc.mcp.tool.SchedulerTools;
 import com.aitdc.mcp.tool.ShowstartTools;
 import com.aitdc.mcp.tool.SkillTools;
 import com.aitdc.mcp.tool.TdcTools;
@@ -71,7 +70,6 @@ public class ChatToolRegistry {
     private final MiscTools miscTools;
     private final CrawlerTools crawlerTools;
     private final SandboxTools sandboxTools;
-    private final SchedulerTools schedulerTools;
     private final WebSearchTools webSearchTools;
     private final DbQueryTools dbQueryTools;
     private final TableExploreTools tableExploreTools;
@@ -98,7 +96,6 @@ public class ChatToolRegistry {
                             MiscTools miscTools,
                             CrawlerTools crawlerTools,
                             SandboxTools sandboxTools,
-                            SchedulerTools schedulerTools,
                             WebSearchTools webSearchTools,
                             DbQueryTools dbQueryTools,
                             TableExploreTools tableExploreTools,
@@ -124,7 +121,6 @@ public class ChatToolRegistry {
         this.miscTools = miscTools;
         this.crawlerTools = crawlerTools;
         this.sandboxTools = sandboxTools;
-        this.schedulerTools = schedulerTools;
         this.webSearchTools = webSearchTools;
         this.dbQueryTools = dbQueryTools;
         this.tableExploreTools = tableExploreTools;
@@ -207,14 +203,14 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集全部静态工具回调（21 个业务 *Tools bean，不含研究工具） */
+    /** 收集全部静态工具回调（20 个业务 *Tools bean，不含研究工具） */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
                 tdcTools, dmhTrackDataTools, skillTools, tmeRadarTools,
                 douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
                 chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, miscTools,
-                crawlerTools, sandboxTools, schedulerTools, documentTools,
+                crawlerTools, sandboxTools, documentTools,
                 qishuiTools, accessStatisticsTools, dmhWhitelistTools, userProfileMemoryTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }

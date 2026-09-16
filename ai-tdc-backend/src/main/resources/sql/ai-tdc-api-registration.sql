@@ -337,12 +337,6 @@ SELECT '/ai-tdc/rag/kb/*/doc', 6, '删除知识库文档 (路径参数)', NOW(),
 SELECT '/ai-tdc/rag/kb/*/upload', 3, '上传知识库文档 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/example/preview', 1, '示例知识库预览', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/capabilities/my-tools', 1, '获取当前用户可用的 MCP 工具列表', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/scheduler/tasks', 1, '定时任务列表', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/scheduler/tasks', 3, '新建定时任务', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/scheduler/tasks/*/disable', 3, '停用定时任务 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/scheduler/tasks/*/enable', 3, '启用定时任务 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/scheduler/tasks/*/run', 3, '手动执行定时任务 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/scheduler/tasks/*', 6, '删除定时任务 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/sync', 3, '同步表元数据', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/status', 1, '表元数据同步状态', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/big-tables', 1, '大表清单', NOW(), NOW() UNION ALL
