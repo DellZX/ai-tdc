@@ -9,7 +9,7 @@
 每条 case 可选携带 `mockAnswer`，用于离线回归模式：
 
 - CLI：`eval --suite rag-smoke --offline`
-- 脚本：`.\run-eval.ps1 -Suite rag-smoke -Offline`
+- 脚本：`.\scripts\run-eval.ps1 -Suite rag-smoke -Offline`
 
 离线模式会直接使用 `mockAnswer` 做关键词覆盖率校验，不调用外部模型，适合余额不足或需要稳定回归基线时使用。
 

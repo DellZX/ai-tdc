@@ -5,6 +5,8 @@
     1. 加载项目自带 JDK / Maven 环境
     2. 在后端目录执行 package，确保使用最新代码
     3. 通过 java -jar 进入 CLI 模式执行 eval，避免误走 Web 模式
+.USAGE
+    pwsh -File .\scripts\run-eval.ps1 -Suite chat-smoke -Limit 5 -Offline
 #>
 
 param(
@@ -16,7 +18,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$ProjectRoot = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $PSCommandPath }
+# 本脚本位于 ai-tdc\scripts\ 下，项目根目录 = 脚本所在目录的上一级
+$ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $PSCommandPath }
+$ProjectRoot = Split-Path -Parent $ScriptDir
 $BackendDir = Join-Path $ProjectRoot "ai-tdc-backend"
 $JarPath = Join-Path $BackendDir "target\ai-tdc-backend-0.0.1-SNAPSHOT.jar"
 $JdkPath = Join-Path $ProjectRoot ".tools\jdk-25"
@@ -54,7 +58,7 @@ try {
     if (-not $SkipPackage) {
         Write-Host "`n[1/3] Packaging backend..." -ForegroundColor Cyan
         $packageCommand = @"
-. '$ProjectRoot\env.ps1' | Out-Null
+. '$ScriptDir\env.ps1' | Out-Null
 Set-Location '$BackendDir'
 mvn '-DskipTests' '-Dmaven.compiler.encoding=UTF-8' package
 exit `$LASTEXITCODE

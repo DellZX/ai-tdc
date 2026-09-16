@@ -2,6 +2,11 @@ package com.aitdc.config;
 
 import java.util.List;
 
+import org.redisson.Redisson;
+import org.redisson.api.RedissonClient;
+import org.redisson.client.codec.StringCodec;
+import org.redisson.config.BaseConfig;
+import org.redisson.config.Config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +24,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  * <ul>
  *   <li>{@code stringRedisTemplate}（@Primary）：ai-tdc 业务数据（对话记忆、缓存等）</li>
  *   <li>{@code tdcStringRedisTemplate}：读取 center-data 写入的 token</li>
+ *   <li>{@code redissonClient}：工具调用并发限流的分布式信号量</li>
  * </ul>
  *
  * <p>两者连接同一 Sentinel 集群同一 database，通过 key 前缀隔离
@@ -33,6 +39,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  */
 @Configuration
 public class RedisConfig {
+
+    /** Redisson 连接/命令超时（毫秒）：取值偏短，Redis 异常时快速失败，由工具并发限流器 fail-open 放行 */
+    private static final int REDIS_TIMEOUT_MS = 2_000;
 
     @Value("${spring.data.redis.host:localhost}")
     private String host;
@@ -74,9 +83,7 @@ public class RedisConfig {
      */
     @Bean("tdcRedisConnectionFactory")
     public LettuceConnectionFactory tdcRedisConnectionFactory() {
-        boolean hasSentinelNodes = tdcSentinelNodes != null && tdcSentinelNodes.stream()
-                .anyMatch(n -> n != null && !n.isBlank());
-        if (hasSentinelNodes && tdcSentinelMaster != null && !tdcSentinelMaster.isBlank()) {
+        if (useSentinelConfiguration()) {
             RedisSentinelConfiguration sentinelConfig = new RedisSentinelConfiguration();
             sentinelConfig.master(tdcSentinelMaster);
             for (String node : tdcSentinelNodes) {
@@ -111,5 +118,59 @@ public class RedisConfig {
     @Bean("tdcStringRedisTemplate")
     public StringRedisTemplate tdcStringRedisTemplate() {
         return new StringRedisTemplate(tdcRedisConnectionFactory());
+    }
+
+    /**
+     * Redisson 客户端：承载工具调用并发限流的分布式可过期信号量（跨实例共享额度）。
+     *
+     * <p>与 Lettuce 连接工厂共用同一套 Redis 参数（Sentinel 优先、本地回退 standalone、database 7）。
+     * 只构建客户端，不引入 redisson-spring-boot-starter（项目无 spring-boot-starter-data-redis，
+     * starter 自动配置会启动失败）。</p>
+     *
+     * <p>超时取小值：Redis 异常时尽快失败，由限流器 fail-open 放行，避免工具调用被 Redis 拖住。</p>
+     *
+     * @return Redisson client for cross-instance tool concurrency limiting
+     */
+    @Bean(destroyMethod = "shutdown")
+    public RedissonClient redissonClient() {
+        String redisPassword = password != null && !password.isEmpty() ? password : null;
+        Config config = new Config();
+        // 限流只用到数字/字符串许可 ID，固定 StringCodec，避免引入额外序列化行为
+        config.setCodec(StringCodec.INSTANCE);
+
+        BaseConfig<?> serverConfig;
+        if (useSentinelConfiguration()) {
+            List<String> sentinelAddresses = tdcSentinelNodes.stream()
+                    .filter(node -> node != null && !node.isBlank())
+                    .map(node -> node.trim().startsWith("redis://") || node.trim().startsWith("rediss://")
+                            ? node.trim() : "redis://" + node.trim())
+                    .toList();
+            serverConfig = config.useSentinelServers()
+                    .setMasterName(tdcSentinelMaster)
+                    .addSentinelAddress(sentinelAddresses.toArray(new String[0]))
+                    .setDatabase(tdcDatabase)
+                    .setPassword(redisPassword);
+        } else {
+            serverConfig = config.useSingleServer()
+                    .setAddress("redis://" + host + ":" + port)
+                    .setDatabase(tdcDatabase)
+                    .setPassword(redisPassword);
+        }
+
+        // 超时取小值：Redis 异常时尽快失败，由限流器 fail-open 放行，避免工具调用被 Redis 拖住
+        serverConfig.setConnectTimeout(REDIS_TIMEOUT_MS);
+        serverConfig.setTimeout(REDIS_TIMEOUT_MS);
+        serverConfig.setRetryAttempts(1);
+        serverConfig.setRetryInterval(500);
+        return Redisson.create(config);
+    }
+
+    /**
+     * 是否使用 Sentinel 配置：配置了有效的 master 名与至少一个节点时走 Sentinel，否则回退 standalone。
+     */
+    private boolean useSentinelConfiguration() {
+        boolean hasSentinelNodes = tdcSentinelNodes != null && tdcSentinelNodes.stream()
+                .anyMatch(node -> node != null && !node.isBlank());
+        return hasSentinelNodes && tdcSentinelMaster != null && !tdcSentinelMaster.isBlank();
     }
 }

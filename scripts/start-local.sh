@@ -1,8 +1,10 @@
 #!/bin/bash
 # ai-tdc 本地环境一键启停脚本 (环境隔离)
-# 用法: ./start-local.sh [start|stop|status|restart|logs]
+# 用法: ./scripts/start-local.sh [start|stop|status|restart|logs]
 set -e
-PROJ_DIR="$(cd "$(dirname "$0")" && pwd)"
+# 本脚本位于 ai-tdc/scripts/ 下，项目根目录 = 脚本所在目录的上一级
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJ_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 LOCAL_DIR="$PROJ_DIR/.local"
 BACKEND_DIR="$PROJ_DIR/ai-tdc-backend"
 FRONTEND_DIR="$PROJ_DIR/ai-tdc-frontend"

@@ -6,10 +6,14 @@
     2. Start backend with local JDK 25 and Maven, config pulled from Nacos (ai-tdc-test.yaml, NACOS_NAMESPACE=test)
     3. Wait until the backend is ready and print logs and URLs
     Note: frontend is NOT started by this script anymore.
+.USAGE
+    pwsh -File .\scripts\start.ps1
 #>
 
 $ErrorActionPreference = "Stop"
-$ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+# 本脚本位于 ai-tdc\scripts\ 下，项目根目录 = 脚本所在目录的上一级
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = Split-Path -Parent $ScriptDir
 $BackendPort = 8280
 $LogDir = Join-Path $ProjectRoot ".logs"
 $BackendLog = Join-Path $LogDir "backend.log"
@@ -108,7 +112,7 @@ Write-Host "  Maven     = $MavenPath" -ForegroundColor Gray
 Write-Host "  Log dir   = $LogDir" -ForegroundColor Gray
 
 $backendRunnerLines = @(
-    ". `"$ProjectRoot\env.ps1`" | Out-Null",
+    ". `"$ScriptDir\env.ps1`" | Out-Null",
     "Set-Location `"$BackendDir`"",
     '# 本地启动直接使用测试环境配置:启动时从 Nacos 拉取 ai-tdc-test.yaml(已上传),不再使用 local profile',
     '# 本地实例同样注册到 test 命名空间(127.0.0.1:8280, group=CENTER_SERVER_GROUP)',

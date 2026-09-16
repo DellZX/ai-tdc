@@ -33,7 +33,8 @@ import reactor.core.publisher.Sinks;
  *   <li><b>超时控制</b>：通过 {@code CompletableFuture.supplyAsync + get(timeout)} 限制单次工具调用时长，
  *       超时返回结构化错误，避免下游挂掉时整条流卡死。</li>
  *   <li><b>并发限流</b>：通过 {@link ToolConcurrencyLimiter} 按 tool_name 维度限流 + 全局兜底，
- *       单 turn 内多工具并发时避免热点工具（如榜单查询）被打爆。</li>
+ *       额度由 Redis 跨实例共享；申请结果分三态（拿到 / 真限流 / 被中断），
+ *       分别返回 {@code rate_limited} 与 {@code interrupted}，避免错误归因失真。</li>
  *   <li><b>结果截断</b>：超过 {@link ToolExecutionProperties#getMaxResultChars()} 字符时截断并追加提示，
  *       防止 center-data 大返回打爆模型 token。</li>
  *   <li><b>结构化错误</b>：失败时返回 {@code {"error_code":"...","error_message":"...","tool_name":"..."}}
@@ -97,10 +98,23 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
         emitEvent(toolName, "running", toolInput, null);
 
-        // 并发治理：拿不到 permit 视为限流失败，直接返回结构化错误，不再执行下游调用
-        boolean acquired = concurrencyLimiter.tryAcquire(toolName, toolProperties.getAcquireTimeoutMs());
-        if (!acquired) {
+        // 清理线程遗留的中断位：工具调用跑在复用的池化线程上，若上一轮请求被取消时留下了中断标志，
+        // 后续 acquire/wait 会立刻抛 InterruptedException，表现为"一调用就失败"的假限流。
+        // 该中断属于上一个任务，与本轮调用无关，进入前先清除。
+        if (Thread.interrupted()) {
+            log.warn("Cleared stale interrupt flag before tool call: {}", toolName);
+        }
+
+        // 并发治理：拿不到许可直接返回结构化错误，不再执行下游调用
+        ToolPermit permit = concurrencyLimiter.tryAcquire(toolName, toolProperties.getAcquireTimeoutMs());
+        if (!permit.isAcquired()) {
             long durationMs = System.currentTimeMillis() - startedAt;
+            if (permit.status() == ToolPermitStatus.INTERRUPTED) {
+                // 中断与并发额度无关，单独归类，避免模型把"请求被取消"误读成"接口被限流"
+                log.warn("Tool call interrupted before execution: {}", toolName);
+                return handleToolFailure(toolName, toolInput, "interrupted",
+                    "工具调用在申请执行许可时被中断（本轮请求已取消）", durationMs);
+            }
             String msg = "工具并发超限（等待 " + toolProperties.getAcquireTimeoutMs() + "ms 未获得执行许可），请稍后重试";
             return handleToolFailure(toolName, toolInput, "rate_limited", msg, durationMs);
         }
@@ -133,7 +147,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             log.error("Tool error: {}, error: {}", toolName, errorMsg, cause);
             return handleToolFailure(toolName, toolInput, "execution_error", errorMsg, durationMs);
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            // 不重设中断位：线程会被池化复用，重设会让后续调用全部立刻中断，形成自激失败
             long durationMs = System.currentTimeMillis() - startedAt;
             log.warn("Tool interrupted: {}", toolName);
             return handleToolFailure(toolName, toolInput, "interrupted", "工具调用被中断", durationMs);
@@ -144,7 +158,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             return handleToolFailure(toolName, toolInput, "execution_error", errorMsg, durationMs);
         } finally {
             // 无论成功失败都要释放并发许可，否则会造成许可泄漏
-            concurrencyLimiter.release(toolName);
+            concurrencyLimiter.release(toolName, permit);
         }
     }
 

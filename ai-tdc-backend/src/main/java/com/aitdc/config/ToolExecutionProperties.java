@@ -30,29 +30,40 @@ public class ToolExecutionProperties {
     private String truncationNotice = "\n\n[注：工具返回结果较长，已截断，如需完整数据请缩小查询范围或分页查询]";
 
     /**
-     * 单个工具的最大并发数。
+     * 单个工具的最大并发数（全集群共享额度）。
      *
-     * <p>按 tool_name 维度限流：同一个工具名同时最多 N 个调用在执行，
+     * <p>按 tool_name 维度限流：同名工具同时在执行的调用数上限，
      * 避免模型在一次推理中并发触发多个相同工具把下游打爆。
-     * 默认 2，设为 0 表示不限制。</p>
+     * 该额度存在 Redis 中，全部 ai-tdc 实例共用同一份，不是"每台实例 N 个"。
+     * 默认 16，设为 0 表示不限制。</p>
      */
-    private int maxConcurrentPerTool = 2;
+    private int maxConcurrentPerTool = 16;
 
     /**
-     * 全局工具调用并发上限。
+     * 全局工具调用并发上限（全集群共享额度）。
      *
-     * <p>跨所有工具名的总并发数，作为兜底保护，避免单 turn 内同时执行过多工具调用。
-     * 默认 8，设为 0 表示不限制。</p>
+     * <p>跨所有工具名的总并发数，作为兜底保护，避免高峰期同时执行过多工具调用。
+     * 默认 32，设为 0 表示不限制。</p>
      */
-    private int maxConcurrentTotal = 8;
+    private int maxConcurrentTotal = 32;
 
     /**
      * 获取工具并发 permit 的最大等待时间（毫秒）。
      *
-     * <p>超过此时间仍未拿到 permit 视为限流失败，返回 {@code rate_limited} 错误。
-     * 默认 5 秒，避免限流时让整条 SSE 流长时间卡住。</p>
+     * <p>超过此时间仍未拿到 permit 视为真限流，返回 {@code rate_limited} 错误。
+     * 默认 2 秒，避免限流时让整条 SSE 流长时间卡住。</p>
      */
-    private long acquireTimeoutMs = 5_000L;
+    private long acquireTimeoutMs = 2_000L;
+
+    /**
+     * 并发许可的最长租期（毫秒）。
+     *
+     * <p>许可到期后由 Redis 自动回收：即使实例崩溃或释放逻辑漏掉，
+     * 额度也不会被永久占用（这是相对本地信号量的关键改进）。
+     * 必须大于单次工具调用超时 {@link #callTimeoutMs} 才有可能自然过期，
+     * 默认 60 秒。</p>
+     */
+    private long permitLeaseMs = 60_000L;
 
     /**
      * Hybrid 分层挂载：直接挂载真实 schema 的高频工具名白名单。
@@ -119,5 +130,13 @@ public class ToolExecutionProperties {
 
     public void setAcquireTimeoutMs(long acquireTimeoutMs) {
         this.acquireTimeoutMs = acquireTimeoutMs;
+    }
+
+    public long getPermitLeaseMs() {
+        return permitLeaseMs;
+    }
+
+    public void setPermitLeaseMs(long permitLeaseMs) {
+        this.permitLeaseMs = permitLeaseMs;
     }
 }

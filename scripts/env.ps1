@@ -1,8 +1,10 @@
 # ai-tdc 项目本地环境隔离脚本
-# 用法: . .\env.ps1  (dot-source 到当前 PowerShell 会话)
+# 用法: . .\scripts\env.ps1  (dot-source 到当前 PowerShell 会话)
 # 此脚本只修改当前会话的环境变量，不影响系统全局配置
 
-$projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+# 本脚本位于 ai-tdc\scripts\ 下，项目根目录 = 脚本所在目录的上一级
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$projectRoot = Split-Path -Parent $scriptDir
 
 # === JDK ===
 # 优先使用项目本地 JDK 25（下载完成后），否则回退到系统 JDK 17
