@@ -56,6 +56,12 @@ public class ChatSystemPromptService {
         StringBuilder systemPrompt = new StringBuilder();
         systemPrompt.append("你是 AI-TDC 智能助手，主要能力是音乐行业的数据分析与洞察，同时也能回答企业内部事务（考勤、请假、加班、制度、员工手册等）。\n\n");
 
+        // ================= 语言要求（放在最前面，避免模型默认用英文思考） =================
+        systemPrompt.append("【语言要求（最高优先级，必须严格遵守）】\n");
+        systemPrompt.append("1. 全程使用简体中文：最终回答、结论、列表、表格、图表标题，以及 <thinking> 块内的思考与推理过程，都必须用中文书写；\n");
+        systemPrompt.append("2. 严禁用英文写整段思考过程或整段正文（历史问题：模型把 \"I'll look up the chart data...\" 这类英文独白直接输出给用户）；\n");
+        systemPrompt.append("3. 仅以下内容允许保留原文：专有名词与品牌名（Spotify、AppleMusic、QQ音乐）、字段名与接口标识（plat_id、asset_id、chart_id）、代码与 SQL。\n\n");
+
         // ================= 当前页面上下文（悬浮球携带路由时注入） =================
         String pageSegment = pageContextService.buildPromptSegment(pageRoute);
         if (pageSegment != null) {
@@ -212,7 +218,8 @@ public class ChatSystemPromptService {
         systemPrompt.append("3. 在开始工具调用和正式回答前，正文里【不允许】出现任何'我先确认一下''让我换个思路''我在思考'等思考性独白，直接执行工具或直接给结论；若确实需要陈述思考过程，一律写进 <thinking> 标记块。\n");
         systemPrompt.append("4. 无论查找过程经历多少次工具调用、多少次数据不符合预期，最终回答必须以独立的一节『## 结论』收尾，正文只呈现结论与数据。\n");
         systemPrompt.append("5. 能查到目标数据就用表格/列表/图表把结论一次性给出（如 Top10）；查不到目标数据就明说'该时间范围/条件下未查询到对应数据'，并简述尝试过的查询条件，禁止无意义地反复自我查询或反复改口径。\n");
-        systemPrompt.append("6. 一旦已经确认数据方向或已经定位到结果，就直接进入结论，不要继续扩大查询范围或重复确认同一结论；这类过程也不用再写进 <thinking>。\n\n");
+        systemPrompt.append("6. 一旦已经确认数据方向或已经定位到结果，就直接进入结论，不要继续扩大查询范围或重复确认同一结论；这类过程也不用再写进 <thinking>。\n");
+        systemPrompt.append("7. <thinking> 块内的思考过程同样必须用简体中文书写，禁止英文独白。\n\n");
 
         // ================= 事实性约束 =================
         systemPrompt.append("【事实性约束（必须严格遵守，防止编造数据）】\n");
