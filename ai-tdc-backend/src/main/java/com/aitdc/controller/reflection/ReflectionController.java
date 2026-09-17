@@ -190,7 +190,7 @@ public class ReflectionController {
         return resp;
     }
 
-    /** 手动触发自省（回看最近 3 天对话） */
+    /** 手动触发自省（与定时同口径总结昨天，已生成则覆盖更新） */
     @PostMapping("/run")
     public Map<String, Object> run() {
         String message = dailyReflectionService.runManualReflection();

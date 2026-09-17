@@ -21,7 +21,8 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <spring-ai.version>2.0.0-RC1</spring-ai.version>
+        <!-- 2.0.0-RC1 的 OpenAiChatModel$ChunkMerger 存在空 chunk 触发 NoSuchElementException 的 bug（流式合并崩溃）,升级到 2.0.1 修复 -->
+        <spring-ai.version>2.0.1</spring-ai.version>
         <langchain4j.version>1.14.1</langchain4j.version>
         <langgraph4j.version>1.8.20</langgraph4j.version>
         <picocli.version>4.7.6</picocli.version>

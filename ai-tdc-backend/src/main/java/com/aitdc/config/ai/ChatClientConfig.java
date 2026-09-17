@@ -1,6 +1,13 @@
 package com.aitdc.config.ai;
 
+import io.micrometer.observation.ObservationRegistry;
+
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.model.tool.DefaultToolCallingManager;
+import org.springframework.ai.model.tool.ToolCallingManager;
+import org.springframework.ai.tool.execution.ToolExecutionExceptionProcessor;
+import org.springframework.ai.tool.resolution.ToolCallbackResolver;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,5 +32,26 @@ public class ChatClientConfig {
                 当需要查询实时数据时，你会自动调用可用的工具（Tool）来获取信息。
                 """)
             .build();
+    }
+
+    /**
+     * 工具名容错的 ToolCallingManager（主/备用模型共用）。
+     *
+     * <p>声明此 bean 后自动装配的默认 ToolCallingManager（@ConditionalOnMissingBean）会退避，
+     * 主模型 OpenAiChatModel 自动用它；备用模型在 FallbackChatClientConfig 中显式注入。
+     * 装饰逻辑见 {@link ToolNameTolerantToolCallingManager}：
+     * 模型把工具名写成 snake_case 等变体时归一化改写，避免整轮流因 No ToolCallback found 崩溃。</p>
+     */
+    @Bean
+    public ToolCallingManager toolCallingManager(
+            ToolCallbackResolver toolCallbackResolver,
+            ToolExecutionExceptionProcessor toolExecutionExceptionProcessor,
+            ObjectProvider<ObservationRegistry> observationRegistry) {
+        DefaultToolCallingManager delegate = DefaultToolCallingManager.builder()
+            .toolCallbackResolver(toolCallbackResolver)
+            .toolExecutionExceptionProcessor(toolExecutionExceptionProcessor)
+            .observationRegistry(observationRegistry.getIfAvailable(() -> ObservationRegistry.NOOP))
+            .build();
+        return new ToolNameTolerantToolCallingManager(delegate);
     }
 }

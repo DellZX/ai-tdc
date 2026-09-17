@@ -48,6 +48,13 @@ public class ToolCatalog {
     /** 整句查询完整命中的加分 */
     private static final int FULL_QUERY_BONUS = 10;
 
+    /**
+     * 静态工具类型加权：静态工具（*Tools 注解 bean）带完整 params_schema 与人工描述，
+     * 等价接口的动态工具（backend_api 生成）无参数 schema，检索时静态工具应稳定排在前面，
+     * 动态工具仅作为未平移接口的兜底。
+     */
+    private static final int STATIC_TYPE_BONUS = 20;
+
     private final Map<String, ToolCatalogEntry> entries = new LinkedHashMap<>();
 
     public ToolCatalog(List<ToolCallback> staticCallbacks, List<ToolCallback> dynamicCallbacks) {
@@ -125,6 +132,11 @@ public class ToolCatalog {
             score += WEIGHT_NAME * countHits(name, token);
             score += WEIGHT_PATH * countHits(path, token);
             score += WEIGHT_DESC * countHits(desc, token);
+        }
+
+        // 静态工具类型加权：与等价动态工具同时命中时保证静态工具排前
+        if ("static".equals(entry.type())) {
+            score += STATIC_TYPE_BONUS;
         }
 
         // 整句完整命中工具名/路径，强相关加分

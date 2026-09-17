@@ -34,6 +34,20 @@
              #{toolSuggestionsJson}, #{toolStatsJson}, #{problemCardsJson}, 0, NOW(), NOW())
     </insert>
 
+    <update id="update" parameterType="com.aitdc.model.ReflectionReport">
+        UPDATE ai_td_reflection_report
+        SET active_users = #{activeUsers},
+            question_count = #{questionCount},
+            faq_json = #{faqJson},
+            skill_drafts_json = #{skillDraftsJson},
+            tool_suggestions_json = #{toolSuggestionsJson},
+            tool_stats_json = #{toolStatsJson},
+            problem_cards_json = #{problemCardsJson},
+            feishu_sent = 0,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
     <select id="selectByDate" resultMap="reflectionReportResultMap">
         SELECT <include refid="allColumns"/>
         FROM ai_td_reflection_report

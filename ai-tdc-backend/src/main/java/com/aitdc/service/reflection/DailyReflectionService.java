@@ -58,8 +58,6 @@ public class DailyReflectionService {
     private static final int MAX_TOOL_SUGGESTIONS = 3;
     /** 自省读取的消息条数上限 */
     private static final int REFLECT_MESSAGE_LIMIT = 2000;
-    /** 手动自省回看的天数 */
-    private static final int MANUAL_REFLECT_DAYS = 3;
     /** AI 生成草稿的作者名 */
     private static final String DRAFT_AUTHOR = "AI 自省";
 
@@ -95,11 +93,9 @@ public class DailyReflectionService {
         return reflect(dataDate, dataDate.atStartOfDay(), LocalDate.now().atStartOfDay());
     }
 
-    /** 手动触发自省（管理接口）：回看最近 3 天 */
+    /** 手动触发自省（管理接口）：与定时同口径总结昨天，同日期报告覆盖更新 */
     public String runManualReflection() {
-        LocalDate endDate = LocalDate.now().plusDays(1);
-        LocalDate startDate = LocalDate.now().minusDays(MANUAL_REFLECT_DAYS);
-        return reflect(LocalDate.now(), startDate.atStartOfDay(), endDate.atStartOfDay());
+        return runDailyReflection();
     }
 
     /** 最近 N 天自省报告（管理页展示） */
@@ -110,10 +106,8 @@ public class DailyReflectionService {
     // ==================== 自省主流程：统计 → 提炼 → 沉淀 → 报告 → 推送 ====================
 
     private String reflect(LocalDate reportDate, LocalDateTime startTime, LocalDateTime endTime) {
-        // 同一天已生成过报告则跳过（定时重跑/手动与定时重叠时幂等）
-        if (reflectionReportMapper.selectByDate(reportDate) != null) {
-            return reportDate + " 的自省报告已存在，跳过";
-        }
+        // 同日期已有报告则覆盖更新（定时与手动互不抢占，最后一次执行为准）
+        ReflectionReport existing = reflectionReportMapper.selectByDate(reportDate);
 
         int activeUsers = chatHistoryMapper.selectActiveUserIds(startTime, endTime).size();
         int questionCount = chatHistoryMapper.countByRoleInRange(startTime, endTime, "user");
@@ -137,14 +131,19 @@ public class DailyReflectionService {
         report.setToolSuggestionsJson(insight.path("tool_suggestions").toString());
         report.setToolStatsJson(toJsonString(buildToolStatsRecords(toolStats)));
         report.setProblemCardsJson(insight.path("problem_cards").toString());
-        reflectionReportMapper.insert(report);
+        if (existing != null) {
+            report.setId(existing.getId());
+            reflectionReportMapper.update(report);
+        } else {
+            reflectionReportMapper.insert(report);
+        }
 
         boolean feishuSent = sendFeishuReport(report, drafts.size(), memoryRuleCount);
         if (feishuSent) {
             reflectionReportMapper.markFeishuSent(report.getId());
         }
 
-        String result = "自省完成：活跃用户 " + activeUsers + "，提问 " + questionCount
+        String result = "自省完成（" + (existing != null ? "覆盖更新" : "新增") + "）：活跃用户 " + activeUsers + "，提问 " + questionCount
             + "，问题卡片 " + insight.path("problem_cards").size()
             + "，经验规则草稿 " + memoryRuleCount
             + "，技能草稿 " + drafts.size()

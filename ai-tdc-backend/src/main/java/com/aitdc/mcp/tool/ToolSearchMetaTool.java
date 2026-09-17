@@ -50,6 +50,9 @@ public class ToolSearchMetaTool implements ToolCallback {
             public String description() {
                 return "搜索当前用户可用的数据查询工具。注意：本工具返回的结果 ONLY 是候选名单，"
                     + "工具名/参数仅用于组装 call_tool 的入参，禁止在结果之外直接调用任何工具名。"
+                    + "结果中优先选择 type=static 的工具（带 params_schema，参数约束完整）；"
+                    + "type=dynamic 是接口直连兜底工具（无 params_schema，参数参照 description），"
+                    + "仅当结果中没有等价的 static 工具时才使用。"
                     + "部分高频工具已直接挂载，可直接调用，优先使用它们；若需求超出已挂载工具范围"
                     + "（如：监控歌曲、侵权、榜单、版权KPI、抖音、演出市场、网易云、TME雷达、市场新闻），"
                     + "先用本工具按业务关键词搜索（支持中文），再从结果中挑选最相关的工具，"
@@ -123,6 +126,12 @@ public class ToolSearchMetaTool implements ToolCallback {
             }
             if (entry.path() != null) {
                 item.put("path", entry.path());
+            }
+
+            // 动态工具标注兜底语义：引导模型优先选择等价的 static 工具
+            if ("dynamic".equals(entry.type())) {
+                item.put("note", "接口直连兜底工具，无 params_schema，参数见 description；"
+                    + "结果中存在等价 static 工具时请优先使用 static");
             }
 
             // 静态工具附参数 schema：模型据此组装 call_tool 的 params 键名

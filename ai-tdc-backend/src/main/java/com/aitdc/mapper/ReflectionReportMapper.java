@@ -19,8 +19,11 @@ import com.aitdc.model.ReflectionReport;
 @AiTdcDataSource
 public interface ReflectionReportMapper {
 
-    /** 新增报告（report_date 冲突时返回 0，由调用方决定是否覆盖更新） */
+    /** 新增报告 */
     int insert(ReflectionReport record);
+
+    /** 按主键覆盖更新报告内容（同日期重复生成时使用） */
+    int update(ReflectionReport record);
 
     /** 按报告日期查询 */
     ReflectionReport selectByDate(@Param("reportDate") LocalDate reportDate);

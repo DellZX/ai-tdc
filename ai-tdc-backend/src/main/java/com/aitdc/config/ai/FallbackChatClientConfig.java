@@ -7,6 +7,7 @@ import com.openai.client.OpenAIClientAsyncImpl;
 import com.openai.core.ClientOptions;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.http.okhttp.SpringAiOpenAiHttpClient;
@@ -35,7 +36,8 @@ public class FallbackChatClientConfig {
     public ChatClient fallbackChatClient(
             @Value("${fallback.api-key}") String apiKey,
             @Value("${fallback.base-url}") String baseUrl,
-            @Value("${fallback.timeout:3600s}") Duration timeout) {
+            @Value("${fallback.timeout:3600s}") Duration timeout,
+            ToolCallingManager toolCallingManager) {
         // openai-java SDK 的 HTTP 层由 Spring AI 提供的 OkHttp 客户端实现
         SpringAiOpenAiHttpClient httpClient = SpringAiOpenAiHttpClient.builder()
                 .timeout(timeout)
@@ -61,6 +63,8 @@ public class FallbackChatClientConfig {
                 .openAiClient(syncClient)
                 .openAiClientAsync(asyncClient)
                 .options(defaultOptions)
+                // 与主模型共用工具名容错的 ToolCallingManager（模型把工具名写成 snake_case 时自动归一化）
+                .toolCallingManager(toolCallingManager)
                 // retryTemplate 不显式指定:builder 默认套用内部重试模板(限流/瞬时错误自动重试),
                 // 与主客户端(spring.ai.openai.retry 配置)形成同等韧性
                 .build();
