@@ -57,6 +57,11 @@ public class ChatApplicationService {
      *  百炼上 deepseek/qwen 系均支持该参数（实测生效）。 */
     private static final String FALLBACK_CHAT = "qwen3.8-flash";
     private static final com.fasterxml.jackson.databind.ObjectMapper ERROR_MAPPER = new com.fasterxml.jackson.databind.ObjectMapper();
+    /** SSE 心跳帧：每 15s 注入一条，前端识别后直接忽略 */
+    private static final String SSE_PING_FRAME = "[PING]";
+    /** 正在进行的生成注册表：sessionId -> 本轮生成，用户主动停止时精准终止对应上游 */
+    private final java.util.concurrent.ConcurrentHashMap<String, ActiveGeneration> activeGenerations =
+        new java.util.concurrent.ConcurrentHashMap<>();
 
     private final ChatClient chatClient;
     /** 备用模型客户端（百炼 qwen3.8-flash）：主模型失败时自动降级 */
@@ -307,15 +312,20 @@ public class ChatApplicationService {
         attemptStream(0, false, modelOverride, thinking, prepared, responseBuilder,
             sessionId, turnId, userId, startedAt, sink, upstreamRef);
 
-        return sink.asFlux().doOnCancel(() -> {
-            log.info("Client disconnected, cancelling upstream ChatClient stream: sessionId={}, turnId={}",
-                sessionId, turnId);
-            reactor.core.Disposable upstream = upstreamRef.get();
-            if (upstream != null && !upstream.isDisposed()) {
-                upstream.dispose();
-            }
-            handleClientDisconnect(prepared, sessionId, turnId, userId, startedAt);
-        });
+        // 心跳:每 15s 注入一条 [PING] 帧。模型推理/工具执行期间主链路可能长时间静默,
+        // 上层负载/网关会按空闲超时切断 SSE(实测:静默期必掐,持续有数据不掐),
+        // 心跳保证静默期也一直有数据流动;takeUntilOther 绑定主流结束,避免心跳流永不终止
+        Flux<String> heartbeat = Flux.interval(java.time.Duration.ofSeconds(15))
+            .map(i -> SSE_PING_FRAME)
+            .takeUntilOther(sink.asFlux().then());
+
+        return sink.asFlux()
+            .doOnCancel(() ->
+                // 客户端断开(切菜单/刷新/负载切断)不再终止生成:生成与连接解耦,
+                // 上游继续跑到完成并正常落库,前端可通过历史接口/断线自愈找回完整回复
+                log.info("Client disconnected, generation continues in background: sessionId={}, turnId={}",
+                    sessionId, turnId))
+            .mergeWith(heartbeat);
     }
 
     /**
@@ -383,11 +393,14 @@ public class ChatApplicationService {
                         sessionId, turnId, userId, startedAt, sink, upstreamRef);
                     return;
                 }
-                handleError(prepared, sessionId, turnId, userId, startedAt, error, sink,
+                handleError(prepared, responseBuilder, sessionId, turnId, userId, startedAt, error, sink,
                     effectiveModel, thinking, lastResponse.get());
             })
             .subscribe();
         upstreamRef.set(upstream);
+        // 注册进行中的生成:用户主动停止时按 sessionId 精准终止(降级重试时覆盖为新上游)
+        activeGenerations.put(sessionId, new ActiveGeneration(
+            sessionId, turnId, userId, upstream, sink, responseBuilder, prepared, startedAt, effectiveModel));
     }
 
     /**
@@ -642,6 +655,7 @@ public class ChatApplicationService {
             trace.completion(),
             trace.total()
         );
+        activeGenerations.remove(sessionId);
 
         // 结论收敛兜底：发生过工具调用但正文不含结论标记、又像"思考性收尾"时，
         // 追加一段说明，避免"全篇思考、没有结论"就结束（深度思考模式下常见）。
@@ -673,6 +687,7 @@ public class ChatApplicationService {
     }
 
     private void handleError(PreparedChatRuntime prepared,
+                             StringBuilder responseBuilder,
                              String sessionId,
                              String turnId,
                              Integer userId,
@@ -696,6 +711,19 @@ public class ChatApplicationService {
             trace.total()
         );
         sessionEventService.logTurnFinished(sessionId, turnId, userId, "error", metrics, error.getMessage());
+        activeGenerations.remove(sessionId);
+
+        // 兜底落库:生成失败时已产出的部分内容保留入库,避免长回合回答全部丢失
+        if (!responseBuilder.isEmpty() || !toolCalls.isEmpty()) {
+            String partialText = responseBuilder.isEmpty()
+                ? ""
+                : responseBuilder + "\n\n> ⚠️ 本次回答生成失败被截断，以上为已生成部分。\n";
+            chatHistoryService.saveAssistantMessage(
+                sessionId, userId, partialText, toolCalls, model, trace.total(),
+                chatRuntimeExecutor.toMetadataJson(metrics)
+            );
+        }
+
         // 关键：先发送 error:{json} 文本事件，再 complete
         // 之前直接 tryEmitError，前端只能看到 SSE 连接断开，无法拿到错误信息
         String errorMsg = error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName();
@@ -736,22 +764,46 @@ public class ChatApplicationService {
     }
 
     /**
-     * 客户端断开处理：记录事件流为 cancelled 状态，避免事件表里 turn 永远停在 started。
+     * 用户主动停止一轮生成（前端"停止"按钮）。
+     *
+     * <p>与客户端意外断开的语义区分:意外断开(切菜单/刷新/网络中断)不再终止生成,
+     * 仅显式调用本方法才终止。终止时已生成的半成品内容落库保留,
+     * 事件表记录 turn_finished(cancelled, user_stopped)。</p>
+     *
+     * @param sessionId 目标会话 id
+     * @return true=找到并终止了进行中的生成;false=该会话当前没有进行中的生成(或非本人发起)
      */
-    private void handleClientDisconnect(PreparedChatRuntime prepared,
-                                        String sessionId,
-                                        String turnId,
-                                        Integer userId,
-                                        long startedAt) {
-        List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
-        ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
-            prepared.preset().name(),
-            startedAt,
-            toolCalls.size()
-        );
+    public boolean stopGeneration(String sessionId) {
+        ActiveGeneration generation = activeGenerations.remove(sessionId);
+        if (generation == null) {
+            return false;
+        }
+        // 归属校验:仅发起人本人可停止
+        Integer currentUserId = currentUserService.getCurrentUserId();
+        if (generation.userId() != null && currentUserId != null
+                && !generation.userId().equals(currentUserId)) {
+            log.warn("Stop generation denied: session not owned by current user, sessionId={}", sessionId);
+            return false;
+        }
+        if (!generation.upstream().isDisposed()) {
+            generation.upstream().dispose();
+        }
+
+        List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(generation.prepared().wrappedTools());
+        String partialText = generation.responseBuilder().toString();
+        if (!partialText.isEmpty() || !toolCalls.isEmpty()) {
+            if (!partialText.isEmpty()) {
+                partialText = partialText + "\n\n> ⚠️ 已手动停止生成，以上为已生成部分。\n";
+            }
+            chatHistoryService.saveAssistantMessage(
+                sessionId, generation.userId(), partialText, toolCalls, generation.model(), null, null
+            );
+        }
         sessionEventService.logTurnFinished(
-            sessionId, turnId, userId, "cancelled", metrics, "client_disconnected"
-        );
+            sessionId, generation.turnId(), generation.userId(), "cancelled", null, "user_stopped");
+        generation.sink().tryEmitComplete();
+        log.info("Generation stopped by user: sessionId={}, turnId={}", sessionId, generation.turnId());
+        return true;
     }
 
     private String buildErrorEvent(String errorCode, String errorMessage) {

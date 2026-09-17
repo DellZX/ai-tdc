@@ -106,6 +106,10 @@ INSERT INTO backend_api (pattern, http_method_id, description, created_at, updat
 VALUES ('/ai-tdc/chat/send', 3, '对话消息流式发送 (SSE)', NOW(), NOW())
 ON DUPLICATE KEY UPDATE description = '对话消息流式发送 (SSE)', updated_at = NOW();
 
+INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+VALUES ('/ai-tdc/chat/stop', 3, '停止一轮进行中的对话生成', NOW(), NOW())
+ON DUPLICATE KEY UPDATE description = '停止一轮进行中的对话生成', updated_at = NOW();
+
 -- === agent 模块 ===
 INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
 VALUES ('/ai-tdc/agent/data-analysis', 3, '数据分析 (SSE)', NOW(), NOW())
@@ -220,7 +224,7 @@ INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
 SELECT a.id, o.id, NOW(), NOW()
 FROM backend_api a
 JOIN backend_operation o ON o.name = 'ai-tdc:chat'
-WHERE a.pattern = '/ai-tdc/chat/send'
+WHERE a.pattern IN ('/ai-tdc/chat/send', '/ai-tdc/chat/stop')
 ON DUPLICATE KEY UPDATE updated_at = NOW();
 
 INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)

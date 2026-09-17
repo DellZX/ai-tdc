@@ -83,6 +83,20 @@ public class ChatController {
         return chatApplicationService.send(request, authHeader);
     }
 
+    /**
+     * 用户主动停止一轮进行中的生成（前端「停止」按钮）。
+     *
+     * <p>生成与 SSE 连接解耦后，客户端断开不会终止生成；仅通过本接口显式停止。
+     * 终止时已生成的半成品内容会兜底落库并标注"已手动停止"。</p>
+     *
+     * @param sessionId 会话 id
+     * @return true=找到并终止;false=该会话当前没有进行中的生成(或非本人发起)
+     */
+    @PostMapping("/stop")
+    public boolean stop(@RequestParam(name = "session_id") @Size(max = 100) String sessionId) {
+        return chatApplicationService.stopGeneration(sessionId);
+    }
+
     @GetMapping("/history")
     public List<ChatHistoryVo> history(
             @RequestParam(name = "session_id") @Size(max = 100) String sessionId,
