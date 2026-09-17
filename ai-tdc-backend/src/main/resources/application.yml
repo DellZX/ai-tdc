@@ -91,6 +91,10 @@ ai:
       # 并发许可最长租期(毫秒):执行结束显式释放,实例崩溃时到期由 Redis 自动回收,不会永久占用额度
       # 注意:调整上面两个上限后需删除对应 Redis key(ai_tdc:tool:semaphore:*)或重启全部实例才生效
       permit-lease-ms: 60000
+      # 单轮对话工具调用数软上限:达到后给模型追加"尽快收尾"提示,引导模型收敛总结
+      tool-call-warn-threshold: 30
+      # 单轮对话工具调用数硬上限:超过后拒绝执行并强制模型基于已有结果收尾(0=不限制)
+      max-tool-calls-per-turn: 40
       # Hybrid 分层挂载:直接挂载真实 schema 的高频工具白名单(工具名 = @Tool 方法名)。
       # 白名单内工具模型可原生调用(省一轮 search_tools 交互);其余工具走元工具检索。
       # 注意:webSearch/searchTables/listDbTables/describeTable/queryDb 为深度思考(deep-research)专用,

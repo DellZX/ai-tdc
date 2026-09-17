@@ -55,6 +55,9 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private final McpToolLogService mcpToolLogService;
     private final ToolExecutionProperties toolProperties;
     private final ToolConcurrencyLimiter concurrencyLimiter;
+    // 单轮共享的工具调用计数器：同一轮创建的所有 wrapper 共用一份，
+    // 用于软上限（提示收尾）与硬上限（拒绝执行）治理
+    private final java.util.concurrent.atomic.AtomicInteger turnCallCount;
     private final String sessionId;
     private final String turnId;
     // 认证上下文：每次工具调用前会重新写入 AuthContextHolder
@@ -68,6 +71,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                                     ObjectMapper objectMapper, SessionEventService sessionEventService,
                                     McpToolLogService mcpToolLogService, ToolExecutionProperties toolProperties,
                                     ToolConcurrencyLimiter concurrencyLimiter,
+                                    java.util.concurrent.atomic.AtomicInteger turnCallCount,
                                     String sessionId, String turnId,
                                     String bearerToken, String userEmail,
                                     Integer userId) {
@@ -78,6 +82,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         this.mcpToolLogService = mcpToolLogService;
         this.toolProperties = toolProperties;
         this.concurrencyLimiter = concurrencyLimiter;
+        this.turnCallCount = turnCallCount;
         this.sessionId = sessionId;
         this.turnId = turnId;
         this.bearerToken = bearerToken;
@@ -94,6 +99,16 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     public String call(String toolInput) {
         String toolName = getToolDefinition().name();
         long startedAt = System.currentTimeMillis();
+        // 单轮调用计数：先自增再判断，超过硬上限直接拒绝执行（不占并发额度、不触发下游），
+        // 强制模型基于已有结果收尾，避免模型自驱无限循环推理导致超长静默直到流超时
+        int used = turnCallCount.incrementAndGet();
+        int hardLimit = toolProperties.getMaxToolCallsPerTurn();
+        if (hardLimit > 0 && used > hardLimit) {
+            String msg = "本轮工具调用已达上限（" + hardLimit + "次），请立即基于已获取的信息直接给出最终回答，不要再调用任何工具";
+            log.warn("Tool call hard limit reached: {}, used={}", toolName, used);
+            return handleToolFailure(toolName, toolInput, "tool_call_limit", msg,
+                System.currentTimeMillis() - startedAt);
+        }
         log.info("Tool called: {}, input: {}", toolName, toolInput);
         sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
         emitEvent(toolName, "running", toolInput, null);
@@ -134,7 +149,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             sessionEventService.logToolResult(
                 sessionId, turnId, userId, toolName, "success", summary, durationMs, null
             );
-            return truncated;
+            // 软上限提示只追加到返回给模型的正文，不进事件流/记录，避免污染前端展示
+            return appendSoftLimitNotice(truncated, used);
         } catch (TimeoutException e) {
             long durationMs = System.currentTimeMillis() - startedAt;
             String msg = "工具调用超时（>" + toolProperties.getCallTimeoutMs() + "ms）";
@@ -199,6 +215,22 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             return result;
         }
         return result.substring(0, max) + toolProperties.getTruncationNotice();
+    }
+
+    /**
+     * 达到单轮软上限后，给返回给模型的结果追加"尽快收尾"提示。
+     *
+     * <p>软上限到硬上限之间的每次调用都持续提醒（提示很短，token 开销可忽略），
+     * 模型对持续性提醒的收敛响应明显好于一次性提醒。仅追加正文，不动事件流与调用记录。</p>
+     */
+    private String appendSoftLimitNotice(String result, int used) {
+        int warn = toolProperties.getToolCallWarnThreshold();
+        int hard = toolProperties.getMaxToolCallsPerTurn();
+        if (result == null || hard <= 0 || used < warn || used > hard) {
+            return result;
+        }
+        return result + "\n\n[系统提示：本轮工具调用已用 " + used + "/" + hard
+            + " 次，请尽快汇总已有信息给出最终回答，避免继续调用工具]";
     }
 
     /**

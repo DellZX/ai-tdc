@@ -66,6 +66,23 @@ public class ToolExecutionProperties {
     private long permitLeaseMs = 60_000L;
 
     /**
+     * 单轮对话工具调用数软上限。
+     *
+     * <p>达到后给模型追加"尽快收尾"提示，引导模型收敛总结，避免无限循环推理导致超长静默。
+     * 默认 30 次：常规调研 10~30 次足够，30 次仍远未收敛说明模型已陷入低效循环。</p>
+     */
+    private int toolCallWarnThreshold = 30;
+
+    /**
+     * 单轮对话工具调用数硬上限。
+     *
+     * <p>超过后拒绝执行工具调用并返回结构化错误，强制模型基于已有结果直接给出最终回答。
+     * 默认 40 次（0 表示不限制）：正常长调研留足冗余不会误伤，同时兜住模型自驱失控
+     * （实测失控案例单轮 86 次调用，12 分钟静默后流超时失败）。</p>
+     */
+    private int maxToolCallsPerTurn = 40;
+
+    /**
      * Hybrid 分层挂载：直接挂载真实 schema 的高频工具名白名单。
      *
      * <p>白名单内的静态工具以真实 ToolDefinition 直接下发给模型（可原生调用，
@@ -138,5 +155,21 @@ public class ToolExecutionProperties {
 
     public void setPermitLeaseMs(long permitLeaseMs) {
         this.permitLeaseMs = permitLeaseMs;
+    }
+
+    public int getToolCallWarnThreshold() {
+        return toolCallWarnThreshold;
+    }
+
+    public void setToolCallWarnThreshold(int toolCallWarnThreshold) {
+        this.toolCallWarnThreshold = toolCallWarnThreshold;
+    }
+
+    public int getMaxToolCallsPerTurn() {
+        return maxToolCallsPerTurn;
+    }
+
+    public void setMaxToolCallsPerTurn(int maxToolCallsPerTurn) {
+        this.maxToolCallsPerTurn = maxToolCallsPerTurn;
     }
 }

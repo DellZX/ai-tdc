@@ -74,6 +74,11 @@ public class ChatApplicationService {
     private final SessionEventService sessionEventService;
     private final com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor;
     private final com.aitdc.runtime.workflow.WorkflowRuntimeExecutor workflowRuntimeExecutor;
+    /** 主模型请求级超时：2.0.1 的 OpenAiChatOptions.timeout 若不显式设置，请求级会回退 60s 默认值，
+     *  覆盖全局 HTTP 超时配置，导致长耗时推理/工具往返被 60s 读超时掐断（P0 修复点） */
+    private final java.time.Duration openaiTimeout;
+    /** 备用模型请求级超时，与 fallback.timeout 的 HTTP 客户端超时保持一致 */
+    private final java.time.Duration fallbackTimeout;
 
     public ChatApplicationService(ChatClient chatClient,
                                   @org.springframework.beans.factory.annotation.Qualifier("fallbackChatClient")
@@ -85,7 +90,11 @@ public class ChatApplicationService {
                                   CurrentUserService currentUserService,
                                   SessionEventService sessionEventService,
                                   com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor,
-                                  com.aitdc.runtime.workflow.WorkflowRuntimeExecutor workflowRuntimeExecutor) {
+                                  com.aitdc.runtime.workflow.WorkflowRuntimeExecutor workflowRuntimeExecutor,
+                                  @org.springframework.beans.factory.annotation.Value("${spring.ai.openai.timeout:3600s}")
+                                  java.time.Duration openaiTimeout,
+                                  @org.springframework.beans.factory.annotation.Value("${fallback.timeout:3600s}")
+                                  java.time.Duration fallbackTimeout) {
         this.chatClient = chatClient;
         this.fallbackChatClient = fallbackChatClient;
         this.chatHistoryService = chatHistoryService;
@@ -96,6 +105,8 @@ public class ChatApplicationService {
         this.sessionEventService = sessionEventService;
         this.chatHistoryCompactor = chatHistoryCompactor;
         this.workflowRuntimeExecutor = workflowRuntimeExecutor;
+        this.openaiTimeout = openaiTimeout;
+        this.fallbackTimeout = fallbackTimeout;
     }
 
     public Flux<String> send(ChatRequest request, String authHeader) {
@@ -468,12 +479,16 @@ public class ChatApplicationService {
      *
      * <p>百炼上 deepseek/qwen 系通过 OpenAiChatOptions 的 extraBody 注入 thinking 参数
      * （{"type":"enabled/disabled"}），与模型选择解耦；其他厂商模型不注入该参数。
+     *
+     * <p>timeout 必须在请求级 options 显式设置：2.0.1 中每次新建 builder 时该字段为空，
+     * 生效值会回退到 60s 默认值，把全局配置的 3600s 覆盖掉，长耗时推理被读超时掐断。</p>
      */
-    private static void applyModelOptions(
+    private void applyModelOptions(
             org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec promptSpec,
             boolean useFallback, String model, boolean thinking) {
         org.springframework.ai.openai.OpenAiChatOptions.Builder builder =
-            org.springframework.ai.openai.OpenAiChatOptions.builder();
+            org.springframework.ai.openai.OpenAiChatOptions.builder()
+                .timeout(useFallback ? fallbackTimeout : openaiTimeout);
         if (model != null && !model.isBlank()) {
             builder.model(model);
         }
