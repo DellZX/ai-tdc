@@ -166,4 +166,4 @@ logging:
     org.springframework.security: INFO
     com.aitdc.config.security: INFO
     org.springframework.security.authorization: WARN
-    com.aitdc: DEBUG
+    com.aitdc: INFO
