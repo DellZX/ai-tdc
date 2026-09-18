@@ -55,9 +55,15 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private final McpToolLogService mcpToolLogService;
     private final ToolExecutionProperties toolProperties;
     private final ToolConcurrencyLimiter concurrencyLimiter;
+    // 子 agent 运行控制注册表：子 agent 工具在每个调用边界检查是否被用户手动终止（主 agent 工具可为 null）
+    private final SubagentControlService subagentControlService;
     // 单轮共享的工具调用计数器：同一轮创建的所有 wrapper 共用一份，
     // 用于软上限（提示收尾）与硬上限（拒绝执行）治理
     private final java.util.concurrent.atomic.AtomicInteger turnCallCount;
+    // 本 wrapper 所属的子 agent id（主 agent 的工具为 null）；事件流据此把工具调用归到对应子 agent 卡片
+    private final String agentId;
+    // 单轮硬上限覆盖值：子 agent 的工具用独立的小上限（如 20），0=用全局 maxToolCallsPerTurn
+    private final int maxToolCallsOverride;
     private final String sessionId;
     private final String turnId;
     // 认证上下文：每次工具调用前会重新写入 AuthContextHolder
@@ -75,6 +81,21 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                                     String sessionId, String turnId,
                                     String bearerToken, String userEmail,
                                     Integer userId) {
+        this(delegate, sink, objectMapper, sessionEventService, mcpToolLogService, toolProperties,
+            concurrencyLimiter, null, turnCallCount, null, 0, sessionId, turnId, bearerToken, userEmail, userId);
+    }
+
+    /** 完整构造：子 agent 的工具包装器传 agentId 与独立调用上限；主 agent 工具用上面的短构造 */
+    public ToolCallbackEventWrapper(ToolCallback delegate, Sinks.Many<String> sink,
+                                    ObjectMapper objectMapper, SessionEventService sessionEventService,
+                                    McpToolLogService mcpToolLogService, ToolExecutionProperties toolProperties,
+                                    ToolConcurrencyLimiter concurrencyLimiter,
+                                    SubagentControlService subagentControlService,
+                                    java.util.concurrent.atomic.AtomicInteger turnCallCount,
+                                    String agentId, int maxToolCallsOverride,
+                                    String sessionId, String turnId,
+                                    String bearerToken, String userEmail,
+                                    Integer userId) {
         this.delegate = delegate;
         this.sink = sink;
         this.objectMapper = objectMapper;
@@ -82,7 +103,10 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         this.mcpToolLogService = mcpToolLogService;
         this.toolProperties = toolProperties;
         this.concurrencyLimiter = concurrencyLimiter;
+        this.subagentControlService = subagentControlService;
         this.turnCallCount = turnCallCount;
+        this.agentId = agentId;
+        this.maxToolCallsOverride = maxToolCallsOverride;
         this.sessionId = sessionId;
         this.turnId = turnId;
         this.bearerToken = bearerToken;
@@ -100,16 +124,26 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         String toolName = getToolDefinition().name();
         long startedAt = System.currentTimeMillis();
         // 单轮调用计数：先自增再判断，超过硬上限直接拒绝执行（不占并发额度、不触发下游），
-        // 强制模型基于已有结果收尾，避免模型自驱无限循环推理导致超长静默直到流超时
+        // 强制模型基于已有结果收尾，避免模型自驱无限循环推理导致超长静默直到流超时。
+        // 子 agent 的工具用独立的小上限（maxToolCallsOverride），与主 agent 的全局上限分开计数
         int used = turnCallCount.incrementAndGet();
-        int hardLimit = toolProperties.getMaxToolCallsPerTurn();
+        int hardLimit = maxToolCallsOverride > 0 ? maxToolCallsOverride : toolProperties.getMaxToolCallsPerTurn();
         if (hardLimit > 0 && used > hardLimit) {
-            String msg = "本轮工具调用已达上限（" + hardLimit + "次），请立即基于已获取的信息直接给出最终回答，不要再调用任何工具";
-            log.warn("Tool call hard limit reached: {}, used={}", toolName, used);
+            String msg = agentId != null
+                ? "该子任务工具调用已达上限（" + hardLimit + "次），请立即汇总已有信息输出最终结果"
+                : "本轮工具调用已达上限（" + hardLimit + "次），请立即基于已获取的信息直接给出最终回答，不要再调用任何工具";
+            log.warn("Tool call hard limit reached: {}, agentId={}, used={}", toolName, agentId, used);
             return handleToolFailure(toolName, toolInput, "tool_call_limit", msg,
                 System.currentTimeMillis() - startedAt);
         }
-        log.info("Tool called: {}, input: {}", toolName, toolInput);
+        // 子 agent 已被用户手动终止：不再执行后续工具，立即把终止状态回传
+        if (agentId != null && subagentControlService != null
+                && subagentControlService.isStopped(sessionId, agentId)) {
+            log.info("Subagent stopped by user, abort tool call: agentId={}, tool={}", agentId, toolName);
+            return handleToolFailure(toolName, toolInput, "agent_stopped",
+                "该子任务已被用户手动终止", System.currentTimeMillis() - startedAt);
+        }
+        log.info("Tool called: {}, agentId={}, input: {}", toolName, agentId, toolInput);
         sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
         emitEvent(toolName, "running", toolInput, null);
 
@@ -120,18 +154,25 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             log.warn("Cleared stale interrupt flag before tool call: {}", toolName);
         }
 
+        // 长耗时工具（如派生子 agent 的编排工具）：内部是完整的多轮工具循环，
+        // 不占下游接口并发额度（跳过限流），超时也用自定义值
+        boolean longRunning = delegate instanceof LongRunningTool;
+
         // 并发治理：拿不到许可直接返回结构化错误，不再执行下游调用
-        ToolPermit permit = concurrencyLimiter.tryAcquire(toolName, toolProperties.getAcquireTimeoutMs());
-        if (!permit.isAcquired()) {
-            long durationMs = System.currentTimeMillis() - startedAt;
-            if (permit.status() == ToolPermitStatus.INTERRUPTED) {
-                // 中断与并发额度无关，单独归类，避免模型把"请求被取消"误读成"接口被限流"
-                log.warn("Tool call interrupted before execution: {}", toolName);
-                return handleToolFailure(toolName, toolInput, "interrupted",
-                    "工具调用在申请执行许可时被中断（本轮请求已取消）", durationMs);
+        ToolPermit permit = null;
+        if (!longRunning) {
+            permit = concurrencyLimiter.tryAcquire(toolName, toolProperties.getAcquireTimeoutMs());
+            if (!permit.isAcquired()) {
+                long durationMs = System.currentTimeMillis() - startedAt;
+                if (permit.status() == ToolPermitStatus.INTERRUPTED) {
+                    // 中断与并发额度无关，单独归类，避免模型把"请求被取消"误读成"接口被限流"
+                    log.warn("Tool call interrupted before execution: {}", toolName);
+                    return handleToolFailure(toolName, toolInput, "interrupted",
+                        "工具调用在申请执行许可时被中断（本轮请求已取消）", durationMs);
+                }
+                String msg = "工具并发超限（等待 " + toolProperties.getAcquireTimeoutMs() + "ms 未获得执行许可），请稍后重试";
+                return handleToolFailure(toolName, toolInput, "rate_limited", msg, durationMs);
             }
-            String msg = "工具并发超限（等待 " + toolProperties.getAcquireTimeoutMs() + "ms 未获得执行许可），请稍后重试";
-            return handleToolFailure(toolName, toolInput, "rate_limited", msg, durationMs);
         }
 
         try {
@@ -153,8 +194,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             return appendSoftLimitNotice(truncated, used);
         } catch (TimeoutException e) {
             long durationMs = System.currentTimeMillis() - startedAt;
-            String msg = "工具调用超时（>" + toolProperties.getCallTimeoutMs() + "ms）";
-            log.warn("Tool timeout: {}, timeoutMs={}", toolName, toolProperties.getCallTimeoutMs());
+            String msg = "工具调用超时（>" + durationMs + "ms）";
+            log.warn("Tool timeout: {}, durationMs={}", toolName, durationMs);
             return handleToolFailure(toolName, toolInput, "timeout", msg, durationMs);
         } catch (ExecutionException e) {
             long durationMs = System.currentTimeMillis() - startedAt;
@@ -190,6 +231,11 @@ public class ToolCallbackEventWrapper implements ToolCallback {
      * 不带任何认证头访问 center-data 而 401）。ForkJoinPool 线程会被复用，finally 中必须清理。</p>
      */
     private String invokeWithTimeout(String toolInput, String toolName) throws TimeoutException, ExecutionException, InterruptedException {
+        // 长耗时工具（如派生子 agent 的编排工具）用自定义超时：内部跑完整多轮工具循环，
+        // 远超普通工具的 30s 上限
+        long timeoutMs = delegate instanceof LongRunningTool longRunning
+            ? longRunning.toolTimeoutMs()
+            : toolProperties.getCallTimeoutMs();
         CompletableFuture<String> future = CompletableFuture.supplyAsync(() -> {
             populateAuthContext();
             try {
@@ -199,7 +245,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                 ChatContextHolder.clear();
             }
         });
-        return future.get(toolProperties.getCallTimeoutMs(), TimeUnit.MILLISECONDS);
+        return future.get(timeoutMs, TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -329,6 +375,10 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             var event = objectMapper.createObjectNode();
             event.put("tool_name", toolName);
             event.put("status", status);
+            // 子 agent 的工具调用带 agent_id：前端据此把工具事件归到对应子 agent 卡片
+            if (agentId != null) {
+                event.put("agent_id", agentId);
+            }
             if (args != null) event.put("args", args);
             if (result != null) event.put("result", result);
             String json = objectMapper.writeValueAsString(event);

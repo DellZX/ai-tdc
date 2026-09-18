@@ -39,7 +39,7 @@
 38,/center-data/backend/operation/add,3,新增操作权限（含父级、名称）
 39,/center-data/backend/operation/edit-by-id,3,按ID编辑操作权限信息
 40,/center-data/backend/api/query,1,分页查询接口清单，可按URL路径与HTTP方法筛选
-41,/center-data/backend/api/remove-by-ids,6,按ID数组批量删除接口记录
+41,/center-data/backend/api/remove-by-ids,3,按ID数组批量删除接口记录
 42,/center-data/backend/api/add,3,新增接口记录（URL路径、HTTP方法、描述）
 43,/center-data/backend/api/query-operation-by-id,1,查询指定接口关联的操作权限列表
 44,/center-data/backend/api/auth,3,为指定接口分配操作权限（全量覆盖式授权）
@@ -102,10 +102,13 @@
 101,/center-data/backend/artist/tme-radar/list,1,TME雷达-艺人列表查询
 102,/center-data/backend/artist/tme-radar/detail,1,TME雷达-艺人详情查询
 103,/center-data/backend/artist/tme-radar/song-detail,1,TME雷达-歌曲详情查询
+104,/center-data/backend/artist/tme-radar/song-promotion-music-meta,1,TME雷达-歌曲推广音乐元数据
 105,/center-data/backend/artist/tme-radar/song-promotion-music-trend,1,TME雷达-歌曲推广音乐趋势
 106,/center-data/backend/artist/tme-radar/song-promotion-music-overview,1,TME雷达-歌曲推广音乐总览
 107,/center-data/backend/artist/tme-radar/song-promotion-video-trend,1,TME雷达-歌曲推广视频趋势
 108,/center-data/backend/artist/tme-radar/song-promotion-video-top-videos,1,TME雷达-歌曲推广热门视频
+109,/center-data/backend/artist/tme-radar/song-promotion-video-top-video-trend,1,TME雷达-歌曲推广热门视频趋势
+110,/center-data/backend/artist/tme-radar/song-promotion-longtail-meta,1,TME雷达-歌曲推广长尾元数据
 111,/center-data/backend/artist/tme-radar/song-promotion-longtail-trend,1,TME雷达-歌曲推广长尾趋势
 112,/center-data/backend/artist/tme-radar/song-basic-info,1,TME雷达-歌曲基础信息
 113,/center-data/backend/artist/tme-radar/song-chart-records,1,TME雷达-歌曲榜单记录
@@ -153,6 +156,7 @@
 155,/center-data/backend/dmh-access/subcp/search,1,DMH权限-子CP搜索
 156,/center-data/backend/dmh-access/songs/search,1,DMH权限-歌曲搜索
 157,/center-data/backend/dmh-access/songs/verify/{tsid},1,DMH权限-歌曲验证
+158,/center-data/backend/dmh/apple-music-tools/search,1,Apple Music工具-搜索
 159,/center-data/backend/douyin/monitor/videos,1,抖音监控-视频列表
 160,/center-data/backend/douyin/monitor/mgt/videos,1,抖音监控-管理视频列表
 161,/center-data/backend/douyin/monitor/statistics,1,抖音监控-统计
@@ -220,6 +224,8 @@
 223,/center-data/backend/showstart-sale/activity-type-tree,1,秀动销售-活动类型树
 224,/center-data/backend/showstart-sale/admin-user-all,1,秀动销售-管理员列表
 225,/center-data/backend/showstart-sale/export-show-sale-data,1,秀动销售-导出
+226,/center-data/backend/music/charts/taihe/dashboard/summary,1,太合榜单Dashboard-汇总
+227,/center-data/backend/music/charts/taihe/dashboard/trend,1,太合榜单Dashboard-趋势
 228,/center-data/backend/music/charts/taihe/detail/summary,1,太合榜单详情-汇总
 229,/center-data/backend/music/charts/taihe/detail/list,1,太合榜单详情-歌曲列表
 230,/center-data/backend/music/charts/taihe/detail/export,1,太合榜单详情-导出
@@ -250,23 +256,27 @@
 255,/center-activity/activity-merge/search-by-page,1,获取演出中心合并演出列表
 256,/center-activity/activity-merge/{id},1,获取演出中心合并演出详情
 257,/center-activity/activity/get-by-third,1,获取演出中心三方演出详情
-258,center-activity/site/search-by-page,1,获取演出中心场地
+258,/center-activity/site/search-by-page,1,获取演出中心场地
 259,/center-activity/match/stat-query,1,获取演出中心演出合并统计
 260,/center-activity/activity-type-merge/query-all,1,获取演出中心演出类型列表
-261,center-activity/province/query-all,1,获取演出中心省列表
-262,center-activity/activity-want-num/query,1,获取演出中心演出想看数
+261,/center-activity/province/query-all,1,获取演出中心省列表
+262,/center-activity/activity-want-num/query,1,获取演出中心演出想看数
 263,/center-activity/activity-status-merge/query-all,1,获取演出中心演出状态列表
-265,center-data/tdc-short-url/stat,1,短链服务获取短链统计数据
+264,/center-data/tdc-short-url/query-by-user-id,1,短链服务基于用户ID获取短链列表
+265,/center-data/tdc-short-url/stat,1,短链服务获取短链统计数据
 266,/center-data/tdc-short-url,1,短链服务获取详情
 267,/center-data/tdc-short-url,4,锻炼服务修改短链
 268,/center-data/tdc-short-url,3,短链服务创建短链
+269,/copyright/new-track-monitor/search-by-name-and-plat,1,曲库基于歌曲名获取平台歌曲链接
 270,/gateway/tools/get_track_usage_summary,1,版权歌曲趋势数据
 271,/gateway/tools/get_track_trend_series,1,版权歌曲趋势数据series
 272,/gateway/tools/get_track_usage_by_track,1,版权歌曲趋势数据按歌曲查询
 273,/gateway/tools/get_track_usage_by_sp,1,版权歌曲趋势数据按渠道查询
 274,/gateway/tools/get_track_settlement_summary,1,版权歌曲结算数据摘要
+275,/gateway/tools/get_track_settlement_monthly_series,1,版权歌曲结算数据月度series
 276,/gateway/tools/get_track_settlement_by_track,1,版权歌曲结算数据按歌曲查询
 277,/gateway/tools/get_track_settlement_by_sp,1,版权歌曲结算数据按渠道查询
+278,/gateway/tools/get_track_settlement_sale_type_breakdown,1,版权歌曲结算数据按业务类型拆分
 279,/gateway/tools/search_track_details,1,版权歌曲曲库查询
 280,/gateway/tools/search_filter_entities,1,版权歌曲曲库对象查询
 281,/gateway/tools/search_artist_candidates,1,版权歌曲曲库艺人查询
@@ -287,7 +297,9 @@
 296,/center-data/backend/music/dashi/infringing/update-auth-valid,3,大石监控列表更新授权
 297,/center-data/backend/music/dashi/infringing/export,1,大石监控列表导出
 298,/center-data/backend/music/dashi/infringing/record-companies,1,大石监控列表唱片公司下拉选项
+299,/center-data/backend/music/charts/taihe/detail/screenshot-by-point,1,太合歌曲上榜明细按照日期展示图片
 300,/center-data/backend/music/charts/taihe/detail/screenshot-proxy,1,太合歌曲上榜明细单张截图下载
+301,/center-data/backend/music/charts/taihe/detail/export-track-data,1,太合歌曲上榜明细导出歌曲数据包含截图
 302,/center-data/backend/music/dashi/infringing/summary,1,大石侵权监控页汇总统计卡
 303,/center-data/backend/music/dashi/infringing/monitor-songs,1,侵权页监控歌曲下拉选项
 304,/center-data/backend/music/dashi/infringing/platforms,1,大石监控歌曲平台名
@@ -297,8 +309,11 @@
 308,/center-data/backend/ai-mcp-access/token/apply,3,ai mcp接入
 309,/center-data/backend/ai-mcp-access/token/regenerate,3,ai mcp接入
 310,/center-data/backend/ai-mcp-access/token/revoke,3,ai mcp接入
+311,/center-data/backend/ai-mcp-access/admin/summary,1,查询 MCP 管理后台概览指标
+312,/center-data/backend/ai-mcp-access/admin/users,1,查询 MCP Token 用户列表
 313,/center-data/backend/ai-mcp-access/admin/usage,1,查询 MCP 工具使用统计
 314,/center-data/backend/ai-mcp-access/admin/users/detail,1,查询 MCP 用户详情
+315,/center-data/backend/ai-mcp-access/admin/token/revoke,3,管理员撤销用户 MCP Token
 316,/center-data/backend/copyright-kpi/center-kpi/detail/cp-options,1,版权KPI的cp筛选
 317,/center-data/backend/api/edit-by-id,3,API接口管理编辑
 318,/center-data/backend/lab/douyin/track-mapping/list,1,抖音歌曲列表
@@ -330,6 +345,8 @@
 344,/center-data/backend/lab/douyin/track-mapping/check,1,dmh抖音歌曲关系检查
 345,/center-data/backend/artist-manager/detail/chart-ranking-summary,1,查询艺人歌曲上榜概况汇总（可按平台与日期区间筛选，返回Top N摘要）
 346,/center-data/backend/artist-manager/detail/hot-search,1,分页查询艺人热搜记录（可按平台与日期区间筛选）
+349,/center-data/backend/music/dashi/infringing/link-detail,1,大石链接详情抽屉（四平台分块）
+350,/center-data/backend/music/dashi/infringing/qq-metrics-trend,1,大石QQ音乐收藏/评论趋势数据
 351,/center-data/backend/music/dashi/infringing/auto-collect,4,大石更新单首歌曲定期采集开关
 352,/center-data/backend/music/dashi/infringing/batch-auto-collect,3,大石批量定期采集 Top N
 353,/center-data/backend/artist-manager/detail/social-feed-trend,1,艺人社交内容数据
@@ -357,12 +374,21 @@
 375,/center-data/backend/dmh-track-data/alert-config,3,歌曲数据保存预警配置
 376,/center-data/backend/dmh-track-data/customize-config,1,歌曲数据获取个性化配置
 377,/center-data/backend/dmh-track-data/customize-config,3,歌曲数据保存个性化配置
+378,/center-data/backend/dmh-track-data/trend-download,3,歌曲数据下载趋势数据（异步任务）
+379,/center-data/backend/artist-manager/detail/qq-song-index/trend,1,艺人详情-QQ音乐歌曲指数-趋势
+380,/center-data/backend/artist-manager/platform/verify,3,Verify a candidate platform relationship
+381,/center-data/backend/artist-manager/profile/import-check,3,Validate an artist import source
+382,/center-data/backend/artist-manager/profile/import-fetch,3,Fetch related platform relationships for an import
+383,/center-data/backend/artist-manager/profile/save,3,Create or update artist information and platform relationships
+384,/center-data/backend/artist-manager/platform/lock,3,Lock or unlock an artist’s platform relationship
+385,/center-data/backend/artist-manager/profile,1,Load the artist profile and platform relationships; used by both read-only and editor pages
 386,/ai-tdc/chat/send,3,对话消息流式发送 (SSE)
 387,/ai-tdc/agent/data-analysis,3,数据分析 (SSE)
 388,/ai-tdc/agent/agents,1,智能体列表
 389,/ai-tdc/agent/workflow/run,3,工作流执行
 393,/ai-tdc/mcp/tools,1,MCP 工具列表
 394,/ai-tdc/mcp/tool-logs,1,MCP 工具日志列表
+395,/ai-tdc/mcp/tool-logs/*,1,单个 MCP 工具日志 (路径参数)
 396,/ai-tdc/mcp/stats,1,MCP 统计信息
 397,/ai-tdc/rag/upload,3,上传知识库文档
 398,/ai-tdc/rag/upload-text,3,上传知识库文本
@@ -371,10 +397,12 @@
 401,/ai-tdc/rag/clear,6,清空知识库
 402,/center-data/backend/dmh-track-data/workbench-date-meta,1,查询歌曲数据工作台可用数据的最大日期
 403,/center-data/backend/dmh-track-data/song-chart,1,歌曲数据歌曲详情的上榜情况
+404,/center-data/backend/dmh-track-data/song-douyin-usage,1,歌曲数据的歌曲详情的抖音使用人数
 405,/center-data/backend/track-data-daily-audit/query-track-data-audit,1,按使用日期查询歌曲数据日审核信息
 406,/center-data/backend/track-data-daily-audit/audit,3,提交歌曲数据日审核（按使用日期与审核类型）
 407,/center-data/backend/track-data-daily-audit/get-final-max-use-date,1,查询精准表（清洗后）歌曲数据的最大使用日期
 408,/center-data/backend/track-data-daily-audit/get-all-max-use-date,1,查询全量表歌曲数据的最大使用日期
+409,/center-data/backend/dmh-track-data/customize-config-guide,1,(删除)歌曲数据获取用户是否有过个性化定制
 410,/center-data/backend/artist-manager/detail/latest/scorecard,1,艺人详情当前周评分
 411,/center-data/backend/artist-manager/detail/latest/trend,1,艺人详情周评分趋势
 412,/center-data/backend/artist-manager/detail/performances,1,获取重点艺人演出
@@ -389,6 +417,11 @@
 424,/center-data/backend/access-statistics/pages,1,访问统计页面
 425,/center-data/backend/access-statistics/apis,1,访问统计接口
 426,/center-data/backend/access-statistics/users,1,访问统计用户
+427,/center-data/backend/dmh-plat-track-white-list/list,1,"分页查询白名单列表(按 tsid 聚合展示,带歌曲信息回填)"
+428,/center-data/backend/dmh-plat-track-white-list/track-info,1,通过 TSID 查询单条白名单详情(用于编辑回显)
+429,/center-data/backend/dmh-plat-track-white-list/save,3,"保存白名单(新增或编辑,处理 4 个平台的第三方 ID,联动黑白名单)"
+430,/center-data/backend/dmh-plat-track-white-list/delete,6,逻辑删除整首歌的所有平台白名单记录(is_active 置 0)
+431,/center-data/backend/music/dashi/infringing/update-link-valid,3,上传 Excel 异步刷新链接状态
 432,/center-data/backend/music/dashi/infringing/link-valid-template,1,下载链接状态更新模板
 433,/center-data/backend/lab/external/netease-overview,1,外部歌曲播放预估根据网易指数
 434,/center-data/backend/artist-manager/detail/music-work-trend,1,重点艺人获取专辑趋势详情
@@ -397,6 +430,7 @@
 437,/center-data/backend/qishui-data/overview,1,汽水数据概览
 438,/center-data/backend/qishui-data/scale-trend,1,汽水数据规模趋势
 439,/center-data/backend/qishui-data/heat-trend,1,汽水数据热度趋势
+440,/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-daily-trend,1,版权kpi业务明细tme日播趋势
 441,/center-data/backend/qr/dashboard,1,快链仪表盘
 442,/center-data/backend/qr/links,1,快链列表
 443,/center-data/backend/qr/links,3,快链新建
@@ -407,6 +441,7 @@
 448,/center-data/backend/qr/links/*/shares,6,快链取消分享用户
 449,/center-data/backend/qr/tags,1,快链用户标签列表
 450,/center-data/backend/qr/links/*/analytics,1,快链访问分析
+464,/ai-tdc/capabilities/my-apis,1,获取当前用户有权限的后端接口列表
 465,/ai-tdc/feishu/notify,3,飞书默认通知推送
 466,/ai-tdc/feishu/send,3,飞书消息发送到指定接收者
 467,/ai-tdc/user-profile/facts,1,查看当前用户画像事实
@@ -422,12 +457,25 @@
 503,/center-data/backend/artist/tme-radar/hotword-ranklist,3,TME雷达-热搜词榜查询
 504,/center-data/backend/show-center/types,1,演出中心 types
 505,/center-data/backend/show-center/regions,1,演出中心 regions
+506,/center-data/backend/show-center/activities,1,演出中心 activities
 507,/center-data/backend/show-center/activities/export,1,演出中心 export
 508,/center-data/backend/show-center/detail,1,演出中心 detail
 509,/center-data/backend/show-center/platforms,1,演出中心 platforms
+510,/center-data/backend/show-center/platform-lookup,1,演出中心 platform-lookup
 511,/center-data/backend/show-center/artists,1,演出中心 artists
+512,/center-data/backend/show-center/want-trend,1,演出中心 want-trend
+513,/center-data/backend/show-center/match-summary,1,演出中心 match-summary
+514,/center-data/backend/show-center/match-trend,1,演出中心 match-trend
+515,/center-data/backend/show-center/activity-link,4,演出中心 activity-link
+516,/center-data/backend/show-center/activity-type,4,演出中心 activity-type
+517,/center-data/backend/show-center/concert-artists,1,演出中心 concert-artists
+518,/center-data/backend/show-center/concert-region,1,演出中心 concert-region
+519,/center-data/backend/show-center/concert-associations,1,演出中心 concert-associations
 520,/center-data/backend/show-center/concert-associations/export,1,演出中心 export
 521,/center-data/backend/show-center/tickets,1,演出中心 tickets
+522,/center-data/backend/show-center/ticket-types,1,演出中心 ticket-types
+523,/center-data/backend/show-center/ticket-types,4,演出中心 ticket-types
+524,/center-data/backend/show-center/provinces,1,演出中心省份字典（行政区划编码）
 525,/center-data/backend/lab-dmh-data/qishui/track-data,1,汽水比对-曲目数据
 526,/center-data/backend/lab-dmh-data/qishui/export-track-data,1,汽水比对-导出曲目数据
 527,/center-data/backend/lab-dmh-data/qishui/track-fuzzy-name,1,汽水比对-歌曲模糊搜索
@@ -454,11 +502,7 @@
 548,/ai-tdc/rag/kb/*/doc,6,删除知识库文档 (路径参数)
 549,/ai-tdc/rag/kb/*/upload,3,上传知识库文档 (路径参数)
 550,/ai-tdc/rag/kb/example/preview,1,示例知识库预览
-552,/ai-tdc/scheduler/tasks,1,定时任务列表
-553,/ai-tdc/scheduler/tasks,3,新建定时任务
-554,/ai-tdc/scheduler/tasks/*/disable,3,停用定时任务 (路径参数)
-555,/ai-tdc/scheduler/tasks/*/enable,3,启用定时任务 (路径参数)
-556,/ai-tdc/scheduler/tasks/*,6,删除定时任务 (路径参数)
+551,/ai-tdc/capabilities/my-tools,1,获取当前用户可用的 MCP 工具列表
 557,/ai-tdc/table-meta/sync,3,同步表元数据
 558,/ai-tdc/table-meta/status,1,表元数据同步状态
 559,/ai-tdc/table-meta/big-tables,1,大表清单
@@ -483,6 +527,8 @@
 597,/center-data/backend/showstart-bi-artist/activity-summary,1,秀动BI艺人演出摘要
 598,/center-data/backend/showstart-bi-artist/fans,1,秀动BI艺人粉丝数据
 599,/center-data/backend/showstart-bi-artist/similar-artists,1,秀动BI艺人粉丝相似艺人
+600,/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-daily-trend,1,版权kpi业务明细tme付费用户播放占比日趋势
+601,/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-min-date,1,版权kpi业务明细tme付费用户播放最早日期
 602,/center-data/backend/showstart-bi-entity/site/list,1,秀动BI场地列表
 603,/center-data/backend/showstart-bi-entity/site/context,1,秀动BI场地详情上下文
 604,/center-data/backend/showstart-bi-entity/site/activities,1,秀动BI场地演出列表
@@ -517,7 +563,21 @@
 663,/ai-tdc/reflection/memory,3,手动新增经验规则草稿
 664,/ai-tdc/reflection/memory/*/adopt,3,采纳经验规则 (路径参数)
 665,/ai-tdc/reflection/memory/*/archive,3,废弃经验规则 (路径参数)
+666,/ai-tdc/reflection/memory/*,6,删除经验规则草稿 (路径参数)
 667,/ai-tdc/reflection/page-contexts,1,页面上下文字典列表
 668,/ai-tdc/reflection/page-contexts,3,新增页面上下文
 669,/ai-tdc/reflection/page-contexts/*,4,更新页面上下文 (路径参数)
 670,/ai-tdc/reflection/page-contexts/*,6,删除页面上下文 (路径参数)
+677,/ai-tdc/rag/reindex,3,RAG 全量重灌向量 (切换 embedding 模型后执行)
+678,/center-data/backend/showstart-bi-activity-detail/purchase-history/summary,1,秀动BI演出购买历史汇总
+679,/center-data/backend/showstart-bi-activity-detail/purchase-history/artists/top,1,秀动BI演出历史购买艺人Top100
+680,/center-data/backend/showstart-bi-activity-detail/purchase-history/artists,1,秀动BI演出历史购买艺人分页列表
+682,/center-data/backend/sentiment/keyword/list,1,获取关键词列表
+683,/center-data/backend/sentiment/keyword/save,3,保存舆情关键词列表
+684,/center-data/backend/sentiment/keyword/status,3,更新舆情关键词列表
+685,/center-data/backend/sentiment/keyword/detail,1,舆情关键词详情
+686,/center-data/backend/sentiment/dept/list,1,舆情部门列表
+687,/center-data/backend/sentiment/dept/save,3,舆情部门保存
+688,/center-data/backend/sentiment/dept/delete,3,舆情部门删除
+689,/center-data/backend/lab-dmh-data/qishui/album-fuzzy-name,1,汽水专辑名模糊搜索
+690,/ai-tdc/chat/stop,3,停止一轮进行中的对话生成

@@ -48,11 +48,24 @@ SKIP_PARAM_TYPES = {
 }
 
 # @RequestParam 参数名语义推断规则（只做保守、通用的推断，禁止编造业务含义）
+# 注意：具体规则必须放在通用 _id/_ids 规则之前，循环按顺序首中即停
 NAME_SEMANTIC_RULES = [
     (re.compile(r"^page_num$", re.I), "页码，从1开始"),
     (re.compile(r"^page_size$", re.I), "每页条数"),
     (re.compile(r"^keyword$", re.I), "关键词，模糊匹配"),
-    (re.compile(r"^plat_id$", re.I), "平台ID"),
+    (re.compile(r"^plat_id$", re.I), "平台编号（Plat枚举值）"),
+    (re.compile(r"^platform_id$", re.I), "平台编号"),
+    (re.compile(r"^year$", re.I), "年份"),
+    (re.compile(r"year_mth$", re.I), "年月，yyyy-MM"),
+    (re.compile(r"^track_name$|^song_name$", re.I), "歌曲名，模糊匹配"),
+    (re.compile(r"^asset_id$", re.I), "曲目资产ID"),
+    (re.compile(r"^dept_id$", re.I), "部门ID"),
+    (re.compile(r"^tme_id$|^third_id$", re.I), "第三方平台歌曲/艺人ID"),
+    (re.compile(r"^cp_id$", re.I), "CP编号"),
+    (re.compile(r"^sub_cp_id", re.I), "子CP编号"),
+    (re.compile(r"^sp_id", re.I), "渠道SP编号"),
+    (re.compile(r"^src$", re.I), "数据来源编号"),
+    (re.compile(r"^idx$", re.I), "明细序号（第几条记录）"),
     (re.compile(r"_ids$", re.I), "ID数组"),
     (re.compile(r"_id$", re.I), "ID"),
     (re.compile(r"_start$", re.I), "起始"),
@@ -60,6 +73,32 @@ NAME_SEMANTIC_RULES = [
     (re.compile(r"^end_", re.I), "结束"),
     (re.compile(r"_end$", re.I), "结束"),
 ]
+
+# 分页参数的默认值是模型常识，不追加"，默认x"（压缩文案长度）
+PAGING_PARAM_NAMES = {"page_num", "page_size"}
+
+# 手工精简描述覆盖表：参数过多、机械压缩仍超 255 的接口，按"保业务参数、同类型并组"人工撰写。
+# key 为 backend_api.id；值为完整 description（含用途句）。写入时校验长度 ≤ MAX_DB_DESC_LEN。
+# 参数事实均来自对应 Controller/Param 源码（见 verify_report.csv），仅措辞压缩、未增删语义。
+OVERRIDE_DESC = {
+    158: "Apple Music搜索。参数：search_type,search_value; 专辑: album_id,album_name_keyword,album_artist_keyword,album_upc; artist_id,album_tracks_album_id; track_id,track_name_keyword,track_album_keyword,track_artist_keyword,track_isrc; limit,task_type,country,page: 默认",
+    162: "抖音监控-添加监控。参数：req: videoId,title,authorName,publishTime,description: 字符串; duration,ownerId,currentOwnerId,notifyType,notifyTimeType: 整数; incrementThresholds,totalThresholds: 阈值对象; monitorBeginTime,monitorEndTime: 字符串; like,comment,collect,share,bgm: 整数",
+    165: "抖音监控-更新视频。参数：req: videoId,title,authorName,publishTime,description: 字符串; duration,ownerId,currentOwnerId,notifyType,notifyTimeType: 整数; incrementThresholds,totalThresholds: 阈值对象; monitorBeginTime,monitorEndTime: 字符串; like,comment,collect,share,bgm: 整数",
+    191: "网易比对-曲目数据。参数：page_num,page_size: 分页; start_date,end_date: yyyy-MM-dd; track_name,album_name,artist_name,isrc,upc,dmh_code: 字符串; netease_track_id: ID; is_only_wy_id,is_only_dmh_code,is_summary,track_own: 整数; cp_id,sub_cp_id: CP编号; sort_fields,sort_orders",
+    192: "网易比对-导出曲目数据。参数：start_date,end_date: yyyy-MM-dd; track_name,album_name,artist_name,isrc,upc,dmh_code: 字符串; netease_track_id: ID; is_only_wy_id,is_only_dmh_code,is_summary,track_own: 整数; cp_id,sub_cp_id: CP编号",
+    295: "大石监控列表。参数：query_date_start/end,publish_month_start/end:yyyy-MM-dd HH:mm:ss;dashi_track_ids:ID数组;public_time;plat_id:平台;auth_valid,link_valid:布尔;keyword,record_company,monitor_song_name,monitor_artist,hot_song_filter,infringement_type;sort_field,sort_order",
+    297: "大石监控列表导出。参数：query_date_start/end,publish_month_start/end: 起止，yyyy-MM-dd HH:mm:ss; dashi_track_ids: ID数组; record_company: 字符串; plat_id: 平台编号; auth_valid,link_valid: 布尔; keyword,hot_song_filter,infringement_type: 字符串",
+    302: "大石侵权监控页汇总统计卡。参数：query_date_start/end,publish_month_start/end: 起止，yyyy-MM-dd HH:mm:ss; dashi_track_ids: ID数组; record_company: 字符串; plat_id: 平台编号; auth_valid,link_valid: 布尔; keyword,hot_song_filter,infringement_type: 字符串",
+    352: "大石批量定期采集 TopN。参数：dashiTrackId,dashiTrackIdList,queryDateStart/End,publishMonthStart/End,topN,platIdList,monitorSongName,monitorArtist,keyword,publicTime,recordCompany,hotSongFilter,infringementType,sortField,sortOrder,authValid,linkValid,offset",
+    368: "歌曲数据歌曲列表。参数：search_type,keyword,artist_name,follow_filter,change_rate_min/max,sort_field,sort_order;dept_id:部门;track_own,daily_play_min,daily_change_min/max;start_date,end_date,release_start_date,release_end_date:yyyy-MM-dd;sp_id_arr:SP;page_num,page_size",
+    377: "歌曲数据保存个性化配置。参数：summaryMetrics/selectedPlatforms:整数数组;numberFormat:0=千分位,1=万/亿简写;topSongs:enabled,platforms,limit,changeRateThreshold(变化率阈值%);soaringSongs:enabled,platforms,metrics,thresholds,playThreshold(播放量下限);topArtists:同topSongs",
+    383: "Create or update artist information and platform relationships。参数：param: artistId: 整数; artistHeader.name,image: 字符串; addedLinks: platformId(必填),thirdId(必填),thirdMid,thirdSnsid,platformUrl,name,image; deletedIds: 整数数组; lockChanges: platformId,isLocked",
+    386: "对话消息流式发送 (SSE)。参数：request: message: 用户消息(必填); conversationId: 会话 id，为空则后端生成新会话; kbIds: RAG 知识库 id 列表，非空时启用 RAG; preset: 运行时预设名，为空时后端自动推断; model: 模型名，为空时用全局默认; thinking: 深度思考，true 切 deep-research; skill: 字符串; pageRoute: 前端当前路由，可选",
+    416: "网易推歌列表查询。参数：pageNum,pageSize; keyword: 关键词; genres/languages/areas/oppTags: 多选; 区间过滤: 指标名+Start/End 成对(publishDate,effectivePlayIndex1d,playIndex7d,autoPlayIndex1d,searchPlayIndex1d,commentNum,modifiedLikeScore 等);orderField+orderDirection: 排序,默认1日播放指数降序",
+    506: "演出中心 activities。参数：page_num,page_size: 分页; name,site_name,host_name,province_code,city_code: 字符串; type_id: ID; status_ids: ID数组; match_type: 整数; exclusive: 字符串数组; time_type: 默认none; start_date,end_date: yyyy-MM-dd; sort_type: 整数，默认1; sort_order: 默认desc",
+    507: "演出中心 export。参数：page_num,page_size: 分页; name,site_name,host_name,province_code,city_code: 字符串; type_id: ID; status_ids: ID数组; match_type: 整数; exclusive: 字符串数组; time_type: 默认none; start_date,end_date: yyyy-MM-dd; sort_type: 整数，默认1; sort_order: 默认desc",
+    618: "秀动BI演出列表。参数：activity_id/session_id/sell_identity: 数字ID; exclusive: 整数; title/performer/site_name/time_type: 字符串，默认no_time; activity_types/statuses: 整数数组; start_date/end_date: yyyy-MM-dd; sort_field/sort_order: 默认create_time/desc; page_num,page_size: 分页",
+}
 
 # Javadoc 摘要里需要整行丢弃的标签行
 DROP_TAG_RE = re.compile(r"@(author|date|see|since|version|param|return|throws)\b")
@@ -325,24 +364,44 @@ def get_query_name(anns, var_name):
     return var_name
 
 
+# 框架/网关自动注入、模型不应主动传的请求头
+SKIP_HEADER_NAMES = {"Authorization", "Cookie", "X-Requested-With"}
+
+
+def is_skipped_header(anns):
+    """@RequestHeader 注入的鉴权等头不由模型传，跳过不写进描述。"""
+    arg = ann_lookup(anns, "RequestHeader")
+    if arg is None:
+        return False
+    name = get_query_name(anns, "")
+    return name in SKIP_HEADER_NAMES
+
+
 def type_desc_for(type_text):
     """按类型给出事实性说明（不编造业务含义）。"""
     t = simple_type(type_text)
-    if re.search(r"List<\s*@?\w*\s*Integer\s*>|List<\s*@?\w*\s*Long\s*>", type_text):
-        return "整数数组，如 id1,id2"
+    # 数组/集合统一可读化，不向模型泄露 Java 泛型写法
+    if re.search(r"(List|Set)<\s*(?:@?\w+\s*)?(Integer|Long)\s*>", type_text):
+        return "整数数组"
+    if re.search(r"(List|Set)<\s*(?:@?\w+\s*)?String\s*>", type_text):
+        return "字符串数组"
+    if t == "Year":
+        return "年份"
+    if t == "YearMonth":
+        return "yyyy-MM"
     if t == "LocalDate":
-        return "日期，格式 yyyy-MM-dd"
+        return "yyyy-MM-dd"
     if t == "LocalDateTime":
-        return "时间，格式 yyyy-MM-dd HH:mm:ss"
+        return "yyyy-MM-dd HH:mm:ss"
     if t in ("Boolean", "boolean"):
-        return "布尔值 true/false"
+        return "布尔"
     if t in ("Integer", "Long", "int", "long"):
         return "整数"
     if t == "MultipartFile":
         return "上传的文件"
     if t in ("String", "BigDecimal", "Float", "Double"):
         return "字符串"
-    if t.startswith("List"):
+    if t.startswith("List") or t.startswith("Set"):
         return "数组"
     return None
 
@@ -354,11 +413,11 @@ def date_format_from(anns):
         return None
     m = re.search(r'pattern\s*=\s*"([^"]*)"', arg)
     if m:
-        return "格式 " + m.group(1)
+        return m.group(1)
     if "ISO.DATE_TIME" in arg:
-        return "格式 yyyy-MM-dd HH:mm:ss"
+        return "yyyy-MM-dd HH:mm:ss"
     if "ISO.DATE" in arg:
-        return "格式 yyyy-MM-dd"
+        return "yyyy-MM-dd"
     return None
 
 
@@ -381,17 +440,16 @@ def describe_request_param(query_name, var_name, type_text, anns, javadoc_params
 
     # 时间类型永远补格式（参数名推断说明里可能没写格式）
     if simple_type(type_text) in ("LocalDate", "LocalDateTime"):
-        fmt = date_format_from(anns) or ("格式 yyyy-MM-dd" if simple_type(type_text) == "LocalDate" else "格式 yyyy-MM-dd HH:mm:ss")
-        if fmt.split("格式 ")[-1] not in desc:
+        fmt = date_format_from(anns) or ("yyyy-MM-dd" if simple_type(type_text) == "LocalDate" else "yyyy-MM-dd HH:mm:ss")
+        if fmt not in desc:
             desc = desc + "，" + fmt
 
     arg = ann_lookup(anns, "RequestParam")
     if arg is not None:
         m = re.search(r'\bdefaultValue\s*=\s*"([^"]*)"', arg)
-        if m and m.group(1) != "":
+        if m and m.group(1) != "" and query_name.lower() not in PAGING_PARAM_NAMES:
             desc += "，默认%s" % m.group(1)
-        elif re.search(r"\brequired\s*=\s*false", arg):
-            desc += "，可选"
+        # 非必填不加"可选"标记（默认即可选），只对必填标注，压缩文案长度
     return "%s: %s" % (query_name, desc)
 
 
@@ -405,22 +463,28 @@ def describe_body_field(decl_match, src, comments, resolve, fqcn_index, depth, p
     tokens = decl.split()
     if len(tokens) < 2:
         return items
+    if re.match(r"static|transient", decl):
+        return items  # 跳过静态/瞬态字段（内部状态，不属于请求体）
     field_name = tokens[-1]
-    field_type = re.sub(r"\s+", "", " ".join(tokens[:-1]))  # 展示用原始类型（去空格）
+    # 类型串先剥掉注解（List<@NotNull @Valid X> → List<X>），再去空格
+    type_part = re.sub(r"@[\w.]+(\([^()]*\))?", " ", " ".join(tokens[:-1]))
+    field_type = re.sub(r"\s+", "", type_part)
     ftype = simple_type(field_type)
 
     required = bool(re.search(r"@(NotNull|NotBlank|NotEmpty)\b", ann_text))
 
     # 字段注释：附着在字段行（含其上方注解行）之前的最近注释
     comment = find_attached_comment(src, comments, decl_match.start())
+    # 无注释时的类型展示用可读说明（Set<Integer>→整数数组），避免向模型泄露 Java 泛型写法
+    readable_type = type_desc_for(field_type) or field_type
     if comment:
         if comment["kind"] == "javadoc":
             text = summarize_javadoc(comment["text"])
         else:
             text = clean_comment_text(comment["text"], "line")
-        label = "%s%s: %s" % (prefix, field_name, text or ftype)
+        label = "%s%s: %s" % (prefix, field_name, text or readable_type)
     else:
-        label = "%s%s(%s)" % (prefix, field_name, field_type)
+        label = "%s%s: %s" % (prefix, field_name, readable_type)
     if required:
         label += "(必填)"
     items.append(label)
@@ -441,18 +505,56 @@ FIELD_DECL_RE = re.compile(
 )
 
 
-def parse_param_class_fields(java_path, resolve, fqcn_index, depth, prefix=""):
-    """解析 Param/DTO/VO 类源文件，输出字段说明列表（供 @RequestBody 描述使用）。"""
-    src = read_text(java_path)
-    comments = collect_comments(src)
+def parse_param_class_fields(java_path, resolve, fqcn_index, depth, prefix="", _seen=None):
+    """解析 Param/DTO/VO 类源文件，输出字段说明列表（供 @RequestBody 描述使用）。
+    支持 record 组件与 class extends 继承（父类字段在前，带 _seen 防环）。"""
+    if _seen is None:
+        _seen = set()
+    if java_path in _seen:
+        return []
+    _seen.add(java_path)
 
-    # 该参数类自身的 import → 嵌套类型解析器（解析不到时退回外层 resolve）
+    src = read_text(java_path)
+
+    # 该参数类自身的 import + 所在包 → 嵌套类型解析器（同包类无需 import 也能定位）
     imports = {}
     for im in IMPORT_RE.finditer(src):
         fqcn = im.group(1)
         imports.setdefault(fqcn.split(".")[-1], fqcn)
-    nested_resolve = make_resolver(imports, {}, fqcn_index, outer=resolve)
+    pkg_m = PACKAGE_RE.search(src[:2000])
+    pkg = pkg_m.group(1) if pkg_m else None
+    nested_resolve = make_resolver(imports, {}, fqcn_index, outer=resolve, pkg=pkg)
+
+    # record 类型：组件写在 record 头部，字段说明取类 Javadoc 的 @param 标签
+    rec_m = re.search(r"\brecord\s+\w+\s*\(", src)
+    if rec_m:
+        header, _ = scan_balanced(src, rec_m.end() - 1)
+        cls_jd = JAVADOC_RE.search(src[:rec_m.start()])
+        pmap = javadoc_param_map(cls_jd.group(1)) if cls_jd else {}
+        items = []
+        for comp in split_top_level(header):
+            toks = comp.split()
+            if len(toks) < 2:
+                continue
+            name = toks[-1]
+            type_part = re.sub(r"@[\w.]+(\([^()]*\))?", " ", " ".join(toks[:-1]))
+            ftype = re.sub(r"\s+", "", type_part)
+            required = bool(re.search(r"@(NotNull|NotBlank|NotEmpty)\b", comp))
+            desc = pmap.get(name) or type_desc_for(ftype) or "字符串"
+            items.append("%s%s: %s%s" % (prefix, name, desc, "(必填)" if required else ""))
+        return items
+
+    # class extends 父类：先展开父类字段（如 EditByIdParam extends AddParam）
     items = []
+    ext_m = re.search(r"\bclass\s+\w+\s+extends\s+([\w.]+)", src)
+    if ext_m:
+        parent_simple = ext_m.group(1).split(".")[-1]
+        parent_path = nested_resolve(parent_simple)
+        if parent_path:
+            items.extend(parse_param_class_fields(parent_path, resolve, fqcn_index,
+                                                  depth, prefix, _seen))
+
+    comments = collect_comments(src)
     for m in FIELD_DECL_RE.finditer(src):
         decl_body = m.group(3)
         if re.match(r"\s*static\b", decl_body):
@@ -860,7 +962,7 @@ def truncate_boundary(text, limit):
 
 
 def merge_description(existing, param_desc, pattern):
-    """合并库中现有描述（用途句）与源码解析的参数说明，返回 (merged, 是否发生截断)。
+    """合并库中现有描述（用途句）与源码解析的参数说明，返回 (merged, 是否截断, 丢弃的参数段列表)。
 
     用途句直接用库中现有 description（人工/已核对内容，不覆盖重写），
     参数部分追加"参数：参数名: 说明; ..."，总长截断到 varchar(255)。
@@ -874,7 +976,27 @@ def merge_description(existing, param_desc, pattern):
     else:
         full = purpose
     merged = truncate_boundary(full, MAX_DB_DESC_LEN)
-    return merged, len(full) > MAX_DB_DESC_LEN
+    truncated = len(full) > MAX_DB_DESC_LEN
+
+    # 统计被截断丢弃的参数段（供人工评估是否需要进一步压缩）
+    dropped = []
+    if truncated and param_desc:
+        for seg in param_desc.split("; "):
+            seg = seg.strip()
+            if seg and seg not in merged:
+                dropped.append(seg)
+    return merged, truncated, dropped
+
+
+def wildcard_lookup(entries, pattern, method):
+    """库中具体路径与源码含 * 段的归一化路径逐段匹配（* 恰好匹配一段）。"""
+    segs = [s for s in pattern.strip("/").split("/") if s]
+    for wsegs, ep in entries:
+        if (len(wsegs) == len(segs)
+                and all(w == "*" or w == s for w, s in zip(wsegs, segs))
+                and ep["http_method"] == method):
+            return ep
+    return None
 
 
 def run_match_mode(args, out_dir, error_log):
@@ -884,10 +1006,14 @@ def run_match_mode(args, out_dir, error_log):
 
     # 两个索引：归一化路径（{var}→*）与原样路径（含 {var}）
     by_norm, by_raw = {}, {}
+    # 通配索引：源码路径归一化后含 * 段的端点，用于与库中具体路径（如 /site/list）逐段匹配
+    wild_entries = []
     for e in endpoints:
         key = (norm_path(e["full_path"]), e["http_method"])
         by_norm.setdefault(key, e)
         by_raw.setdefault((e["full_path"], e["http_method"]), e)
+        if "*" in key[0]:
+            wild_entries.append((key[0].strip("/").split("/"), e))
 
     # ---- 读取 backend_api 导出 CSV ----
     with open(args.match, "r", encoding="utf-8-sig", newline="") as f:
@@ -908,13 +1034,16 @@ def run_match_mode(args, out_dir, error_log):
     sql_count = 0
     truncated = 0
     no_param = 0
+    trunc_rows = []  # (id, pattern, 完整长度, 截断后长度, 丢弃参数段)
     matched_pairs = []  # (ep, pattern)，供 LLM 富化
     ep_by_row = {}      # 行序号 → 匹配端点
     for idx, r in enumerate(rows):
         rid, pattern, method_id, old_desc = r[0], r[1], r[2], (r[3] if len(r) > 3 else "")
         method = METHOD_BY_ID.get(int(method_id), "UNKNOWN")
 
-        ep = by_raw.get((pattern, method)) or by_norm.get((norm_path(pattern), method))
+        ep = (by_raw.get((pattern, method))
+              or by_norm.get((norm_path(pattern), method))
+              or wildcard_lookup(wild_entries, pattern, method))
         if ep:
             matched += 1
             matched_pairs.append((ep, pattern))
@@ -930,10 +1059,20 @@ def run_match_mode(args, out_dir, error_log):
         ep = ep_by_row.get(idx)
         if ep:
             param_desc = ep["param_desc"]
-            merged, was_truncated = merge_description(old_desc, param_desc, pattern)
+            merged, was_truncated, dropped = merge_description(old_desc, param_desc, pattern)
             source = ep.get("desc_source") or ("javadoc" if ep["suggested_description"] else "路径兜底")
+
+            # 手工精简覆盖：参数过多机械压缩仍超限的接口，用人工撰写的完整描述
+            override = OVERRIDE_DESC.get(int(rid))
+            if override and param_desc != "(无参数)":
+                merged = override
+                was_truncated = len(override) > MAX_DB_DESC_LEN
+                dropped = []
+                source = "手工精简"
+
             if was_truncated:
                 truncated += 1
+                trunc_rows.append((rid, pattern, len("%s。参数：%s" % (old_desc.strip().rstrip("。；;.,，") or "", param_desc)), len(merged), " | ".join(dropped) if dropped else "（尾部整体截断）"))
             # 无参数的接口 description 无需变化，跳过；有参数的一律追加参数段
             if param_desc == "(无参数)":
                 status = "跳过（无参数）"
@@ -958,6 +1097,9 @@ def run_match_mode(args, out_dir, error_log):
     draft_csv = os.path.join(out_dir, "backend_api_description_draft.csv")
     write_csv(draft_csv, ["id", "pattern", "http_method_id", "现有description", "现有描述长度", "建议description", "处置", "参数来源", "生成param_desc(参考)"], draft_rows)
 
+    trunc_csv = os.path.join(out_dir, "truncation_report.csv")
+    write_csv(trunc_csv, ["id", "pattern", "完整长度", "截断后长度", "丢弃参数段"], trunc_rows)
+
     sql_path = os.path.join(out_dir, "backend_api_description_update.sql")
     with open(sql_path, "w", encoding="utf-8") as f:
         f.write("\n".join(sql_lines) + "\n")
@@ -967,9 +1109,10 @@ def run_match_mode(args, out_dir, error_log):
     print("backend_api 导出行数: %d" % len(rows))
     print("匹配端点: %d，未匹配: %d" % (matched, len(unmatched)))
     print("更新（追加参数）: %d，跳过（无参数）: %d" % (sql_count, len(skipped)))
-    print("合并描述发生截断: %d 条（已在 255 字符内落分隔符边界）" % truncated)
+    print("合并描述发生截断: %d 条（已在 255 字符内落分隔符边界），明细见 %s" % (truncated, trunc_csv))
     print("扫描源码根目录: %s" % ", ".join(roots))
     print("输出: %s" % draft_csv)
+    print("输出: %s" % trunc_csv)
     print("输出: %s" % sql_path)
     if unmatched:
         print("\n未匹配样例(前10条):")

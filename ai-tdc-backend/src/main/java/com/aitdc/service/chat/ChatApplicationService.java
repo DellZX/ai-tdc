@@ -73,7 +73,8 @@ public class ChatApplicationService {
     private final CurrentUserService currentUserService;
     private final SessionEventService sessionEventService;
     private final com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor;
-    private final com.aitdc.runtime.workflow.WorkflowRuntimeExecutor workflowRuntimeExecutor;
+    /** 子 agent 运行控制：整轮停止时联动停掉该会话全部运行中的子 agent */
+    private final com.aitdc.runtime.chat.SubagentControlService subagentControlService;
     /** 主模型请求级超时：2.0.1 的 OpenAiChatOptions.timeout 若不显式设置，请求级会回退 60s 默认值，
      *  覆盖全局 HTTP 超时配置，导致长耗时推理/工具往返被 60s 读超时掐断（P0 修复点） */
     private final java.time.Duration openaiTimeout;
@@ -90,7 +91,7 @@ public class ChatApplicationService {
                                   CurrentUserService currentUserService,
                                   SessionEventService sessionEventService,
                                   com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor,
-                                  com.aitdc.runtime.workflow.WorkflowRuntimeExecutor workflowRuntimeExecutor,
+                                  com.aitdc.runtime.chat.SubagentControlService subagentControlService,
                                   @org.springframework.beans.factory.annotation.Value("${spring.ai.openai.timeout:3600s}")
                                   java.time.Duration openaiTimeout,
                                   @org.springframework.beans.factory.annotation.Value("${fallback.timeout:3600s}")
@@ -104,7 +105,7 @@ public class ChatApplicationService {
         this.currentUserService = currentUserService;
         this.sessionEventService = sessionEventService;
         this.chatHistoryCompactor = chatHistoryCompactor;
-        this.workflowRuntimeExecutor = workflowRuntimeExecutor;
+        this.subagentControlService = subagentControlService;
         this.openaiTimeout = openaiTimeout;
         this.fallbackTimeout = fallbackTimeout;
     }
@@ -139,11 +140,8 @@ public class ChatApplicationService {
         StringBuilder responseBuilder = new StringBuilder();
 
         try {
-            // 阶段2: 选择预设; 工作流预设走 WorkflowRuntimeExecutor, 不走单 turn ChatClient 链路
+            // 阶段2: 选择预设
             com.aitdc.runtime.chat.ChatRuntimePreset preset = resolvePreset(request);
-            if (preset.workflowType() != null) {
-                return runWorkflowPreset(request, sessionId, turnId, userId, preset);
-            }
 
             // 阶段3: 加载历史并压缩; 准备用户消息(RAG 检索); 写事件流
             com.aitdc.runtime.chat.CompactionResult compaction =
@@ -528,59 +526,10 @@ public class ChatApplicationService {
             chatHistoryService.locateSessionPage(userId, sessionId, pageSize));
     }
 
-    /**
-     * 工作流分析预设：调 WorkflowRuntimeExecutor 跑多 Agent 图，
-     * 把结果文本一次性推给前端 sink，复用主链路的事件流与历史落库。
-     *
-     * <p>与单 turn 聊天的差异：
-     * <ul>
-     *   <li>不挂聊天工具、不走 RAG、不压缩历史</li>
-     *   <li>工作流节点内部的 ChatClient 调用是同步的，整段文本一次性推送</li>
-     *   <li>事件流仍写 turn_started/message_user/step_started/assistant_message/turn_finished</li>
-     * </ul>
-     */
-    private Flux<String> runWorkflowPreset(ChatRequest request, String sessionId, String turnId,
-                                           Integer userId, com.aitdc.runtime.chat.ChatRuntimePreset preset) {
-        Sinks.Many<String> sink = Sinks.many().multicast().onBackpressureBuffer();
-        sessionEventService.logUserMessage(sessionId, turnId, userId, request.message(), request.kbIds());
-        chatHistoryService.saveUserMessage(sessionId, userId, request.message());
-
-        try {
-            com.aitdc.runtime.workflow.WorkflowRuntimeExecutor.WorkflowExecutionResult result =
-                workflowRuntimeExecutor.execute(sessionId, turnId, userId, request.message(), preset);
-            String sseText = result.sseText();
-
-            if (!sseText.isEmpty()) {
-                chatHistoryService.saveAssistantMessage(
-                    sessionId, userId, sseText, List.of(), "workflow",
-                    null, chatRuntimeExecutor.toMetadataJson(result.metrics())
-                );
-            }
-            sessionEventService.logAssistantMessage(
-                sessionId, turnId, userId, sseText, List.of(), result.metrics()
-            );
-            sessionEventService.logTurnFinished(
-                sessionId, turnId, userId,
-                result.errorMessage() == null ? "success" : "error",
-                result.metrics(), result.errorMessage()
-            );
-
-            sink.tryEmitNext(sseText);
-            sink.tryEmitNext("[DONE]");
-            sink.tryEmitComplete();
-        } catch (RuntimeException error) {
-            sessionEventService.logTurnFinished(
-                sessionId, turnId, userId, "error", null, error.getMessage()
-            );
-            sink.tryEmitNext("error:" + buildErrorEvent("workflow_error", error.getMessage()));
-            sink.tryEmitNext("[DONE]");
-            sink.tryEmitComplete();
-        }
-        return sink.asFlux();
-    }
-
     public void clearSession(String sessionId) {
         chatHistoryService.clearHistoryByUser(sessionId, currentUserService.getCurrentUserId());
+        // 会话删除时清理子 agent 运行状态，避免注册表残留
+        subagentControlService.clearSession(sessionId);
     }
 
     /**
@@ -803,6 +752,9 @@ public class ChatApplicationService {
         if (!generation.upstream().isDisposed()) {
             generation.upstream().dispose();
         }
+        // 整轮停止联动：把该会话全部运行中的子 agent 一并标记停止，
+        // 子 agent 在下一个工具调用边界自检命中后收尾，避免上游停了子 agent 还空跑
+        subagentControlService.stopAll(sessionId);
 
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(generation.prepared().wrappedTools());
         String partialText = generation.responseBuilder().toString();
@@ -818,6 +770,42 @@ public class ChatApplicationService {
             sessionId, generation.turnId(), generation.userId(), "cancelled", null, "user_stopped");
         generation.sink().tryEmitComplete();
         log.info("Generation stopped by user: sessionId={}, turnId={}", sessionId, generation.turnId());
+        return true;
+    }
+
+    /**
+     * 精准停止单个子 agent（前端子 agent 卡片上的「终止」按钮）。
+     *
+     * <p>标记式停止：子 agent 在下一个工具调用边界自检命中后收尾并回传"已被用户终止"。
+     * 同时向当前轮的 SSE 流发送 agent 终止事件，让前端卡片立即切到已终止态。
+     * 会话当前没有进行中的生成时仍可标记（子 agent 可能还在后台跑完收尾），
+     * 但不发事件（流已关闭）。</p>
+     *
+     * @param sessionId 会话 id
+     * @param agentId   子 agent id（agent: 事件中的 agent_id）
+     * @return true=标记成功;false=该子 agent 已不在运行
+     */
+    public boolean stopSubagent(String sessionId, String agentId) {
+        boolean stopped = subagentControlService.stopAgent(sessionId, agentId);
+        if (!stopped) {
+            log.info("Stop subagent skipped (not running): sessionId={}, agentId={}", sessionId, agentId);
+            return false;
+        }
+        ActiveGeneration generation = activeGenerations.get(sessionId);
+        if (generation != null) {
+            try {
+                var node = ERROR_MAPPER.createObjectNode();
+                node.put("event", "finish");
+                node.put("agent_id", agentId);
+                node.put("agent_name", agentId);
+                node.put("status", "stopped");
+                node.put("summary", "该子任务已被用户手动终止");
+                generation.sink().tryEmitNext("agent:" + node.toString());
+            } catch (Exception ignored) {
+                // 事件发送失败不影响停止语义
+            }
+        }
+        log.info("Subagent stopped by user: sessionId={}, agentId={}", sessionId, agentId);
         return true;
     }
 

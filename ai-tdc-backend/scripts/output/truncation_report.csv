@@ -1,0 +1,21 @@
+﻿id,pattern,完整长度,截断后长度,丢弃参数段
+326,/center-data/backend/artist-manager/artists,259,243,page_size: 每页条数
+593,/center-data/backend/showstart-bi-artist/list,283,248,page_num: 页码，从1开始 | page_size: 每页条数
+596,/center-data/backend/showstart-bi-artist/activities,285,250,page_num: 页码，从1开始 | page_size: 每页条数
+597,/center-data/backend/showstart-bi-artist/activity-summary,285,250,page_num: 页码，从1开始 | page_size: 每页条数
+602,/center-data/backend/showstart-bi-entity/site/list,269,253,page_size: 每页条数
+603,/center-data/backend/showstart-bi-entity/site/context,272,237,page_num: 页码，从1开始 | page_size: 每页条数
+604,/center-data/backend/showstart-bi-entity/site/activities,271,255,page_size: 每页条数
+605,/center-data/backend/showstart-bi-entity/site/activity-summary,271,255,page_size: 每页条数
+606,/center-data/backend/showstart-bi-entity/site/users,271,255,page_size: 每页条数
+607,/center-data/backend/showstart-bi-entity/site/fans,271,255,page_size: 每页条数
+608,/center-data/backend/showstart-bi-entity/site/similar,271,255,page_size: 每页条数
+609,/center-data/backend/showstart-bi-entity/site/venues,271,255,page_size: 每页条数
+610,/center-data/backend/showstart-bi-entity/host/list,270,254,page_size: 每页条数
+611,/center-data/backend/showstart-bi-entity/host/context,273,238,page_num: 页码，从1开始 | page_size: 每页条数
+612,/center-data/backend/showstart-bi-entity/host/activities,272,237,page_num: 页码，从1开始 | page_size: 每页条数
+613,/center-data/backend/showstart-bi-entity/host/activity-summary,272,237,page_num: 页码，从1开始 | page_size: 每页条数
+614,/center-data/backend/showstart-bi-entity/host/users,272,237,page_num: 页码，从1开始 | page_size: 每页条数
+615,/center-data/backend/showstart-bi-entity/host/fans,272,237,page_num: 页码，从1开始 | page_size: 每页条数
+616,/center-data/backend/showstart-bi-entity/host/similar,272,237,page_num: 页码，从1开始 | page_size: 每页条数
+617,/center-data/backend/showstart-bi-entity/host/venues,272,237,page_num: 页码，从1开始 | page_size: 每页条数

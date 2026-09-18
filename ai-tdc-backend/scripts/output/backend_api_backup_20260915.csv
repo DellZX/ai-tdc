@@ -39,7 +39,7 @@
 38,/center-data/backend/operation/add,3,新增操作权限（含父级、名称）,2026-05-19 11:41:45
 39,/center-data/backend/operation/edit-by-id,3,按ID编辑操作权限信息,2026-05-19 11:41:45
 40,/center-data/backend/api/query,1,分页查询接口清单，可按URL路径与HTTP方法筛选,2026-05-19 11:41:45
-41,/center-data/backend/api/remove-by-ids,6,按ID数组批量删除接口记录,2026-05-19 11:41:45
+41,/center-data/backend/api/remove-by-ids,3,按ID数组批量删除接口记录,2026-05-19 11:41:45
 42,/center-data/backend/api/add,3,新增接口记录（URL路径、HTTP方法、描述）,2026-05-19 11:41:45
 43,/center-data/backend/api/query-operation-by-id,1,查询指定接口关联的操作权限列表,2026-05-19 11:41:45
 44,/center-data/backend/api/auth,3,为指定接口分配操作权限（全量覆盖式授权）,2026-05-19 11:41:45
@@ -256,18 +256,18 @@
 255,/center-activity/activity-merge/search-by-page,1,获取演出中心合并演出列表,2026-06-01 16:08:17
 256,/center-activity/activity-merge/{id},1,获取演出中心合并演出详情,2026-06-01 16:08:55
 257,/center-activity/activity/get-by-third,1,获取演出中心三方演出详情,2026-06-01 16:09:27
-258,center-activity/site/search-by-page,1,获取演出中心场地,2026-06-01 16:09:48
+258,/center-activity/site/search-by-page,1,获取演出中心场地,2026-06-01 16:09:48
 259,/center-activity/match/stat-query,1,获取演出中心演出合并统计,2026-06-01 16:10:12
 260,/center-activity/activity-type-merge/query-all,1,获取演出中心演出类型列表,2026-06-01 16:10:30
-261,center-activity/province/query-all,1,获取演出中心省列表,2026-06-01 16:10:50
-262,center-activity/activity-want-num/query,1,获取演出中心演出想看数,2026-06-01 16:11:08
+261,/center-activity/province/query-all,1,获取演出中心省列表,2026-06-01 16:10:50
+262,/center-activity/activity-want-num/query,1,获取演出中心演出想看数,2026-06-01 16:11:08
 263,/center-activity/activity-status-merge/query-all,1,获取演出中心演出状态列表,2026-06-01 16:11:32
 264,/center-data/tdc-short-url/query-by-user-id,1,短链服务基于用户ID获取短链列表,2026-06-01 16:12:24
-265,center-data/tdc-short-url/stat,1,短链服务获取短链统计数据,2026-06-01 16:13:00
+265,/center-data/tdc-short-url/stat,1,短链服务获取短链统计数据,2026-06-01 16:13:00
 266,/center-data/tdc-short-url,1,短链服务获取详情,2026-06-01 16:14:36
 267,/center-data/tdc-short-url,4,锻炼服务修改短链,2026-06-01 16:15:14
 268,/center-data/tdc-short-url,3,短链服务创建短链,2026-06-01 16:15:27
-269,copyright/new-track-monitor/search-by-name-and-plat,1,曲库基于歌曲名获取平台歌曲链接,2026-06-01 16:16:08
+269,/copyright/new-track-monitor/search-by-name-and-plat,1,曲库基于歌曲名获取平台歌曲链接,2026-06-01 16:16:08
 270,/gateway/tools/get_track_usage_summary,1,版权歌曲趋势数据,2026-06-01 16:51:49
 271,/gateway/tools/get_track_trend_series,1,版权歌曲趋势数据series,2026-06-01 16:52:39
 272,/gateway/tools/get_track_usage_by_track,1,版权歌曲趋势数据按歌曲查询,2026-06-01 16:53:01
@@ -417,9 +417,9 @@
 424,/center-data/backend/access-statistics/pages,1,访问统计页面,2026-08-13 00:35:15
 425,/center-data/backend/access-statistics/apis,1,访问统计接口,2026-08-13 00:35:25
 426,/center-data/backend/access-statistics/users,1,访问统计用户,2026-08-13 00:35:35
-427,/center-data/backend/dmh-plat-track-white-list/list,1,分页查询白名单列表(按 tsid 聚合展示,带歌曲信息回填),2026-08-17 10:39:38
+427,/center-data/backend/dmh-plat-track-white-list/list,1,"分页查询白名单列表(按 tsid 聚合展示,带歌曲信息回填)",2026-08-17 10:39:38
 428,/center-data/backend/dmh-plat-track-white-list/track-info,1,通过 TSID 查询单条白名单详情(用于编辑回显),2026-08-17 10:40:09
-429,/center-data/backend/dmh-plat-track-white-list/save,3,保存白名单(新增或编辑,处理 4 个平台的第三方 ID,联动黑白名单),2026-08-17 10:40:32
+429,/center-data/backend/dmh-plat-track-white-list/save,3,"保存白名单(新增或编辑,处理 4 个平台的第三方 ID,联动黑白名单)",2026-08-17 10:40:32
 430,/center-data/backend/dmh-plat-track-white-list/delete,6,逻辑删除整首歌的所有平台白名单记录(is_active 置 0),2026-08-17 10:40:58
 431,/center-data/backend/music/dashi/infringing/update-link-valid,3,上传 Excel 异步刷新链接状态,2026-08-18 15:56:22
 432,/center-data/backend/music/dashi/infringing/link-valid-template,1,下载链接状态更新模板,2026-08-18 15:56:48
@@ -503,11 +503,6 @@
 549,/ai-tdc/rag/kb/*/upload,3,上传知识库文档 (路径参数),2026-09-14 12:00:38
 550,/ai-tdc/rag/kb/example/preview,1,示例知识库预览,2026-09-14 12:00:38
 551,/ai-tdc/capabilities/my-tools,1,获取当前用户可用的 MCP 工具列表,2026-09-14 12:00:38
-552,/ai-tdc/scheduler/tasks,1,定时任务列表,2026-09-14 12:00:38
-553,/ai-tdc/scheduler/tasks,3,新建定时任务,2026-09-14 12:00:38
-554,/ai-tdc/scheduler/tasks/*/disable,3,停用定时任务 (路径参数),2026-09-14 12:00:38
-555,/ai-tdc/scheduler/tasks/*/enable,3,启用定时任务 (路径参数),2026-09-14 12:00:38
-556,/ai-tdc/scheduler/tasks/*,6,删除定时任务 (路径参数),2026-09-14 12:00:38
 557,/ai-tdc/table-meta/sync,3,同步表元数据,2026-09-14 12:00:38
 558,/ai-tdc/table-meta/status,1,表元数据同步状态,2026-09-14 12:00:38
 559,/ai-tdc/table-meta/big-tables,1,大表清单,2026-09-14 12:00:38
@@ -574,3 +569,15 @@
 669,/ai-tdc/reflection/page-contexts/*,4,更新页面上下文 (路径参数),2026-09-15 10:36:00
 670,/ai-tdc/reflection/page-contexts/*,6,删除页面上下文 (路径参数),2026-09-15 10:36:00
 677,/ai-tdc/rag/reindex,3,RAG 全量重灌向量 (切换 embedding 模型后执行),2026-09-15 15:56:10
+678,/center-data/backend/showstart-bi-activity-detail/purchase-history/summary,1,秀动BI演出购买历史汇总,2026-09-15 19:13:58
+679,/center-data/backend/showstart-bi-activity-detail/purchase-history/artists/top,1,秀动BI演出历史购买艺人Top100,2026-09-15 19:14:49
+680,/center-data/backend/showstart-bi-activity-detail/purchase-history/artists,1,秀动BI演出历史购买艺人分页列表,2026-09-15 19:15:13
+682,/center-data/backend/sentiment/keyword/list,1,获取关键词列表,2026-09-16 18:08:23
+683,/center-data/backend/sentiment/keyword/save,3,保存舆情关键词列表,2026-09-16 18:08:39
+684,/center-data/backend/sentiment/keyword/status,3,更新舆情关键词列表,2026-09-16 18:08:53
+685,/center-data/backend/sentiment/keyword/detail,1,舆情关键词详情,2026-09-16 18:09:12
+686,/center-data/backend/sentiment/dept/list,1,舆情部门列表,2026-09-16 18:09:26
+687,/center-data/backend/sentiment/dept/save,3,舆情部门保存,2026-09-16 18:09:41
+688,/center-data/backend/sentiment/dept/delete,3,舆情部门删除,2026-09-16 18:09:56
+689,/center-data/backend/lab-dmh-data/qishui/album-fuzzy-name,1,汽水专辑名模糊搜索,2026-09-17 11:02:49
+690,/ai-tdc/chat/stop,3,停止一轮进行中的对话生成,2026-09-17 14:10:00

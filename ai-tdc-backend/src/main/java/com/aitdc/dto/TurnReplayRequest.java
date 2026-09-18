@@ -13,6 +13,6 @@ import jakarta.validation.constraints.Size;
  */
 public record TurnReplayRequest(
         @NotBlank @Size(max = 100) String turnId,
-        @Pattern(regexp = "^$|^(chat-standard|chat-restricted|rag-debug|eval-replay|workflow-analysis)$")
+        @Pattern(regexp = "^$|^(chat-standard|chat-restricted|rag-debug|eval-replay)$")
         String presetOverride) {
 }

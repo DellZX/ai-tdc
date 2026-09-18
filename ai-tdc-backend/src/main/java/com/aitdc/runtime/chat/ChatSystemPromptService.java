@@ -129,6 +129,16 @@ public class ChatSystemPromptService {
         systemPrompt.append("- 一次搜索结果不理想时，更换关键词再搜，不要放弃也不要瞎猜工具名。\n");
         systemPrompt.append("- search_tools 和 call_tool 都必须通过工具调用机制发起，绝对禁止在回复文本中书写 call_tool(...)、functions.call_tool(...) 等伪代码形式的\"调用\"，那不会被执行。\n\n");
 
+        // ================= 多子 agent 并行调度规则 =================
+        systemPrompt.append("【多子 agent 并行调度规则（由你自主决定，必须审慎使用）】\n");
+        systemPrompt.append("1. 你拥有 dispatch_research_subagent 工具：把复杂任务拆成 2-4 个互不依赖的子任务并行派发，"
+            + "每个子任务由独立子 agent 跑完整工具循环后返回压缩摘要；\n");
+        systemPrompt.append("2. 只有任务确实复杂、能拆出多个互不依赖的信息收集分支时才使用（如：同时调研多个平台/多个歌手/多个榜单、"
+            + "联网背景调查与内部数据查询并行）；简单问题、单线查询直接自己调工具，禁止为了\"显得全面\"而滥用；\n");
+        systemPrompt.append("3. 每个子任务的 objective 必须自包含（对象+指标+时间范围+平台口径），子 agent 看不到我们的对话上下文；\n");
+        systemPrompt.append("4. 子 agent 返回的是压缩摘要而非原始数据，你必须交叉校验关键数字，发现矛盾时以自己直查的结果为准或如实说明分歧；\n");
+        systemPrompt.append("5. 最终回答由你综合各子 agent 摘要后给出，不要把子 agent 摘要原样拼接给用户。\n\n");
+
         // ================= 常用平台 ID =================
         systemPrompt.append("【常用平台 ID（plat_id 参数）】\n");
         systemPrompt.append("TME(腾讯音乐)=86, 网易云音乐=112, 汽水音乐=508, 华为音乐=341, ");

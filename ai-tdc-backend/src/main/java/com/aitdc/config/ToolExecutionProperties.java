@@ -93,12 +93,60 @@ public class ToolExecutionProperties {
      */
     private List<String> directMountTools = List.of();
 
+    /**
+     * 单轮对话允许派生的子 agent 数量上限（dispatch_research_subagent 一次调用的 subtasks 上限）。
+     *
+     * <p>超过上限的子任务会被拒绝并提示模型自行收敛。默认 4：
+     * 并行子 agent 每个都是完整的模型调用循环，过多会成倍放大 token 与下游接口压力。</p>
+     */
+    private int maxSubagentsPerTurn = 4;
+
+    /**
+     * 单个子 agent 的工具调用次数上限（与主 agent 的 maxToolCallsPerTurn 分开计数）。
+     *
+     * <p>子 agent 只做独立子任务的信息收集，20 次足够覆盖典型调研分支；
+     * 达到上限后强制子 agent 基于已有信息输出摘要。默认 20，0 表示不限制。</p>
+     */
+    private int subagentMaxToolCalls = 20;
+
+    /**
+     * dispatch_research_subagent 编排工具的整体超时（毫秒）。
+     *
+     * <p>该工具内部要等所有并行子 agent 跑完各自的工具循环，远超普通工具 30s 上限，
+     * 通过 {@link com.aitdc.runtime.chat.LongRunningTool} 标记接口生效。默认 10 分钟。</p>
+     */
+    private long subagentTimeoutMs = 600_000L;
+
     public List<String> getDirectMountTools() {
         return directMountTools;
     }
 
     public void setDirectMountTools(List<String> directMountTools) {
         this.directMountTools = directMountTools;
+    }
+
+    public int getMaxSubagentsPerTurn() {
+        return maxSubagentsPerTurn;
+    }
+
+    public void setMaxSubagentsPerTurn(int maxSubagentsPerTurn) {
+        this.maxSubagentsPerTurn = maxSubagentsPerTurn;
+    }
+
+    public int getSubagentMaxToolCalls() {
+        return subagentMaxToolCalls;
+    }
+
+    public void setSubagentMaxToolCalls(int subagentMaxToolCalls) {
+        this.subagentMaxToolCalls = subagentMaxToolCalls;
+    }
+
+    public long getSubagentTimeoutMs() {
+        return subagentTimeoutMs;
+    }
+
+    public void setSubagentTimeoutMs(long subagentTimeoutMs) {
+        this.subagentTimeoutMs = subagentTimeoutMs;
     }
 
     public long getCallTimeoutMs() {

@@ -24,7 +24,6 @@
         <!-- 2.0.0-RC1 的 OpenAiChatModel$ChunkMerger 存在空 chunk 触发 NoSuchElementException 的 bug（流式合并崩溃）,升级到 2.0.1 修复 -->
         <spring-ai.version>2.0.1</spring-ai.version>
         <langchain4j.version>1.14.1</langchain4j.version>
-        <langgraph4j.version>1.8.20</langgraph4j.version>
         <picocli.version>4.7.6</picocli.version>
         <mybatis-spring-boot.version>4.0.0</mybatis-spring-boot.version>
     </properties>
@@ -100,18 +99,6 @@
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-open-ai</artifactId>
             <version>${langchain4j.version}</version>
-        </dependency>
-
-        <!-- LangGraph4j: stateful multi-agent graphs + Spring AI integration -->
-        <dependency>
-            <groupId>org.bsc.langgraph4j</groupId>
-            <artifactId>langgraph4j-core</artifactId>
-            <version>${langgraph4j.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.bsc.langgraph4j</groupId>
-            <artifactId>langgraph4j-spring-ai</artifactId>
-            <version>${langgraph4j.version}</version>
         </dependency>
 
         <!-- picocli (core only; picocli-spring-boot-starter pins Spring Boot 2.7 and is not Boot 4.0 compatible) -->

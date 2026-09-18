@@ -1,0 +1,633 @@
+﻿id,pattern,http_method_id,description,created_at,updated_at
+1,/center-data/backend/user/get,1,查询当前登录用户的详细信息（含用户名、邮箱、手机号、头像与访问令牌）,2026-05-18 17:54:42,2026-05-18 17:54:42
+2,/center-data/backend/user/query,1,分页查询后台用户列表，可按用户名筛选,2026-05-19 11:30:20,2026-05-19 11:30:20
+3,/center-data/backend/user/enabled-by-ids,3,按ID数组批量启用后台用户,2026-05-19 11:30:43,2026-05-19 11:30:43
+4,/center-data/backend/user/disabled-by-ids,3,按ID数组批量禁用后台用户,2026-05-19 11:30:52,2026-05-19 11:30:52
+5,/center-data/backend/user/remove-by-ids,3,按ID数组批量删除后台用户,2026-05-19 11:31:02,2026-05-19 11:31:02
+6,/center-data/backend/user/query-direct-group-by-id,1,查询指定用户直接所属的用户组列表,2026-05-19 11:31:09,2026-05-19 11:31:09
+7,/center-data/backend/user/query-direct-role-by-id,1,查询指定用户直接关联的角色列表,2026-05-19 11:31:10,2026-05-19 11:31:10
+8,/center-data/backend/user/query-direct-menu-by-id,1,查询指定用户直接关联的菜单列表,2026-05-19 11:31:24,2026-05-19 11:31:24
+9,/center-data/backend/user/query-direct-operation-by-id,1,查询指定用户直接关联的操作权限列表,2026-05-19 11:31:38,2026-05-19 11:31:38
+10,/center-data/backend/user/auth,3,为指定用户分配用户组、角色、菜单与操作权限（全量覆盖式授权）,2026-05-19 11:31:48,2026-05-19 11:31:48
+11,/center-data/backend/user/has-role,1,判断当前登录用户是否拥有指定角色,2026-05-19 11:31:53,2026-05-19 11:31:53
+12,/center-data/backend/group/get-by-id,1,按ID查询用户组详情,2026-05-19 11:37:57,2026-05-19 11:37:57
+13,/center-data/backend/group/query-tree,1,查询用户组树形结构（含层级关系）,2026-05-19 11:37:57,2026-05-19 11:37:57
+14,/center-data/backend/group/remove-by-ids,3,按ID数组批量删除用户组及其关联关系,2026-05-19 11:37:57,2026-05-19 11:37:57
+15,/center-data/backend/group/add,3,新增用户组（含父级、名称、描述）,2026-05-19 11:37:57,2026-05-19 11:37:57
+16,/center-data/backend/group/edit-by-id,3,按ID编辑用户组信息,2026-05-19 11:37:57,2026-05-19 11:37:57
+17,/center-data/backend/group/query-direct-role-by-id,1,查询指定用户组直接关联的角色列表,2026-05-19 11:37:57,2026-05-19 11:37:57
+18,/center-data/backend/group/query-direct-menu-by-id,1,查询指定用户组直接关联的菜单列表,2026-05-19 11:37:57,2026-05-19 11:37:57
+19,/center-data/backend/group/query-direct-operation-by-id,1,查询指定用户组直接关联的操作权限列表,2026-05-19 11:37:57,2026-05-19 11:37:57
+20,/center-data/backend/group/auth,3,为指定用户组分配角色、菜单与操作权限（全量覆盖式授权）,2026-05-19 11:37:57,2026-05-19 11:37:57
+21,/center-data/backend/role/get-by-id,1,按ID查询角色详情,2026-05-19 11:41:45,2026-05-19 11:41:45
+22,/center-data/backend/role/query-tree,1,查询角色树形结构（含层级关系）,2026-05-19 11:41:45,2026-05-19 11:41:45
+23,/center-data/backend/role/remove-by-ids,3,按ID数组批量删除角色及其关联关系,2026-05-19 11:41:45,2026-05-19 11:41:45
+24,/center-data/backend/role/add,3,新增角色（含父级、名称）,2026-05-19 11:41:45,2026-05-19 11:41:45
+25,/center-data/backend/role/edit-by-id,3,按ID编辑角色信息,2026-05-19 11:41:45,2026-05-19 11:41:45
+26,/center-data/backend/role/query-direct-menu-by-id,1,查询指定角色直接关联的菜单列表,2026-05-19 11:41:45,2026-05-19 11:41:45
+27,/center-data/backend/role/query-direct-operation-by-id,1,查询指定角色直接关联的操作权限列表,2026-05-19 11:41:45,2026-05-19 11:41:45
+28,/center-data/backend/role/auth,3,为指定角色分配菜单与操作权限（全量覆盖式授权）,2026-05-19 11:41:45,2026-05-19 11:41:45
+29,/center-data/backend/menu/query-current-tree,1,查询当前登录用户可见的菜单树（用于前端导航）,2026-05-19 11:41:45,2026-05-19 11:41:45
+30,/center-data/backend/menu/get-by-id,1,按ID查询菜单详情,2026-05-19 11:41:45,2026-05-19 11:41:45
+31,/center-data/backend/menu/query-tree,1,查询全部菜单树形结构,2026-05-19 11:41:45,2026-05-19 11:41:45
+32,/center-data/backend/menu/remove-by-ids,3,按ID数组批量删除菜单及其关联关系,2026-05-19 11:41:45,2026-05-19 11:41:45
+33,/center-data/backend/menu/add,3,新增菜单（含父级、名称）,2026-05-19 11:41:45,2026-05-19 11:41:45
+34,/center-data/backend/menu/edit-by-id,3,按ID编辑菜单信息,2026-05-19 11:41:45,2026-05-19 11:41:45
+35,/center-data/backend/operation/get-by-id,1,按ID查询操作权限详情,2026-05-19 11:41:45,2026-05-19 11:41:45
+36,/center-data/backend/operation/query-tree,1,查询操作权限树形结构,2026-05-19 11:41:45,2026-05-19 11:41:45
+37,/center-data/backend/operation/remove-by-ids,3,按ID数组批量删除操作权限及其关联关系,2026-05-19 11:41:45,2026-05-19 11:41:45
+38,/center-data/backend/operation/add,3,新增操作权限（含父级、名称）,2026-05-19 11:41:45,2026-05-19 11:41:45
+39,/center-data/backend/operation/edit-by-id,3,按ID编辑操作权限信息,2026-05-19 11:41:45,2026-05-19 11:41:45
+40,/center-data/backend/api/query,1,分页查询接口清单，可按URL路径与HTTP方法筛选,2026-05-19 11:41:45,2026-05-19 11:41:45
+41,/center-data/backend/api/remove-by-ids,3,按ID数组批量删除接口记录,2026-05-19 11:41:45,2026-05-19 11:41:45
+42,/center-data/backend/api/add,3,新增接口记录（URL路径、HTTP方法、描述）,2026-05-19 11:41:45,2026-05-19 11:41:45
+43,/center-data/backend/api/query-operation-by-id,1,查询指定接口关联的操作权限列表,2026-05-19 11:41:45,2026-05-19 11:41:45
+44,/center-data/backend/api/auth,3,为指定接口分配操作权限（全量覆盖式授权）,2026-05-19 11:41:45,2026-05-19 11:41:45
+45,/center-data/backend/sub-cp-import-mgt/query,1,按年份与CP查询子CP引入管理列表,2026-05-19 11:44:48,2026-05-19 11:44:48
+46,/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id,1,按CP与子CP查询引入管理详情,2026-05-19 11:44:48,2026-05-19 11:44:48
+47,/center-data/backend/sub-cp-import-mgt/get-sub-cp,1,按CP与子CP查询子CP基础信息,2026-05-19 11:44:48,2026-05-19 11:44:48
+48,/center-data/backend/sub-cp-import-mgt,3,新增子CP引入记录（级别、引入日期、部门类型、负责人）,2026-05-19 11:44:48,2026-05-19 11:44:48
+49,/center-data/backend/sub-cp-import-mgt/query-user,1,查询可指派的负责人用户列表,2026-05-19 11:44:48,2026-05-19 11:44:48
+50,/center-data/backend/sub-cp-play-data/query-sp-id,1,查询引入CP播放数据可用的渠道（SP）ID列表,2026-05-19 11:44:48,2026-05-19 11:44:48
+51,/center-data/backend/sub-cp-play-data/query-mth-play-cnt,1,按月查询子CP播放量汇总（可按渠道、子CP、月份区间与引入月份区间筛选）,2026-05-19 11:44:48,2026-05-19 11:44:48
+52,/center-data/backend/sub-cp-play-data/query-cp-detail,1,分页查询引入CP播放数据的CP维度明细,2026-05-19 11:44:48,2026-05-19 11:44:48
+53,/center-data/backend/sub-cp-play-data/query-track-detail,1,分页查询引入CP播放数据的歌曲维度明细,2026-05-19 11:44:48,2026-05-19 11:44:48
+54,/center-data/backend/sub-cp-play-data/export-cp-detail,1,导出引入CP播放数据的CP维度明细Excel,2026-05-19 11:44:48,2026-05-19 11:44:48
+55,/center-data/backend/sub-cp-play-data/export-track-detail,1,导出引入CP播放数据的歌曲维度明细Excel,2026-05-19 11:44:48,2026-05-19 11:44:48
+56,/center-data/backend/track-mkt-kpi/new/query-year-data,1,按年份查询新歌营销KPI数据列表（可按平台、歌曲名、部门筛选）,2026-05-19 11:46:43,2026-05-19 11:46:43
+57,/center-data/backend/track-mkt-kpi/new/query-data,1,不限年份查询新歌营销KPI数据列表（平台整体统计口径）,2026-05-19 11:46:43,2026-05-19 11:46:43
+58,/center-data/backend/track-mkt-kpi/new/query-year-prog,1,按年份查询新歌营销KPI完成度进度（含进度比例等汇总统计）,2026-05-19 11:46:43,2026-05-19 11:46:43
+59,/center-data/backend/track-mkt-kpi/new/query-prog,1,不限年份查询新歌营销KPI完成度进度,2026-05-19 11:46:43,2026-05-19 11:46:43
+60,/center-data/backend/track-mkt-kpi/new/export-year-data,1,导出指定年份的新歌营销KPI数据Excel,2026-05-19 11:46:43,2026-05-19 11:46:43
+61,/center-data/backend/track-mkt-kpi/new/export-data,1,导出新歌营销KPI数据Excel（不限年份）,2026-05-19 11:46:43,2026-05-19 11:46:43
+62,/center-data/backend/track-mkt-kpi/new/get-year-detail,1,按年份查询单曲的新歌营销KPI详情,2026-05-19 11:46:43,2026-05-19 11:46:43
+63,/center-data/backend/track-mkt-kpi/new/get-mkt-date-range-cnt,1,查询新歌营销歌曲的营销日期范围数量统计,2026-05-19 11:46:43,2026-05-19 11:46:43
+64,/center-data/backend/track-mkt-kpi/new/get-detail,1,按idx序号查询新歌营销歌曲的单条KPI明细,2026-05-19 11:46:43,2026-05-19 11:46:43
+65,/center-data/backend/track-mkt-kpi/new/export-year-detail,1,导出指定年份的新歌营销单曲KPI详情Excel,2026-05-19 11:46:43,2026-05-19 11:46:43
+66,/center-data/backend/track-mkt-kpi/new/export-detail,1,导出新歌营销单曲KPI明细Excel,2026-05-19 11:46:43,2026-05-19 11:46:43
+67,/center-data/backend/track-mkt-kpi/new/query-mgt,1,按年份查询新歌营销KPI管理列表（可管理/编辑视图）,2026-05-19 11:46:43,2026-05-19 11:46:43
+68,/center-data/backend/track-mkt-kpi/new/get-by-asset-id,1,按asset_id查询新歌营销KPI单条记录,2026-05-19 11:46:43,2026-05-19 11:46:43
+69,/center-data/backend/track-mkt-kpi/new/get-track-mkt-by-asset-id,1,按asset_id查询新歌营销基础信息（不含KPI指标）,2026-05-19 11:46:43,2026-05-19 11:46:43
+70,/center-data/backend/track-mkt-kpi/new/remove-by-asset-id-arr,6,按asset_id数组批量删除新歌营销KPI记录,2026-05-19 11:46:43,2026-05-19 11:46:43
+71,/center-data/backend/track-mkt-kpi/new/edit-by-asset-id,4,按asset_id编辑新歌营销KPI记录（平台曲目、营销日期、推广费用）,2026-05-19 11:46:43,2026-05-19 11:46:43
+72,/center-data/backend/track-mkt-kpi/new,3,新增新歌营销KPI记录,2026-05-19 11:46:43,2026-05-19 11:46:43
+73,/center-data/backend/track-mkt-kpi/new/upload-acct-detail,3,上传新歌营销账号明细文件,2026-05-19 11:46:43,2026-05-19 11:46:43
+74,/center-data/backend/track-mkt-kpi/new/remove-acct-detail,6,删除新歌营销账号明细,2026-05-19 11:46:43,2026-05-19 11:46:43
+75,/center-data/backend/track-mkt-kpi/new/query-acct-detail,1,查询新歌营销账号明细列表,2026-05-19 11:46:43,2026-05-19 11:46:43
+76,/center-data/backend/track-mkt-kpi/old/query-year-data,1,按年份查询老歌营销KPI数据列表（可按平台、歌曲名、部门筛选）,2026-05-19 11:46:43,2026-05-19 11:46:43
+77,/center-data/backend/track-mkt-kpi/old/query-data,1,不限年份查询老歌营销KPI数据列表（平台整体统计口径）,2026-05-19 11:46:43,2026-05-19 11:46:43
+78,/center-data/backend/track-mkt-kpi/old/query-year-prog,1,按年份查询老歌营销KPI完成度进度（含进度比例等汇总统计）,2026-05-19 11:46:43,2026-05-19 11:46:43
+79,/center-data/backend/track-mkt-kpi/old/query-prog,1,不限年份查询老歌营销KPI完成度进度,2026-05-19 11:46:43,2026-05-19 11:46:43
+80,/center-data/backend/track-mkt-kpi/old/export-year-data,1,导出指定年份的老歌营销KPI数据Excel,2026-05-19 11:46:43,2026-05-19 11:46:43
+81,/center-data/backend/track-mkt-kpi/old/export-data,1,导出老歌营销KPI数据Excel（不限年份）,2026-05-19 11:46:43,2026-05-19 11:46:43
+82,/center-data/backend/track-mkt-kpi/old/get-year-detail,1,按年份查询单曲的老歌营销KPI详情,2026-05-19 11:46:43,2026-05-19 11:46:43
+83,/center-data/backend/track-mkt-kpi/old/get-mkt-date-range-cnt,1,查询老歌营销歌曲的营销日期范围数量统计,2026-05-19 11:46:43,2026-05-19 11:46:43
+84,/center-data/backend/track-mkt-kpi/old/get-detail,1,按idx序号查询老歌营销歌曲的单条KPI明细,2026-05-19 11:46:43,2026-05-19 11:46:43
+85,/center-data/backend/track-mkt-kpi/old/export-year-detail,1,导出指定年份的老歌营销单曲KPI详情Excel,2026-05-19 11:46:43,2026-05-19 11:46:43
+86,/center-data/backend/track-mkt-kpi/old/export-detail,1,导出老歌营销单曲KPI明细Excel,2026-05-19 11:46:43,2026-05-19 11:46:43
+87,/center-data/backend/track-mkt-kpi/old/query-mgt,1,按年份查询老歌营销KPI管理列表（可管理/编辑视图）,2026-05-19 11:46:43,2026-05-19 11:46:43
+88,/center-data/backend/track-mkt-kpi/old/get-by-asset-id,1,按asset_id查询老歌营销KPI单条记录,2026-05-19 11:46:43,2026-05-19 11:46:43
+89,/center-data/backend/track-mkt-kpi/old/get-track-mkt-by-asset-id,1,按asset_id查询老歌营销基础信息（不含KPI指标）,2026-05-19 11:46:43,2026-05-19 11:46:43
+90,/center-data/backend/track-mkt-kpi/old/remove-by-asset-id-arr,6,按asset_id数组批量删除老歌营销KPI记录,2026-05-19 11:46:43,2026-05-19 11:46:43
+91,/center-data/backend/track-mkt-kpi/old/edit-by-asset-id,4,按asset_id编辑老歌营销KPI记录（平台曲目、营销日期、推广费用）,2026-05-19 11:46:43,2026-05-19 11:46:43
+92,/center-data/backend/track-mkt-kpi/old,3,新增老歌营销KPI记录,2026-05-19 11:46:43,2026-05-19 11:46:43
+93,/center-data/backend/track-mkt-kpi/old/upload-acct-detail,3,上传老歌营销账号明细文件,2026-05-19 11:46:43,2026-05-19 11:46:43
+94,/center-data/backend/track-mkt-kpi/old/remove-acct-detail,6,删除老歌营销账号明细,2026-05-19 11:46:43,2026-05-19 11:46:43
+95,/center-data/backend/track-mkt-kpi/old/query-acct-detail,1,查询老歌营销账号明细列表,2026-05-19 11:46:43,2026-05-19 11:46:43
+96,/center-data/backend/track-mkt-kpi/query-third-track-by-asset-id-and-plat-id,1,按asset_id与平台查询第三方歌曲信息,2026-05-19 11:46:43,2026-05-19 11:46:43
+97,/center-data/backend/track-mkt-kpi/query-dept,1,查询营销KPI可用的部门下拉列表,2026-05-19 11:46:43,2026-05-19 11:46:43
+98,/center-data/backend/auth/query,1,查询当前登录用户拥有的权限标识集合,2026-05-19 14:52:14,2026-05-19 14:52:14
+99,/center-data/backend/api/get-by-id,1,按ID查询接口详情,2026-05-19 15:27:53,2026-05-19 15:27:53
+100,/center-data/backend/api/query-http-method,1,查询HTTP方法枚举字典（1=GET、2=HEAD、3=POST、4=PUT、5=PATCH、6=DELETE、7=OPTIONS）,2026-05-19 17:22:46,2026-05-19 17:22:46
+101,/center-data/backend/artist/tme-radar/list,1,TME雷达-艺人列表查询,2026-05-20 16:57:15,2026-05-20 16:57:15
+102,/center-data/backend/artist/tme-radar/detail,1,TME雷达-艺人详情查询,2026-05-20 16:57:15,2026-05-20 16:57:15
+103,/center-data/backend/artist/tme-radar/song-detail,1,TME雷达-歌曲详情查询,2026-05-20 16:57:15,2026-05-20 16:57:15
+104,/center-data/backend/artist/tme-radar/song-promotion-music-meta,1,TME雷达-歌曲推广音乐元数据,2026-05-20 16:57:15,2026-05-20 16:57:15
+105,/center-data/backend/artist/tme-radar/song-promotion-music-trend,1,TME雷达-歌曲推广音乐趋势,2026-05-20 16:57:15,2026-05-20 16:57:15
+106,/center-data/backend/artist/tme-radar/song-promotion-music-overview,1,TME雷达-歌曲推广音乐总览,2026-05-20 16:57:15,2026-05-20 16:57:15
+107,/center-data/backend/artist/tme-radar/song-promotion-video-trend,1,TME雷达-歌曲推广视频趋势,2026-05-20 16:57:15,2026-05-20 16:57:15
+108,/center-data/backend/artist/tme-radar/song-promotion-video-top-videos,1,TME雷达-歌曲推广热门视频,2026-05-20 16:57:15,2026-05-20 16:57:15
+109,/center-data/backend/artist/tme-radar/song-promotion-video-top-video-trend,1,TME雷达-歌曲推广热门视频趋势,2026-05-20 16:57:15,2026-05-20 16:57:15
+110,/center-data/backend/artist/tme-radar/song-promotion-longtail-meta,1,TME雷达-歌曲推广长尾元数据,2026-05-20 16:57:15,2026-05-20 16:57:15
+111,/center-data/backend/artist/tme-radar/song-promotion-longtail-trend,1,TME雷达-歌曲推广长尾趋势,2026-05-20 16:57:15,2026-05-20 16:57:15
+112,/center-data/backend/artist/tme-radar/song-basic-info,1,TME雷达-歌曲基础信息,2026-05-20 16:57:15,2026-05-20 16:57:15
+113,/center-data/backend/artist/tme-radar/song-chart-records,1,TME雷达-歌曲榜单记录,2026-05-20 16:57:15,2026-05-20 16:57:15
+114,/center-data/backend/artist/tme-radar/song-quick-stats,1,TME雷达-歌曲快速统计,2026-05-20 16:57:15,2026-05-20 16:57:15
+115,/center-data/backend/artist/tme-radar/song-heat-stats,1,TME雷达-歌曲热度统计,2026-05-20 16:57:15,2026-05-20 16:57:15
+116,/center-data/backend/artist/tme-radar/song-trend-data,1,TME雷达-歌曲趋势数据,2026-05-20 16:57:15,2026-05-20 16:57:15
+117,/center-data/backend/artist/tme-radar/song-platform-trend,1,TME雷达-歌曲平台趋势,2026-05-20 16:57:15,2026-05-20 16:57:15
+118,/center-data/backend/artist/tme-radar/song-rank-trend,1,TME雷达-歌曲排名趋势,2026-05-20 16:57:15,2026-05-20 16:57:15
+119,/center-data/backend/artist/tme-radar/song-play-source,1,TME雷达-歌曲播放来源,2026-05-20 16:57:15,2026-05-20 16:57:15
+120,/center-data/backend/artist/tme-radar/song-profile-gender,1,TME雷达-歌曲用户画像性别,2026-05-20 16:57:15,2026-05-20 16:57:15
+121,/center-data/backend/artist/tme-radar/song-profile-age,1,TME雷达-歌曲用户画像年龄,2026-05-20 16:57:15,2026-05-20 16:57:15
+122,/center-data/backend/artist/tme-radar/song-profile-education,1,TME雷达-歌曲用户画像学历,2026-05-20 16:57:15,2026-05-20 16:57:15
+123,/center-data/backend/artist/tme-radar/song-profile-occupation,1,TME雷达-歌曲用户画像职业,2026-05-20 16:57:15,2026-05-20 16:57:15
+124,/center-data/backend/artist/tme-radar/song-profile-region,1,TME雷达-歌曲用户画像地区,2026-05-20 16:57:15,2026-05-20 16:57:15
+125,/center-data/backend/artist/tme-radar/song-profile-city,1,TME雷达-歌曲用户画像城市,2026-05-20 16:57:15,2026-05-20 16:57:15
+126,/center-data/backend/artist/tme-radar/artist-profile-gender,1,TME雷达-艺人用户画像性别,2026-05-20 16:57:15,2026-05-20 16:57:15
+127,/center-data/backend/artist/tme-radar/artist-profile-age,1,TME雷达-艺人用户画像年龄,2026-05-20 16:57:15,2026-05-20 16:57:15
+128,/center-data/backend/artist/tme-radar/artist-profile-education,1,TME雷达-艺人用户画像学历,2026-05-20 16:57:15,2026-05-20 16:57:15
+129,/center-data/backend/artist/tme-radar/artist-profile-occupation,1,TME雷达-艺人用户画像职业,2026-05-20 16:57:15,2026-05-20 16:57:15
+130,/center-data/backend/artist/tme-radar/artist-profile-region,1,TME雷达-艺人用户画像地区,2026-05-20 16:57:15,2026-05-20 16:57:15
+131,/center-data/backend/artist/tme-radar/artist-profile-city,1,TME雷达-艺人用户画像城市,2026-05-20 16:57:15,2026-05-20 16:57:15
+132,/center-data/backend/artist/tme-radar/queue-status,1,TME雷达-队列状态,2026-05-20 16:57:15,2026-05-20 16:57:15
+133,/center-data/backend/copyright-kpi/center-kpi/workbench/summary,1,版权KPI-工作台汇总,2026-05-20 16:57:23,2026-05-20 16:57:23
+134,/center-data/backend/copyright-kpi/center-kpi/workbench/overall-month-compare,1,版权KPI-整体月度对比,2026-05-20 16:57:23,2026-05-20 16:57:23
+135,/center-data/backend/copyright-kpi/center-kpi/workbench/track-release-play-compare,1,版权KPI-歌曲发行播放对比,2026-05-20 16:57:23,2026-05-20 16:57:23
+136,/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-month-table,1,版权KPI-业务线月度表,2026-05-20 16:57:23,2026-05-20 16:57:23
+137,/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-share,1,版权KPI-业务线份额,2026-05-20 16:57:23,2026-05-20 16:57:23
+138,/center-data/backend/copyright-kpi/center-kpi/detail/totals,1,版权KPI-明细汇总,2026-05-20 16:57:23,2026-05-20 16:57:23
+139,/center-data/backend/copyright-kpi/center-kpi/owners,1,版权KPI-权益人列表,2026-05-20 16:57:23,2026-05-20 16:57:23
+140,/center-data/backend/copyright-kpi/center-kpi/detail/sub-cp-options,1,版权KPI-子CP选项,2026-05-20 16:57:23,2026-05-20 16:57:23
+141,/center-data/backend/copyright-kpi/center-kpi/detail/owner-points,1,版权KPI-权益人点图,2026-05-20 16:57:23,2026-05-20 16:57:23
+142,/center-data/backend/copyright-kpi/center-kpi/song-table,1,版权KPI-歌曲表,2026-05-20 16:57:23,2026-05-20 16:57:23
+143,/center-data/backend/copyright-kpi/center-kpi/cp-table,1,版权KPI-CP表,2026-05-20 16:57:23,2026-05-20 16:57:23
+144,/center-data/backend/copyright-kpi/center-kpi/detail/export,1,版权KPI-明细导出,2026-05-20 16:57:23,2026-05-20 16:57:23
+145,/center-data/backend/copyright-kpi/center-kpi/biz-detail/matrix,1,版权KPI-业务明细矩阵,2026-05-20 16:57:23,2026-05-20 16:57:23
+146,/center-data/backend/copyright-kpi/center-kpi/biz-detail/market-share,1,版权KPI-市场份额,2026-05-20 16:57:23,2026-05-20 16:57:23
+147,/center-data/backend/dmh-access/users,1,DMH权限-用户列表,2026-05-20 16:57:27,2026-05-20 16:57:27
+148,/center-data/backend/dmh-access/users/search,1,DMH权限-用户搜索,2026-05-20 16:57:27,2026-05-20 16:57:27
+149,/center-data/backend/dmh-access/users/batch-delete,6,DMH权限-批量删除用户,2026-05-20 16:57:27,2026-05-20 16:57:27
+150,/center-data/backend/dmh-access/permissions,1,DMH权限-权限列表,2026-05-20 16:57:27,2026-05-20 16:57:27
+151,/center-data/backend/dmh-access/permissions,3,DMH权限-添加权限,2026-05-20 16:57:27,2026-05-20 16:57:27
+152,/center-data/backend/dmh-access/permissions/{id},6,DMH权限-删除权限,2026-05-20 16:57:27,2026-05-20 16:57:27
+153,/center-data/backend/dmh-access/permissions/batch,6,DMH权限-批量删除权限,2026-05-20 16:57:27,2026-05-20 16:57:27
+154,/center-data/backend/dmh-access/users/copy-rights,3,DMH权限-复制权限,2026-05-20 16:57:27,2026-05-20 16:57:27
+155,/center-data/backend/dmh-access/subcp/search,1,DMH权限-子CP搜索,2026-05-20 16:57:27,2026-05-20 16:57:27
+156,/center-data/backend/dmh-access/songs/search,1,DMH权限-歌曲搜索,2026-05-20 16:57:27,2026-05-20 16:57:27
+157,/center-data/backend/dmh-access/songs/verify/{tsid},1,DMH权限-歌曲验证,2026-05-20 16:57:27,2026-05-20 16:57:27
+158,/center-data/backend/dmh/apple-music-tools/search,1,Apple Music工具-搜索,2026-05-20 16:57:32,2026-05-20 16:57:32
+159,/center-data/backend/douyin/monitor/videos,1,抖音监控-视频列表,2026-05-20 16:57:36,2026-05-20 16:57:36
+160,/center-data/backend/douyin/monitor/mgt/videos,1,抖音监控-管理视频列表,2026-05-20 16:57:36,2026-05-20 16:57:36
+161,/center-data/backend/douyin/monitor/statistics,1,抖音监控-统计,2026-05-20 16:57:36,2026-05-20 16:57:36
+162,/center-data/backend/douyin/monitor/add,3,抖音监控-添加监控,2026-05-20 16:57:36,2026-05-20 16:57:36
+163,/center-data/backend/douyin/monitor/videos/{id},1,抖音监控-视频详情,2026-05-20 16:57:36,2026-05-20 16:57:36
+164,/center-data/backend/douyin/monitor/mgt/detail/{id},1,抖音监控-管理详情,2026-05-20 16:57:36,2026-05-20 16:57:36
+165,/center-data/backend/douyin/monitor/videos/update,4,抖音监控-更新视频,2026-05-20 16:57:36,2026-05-20 16:57:36
+166,/center-data/backend/douyin/monitor/videos/trend/{videoId},1,抖音监控-视频趋势,2026-05-20 16:57:36,2026-05-20 16:57:36
+167,/center-data/backend/douyin/monitor/owners,1,抖音监控-所有者列表,2026-05-20 16:57:36,2026-05-20 16:57:36
+168,/center-data/backend/douyin/monitor/parse-url,3,抖音监控-解析URL,2026-05-20 16:57:36,2026-05-20 16:57:36
+169,/center-data/backend/lab/external/song-info,1,外发歌曲-歌曲信息,2026-05-20 16:57:39,2026-05-20 16:57:39
+170,/center-data/backend/lab/external/statistics,1,外发歌曲-统计,2026-05-20 16:57:39,2026-05-20 16:57:39
+171,/center-data/backend/lab/external/chart-data,1,外发歌曲-图表数据,2026-05-20 16:57:39,2026-05-20 16:57:39
+172,/center-data/backend/lab/external/table-data,1,外发歌曲-表格数据,2026-05-20 16:57:39,2026-05-20 16:57:39
+173,/center-data/backend/lab/external/export-table-data,1,外发歌曲-导出表格数据,2026-05-20 16:57:39,2026-05-20 16:57:39
+174,/center-data/backend/market/news/categories,1,市场新闻-分类列表,2026-05-20 16:57:42,2026-05-20 16:57:42
+175,/center-data/backend/market/news/data,1,市场新闻-数据列表,2026-05-20 16:57:42,2026-05-20 16:57:42
+176,/center-data/backend/artist/netease/advisor-artist/list,1,网易指数-艺人列表,2026-05-20 16:57:50,2026-05-20 16:57:50
+177,/center-data/backend/artist/netease/advisor-artist/add-check,1,网易指数-添加艺人检查,2026-05-20 16:57:50,2026-05-20 16:57:50
+178,/center-data/backend/artist/netease/advisor-artist/add,3,网易指数-添加艺人,2026-05-20 16:57:50,2026-05-20 16:57:50
+179,/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/artist-info,1,网易指数-艺人信息,2026-05-20 16:57:50,2026-05-20 16:57:50
+180,/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/tracks,1,网易指数-艺人曲目列表,2026-05-20 16:57:50,2026-05-20 16:57:50
+181,/center-data/backend/artist/netease/advisor-artist/track-trend/{song_id},1,网易指数-歌曲趋势,2026-05-20 16:57:50,2026-05-20 16:57:50
+182,/center-data/backend/netease/crawler/queue-status,1,网易爬虫-队列状态,2026-05-20 16:57:55,2026-05-20 16:57:55
+183,/center-data/backend/netease/crawler/trend-index,3,网易爬虫-趋势指数,2026-05-20 16:57:55,2026-05-20 16:57:55
+184,/center-data/backend/netease/crawler/paid-song-lifecycle,1,网易爬虫-付费歌曲生命周期,2026-05-20 16:57:55,2026-05-20 16:57:55
+185,/center-data/backend/netease/crawler/song-profile,1,网易爬虫-歌曲概览,2026-05-20 16:57:55,2026-05-20 16:57:55
+186,/center-data/backend/netease/crawler/song-detail,1,网易爬虫-歌曲详情,2026-05-20 16:57:55,2026-05-20 16:57:55
+187,/center-data/backend/netease/crawler/song-toplist-outer,1,网易爬虫-歌曲外部榜单,2026-05-20 16:57:55,2026-05-20 16:57:55
+188,/center-data/backend/netease/crawler/song-trend,1,网易爬虫-歌曲趋势,2026-05-20 16:57:55,2026-05-20 16:57:55
+189,/center-data/backend/netease/crawler/real-time-song-sum,1,网易爬虫-实时歌曲汇总,2026-05-20 16:57:55,2026-05-20 16:57:55
+190,/center-data/backend/netease/crawler/real-time-song-trend,1,网易爬虫-实时歌曲趋势,2026-05-20 16:57:55,2026-05-20 16:57:55
+191,/center-data/backend/lab-dmh-data/netease/track-data,1,网易比对-曲目数据,2026-05-20 16:58:00,2026-05-20 16:58:00
+192,/center-data/backend/lab-dmh-data/netease/export-track-data,1,网易比对-导出曲目数据,2026-05-20 16:58:00,2026-05-20 16:58:00
+193,/center-data/backend/lab-dmh-data/netease/track-fuzzy-name,1,网易比对-曲目模糊搜索,2026-05-20 16:58:00,2026-05-20 16:58:00
+194,/center-data/backend/lab-dmh-data/netease/album-fuzzy-name,1,网易比对-专辑模糊搜索,2026-05-20 16:58:00,2026-05-20 16:58:00
+195,/center-data/backend/lab-dmh-data/netease/artist-fuzzy-name,1,网易比对-艺人模糊搜索,2026-05-20 16:58:00,2026-05-20 16:58:00
+196,/center-data/backend/lab-dmh-data/netease/isrc-fuzzy,1,网易比对-ISRC模糊搜索,2026-05-20 16:58:00,2026-05-20 16:58:00
+197,/center-data/backend/lab-dmh-data/netease/upc-fuzzy,1,网易比对-UPC模糊搜索,2026-05-20 16:58:00,2026-05-20 16:58:00
+198,/center-data/backend/lab-dmh-data/netease/update-track-data,3,网易比对-更新曲目数据,2026-05-20 16:58:00,2026-05-20 16:58:00
+199,/center-data/backend/lab-dmh-data/netease/check-tsid,1,网易比对-验证TSID,2026-05-20 16:58:00,2026-05-20 16:58:00
+200,/center-data/backend/showstart-bi-activity/show-activity-data,1,秀动活动-活动数据,2026-05-20 16:58:06,2026-05-20 16:58:06
+201,/center-data/backend/showstart-bi-activity/artist-fuzzy-name,1,秀动活动-艺人模糊搜索,2026-05-20 16:58:06,2026-05-20 16:58:06
+202,/center-data/backend/showstart-bi-activity/site-fuzzy-name,1,秀动活动-场地模糊搜索,2026-05-20 16:58:06,2026-05-20 16:58:06
+203,/center-data/backend/showstart-bi-activity/city-tree,1,秀动活动-城市树,2026-05-20 16:58:06,2026-05-20 16:58:06
+204,/center-data/backend/lab/ssp-data/core-track-data,1,秀动核心歌曲-数据查询,2026-05-20 16:58:09,2026-05-20 16:58:09
+205,/center-data/backend/lab/ssp-data/to-manage/contract-detail-code,1,秀动核心歌曲-合同详情查询,2026-05-20 16:58:09,2026-05-20 16:58:09
+206,/center-data/backend/lab/ssp-data/to-manage/add-contract-relation,3,秀动核心歌曲-添加合同关联,2026-05-20 16:58:09,2026-05-20 16:58:09
+207,/center-data/backend/lab/ssp-data/all-user,1,秀动核心歌曲-全部用户,2026-05-20 16:58:09,2026-05-20 16:58:09
+208,/center-data/backend/lab/ssp-data/core-track-detail,1,秀动核心歌曲-详情查询,2026-05-20 16:58:09,2026-05-20 16:58:09
+209,/center-data/backend/lab/ssp-data/export-data,1,秀动核心歌曲-数据导出,2026-05-20 16:58:09,2026-05-20 16:58:09
+210,/center-data/backend/lab/ssp-data/export-song-detail,1,秀动核心歌曲-歌曲详情导出,2026-05-20 16:58:09,2026-05-20 16:58:09
+211,/center-data/backend/lab/ssp-data/export-album-detail,1,秀动核心歌曲-专辑详情导出,2026-05-20 16:58:09,2026-05-20 16:58:09
+212,/center-data/backend/lab/ssp-data/export-contract-detail,1,秀动核心歌曲-合同详情导出,2026-05-20 16:58:09,2026-05-20 16:58:09
+213,/center-data/backend/lab/ssp-data/export-business-detail,1,秀动核心歌曲-商务详情导出,2026-05-20 16:58:09,2026-05-20 16:58:09
+214,/center-data/backend/lab/ssp-data/to-manage/upload,3,秀动核心歌曲-文件上传,2026-05-20 16:58:09,2026-05-20 16:58:09
+215,/center-data/backend/lab/ssp-data/to-manage/import-template,1,秀动核心歌曲-导入模板下载,2026-05-20 16:58:09,2026-05-20 16:58:09
+216,/center-data/backend/lab/ssp-data/to-manage/delete-contract,6,秀动核心歌曲-删除合同,2026-05-20 16:58:09,2026-05-20 16:58:09
+217,/center-data/backend/lab/ssp-data/core-track-statistics,1,秀动核心歌曲-统计,2026-05-20 16:58:09,2026-05-20 16:58:09
+218,/center-data/backend/lab/ssp-data/core-track-today-data,1,秀动核心歌曲-今日数据,2026-05-20 16:58:09,2026-05-20 16:58:09
+219,/center-data/backend/showstart-operation/summary-data,1,秀动运营-汇总,2026-05-20 16:58:13,2026-05-20 16:58:13
+220,/center-data/backend/showstart-operation/line-data,1,秀动运营-折线图,2026-05-20 16:58:13,2026-05-20 16:58:13
+221,/center-data/backend/showstart-sale/show-sale-summary,1,秀动销售-汇总,2026-05-20 16:58:17,2026-05-20 16:58:17
+222,/center-data/backend/showstart-sale/show-sale-data,1,秀动销售-数据,2026-05-20 16:58:17,2026-05-20 16:58:17
+223,/center-data/backend/showstart-sale/activity-type-tree,1,秀动销售-活动类型树,2026-05-20 16:58:17,2026-05-20 16:58:17
+224,/center-data/backend/showstart-sale/admin-user-all,1,秀动销售-管理员列表,2026-05-20 16:58:17,2026-05-20 16:58:17
+225,/center-data/backend/showstart-sale/export-show-sale-data,1,秀动销售-导出,2026-05-20 16:58:17,2026-05-20 16:58:17
+226,/center-data/backend/music/charts/taihe/dashboard/summary,1,太合榜单Dashboard-汇总,2026-05-20 16:58:21,2026-05-20 16:58:21
+227,/center-data/backend/music/charts/taihe/dashboard/trend,1,太合榜单Dashboard-趋势,2026-05-20 16:58:21,2026-05-20 16:58:21
+228,/center-data/backend/music/charts/taihe/detail/summary,1,太合榜单详情-汇总,2026-05-20 16:58:24,2026-05-20 16:58:24
+229,/center-data/backend/music/charts/taihe/detail/list,1,太合榜单详情-歌曲列表,2026-05-20 16:58:24,2026-05-20 16:58:24
+230,/center-data/backend/music/charts/taihe/detail/export,1,太合榜单详情-导出,2026-05-20 16:58:24,2026-05-20 16:58:24
+231,/center-data/backend/music/charts/taihe/detail/trend,1,太合榜单详情-趋势,2026-05-20 16:58:24,2026-05-20 16:58:24
+232,/center-data/backend/task-center/query-by-page,1,任务中心-分页查询,2026-05-20 16:58:28,2026-05-20 16:58:28
+233,/center-data/backend/task-center/download,1,任务中心-下载,2026-05-20 16:58:28,2026-05-20 16:58:28
+234,/center-data/backend/task-center/task-types,1,任务中心-任务类型列表,2026-05-20 16:58:28,2026-05-20 16:58:28
+235,/center-data/backend/task-center/stats,1,任务中心-统计,2026-05-20 16:58:28,2026-05-20 16:58:28
+236,/center-data/backend/task-center/add,3,任务中心-添加任务,2026-05-20 16:58:28,2026-05-20 16:58:28
+237,/center-data/backend/lab-dmh-data/tme/track-data,1,TME比对-曲目数据,2026-05-20 16:58:33,2026-05-20 16:58:33
+238,/center-data/backend/lab-dmh-data/tme/cp-list,1,TME比对-CP列表,2026-05-20 16:58:33,2026-05-20 16:58:33
+239,/center-data/backend/lab-dmh-data/tme/track-own-list,1,TME比对-版权归属列表,2026-05-20 16:58:33,2026-05-20 16:58:33
+240,/center-data/backend/lab-dmh-data/tme/export-track-data,1,TME比对-导出曲目数据,2026-05-20 16:58:33,2026-05-20 16:58:33
+241,/center-data/backend/lab-dmh-data/tme/track-fuzzy-name,1,TME比对-曲目模糊搜索,2026-05-20 16:58:33,2026-05-20 16:58:33
+242,/center-data/backend/lab-dmh-data/tme/album-fuzzy-name,1,TME比对-专辑模糊搜索,2026-05-20 16:58:33,2026-05-20 16:58:33
+243,/center-data/backend/lab-dmh-data/tme/artist-fuzzy-name,1,TME比对-艺人模糊搜索,2026-05-20 16:58:33,2026-05-20 16:58:33
+244,/center-data/backend/lab-dmh-data/tme/update-track-data,3,TME比对-更新曲目数据,2026-05-20 16:58:33,2026-05-20 16:58:33
+245,/center-data/backend/lab/track-library-evaluation/stats,1,曲库评估-统计,2026-05-20 16:58:37,2026-05-20 16:58:37
+246,/center-data/backend/lab/track-library-evaluation/template,1,曲库评估-模板下载,2026-05-20 16:58:37,2026-05-20 16:58:37
+247,/center-data/backend/auth/query-children,1,查询指定权限名称下的子权限列表,2026-05-21 15:46:18,2026-05-21 15:46:18
+248,/center-data/backend/auth/query-api,1,查询指定操作权限关联的接口列表,2026-05-21 15:46:44,2026-05-21 15:46:44
+249,/center-data/backend/plat-chart/query-chart-detail-by-daily,1,查询指定平台某天某榜单的歌曲详情列表（日榜）,2026-05-26 15:34:52,2026-05-26 15:34:52
+250,/center-data/backend/plat-chart/query-chart-detail-by-weekly,1,查询指定平台某周某榜单的歌曲详情列表（周榜，周编号如2026-W31）,2026-05-26 15:35:12,2026-05-26 15:35:12
+251,/center-data/backend/plat-chart/query-qq-chart-detail-by-daily,1,查询QQ音乐某天某榜单的歌曲详情列表（QQ日榜，含排名变化等专属字段）,2026-05-26 15:35:36,2026-05-26 15:35:36
+252,/center-data/backend/plat-chart/query-qq-chart-detail-by-weekly,1,查询QQ音乐某周某榜单的歌曲详情列表（QQ周榜，含排名变化等专属字段）,2026-05-26 15:35:59,2026-05-26 15:35:59
+253,/center-data/backend/plat-chart/query-chart-distinction,1,查询指定平台支持的榜单分类列表（如日榜/周榜/月榜）,2026-05-26 15:36:24,2026-05-26 15:36:24
+254,/center-data/backend/plat-chart/query-chart,1,查询指定平台某榜单分类下的榜单列表,2026-05-26 15:36:47,2026-05-26 15:36:47
+255,/center-activity/activity-merge/search-by-page,1,获取演出中心合并演出列表,2026-06-01 16:08:17,2026-06-01 16:08:17
+256,/center-activity/activity-merge/{id},1,获取演出中心合并演出详情,2026-06-01 16:08:55,2026-06-01 16:08:55
+257,/center-activity/activity/get-by-third,1,获取演出中心三方演出详情,2026-06-01 16:09:27,2026-06-01 16:09:27
+258,/center-activity/site/search-by-page,1,获取演出中心场地,2026-06-01 16:09:48,2026-06-01 16:09:48
+259,/center-activity/match/stat-query,1,获取演出中心演出合并统计,2026-06-01 16:10:12,2026-06-01 16:10:12
+260,/center-activity/activity-type-merge/query-all,1,获取演出中心演出类型列表,2026-06-01 16:10:30,2026-06-01 16:10:30
+261,/center-activity/province/query-all,1,获取演出中心省列表,2026-06-01 16:10:50,2026-06-01 16:10:50
+262,/center-activity/activity-want-num/query,1,获取演出中心演出想看数,2026-06-01 16:11:08,2026-06-01 16:11:08
+263,/center-activity/activity-status-merge/query-all,1,获取演出中心演出状态列表,2026-06-01 16:11:32,2026-06-01 16:11:32
+264,/center-data/tdc-short-url/query-by-user-id,1,短链服务基于用户ID获取短链列表,2026-06-01 16:12:24,2026-06-01 16:12:24
+265,/center-data/tdc-short-url/stat,1,短链服务获取短链统计数据,2026-06-01 16:13:00,2026-06-01 16:13:00
+266,/center-data/tdc-short-url,1,短链服务获取详情,2026-06-01 16:14:36,2026-06-01 16:14:36
+267,/center-data/tdc-short-url,4,锻炼服务修改短链,2026-06-01 16:15:14,2026-06-01 16:15:14
+268,/center-data/tdc-short-url,3,短链服务创建短链,2026-06-01 16:15:27,2026-06-01 16:15:27
+269,/copyright/new-track-monitor/search-by-name-and-plat,1,曲库基于歌曲名获取平台歌曲链接,2026-06-01 16:16:08,2026-06-01 16:16:08
+270,/gateway/tools/get_track_usage_summary,1,版权歌曲趋势数据,2026-06-01 16:51:49,2026-06-01 16:51:49
+271,/gateway/tools/get_track_trend_series,1,版权歌曲趋势数据series,2026-06-01 16:52:39,2026-06-01 16:52:39
+272,/gateway/tools/get_track_usage_by_track,1,版权歌曲趋势数据按歌曲查询,2026-06-01 16:53:01,2026-06-01 16:53:01
+273,/gateway/tools/get_track_usage_by_sp,1,版权歌曲趋势数据按渠道查询,2026-06-01 16:53:19,2026-06-01 16:53:19
+274,/gateway/tools/get_track_settlement_summary,1,版权歌曲结算数据摘要,2026-06-01 16:53:36,2026-06-01 16:53:36
+275,/gateway/tools/get_track_settlement_monthly_series,1,版权歌曲结算数据月度series,2026-06-01 16:53:57,2026-06-01 16:53:57
+276,/gateway/tools/get_track_settlement_by_track,1,版权歌曲结算数据按歌曲查询,2026-06-01 16:54:16,2026-06-01 16:54:16
+277,/gateway/tools/get_track_settlement_by_sp,1,版权歌曲结算数据按渠道查询,2026-06-01 16:54:36,2026-06-01 16:54:36
+278,/gateway/tools/get_track_settlement_sale_type_breakdown,1,版权歌曲结算数据按业务类型拆分,2026-06-01 16:54:57,2026-06-01 16:54:57
+279,/gateway/tools/search_track_details,1,版权歌曲曲库查询,2026-06-01 16:56:43,2026-06-01 16:56:43
+280,/gateway/tools/search_filter_entities,1,版权歌曲曲库对象查询,2026-06-01 16:57:09,2026-06-01 16:57:09
+281,/gateway/tools/search_artist_candidates,1,版权歌曲曲库艺人查询,2026-06-01 16:57:45,2026-06-01 16:57:45
+282,/gateway/tools/get_chart_catalog,1,榜单数据,2026-06-01 16:58:16,2026-06-01 16:58:16
+283,/gateway/tools/get_chart_summary,1,榜单数据摘要,2026-06-01 16:58:44,2026-06-01 16:58:44
+284,/gateway/tools/get_chart_detail,1,榜单数据详情,2026-06-01 16:59:06,2026-06-01 16:59:06
+285,/gateway/tools/get_chart_track_history,1,获取榜单歌曲历史数据,2026-06-01 16:59:48,2026-06-01 16:59:48
+286,/gateway/tools/search_showstart_entities,1,秀动数据查找对象,2026-06-01 17:00:58,2026-06-01 17:00:58
+287,/gateway/tools/list_showstart_activity_property_values,1,秀动数据列出属性类型,2026-06-01 17:01:30,2026-06-01 17:01:30
+288,/gateway/tools/get_showstart_business_summary,1,秀动数据获取业务摘要,2026-06-01 17:02:02,2026-06-01 17:02:02
+289,/gateway/tools/get_showstart_activity_breakdown,1,秀动数据按演出查看,2026-06-01 17:02:29,2026-06-01 17:02:29
+290,/gateway/tools/get_showstart_dimension_breakdown,1,秀动数据维度查询,2026-06-01 17:03:02,2026-06-01 17:03:02
+291,/center-data/backend/music/dashi/monitor/list,1,大石监控管理列表,2026-06-02 10:41:53,2026-06-02 10:41:53
+292,/center-data/backend/music/dashi/monitor/update-status,3,大石监控管理列表更新状态,2026-06-02 10:42:17,2026-06-02 10:42:17
+293,/center-data/backend/music/dashi/monitor/import,3,大石监控管理列表导入,2026-06-02 10:42:41,2026-06-02 10:42:41
+294,/center-data/backend/music/dashi/monitor/import-template,1,大石监控管理列表导入模板,2026-06-02 10:43:04,2026-06-02 10:43:04
+295,/center-data/backend/music/dashi/infringing/list,1,大石监控列表,2026-06-02 10:43:28,2026-06-02 10:43:28
+296,/center-data/backend/music/dashi/infringing/update-auth-valid,3,大石监控列表更新授权,2026-06-02 10:43:57,2026-06-02 10:43:57
+297,/center-data/backend/music/dashi/infringing/export,1,大石监控列表导出,2026-06-02 10:44:23,2026-06-02 10:44:23
+298,/center-data/backend/music/dashi/infringing/record-companies,1,大石监控列表唱片公司下拉选项,2026-06-02 10:45:09,2026-06-02 10:45:09
+299,/center-data/backend/music/charts/taihe/detail/screenshot-by-point,1,太合歌曲上榜明细按照日期展示图片,2026-06-03 15:35:26,2026-06-03 15:35:26
+300,/center-data/backend/music/charts/taihe/detail/screenshot-proxy,1,太合歌曲上榜明细单张截图下载,2026-06-03 15:36:33,2026-06-03 15:36:33
+301,/center-data/backend/music/charts/taihe/detail/export-track-data,1,太合歌曲上榜明细导出歌曲数据包含截图,2026-06-03 15:37:12,2026-06-03 15:37:12
+302,/center-data/backend/music/dashi/infringing/summary,1,大石侵权监控页汇总统计卡,2026-06-03 17:54:19,2026-06-03 17:54:19
+303,/center-data/backend/music/dashi/infringing/monitor-songs,1,侵权页监控歌曲下拉选项,2026-06-03 19:13:39,2026-06-03 19:13:39
+304,/center-data/backend/music/dashi/infringing/platforms,1,大石监控歌曲平台名,2026-06-05 16:05:59,2026-06-05 16:05:59
+305,/center-data/backend/ai-mcp-access/tokens,1,ai mcp接入token,2026-06-05 23:45:37,2026-06-05 23:45:37
+306,/center-data/backend/ai-mcp-access/history,1,ai mcp接入,2026-06-05 23:45:52,2026-06-05 23:45:52
+307,/center-data/backend/ai-mcp-access/history/detail,1,ai mcp接入,2026-06-05 23:46:04,2026-06-05 23:46:04
+308,/center-data/backend/ai-mcp-access/token/apply,3,ai mcp接入,2026-06-05 23:46:22,2026-06-05 23:46:22
+309,/center-data/backend/ai-mcp-access/token/regenerate,3,ai mcp接入,2026-06-05 23:46:41,2026-06-05 23:46:41
+310,/center-data/backend/ai-mcp-access/token/revoke,3,ai mcp接入,2026-06-05 23:46:51,2026-06-05 23:46:51
+311,/center-data/backend/ai-mcp-access/admin/summary,1,查询 MCP 管理后台概览指标,2026-06-08 17:09:53,2026-06-08 17:09:53
+312,/center-data/backend/ai-mcp-access/admin/users,1,查询 MCP Token 用户列表,2026-06-08 17:12:54,2026-06-08 17:12:54
+313,/center-data/backend/ai-mcp-access/admin/usage,1,查询 MCP 工具使用统计,2026-06-08 17:13:11,2026-06-08 17:13:11
+314,/center-data/backend/ai-mcp-access/admin/users/detail,1,查询 MCP 用户详情,2026-06-08 17:13:28,2026-06-08 17:13:28
+315,/center-data/backend/ai-mcp-access/admin/token/revoke,3,管理员撤销用户 MCP Token,2026-06-08 17:13:50,2026-06-08 17:13:50
+316,/center-data/backend/copyright-kpi/center-kpi/detail/cp-options,1,版权KPI的cp筛选,2026-06-09 11:59:05,2026-06-09 11:59:05
+317,/center-data/backend/api/edit-by-id,3,API接口管理编辑,2026-06-09 12:01:29,2026-06-09 12:01:29
+318,/center-data/backend/lab/douyin/track-mapping/list,1,抖音歌曲列表,2026-06-17 10:34:29,2026-06-17 10:34:29
+319,/center-data/backend/lab/douyin/track-mapping/candidates,1,输入歌曲网址展示,2026-06-17 10:38:03,2026-06-17 10:38:03
+320,/center-data/backend/lab/dmh/douyin-track-list/platform-relations,3,添加平台匹配关系,2026-06-17 10:39:26,2026-06-17 10:39:26
+321,/center-data/backend/lab/douyin/exclusion-rules/list,1,抖音数据监控歌曲排除规则列表,2026-06-17 10:43:08,2026-06-17 10:43:08
+322,/center-data/backend/lab/douyin/exclusion-rules/create,3,添加抖音数据监控歌曲排除规则,2026-06-17 10:43:42,2026-06-17 10:43:42
+323,/center-data/backend/lab/douyin/exclusion-rules/delete,3,删除抖音数据监控歌曲排除规则,2026-06-17 10:44:22,2026-06-17 10:44:22
+324,/center-data/backend/lab/douyin/distribution/list,1,太合抖音分发歌曲数据分析列表,2026-06-17 10:48:05,2026-06-17 10:48:05
+325,/center-data/backend/lab-dmh-data/tme/sub-cp-list,1,tme对比子cp筛选,2026-06-23 15:58:20,2026-06-23 15:58:20
+326,/center-data/backend/artist-manager/artists,1,艺人列表查询,2026-06-23 21:37:56,2026-06-23 21:37:56
+327,/center-data/backend/artist-manager/favorite,3,艺人收藏切换,2026-06-23 21:37:56,2026-06-23 21:37:56
+328,/center-data/backend/artist-manager/detail/context,1,艺人详情上下文,2026-06-23 21:37:56,2026-06-23 21:37:56
+329,/center-data/backend/artist-manager/detail/latest,1,艺人详情最新数据,2026-06-23 21:37:56,2026-06-23 21:37:56
+330,/center-data/backend/artist-manager/detail/platform-fans,1,艺人平台关系及粉丝详情,2026-06-23 21:37:56,2026-06-23 21:37:56
+331,/center-data/backend/artist-manager/detail/chart-rankings,1,艺人歌曲上榜,2026-06-23 21:37:57,2026-06-23 21:37:57
+332,/center-data/backend/artist-manager/detail/social-feed,1,艺人社交内容,2026-06-23 21:37:57,2026-06-23 21:37:57
+333,/center-data/backend/artist-manager/detail/weibo-sentiment,1,艺人微博舆情,2026-06-23 21:37:57,2026-06-23 21:37:57
+334,/center-data/backend/artist-manager/detail/fan-analysis,1,艺人粉丝分析,2026-06-23 21:37:57,2026-06-23 21:37:57
+335,/center-data/backend/artist-manager/detail/platform-playlists,1,艺人平台歌单,2026-06-23 21:37:57,2026-06-23 21:37:57
+336,/center-data/backend/artist-manager/detail/music-works,1,艺人音乐作品,2026-06-23 21:37:57,2026-06-23 21:37:57
+337,/center-data/backend/artist-manager/detail/indices,1,艺人指数,2026-06-23 21:37:57,2026-06-23 21:37:57
+338,/center-data/backend/artist-manager/detail/timeline,1,艺人活跃时间线,2026-06-23 21:37:57,2026-06-23 21:37:57
+339,/center-data/backend/artist-manager/detail/style-analysis,1,艺人风格分析,2026-06-23 21:37:57,2026-06-23 21:37:57
+340,/center-data/backend/artist-manager/detail/qq-song-index,1,艺人QQ音乐歌曲指数,2026-06-23 21:37:57,2026-06-23 21:37:57
+341,/center-data/backend/artist-manager/detail/all-links,1,艺人全网链接,2026-06-23 21:37:57,2026-06-23 21:37:57
+342,/center-data/backend/lab/douyin/track-mapping/confirm,3,确认匹配（加入白名单）,2026-06-24 11:13:16,2026-06-24 11:13:16
+343,/center-data/backend/lab/douyin/track-mapping/reject,3,拒绝匹配（加入黑名单）,2026-06-24 11:13:39,2026-06-24 11:13:39
+344,/center-data/backend/lab/douyin/track-mapping/check,1,dmh抖音歌曲关系检查,2026-06-24 11:26:51,2026-06-24 11:26:51
+345,/center-data/backend/artist-manager/detail/chart-ranking-summary,1,查询艺人歌曲上榜概况汇总（可按平台与日期区间筛选，返回Top N摘要）,2026-06-24 18:23:37,2026-06-24 18:23:37
+346,/center-data/backend/artist-manager/detail/hot-search,1,分页查询艺人热搜记录（可按平台与日期区间筛选）,2026-06-24 18:24:44,2026-06-24 18:24:44
+349,/center-data/backend/music/dashi/infringing/link-detail,1,大石链接详情抽屉（四平台分块）,2026-06-26 17:01:34,2026-06-26 17:01:34
+350,/center-data/backend/music/dashi/infringing/qq-metrics-trend,1,大石QQ音乐收藏/评论趋势数据,2026-06-26 17:03:16,2026-06-26 17:03:16
+351,/center-data/backend/music/dashi/infringing/auto-collect,4,大石更新单首歌曲定期采集开关,2026-06-26 17:03:40,2026-06-26 17:03:40
+352,/center-data/backend/music/dashi/infringing/batch-auto-collect,3,大石批量定期采集 Top N,2026-06-26 17:04:06,2026-06-26 17:04:06
+353,/center-data/backend/artist-manager/detail/social-feed-trend,1,艺人社交内容数据,2026-06-26 18:07:14,2026-06-26 18:07:14
+354,/center-data/backend/trend-hotspot/douyin/hotspot,1,抖音热点,2026-06-30 17:28:52,2026-06-30 17:28:52
+355,/center-data/backend/trend-hotspot/baidu/web,1,百度网页热点,2026-06-30 17:29:04,2026-06-30 17:29:04
+356,/center-data/backend/trend-hotspot/baidu/tb,1,百度贴吧话题,2026-06-30 17:29:17,2026-06-30 17:29:17
+357,/center-data/backend/trend-hotspot/weibo/hot,1,微博热搜,2026-06-30 17:29:29,2026-06-30 17:29:29
+358,/center-data/backend/trend-hotspot/search/hot,1,音乐平台热搜,2026-06-30 17:29:41,2026-06-30 17:29:41
+359,/center-data/backend/trend-hotspot/hotspot/source-list,1,热搜来源下拉,2026-06-30 17:29:54,2026-06-30 17:29:54
+360,/center-data/backend/trend-hotspot/hotspot/list,1,热搜数据列表（分页）,2026-06-30 17:30:08,2026-06-30 17:30:08
+361,/center-data/backend/trend-hotspot/hotspot/detail,1,热搜详情趋势（折线图）,2026-06-30 17:30:20,2026-06-30 17:30:20
+362,/center-data/backend/music/dashi/monitor/update,4,编辑大石单条监控歌曲,2026-07-07 17:53:52,2026-07-07 17:53:52
+363,/center-data/backend/dmh-track-data/workbench-summary,1,歌曲数据工作台数据汇总,2026-07-10 10:38:25,2026-07-10 10:38:25
+364,/center-data/backend/dmh-track-data/platform-stats,1,歌曲数据渠道分布,2026-07-10 10:38:43,2026-07-10 10:38:43
+365,/center-data/backend/dmh-track-data/top-songs,1,歌曲数据头部歌曲,2026-07-10 10:39:05,2026-07-10 10:39:05
+366,/center-data/backend/dmh-track-data/soaring-songs,1,歌曲数据飙升歌曲,2026-07-10 10:39:21,2026-07-10 10:39:21
+367,/center-data/backend/dmh-track-data/top-artists,1,歌曲数据头部艺人,2026-07-10 10:39:40,2026-07-10 10:39:40
+368,/center-data/backend/dmh-track-data/songs-list,1,歌曲数据歌曲列表,2026-07-10 10:39:56,2026-07-10 10:39:56
+369,/center-data/backend/dmh-track-data/track-detail,1,歌曲数据歌曲详情,2026-07-10 10:40:17,2026-07-10 10:40:17
+370,/center-data/backend/dmh-track-data/trend,1,歌曲数据趋势数据,2026-07-10 10:40:37,2026-07-10 10:40:37
+371,/center-data/backend/dmh-track-data/platform-plays,1,歌曲数据渠道播放量,2026-07-10 10:40:56,2026-07-10 10:40:56
+372,/center-data/backend/dmh-track-data/follow,3,歌曲数据关注歌曲,2026-07-10 10:41:16,2026-07-10 10:41:16
+373,/center-data/backend/dmh-track-data/unfollow,3,歌曲数据取消关注,2026-07-10 10:41:38,2026-07-10 10:41:38
+374,/center-data/backend/dmh-track-data/alert-config,1,歌曲数据获取预警配置,2026-07-10 10:41:55,2026-07-10 10:41:55
+375,/center-data/backend/dmh-track-data/alert-config,3,歌曲数据保存预警配置,2026-07-10 10:42:32,2026-07-10 10:42:32
+376,/center-data/backend/dmh-track-data/customize-config,1,歌曲数据获取个性化配置,2026-07-10 10:42:52,2026-07-10 10:42:52
+377,/center-data/backend/dmh-track-data/customize-config,3,歌曲数据保存个性化配置,2026-07-10 10:43:11,2026-07-10 10:43:11
+378,/center-data/backend/dmh-track-data/trend-download,3,歌曲数据下载趋势数据（异步任务）,2026-07-10 10:43:33,2026-07-10 10:43:33
+379,/center-data/backend/artist-manager/detail/qq-song-index/trend,1,艺人详情-QQ音乐歌曲指数-趋势,2026-07-11 08:22:15,2026-07-11 08:22:15
+380,/center-data/backend/artist-manager/platform/verify,3,Verify a candidate platform relationship,2026-07-12 13:32:26,2026-07-12 13:32:26
+381,/center-data/backend/artist-manager/profile/import-check,3,Validate an artist import source,2026-07-12 13:32:44,2026-07-12 13:32:44
+382,/center-data/backend/artist-manager/profile/import-fetch,3,Fetch related platform relationships for an import,2026-07-12 13:32:58,2026-07-12 13:32:58
+383,/center-data/backend/artist-manager/profile/save,3,Create or update artist information and platform relationships,2026-07-12 13:33:11,2026-07-12 13:33:11
+384,/center-data/backend/artist-manager/platform/lock,3,Lock or unlock an artist’s platform relationship,2026-07-12 13:33:23,2026-07-12 13:33:23
+385,/center-data/backend/artist-manager/profile,1,Load the artist profile and platform relationships; used by both read-only and editor pages,2026-07-12 13:35:05,2026-07-12 13:35:05
+386,/ai-tdc/chat/send,3,对话消息流式发送 (SSE),2026-07-14 15:11:40,2026-09-09 10:02:38
+387,/ai-tdc/agent/data-analysis,3,数据分析 (SSE),2026-07-14 15:11:40,2026-09-09 10:02:38
+388,/ai-tdc/agent/agents,1,智能体列表,2026-07-14 15:11:40,2026-09-09 10:02:38
+389,/ai-tdc/agent/workflow/run,3,工作流执行,2026-07-14 15:11:40,2026-09-09 10:02:38
+393,/ai-tdc/mcp/tools,1,MCP 工具列表,2026-07-14 15:11:40,2026-09-09 10:02:38
+394,/ai-tdc/mcp/tool-logs,1,MCP 工具日志列表,2026-07-14 15:11:40,2026-09-09 10:02:38
+395,/ai-tdc/mcp/tool-logs/*,1,单个 MCP 工具日志 (路径参数),2026-07-14 15:11:40,2026-09-09 10:02:38
+396,/ai-tdc/mcp/stats,1,MCP 统计信息,2026-07-14 15:11:40,2026-09-09 10:02:38
+397,/ai-tdc/rag/upload,3,上传知识库文档,2026-07-14 15:11:40,2026-09-09 10:02:38
+398,/ai-tdc/rag/upload-text,3,上传知识库文本,2026-07-14 15:11:40,2026-09-09 10:02:38
+399,/ai-tdc/rag/chat,3,知识库问答 (SSE),2026-07-14 15:11:40,2026-09-09 10:02:38
+400,/ai-tdc/rag/status,1,知识库状态,2026-07-14 15:11:40,2026-09-09 10:02:38
+401,/ai-tdc/rag/clear,6,清空知识库,2026-07-14 15:11:40,2026-09-09 10:02:38
+402,/center-data/backend/dmh-track-data/workbench-date-meta,1,查询歌曲数据工作台可用数据的最大日期,2026-07-16 11:57:32,2026-07-16 11:57:32
+403,/center-data/backend/dmh-track-data/song-chart,1,歌曲数据歌曲详情的上榜情况,2026-07-23 15:40:55,2026-07-23 15:40:55
+404,/center-data/backend/dmh-track-data/song-douyin-usage,1,歌曲数据的歌曲详情的抖音使用人数,2026-07-23 15:43:36,2026-07-23 15:43:36
+405,/center-data/backend/track-data-daily-audit/query-track-data-audit,1,按使用日期查询歌曲数据日审核信息,2026-07-25 23:19:01,2026-07-25 23:19:01
+406,/center-data/backend/track-data-daily-audit/audit,3,提交歌曲数据日审核（按使用日期与审核类型）,2026-07-25 23:19:23,2026-07-25 23:19:23
+407,/center-data/backend/track-data-daily-audit/get-final-max-use-date,1,查询精准表（清洗后）歌曲数据的最大使用日期,2026-07-26 01:29:51,2026-07-26 01:29:51
+408,/center-data/backend/track-data-daily-audit/get-all-max-use-date,1,查询全量表歌曲数据的最大使用日期,2026-07-26 01:30:09,2026-07-26 01:30:09
+409,/center-data/backend/dmh-track-data/customize-config-guide,1,(删除)歌曲数据获取用户是否有过个性化定制,2026-07-27 15:39:29,2026-07-27 15:39:29
+410,/center-data/backend/artist-manager/detail/latest/scorecard,1,艺人详情当前周评分,2026-07-31 15:30:47,2026-07-31 15:30:47
+411,/center-data/backend/artist-manager/detail/latest/trend,1,艺人详情周评分趋势,2026-07-31 15:31:20,2026-07-31 15:31:20
+412,/center-data/backend/artist-manager/detail/performances,1,获取重点艺人演出,2026-07-31 16:57:46,2026-07-31 16:57:46
+416,/center-data/backend/netease/crawler/song-list,3,网易推歌列表查询,2026-08-04 11:24:50,2026-08-04 11:24:50
+417,/center-data/backend/artist-manager/detail/tracks,1,获取重点艺人歌曲列表,2026-08-06 23:57:02,2026-08-06 23:57:02
+418,/center-data/backend/artist-manager/detail/latest/release,1,重点艺人获取最新数据,2026-08-12 11:25:06,2026-08-12 11:25:06
+419,/center-data/backend/netease/platform-search/search,1,网易根据歌曲名搜索,2026-08-12 11:48:33,2026-08-12 11:48:33
+420,/center-data/backend/artist-manager/relationship-audit/overview,1,重点艺人管理概况,2026-08-13 00:20:52,2026-08-13 00:20:52
+421,/center-data/backend/artist-manager/relationship-audit/issues,1,重点艺人管理问题概况,2026-08-13 00:21:10,2026-08-13 00:21:10
+422,/center-data/backend/artist-manager/relationship-audit/export,1,重点艺人管理问题导出,2026-08-13 00:21:24,2026-08-13 00:21:24
+423,/center-data/backend/access-statistics/overview,1,访问统计汇总,2026-08-13 00:34:28,2026-08-13 00:34:28
+424,/center-data/backend/access-statistics/pages,1,访问统计页面,2026-08-13 00:35:15,2026-08-13 00:35:15
+425,/center-data/backend/access-statistics/apis,1,访问统计接口,2026-08-13 00:35:25,2026-08-13 00:35:25
+426,/center-data/backend/access-statistics/users,1,访问统计用户,2026-08-13 00:35:35,2026-08-13 00:35:35
+427,/center-data/backend/dmh-plat-track-white-list/list,1,"分页查询白名单列表(按 tsid 聚合展示,带歌曲信息回填)",2026-08-17 10:39:38,2026-08-17 10:39:38
+428,/center-data/backend/dmh-plat-track-white-list/track-info,1,通过 TSID 查询单条白名单详情(用于编辑回显),2026-08-17 10:40:09,2026-08-17 10:40:09
+429,/center-data/backend/dmh-plat-track-white-list/save,3,"保存白名单(新增或编辑,处理 4 个平台的第三方 ID,联动黑白名单)",2026-08-17 10:40:32,2026-08-17 10:40:32
+430,/center-data/backend/dmh-plat-track-white-list/delete,6,逻辑删除整首歌的所有平台白名单记录(is_active 置 0),2026-08-17 10:40:58,2026-08-17 10:40:58
+431,/center-data/backend/music/dashi/infringing/update-link-valid,3,上传 Excel 异步刷新链接状态,2026-08-18 15:56:22,2026-08-18 15:56:22
+432,/center-data/backend/music/dashi/infringing/link-valid-template,1,下载链接状态更新模板,2026-08-18 15:56:48,2026-08-18 15:56:48
+433,/center-data/backend/lab/external/netease-overview,1,外部歌曲播放预估根据网易指数,2026-08-24 18:53:45,2026-08-24 18:53:45
+434,/center-data/backend/artist-manager/detail/music-work-trend,1,重点艺人获取专辑趋势详情,2026-08-27 19:11:00,2026-08-27 19:11:00
+435,/center-data/backend/artist-manager/detail/track-trend,1,重点艺人获取歌曲趋势详情,2026-08-28 10:54:39,2026-08-28 10:54:39
+436,/center-data/backend/dmh-plat-track-white-list/save-match-task,3,白名单S级歌曲添加监控任务,2026-09-01 18:44:01,2026-09-01 18:44:01
+437,/center-data/backend/qishui-data/overview,1,汽水数据概览,2026-09-02 18:36:00,2026-09-02 18:36:00
+438,/center-data/backend/qishui-data/scale-trend,1,汽水数据规模趋势,2026-09-02 18:36:15,2026-09-02 18:36:15
+439,/center-data/backend/qishui-data/heat-trend,1,汽水数据热度趋势,2026-09-02 18:36:28,2026-09-02 18:36:28
+440,/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-daily-trend,1,版权kpi业务明细tme日播趋势,2026-09-04 12:39:45,2026-09-04 12:39:45
+441,/center-data/backend/qr/dashboard,1,快链仪表盘,2026-09-07 18:48:19,2026-09-07 18:48:19
+442,/center-data/backend/qr/links,1,快链列表,2026-09-07 18:48:39,2026-09-07 18:48:39
+443,/center-data/backend/qr/links,3,快链新建,2026-09-07 18:49:01,2026-09-07 18:49:01
+444,/center-data/backend/qr/shared-links,1,快链分享列表,2026-09-07 18:49:15,2026-09-07 18:49:15
+445,/center-data/backend/qr/links/*,1,快链详情,2026-09-07 18:49:53,2026-09-07 18:49:53
+446,/center-data/backend/qr/links/*,4,快链修改,2026-09-07 18:50:14,2026-09-07 18:50:14
+447,/center-data/backend/qr/links/*/shares,3,快链新增分享用户,2026-09-07 18:50:29,2026-09-07 18:50:29
+448,/center-data/backend/qr/links/*/shares,6,快链取消分享用户,2026-09-07 18:50:53,2026-09-07 18:50:53
+449,/center-data/backend/qr/tags,1,快链用户标签列表,2026-09-07 18:51:09,2026-09-07 18:51:09
+450,/center-data/backend/qr/links/*/analytics,1,快链访问分析,2026-09-07 18:51:21,2026-09-07 18:51:21
+464,/ai-tdc/capabilities/my-apis,1,获取当前用户有权限的后端接口列表,2026-09-08 18:56:56,2026-09-09 10:02:38
+465,/ai-tdc/feishu/notify,3,飞书默认通知推送,2026-09-08 18:56:56,2026-09-09 10:02:38
+466,/ai-tdc/feishu/send,3,飞书消息发送到指定接收者,2026-09-08 18:56:56,2026-09-09 10:02:38
+467,/ai-tdc/user-profile/facts,1,查看当前用户画像事实,2026-09-08 18:56:56,2026-09-09 10:02:38
+468,/ai-tdc/user-profile/facts,3,新增/更新画像事实,2026-09-08 18:56:56,2026-09-09 10:02:38
+469,/ai-tdc/user-profile/facts/*,6,删除画像事实 (路径参数),2026-09-08 18:56:56,2026-09-09 10:02:38
+470,/ai-tdc/user-profile/extract,3,手动触发画像提炼,2026-09-08 18:56:56,2026-09-09 10:02:38
+471,/ai-tdc/reflection/reports,1,自省报告列表,2026-09-08 18:56:56,2026-09-09 10:02:38
+472,/ai-tdc/reflection/skill-drafts,1,待审核 Skill 草稿列表,2026-09-08 18:56:56,2026-09-09 10:02:38
+473,/ai-tdc/reflection/skill-drafts/*/publish,3,发布 Skill 草稿,2026-09-08 18:56:56,2026-09-09 10:02:38
+474,/ai-tdc/reflection/skill-drafts/*/reject,3,驳回 Skill 草稿,2026-09-08 18:56:56,2026-09-09 10:02:38
+475,/ai-tdc/reflection/run,3,手动触发每日自省,2026-09-08 18:56:56,2026-09-09 10:02:38
+476,/ai-tdc/reflection/coverage-check,3,手动触发工具覆盖率校验,2026-09-08 18:56:56,2026-09-09 10:02:38
+503,/center-data/backend/artist/tme-radar/hotword-ranklist,3,TME雷达-热搜词榜查询,2026-09-09 21:21:14,2026-09-09 21:21:14
+504,/center-data/backend/show-center/types,1,演出中心 types,2026-09-11 10:11:19,2026-09-11 10:11:19
+505,/center-data/backend/show-center/regions,1,演出中心 regions,2026-09-11 10:11:19,2026-09-11 10:11:19
+506,/center-data/backend/show-center/activities,1,演出中心 activities,2026-09-11 10:11:19,2026-09-11 10:11:19
+507,/center-data/backend/show-center/activities/export,1,演出中心 export,2026-09-11 10:11:20,2026-09-11 10:11:20
+508,/center-data/backend/show-center/detail,1,演出中心 detail,2026-09-11 10:11:20,2026-09-11 10:11:20
+509,/center-data/backend/show-center/platforms,1,演出中心 platforms,2026-09-11 10:11:20,2026-09-11 10:11:20
+510,/center-data/backend/show-center/platform-lookup,1,演出中心 platform-lookup,2026-09-11 10:11:20,2026-09-11 10:11:20
+511,/center-data/backend/show-center/artists,1,演出中心 artists,2026-09-11 10:11:20,2026-09-11 10:11:20
+512,/center-data/backend/show-center/want-trend,1,演出中心 want-trend,2026-09-11 10:11:20,2026-09-11 10:11:20
+513,/center-data/backend/show-center/match-summary,1,演出中心 match-summary,2026-09-11 10:11:20,2026-09-11 10:11:20
+514,/center-data/backend/show-center/match-trend,1,演出中心 match-trend,2026-09-11 10:11:20,2026-09-11 10:11:20
+515,/center-data/backend/show-center/activity-link,4,演出中心 activity-link,2026-09-11 10:11:20,2026-09-11 10:11:20
+516,/center-data/backend/show-center/activity-type,4,演出中心 activity-type,2026-09-11 10:11:20,2026-09-11 10:11:20
+517,/center-data/backend/show-center/concert-artists,1,演出中心 concert-artists,2026-09-11 10:11:20,2026-09-11 10:11:20
+518,/center-data/backend/show-center/concert-region,1,演出中心 concert-region,2026-09-11 10:11:20,2026-09-11 10:11:20
+519,/center-data/backend/show-center/concert-associations,1,演出中心 concert-associations,2026-09-11 10:11:20,2026-09-11 10:11:20
+520,/center-data/backend/show-center/concert-associations/export,1,演出中心 export,2026-09-11 10:11:20,2026-09-11 10:11:20
+521,/center-data/backend/show-center/tickets,1,演出中心 tickets,2026-09-11 10:11:20,2026-09-11 10:11:20
+522,/center-data/backend/show-center/ticket-types,1,演出中心 ticket-types,2026-09-11 10:11:20,2026-09-11 10:11:20
+523,/center-data/backend/show-center/ticket-types,4,演出中心 ticket-types,2026-09-11 10:11:20,2026-09-11 10:11:20
+524,/center-data/backend/show-center/provinces,1,演出中心省份字典（行政区划编码）,2026-09-11 10:19:56,2026-09-11 10:19:56
+525,/center-data/backend/lab-dmh-data/qishui/track-data,1,汽水比对-曲目数据,2026-09-11 18:13:46,2026-09-11 18:13:46
+526,/center-data/backend/lab-dmh-data/qishui/export-track-data,1,汽水比对-导出曲目数据,2026-09-11 18:13:46,2026-09-11 18:13:46
+527,/center-data/backend/lab-dmh-data/qishui/track-fuzzy-name,1,汽水比对-歌曲模糊搜索,2026-09-11 18:13:46,2026-09-11 18:13:46
+528,/center-data/backend/lab-dmh-data/qishui/artist-fuzzy-name,1,汽水比对-艺人模糊搜索,2026-09-11 18:13:46,2026-09-11 18:13:46
+529,/center-data/backend/lab-dmh-data/qishui/update-track-data,3,汽水比对-更新曲目数据,2026-09-11 18:13:46,2026-09-11 18:13:46
+530,/ai-tdc/chat/models,1,对话模型列表,2026-09-14 12:00:38,2026-09-14 12:00:38
+531,/ai-tdc/chat/history,1,历史消息列表,2026-09-14 12:00:38,2026-09-14 12:00:38
+532,/ai-tdc/chat/sessions,1,会话列表,2026-09-14 12:00:38,2026-09-14 12:00:38
+533,/ai-tdc/chat/sessions/locate,1,定位会话,2026-09-14 12:00:38,2026-09-14 12:00:38
+534,/ai-tdc/chat/sessions/*,6,删除会话 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+535,/ai-tdc/chat/trace/*,1,会话调用链 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+536,/ai-tdc/chat/replay,3,会话回放,2026-09-14 12:00:38,2026-09-14 12:00:38
+537,/ai-tdc/chat/fork,3,会话分叉,2026-09-14 12:00:38,2026-09-14 12:00:38
+538,/ai-tdc/chat/context/usage,1,上下文用量查询,2026-09-14 12:00:38,2026-09-14 12:00:38
+539,/ai-tdc/chat/context/compact,3,上下文压缩,2026-09-14 12:00:38,2026-09-14 12:00:38
+540,/ai-tdc/chat/attachments/*/download,1,附件下载 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+541,/ai-tdc/rag/kb/list,1,知识库列表,2026-09-14 12:00:38,2026-09-14 12:00:38
+542,/ai-tdc/rag/kb/create,3,创建知识库,2026-09-14 12:00:38,2026-09-14 12:00:38
+543,/ai-tdc/rag/kb/*/update,3,更新知识库 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+544,/ai-tdc/rag/kb/*,6,删除知识库 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+545,/ai-tdc/rag/kb/*/docs,1,知识库文档列表 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+546,/ai-tdc/rag/kb/*/doc/content,1,知识库文档内容 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+547,/ai-tdc/rag/kb/*/doc/download,1,知识库文档下载 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+548,/ai-tdc/rag/kb/*/doc,6,删除知识库文档 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+549,/ai-tdc/rag/kb/*/upload,3,上传知识库文档 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+550,/ai-tdc/rag/kb/example/preview,1,示例知识库预览,2026-09-14 12:00:38,2026-09-14 12:00:38
+551,/ai-tdc/capabilities/my-tools,1,获取当前用户可用的 MCP 工具列表,2026-09-14 12:00:38,2026-09-14 12:00:38
+557,/ai-tdc/table-meta/sync,3,同步表元数据,2026-09-14 12:00:38,2026-09-14 12:00:38
+558,/ai-tdc/table-meta/status,1,表元数据同步状态,2026-09-14 12:00:38,2026-09-14 12:00:38
+559,/ai-tdc/table-meta/big-tables,1,大表清单,2026-09-14 12:00:38,2026-09-14 12:00:38
+560,/ai-tdc/skills,1,技能列表,2026-09-14 12:00:38,2026-09-14 12:00:38
+561,/ai-tdc/skills,3,创建技能,2026-09-14 12:00:38,2026-09-14 12:00:38
+562,/ai-tdc/skills/search,1,技能搜索,2026-09-14 12:00:38,2026-09-14 12:00:38
+563,/ai-tdc/skills/leaderboard,1,技能排行榜,2026-09-14 12:00:38,2026-09-14 12:00:38
+564,/ai-tdc/skills/installed,1,已安装技能列表,2026-09-14 12:00:38,2026-09-14 12:00:38
+565,/ai-tdc/skills/upload-by-package,3,按技能包上传,2026-09-14 12:00:38,2026-09-14 12:00:38
+566,/ai-tdc/skills/parse-package,3,解析技能包,2026-09-14 12:00:38,2026-09-14 12:00:38
+567,/ai-tdc/skills/*,1,技能详情 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+568,/ai-tdc/skills/*,6,删除技能 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+569,/ai-tdc/skills/*/install,3,安装技能 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+570,/ai-tdc/skills/*/uninstall,3,卸载技能 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+571,/ai-tdc/skills/*/files,1,技能文件列表 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+572,/ai-tdc/skills/*/download,1,技能下载 (路径参数),2026-09-14 12:00:38,2026-09-14 12:00:38
+573,/ai-tdc/tool-trace/stats,1,工具调用统计,2026-09-14 12:00:38,2026-09-14 12:00:38
+593,/center-data/backend/showstart-bi-artist/list,1,秀动BI艺人列表,2026-09-14 16:12:11,2026-09-14 16:12:11
+594,/center-data/backend/showstart-bi-artist/context,1,秀动BI艺人与TDC艺人关系,2026-09-14 16:12:25,2026-09-14 16:12:25
+595,/center-data/backend/showstart-bi-artist/activity-types,1,秀动BI演出类型,2026-09-14 16:12:43,2026-09-14 16:12:43
+596,/center-data/backend/showstart-bi-artist/activities,1,秀动BI艺人演出列表,2026-09-14 16:12:55,2026-09-14 16:12:55
+597,/center-data/backend/showstart-bi-artist/activity-summary,1,秀动BI艺人演出摘要,2026-09-14 16:13:08,2026-09-14 16:13:08
+598,/center-data/backend/showstart-bi-artist/fans,1,秀动BI艺人粉丝数据,2026-09-14 16:13:22,2026-09-14 16:13:22
+599,/center-data/backend/showstart-bi-artist/similar-artists,1,秀动BI艺人粉丝相似艺人,2026-09-14 16:13:32,2026-09-14 16:13:32
+600,/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-daily-trend,1,版权kpi业务明细tme付费用户播放占比日趋势,2026-09-14 17:50:07,2026-09-14 17:50:07
+601,/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-min-date,1,版权kpi业务明细tme付费用户播放最早日期,2026-09-14 19:19:37,2026-09-14 19:19:37
+602,/center-data/backend/showstart-bi-entity/site/list,1,秀动BI场地列表,2026-09-14 21:49:38,2026-09-14 21:49:38
+603,/center-data/backend/showstart-bi-entity/site/context,1,秀动BI场地详情上下文,2026-09-14 21:49:38,2026-09-14 21:49:38
+604,/center-data/backend/showstart-bi-entity/site/activities,1,秀动BI场地演出列表,2026-09-14 21:49:38,2026-09-14 21:49:38
+605,/center-data/backend/showstart-bi-entity/site/activity-summary,1,秀动BI场地演出摘要,2026-09-14 21:49:38,2026-09-14 21:49:38
+606,/center-data/backend/showstart-bi-entity/site/users,1,秀动BI场地用户画像,2026-09-14 21:49:38,2026-09-14 21:49:38
+607,/center-data/backend/showstart-bi-entity/site/fans,1,秀动BI场地粉丝数据,2026-09-14 21:49:38,2026-09-14 21:49:38
+608,/center-data/backend/showstart-bi-entity/site/similar,1,秀动BI场地相似数据,2026-09-14 21:49:38,2026-09-14 21:49:38
+609,/center-data/backend/showstart-bi-entity/site/venues,1,秀动BI场地场地数据,2026-09-14 21:49:39,2026-09-14 21:49:39
+610,/center-data/backend/showstart-bi-entity/host/list,1,秀动BI主办方列表,2026-09-14 21:49:39,2026-09-14 21:49:39
+611,/center-data/backend/showstart-bi-entity/host/context,1,秀动BI主办方详情上下文,2026-09-14 21:49:39,2026-09-14 21:49:39
+612,/center-data/backend/showstart-bi-entity/host/activities,1,秀动BI主办方演出列表,2026-09-14 21:49:39,2026-09-14 21:49:39
+613,/center-data/backend/showstart-bi-entity/host/activity-summary,1,秀动BI主办方演出摘要,2026-09-14 21:49:39,2026-09-14 21:49:39
+614,/center-data/backend/showstart-bi-entity/host/users,1,秀动BI主办方用户画像,2026-09-14 21:49:39,2026-09-14 21:49:39
+615,/center-data/backend/showstart-bi-entity/host/fans,1,秀动BI主办方粉丝数据,2026-09-14 21:49:39,2026-09-14 21:49:39
+616,/center-data/backend/showstart-bi-entity/host/similar,1,秀动BI主办方相似数据,2026-09-14 21:49:39,2026-09-14 21:49:39
+617,/center-data/backend/showstart-bi-entity/host/venues,1,秀动BI主办方场地数据,2026-09-14 21:49:39,2026-09-14 21:49:39
+618,/center-data/backend/showstart-bi-activity-detail/list,1,秀动BI演出列表,2026-09-14 21:49:39,2026-09-14 21:49:39
+619,/center-data/backend/showstart-bi-activity-detail/context,1,秀动BI演出详情上下文,2026-09-14 21:49:39,2026-09-14 21:49:39
+620,/center-data/backend/showstart-bi-activity-detail/artists,1,秀动BI演出艺人信息,2026-09-14 21:49:39,2026-09-14 21:49:39
+621,/center-data/backend/showstart-bi-activity-detail/sales,1,秀动BI演出销售数据,2026-09-14 21:49:39,2026-09-14 21:49:39
+622,/center-data/backend/showstart-bi-activity-detail/tickets,1,秀动BI演出秀动售票面板,2026-09-14 21:49:39,2026-09-14 21:49:39
+623,/center-data/backend/showstart-bi-activity-detail/ticket-trend,1,秀动BI演出售票进度,2026-09-14 21:49:39,2026-09-14 21:49:39
+624,/center-data/backend/showstart-bi-activity-detail/heat,1,秀动BI演出演出热度,2026-09-14 21:49:39,2026-09-14 21:49:39
+625,/center-data/backend/showstart-bi-activity-detail/users,1,秀动BI演出订单用户画像,2026-09-14 21:49:39,2026-09-14 21:49:39
+626,/center-data/backend/showstart-bi-activity-detail/viewers,1,秀动BI演出观演人画像,2026-09-14 21:49:39,2026-09-14 21:49:39
+627,/center-data/backend/showstart-bi-activity-detail/purchase-history,1,秀动BI演出用户购买历史,2026-09-14 21:49:39,2026-09-14 21:49:39
+628,/center-data/backend/showstart-bi-activity-detail/visits,1,秀动BI演出演出运营数据,2026-09-14 21:49:39,2026-09-14 21:49:39
+629,/center-data/backend/showstart-bi-activity-detail/visit-sources,1,秀动BI演出详情页访问来源,2026-09-14 21:49:39,2026-09-14 21:49:39
+630,/center-data/backend/showstart-bi-activity-detail/visit-trend,1,秀动BI演出详情页访问趋势,2026-09-14 21:49:39,2026-09-14 21:49:39
+631,/center-data/backend/showstart-bi-activity-detail/ticket-check,1,秀动BI演出验票数据,2026-09-14 21:49:40,2026-09-14 21:49:40
+662,/ai-tdc/reflection/memory,1,经验规则列表,2026-09-15 10:36:00,2026-09-15 10:36:00
+663,/ai-tdc/reflection/memory,3,手动新增经验规则草稿,2026-09-15 10:36:00,2026-09-15 10:36:00
+664,/ai-tdc/reflection/memory/*/adopt,3,采纳经验规则 (路径参数),2026-09-15 10:36:00,2026-09-15 10:36:00
+665,/ai-tdc/reflection/memory/*/archive,3,废弃经验规则 (路径参数),2026-09-15 10:36:00,2026-09-15 10:36:00
+666,/ai-tdc/reflection/memory/*,6,删除经验规则草稿 (路径参数),2026-09-15 10:36:00,2026-09-15 10:36:00
+667,/ai-tdc/reflection/page-contexts,1,页面上下文字典列表,2026-09-15 10:36:00,2026-09-15 10:36:00
+668,/ai-tdc/reflection/page-contexts,3,新增页面上下文,2026-09-15 10:36:00,2026-09-15 10:36:00
+669,/ai-tdc/reflection/page-contexts/*,4,更新页面上下文 (路径参数),2026-09-15 10:36:00,2026-09-15 10:36:00
+670,/ai-tdc/reflection/page-contexts/*,6,删除页面上下文 (路径参数),2026-09-15 10:36:00,2026-09-15 10:36:00
+677,/ai-tdc/rag/reindex,3,RAG 全量重灌向量 (切换 embedding 模型后执行),2026-09-15 15:56:10,2026-09-15 15:56:10
+678,/center-data/backend/showstart-bi-activity-detail/purchase-history/summary,1,秀动BI演出购买历史汇总,2026-09-15 19:13:58,2026-09-15 19:13:58
+679,/center-data/backend/showstart-bi-activity-detail/purchase-history/artists/top,1,秀动BI演出历史购买艺人Top100,2026-09-15 19:14:49,2026-09-15 19:14:49
+680,/center-data/backend/showstart-bi-activity-detail/purchase-history/artists,1,秀动BI演出历史购买艺人分页列表,2026-09-15 19:15:13,2026-09-15 19:15:13
+682,/center-data/backend/sentiment/keyword/list,1,获取关键词列表,2026-09-16 18:08:23,2026-09-16 18:08:23
+683,/center-data/backend/sentiment/keyword/save,3,保存舆情关键词列表,2026-09-16 18:08:39,2026-09-16 18:08:39
+684,/center-data/backend/sentiment/keyword/status,3,更新舆情关键词列表,2026-09-16 18:08:53,2026-09-16 18:08:53
+685,/center-data/backend/sentiment/keyword/detail,1,舆情关键词详情,2026-09-16 18:09:12,2026-09-16 18:09:12
+686,/center-data/backend/sentiment/dept/list,1,舆情部门列表,2026-09-16 18:09:26,2026-09-16 18:09:26
+687,/center-data/backend/sentiment/dept/save,3,舆情部门保存,2026-09-16 18:09:41,2026-09-16 18:09:41
+688,/center-data/backend/sentiment/dept/delete,3,舆情部门删除,2026-09-16 18:09:56,2026-09-16 18:09:56
+689,/center-data/backend/lab-dmh-data/qishui/album-fuzzy-name,1,汽水专辑名模糊搜索,2026-09-17 11:02:49,2026-09-17 11:02:49
+690,/ai-tdc/chat/stop,3,停止一轮进行中的对话生成,2026-09-17 14:10:00,2026-09-17 14:10:00
+691,/center-data/backend/showstart-bi-discovery/first-stage,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+692,/center-data/backend/showstart-bi-discovery/options,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+693,/center-data/backend/showstart-bi-discovery/style,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+694,/center-data/backend/showstart-bi-discovery/bpm,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+695,/center-data/backend/showstart-bi-search/keywords,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+696,/center-data/backend/showstart-bi-search/trend,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+697,/center-data/backend/showstart-bi-search/keyword-trends,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+698,/center-data/backend/showstart-bi-search/geography,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+699,/center-data/backend/showstart-bi-search/demographics,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+700,/center-data/backend/showstart-bi-search/hot-keys,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+701,/center-data/backend/showstart-bi-behavior/events,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+702,/center-data/backend/showstart-bi-behavior/trend,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+703,/center-data/backend/showstart-bi-behavior/sources,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+704,/center-data/backend/showstart-bi-behavior/groups,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+705,/center-data/backend/showstart-bi-behavior/event-options,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+706,/center-data/backend/showstart-bi-behavior/versions,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+707,/center-data/backend/showstart-bi-audience/users,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+708,/center-data/backend/showstart-bi-audience/activity-summary,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+709,/center-data/backend/showstart-bi-audience/activity-users,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+710,/center-data/backend/showstart-bi-audience/fans,1,秀动 BI 原生迁移只读查询,2026-09-17 20:52:57,2026-09-17 20:52:57
+711,/center-data/backend/showstart-operation/standby/activities,1,秀动运营 standby activities,2026-09-17 22:15:17,2026-09-17 22:15:17
+712,/center-data/backend/showstart-operation/standby/summary,1,秀动运营 standby summary,2026-09-17 22:15:17,2026-09-17 22:15:17
+713,/center-data/backend/showstart-operation/standby/trend,1,秀动运营 standby trend,2026-09-17 22:15:17,2026-09-17 22:15:17
+714,/center-data/backend/showstart-operation/standby/export,1,秀动运营 standby export,2026-09-17 22:15:17,2026-09-17 22:15:17
+715,/center-data/backend/showstart-operation/consign/activities,1,秀动运营 consign activities,2026-09-17 22:15:17,2026-09-17 22:15:17
+716,/center-data/backend/showstart-operation/consign/summary,1,秀动运营 consign summary,2026-09-17 22:15:17,2026-09-17 22:15:17
+717,/center-data/backend/showstart-operation/consign/trend,1,秀动运营 consign trend,2026-09-17 22:15:17,2026-09-17 22:15:17
+718,/center-data/backend/showstart-operation/consign/export,1,秀动运营 consign export,2026-09-17 22:15:17,2026-09-17 22:15:17
+719,/center-data/backend/showstart-operation/pre-order/activities,1,秀动运营 pre-order activities,2026-09-17 22:15:17,2026-09-17 22:15:17
+720,/center-data/backend/showstart-operation/pre-order/summary,1,秀动运营 pre-order summary,2026-09-17 22:15:17,2026-09-17 22:15:17
+721,/center-data/backend/showstart-operation/pre-order/points,1,秀动运营 pre-order points,2026-09-17 22:15:17,2026-09-17 22:15:17
+722,/center-data/backend/showstart-operation/pre-order/funnel,1,秀动运营 pre-order funnel,2026-09-17 22:15:17,2026-09-17 22:15:17
+723,/center-data/backend/showstart-operation/watch-together/activities,1,秀动运营 watch-together activities,2026-09-17 22:15:17,2026-09-17 22:15:17
+724,/center-data/backend/showstart-operation/watch-together/summary,1,秀动运营 watch-together summary,2026-09-17 22:15:17,2026-09-17 22:15:17
+725,/center-data/backend/showstart-operation/watch-together/behavior-summary,1,秀动运营 watch-together behavior-summary,2026-09-17 22:15:17,2026-09-17 22:15:17
+726,/center-data/backend/showstart-operation/watch-together/trend,1,秀动运营 watch-together trend,2026-09-17 22:15:17,2026-09-17 22:15:17
+727,/center-data/backend/showstart-operation/watch-together/versions,1,秀动运营 watch-together versions,2026-09-17 22:15:17,2026-09-17 22:15:17
+728,/center-data/backend/showstart-operation/service-fee/summary,1,秀动运营 service-fee summary,2026-09-17 22:15:17,2026-09-17 22:15:17
+729,/center-data/backend/showstart-operation/service-fee/trend,1,秀动运营 service-fee trend,2026-09-17 22:15:17,2026-09-17 22:15:17
+730,/center-data/backend/showstart-operation/service-fee/details,1,秀动运营 service-fee details,2026-09-17 22:15:17,2026-09-17 22:15:17
+731,/center-data/backend/showstart-operation/service-fee/options,1,秀动运营 service-fee options,2026-09-17 22:15:17,2026-09-17 22:15:17
+732,/center-data/backend/showstart-operation/annual/data,1,秀动运营 annual data,2026-09-17 22:15:17,2026-09-17 22:15:17
+733,/center-data/backend/showstart-operation/annual/options,1,秀动运营 annual options,2026-09-17 22:15:17,2026-09-17 22:15:17
+734,/center-data/backend/showstart-operation/exposure/investment,1,秀动运营 exposure investment,2026-09-17 23:31:51,2026-09-17 23:31:51
+735,/center-data/backend/showstart-operation/exposure/details,1,秀动运营 exposure details,2026-09-17 23:31:51,2026-09-17 23:31:51
+736,/center-data/backend/showstart-operation/exposure/orders,1,秀动运营 exposure orders,2026-09-17 23:31:51,2026-09-17 23:31:51
+737,/center-data/backend/showstart-operation/exposure/options,1,秀动运营 exposure options,2026-09-17 23:31:51,2026-09-17 23:31:51
+738,/center-data/backend/showstart-operation/venue-map/data,1,秀动运营 venue-map data,2026-09-17 23:31:51,2026-09-17 23:31:51
+739,/center-data/backend/showstart-operation/venue-map/options,1,秀动运营 venue-map options,2026-09-17 23:31:51,2026-09-17 23:31:51
+740,/center-data/backend/showstart-operation/exposure/order-trend,1,秀动运营每日销售,2026-09-17 23:34:53,2026-09-17 23:34:53

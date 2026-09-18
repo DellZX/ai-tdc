@@ -11,10 +11,10 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.ToolExecutionProperties;
-import com.aitdc.runtime.chat.ToolCallbackEventWrapper;
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.Skill;
 import com.aitdc.model.ToolCallRecord;
@@ -44,6 +44,7 @@ public class ChatRuntimeExecutor {
     private final ToolExecutionProperties toolProperties;
     private final ToolConcurrencyLimiter toolConcurrencyLimiter;
     private final SkillService skillService;
+    private final SubagentControlService subagentControlService;
 
     public ChatRuntimeExecutor(ChatClient chatClient,
                                ChatSystemPromptService chatSystemPromptService,
@@ -52,7 +53,8 @@ public class ChatRuntimeExecutor {
                                McpToolLogService mcpToolLogService,
                                ToolExecutionProperties toolProperties,
                                ToolConcurrencyLimiter toolConcurrencyLimiter,
-                               SkillService skillService) {
+                               SkillService skillService,
+                               SubagentControlService subagentControlService) {
         this.chatClient = chatClient;
         this.chatSystemPromptService = chatSystemPromptService;
         this.chatToolRegistry = chatToolRegistry;
@@ -61,13 +63,14 @@ public class ChatRuntimeExecutor {
         this.toolProperties = toolProperties;
         this.toolConcurrencyLimiter = toolConcurrencyLimiter;
         this.skillService = skillService;
+        this.subagentControlService = subagentControlService;
     }
 
     public PreparedChatRuntime prepare(ChatExecutionRequest request, Sinks.Many<String> sink) {
         ChatRuntimePreset preset = request.preset() != null ? request.preset() : ChatRuntimePreset.standard();
         List<Message> messages = buildMessages(request.history(), request.historySummary(),
             request.message(), request.userId(), preset, request.skill(), request.pageRoute());
-        List<ToolCallbackEventWrapper> wrappedTools = buildWrappedTools(request, preset, sink);
+        List<ToolCallback> wrappedTools = buildWrappedTools(request, preset, sink);
         return new PreparedChatRuntime(preset, messages, wrappedTools);
     }
 
@@ -86,10 +89,13 @@ public class ChatRuntimeExecutor {
         return new ChatBlockingExecutionResult(content, records, metrics);
     }
 
-    public List<ToolCallRecord> collectToolCallRecords(List<ToolCallbackEventWrapper> wrappers) {
+    public List<ToolCallRecord> collectToolCallRecords(List<ToolCallback> tools) {
         List<ToolCallRecord> records = new ArrayList<>();
-        for (ToolCallbackEventWrapper wrapper : wrappers) {
-            records.addAll(wrapper.getToolCallRecords());
+        for (ToolCallback tool : tools) {
+            // 只有主 agent 的包装器持有调用记录；子 agent 编排工具自身不产生记录（子 agent 的工具记录在各自 wrapper 内）
+            if (tool instanceof ToolCallbackEventWrapper wrapper) {
+                records.addAll(wrapper.getToolCallRecords());
+            }
         }
         return records;
     }
@@ -199,13 +205,14 @@ public class ChatRuntimeExecutor {
         return ctx.toString();
     }
 
-    private List<ToolCallbackEventWrapper> buildWrappedTools(ChatExecutionRequest request,
+    private List<ToolCallback> buildWrappedTools(ChatExecutionRequest request,
                                                              ChatRuntimePreset preset,
                                                              Sinks.Many<String> sink) {
-        List<ToolCallbackEventWrapper> wrappedTools = new ArrayList<>();
+        List<ToolCallback> wrappedTools = new ArrayList<>();
         // 每轮共享一个调用计数器：所有 wrapper 自增同一份，支撑单轮工具调用数软/硬上限治理
         java.util.concurrent.atomic.AtomicInteger turnCallCount = new java.util.concurrent.atomic.AtomicInteger();
-        for (var callback : chatToolRegistry.resolveTools(request.authentication(), preset)) {
+        List<ToolCallback> resolved = chatToolRegistry.resolveTools(request.authentication(), preset);
+        for (var callback : resolved) {
             wrappedTools.add(new ToolCallbackEventWrapper(
                 callback,
                 sink,
@@ -222,6 +229,49 @@ public class ChatRuntimeExecutor {
                 request.userId()
             ));
         }
+
+        // agent-as-tool：子 agent 编排工具挂进主 agent 工具列表，是否派生由模型自主判断。
+        // 无可用工具的会话（空工具集）派子 agent 没有意义，不挂载
+        if (!resolved.isEmpty()) {
+            wrappedTools.add(buildSubagentDispatchTool(request, sink, resolved));
+        }
         return wrappedTools;
+    }
+
+    /**
+     * 构建子 agent 编排工具：携带本轮的会话/认证上下文与 SSE 管道，
+     * 子 agent 的工具与主 agent 同源（主轮已解析的工具集合），但走独立的包装器（agentId + 独立调用上限）。
+     */
+    private SubagentDispatchTool buildSubagentDispatchTool(ChatExecutionRequest request,
+                                                           Sinks.Many<String> sink,
+                                                           List<ToolCallback> rawTools) {
+        return new SubagentDispatchTool(
+            chatClient,
+            toolProperties,
+            subagentControlService,
+            rawTools,
+            // 子 agent 工具包装器工厂：与主 agent 共用依赖，但带 agentId（事件归卡）与独立调用上限
+            (delegate, agentId, subCallCounter) -> new ToolCallbackEventWrapper(
+                delegate,
+                sink,
+                OBJECT_MAPPER,
+                sessionEventService,
+                mcpToolLogService,
+                toolProperties,
+                toolConcurrencyLimiter,
+                subagentControlService,
+                subCallCounter,
+                agentId,
+                toolProperties.getSubagentMaxToolCalls(),
+                request.sessionId(),
+                request.turnId(),
+                request.token(),
+                request.userEmail(),
+                request.userId()
+            ),
+            request.sessionId(),
+            request.turnId(),
+            sink
+        );
     }
 }

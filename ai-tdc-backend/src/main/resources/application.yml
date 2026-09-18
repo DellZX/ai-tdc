@@ -95,6 +95,12 @@ ai:
       tool-call-warn-threshold: 30
       # 单轮对话工具调用数硬上限:超过后拒绝执行并强制模型基于已有结果收尾(0=不限制)
       max-tool-calls-per-turn: 40
+      # 子 agent(agent-as-tool)治理:单轮允许派生的子任务数上限
+      max-subagents-per-turn: 4
+      # 单个子 agent 的工具调用次数上限(与主 agent 的硬上限分开计数,0=不限制)
+      subagent-max-tool-calls: 20
+      # 子 agent 编排工具整体超时(毫秒):等全部并行子 agent 跑完,远超普通工具 30s
+      subagent-timeout-ms: 600000
       # Hybrid 分层挂载:直接挂载真实 schema 的高频工具白名单(工具名 = @Tool 方法名)。
       # 白名单内工具模型可原生调用(省一轮 search_tools 交互);其余工具走元工具检索。
       # 注意:webSearch/searchTables/listDbTables/describeTable/queryDb 为深度思考(deep-research)专用,

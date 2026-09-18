@@ -19,8 +19,8 @@ import picocli.CommandLine;
  * 若首个参数为已知 CLI 命令，则以无 Web 方式启动 Spring 上下文并执行命令后退出；
  * 否则按常规方式启动内嵌 Web 服务器。</p>
  *
- * <p>Integrates Spring Boot 4.0, Spring AI 2.0 (MCP server/client + OpenAI model),
- * LangChain4j, and LangGraph4j for multi-agent orchestration.</p>
+ * <p>Integrates Spring Boot 4.0, Spring AI 2.0 (MCP server/client + OpenAI model)
+ * and LangChain4j.</p>
  *
  * @author ai-tdc
  * @date 2026-07-03
