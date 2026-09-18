@@ -6,10 +6,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.mapper.ChatHistoryMapper;
@@ -61,6 +63,9 @@ public class DailyReflectionService {
     /** AI 生成草稿的作者名 */
     private static final String DRAFT_AUTHOR = "AI 自省";
 
+    /** 手动自省执行标志：异步执行期间再点直接拒绝，防止重复跑 */
+    private final AtomicBoolean manualReflecting = new AtomicBoolean(false);
+
     private final ChatHistoryMapper chatHistoryMapper;
     private final ReflectionReportMapper reflectionReportMapper;
     private final McpToolLogService mcpToolLogService;
@@ -70,13 +75,17 @@ public class DailyReflectionService {
     private final FeishuService feishuService;
     private final ObjectMapper objectMapper;
 
+    /** Spring 管理的调度线程池（复用 @Scheduled 的 taskScheduler，不自建线程池） */
+    private final ThreadPoolTaskScheduler taskScheduler;
+
     public DailyReflectionService(ChatHistoryMapper chatHistoryMapper,
                                   ReflectionReportMapper reflectionReportMapper,
                                   McpToolLogService mcpToolLogService,
                                   SkillService skillService,
                                   AgentMemoryService agentMemoryService,
                                   ChatClient chatClient,
-                                  FeishuService feishuService) {
+                                  FeishuService feishuService,
+                                  ThreadPoolTaskScheduler taskScheduler) {
         this.chatHistoryMapper = chatHistoryMapper;
         this.reflectionReportMapper = reflectionReportMapper;
         this.mcpToolLogService = mcpToolLogService;
@@ -84,6 +93,7 @@ public class DailyReflectionService {
         this.agentMemoryService = agentMemoryService;
         this.chatClient = chatClient;
         this.feishuService = feishuService;
+        this.taskScheduler = taskScheduler;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -93,9 +103,28 @@ public class DailyReflectionService {
         return reflect(dataDate, dataDate.atStartOfDay(), LocalDate.now().atStartOfDay());
     }
 
-    /** 手动触发自省（管理接口）：与定时同口径总结昨天，同日期报告覆盖更新 */
+    /**
+     * 手动触发自省（管理接口）：提交后台异步执行，立即返回，不等 LLM 结果。
+     * 与定时同口径总结昨天，同日期报告覆盖更新；跑完后落库并推送飞书。
+     */
     public String runManualReflection() {
-        return runDailyReflection();
+        // CAS 抢占执行标志，正在跑时再点直接拒绝
+        if (!manualReflecting.compareAndSet(false, true)) {
+            return "已有自省任务在执行中，请稍后再试";
+        }
+
+        taskScheduler.execute(() -> {
+            try {
+                String result = runDailyReflection();
+                log.info("manual reflection finished, result={}", result);
+            } catch (Exception e) {
+                // 后台执行失败不抛给调度线程，只记日志（飞书不会推送，可通过再点一次重试）
+                log.error("manual reflection failed", e);
+            } finally {
+                manualReflecting.set(false);
+            }
+        });
+        return "自省任务已开始，完成后将更新报告列表并推送飞书";
     }
 
     /** 最近 N 天自省报告（管理页展示） */
