@@ -89,12 +89,26 @@ public class TableMetaSyncService {
                 + (lastError.isBlank() ? "" : "，最近错误: " + lastError);
     }
 
-    /** 同步主流程：拉取全部业务表（增量模式跳过已有元数据的）→ 分批 LLM 生成 → 向量入库 */
+    /** 同步主流程：拉取业务表（增量模式跳过已有元数据的）→ 分批 LLM 生成 → 向量入库 */
     private void syncAll(boolean missingOnly) {
         try {
+            // 增量模式：先为"有描述但缺向量"的表补齐 embedding（手工灌入审查过的表）。
+            // 只写向量不覆盖描述，不调 LLM、不查 ClickHouse——跨库只读权限未开时也能补
+            int filled = missingOnly ? fillMissingEmbeddings() : 0;
+
             List<Map<String, Object>> tables = loadAllTables();
 
-            // 增量模式：只保留 PG 中尚无元数据的表，避免重复调 LLM 覆盖已校对的数据
+            // 表级白名单生效时只同步对 AI 开放的表：
+            // 管理员从 ai_td_table_meta 删除/关闭的表不会被同步任务重新灌回（新行默认开放，属高危）
+            if (tableMetaStore.whitelistActive()) {
+                java.util.Set<String> whitelist = tableMetaStore.whitelistedTables();
+                tables = tables.stream()
+                        .filter(t -> whitelist.contains(
+                                String.valueOf(t.get("database")) + "." + t.get("name")))
+                        .toList();
+            }
+
+            // 增量模式：只保留 PG 中尚无元数据（或缺向量）的表，避免重复调 LLM 覆盖已校对的数据
             if (missingOnly) {
                 java.util.Set<String> existing = tableMetaStore.existingKeys();
                 tables = tables.stream()
@@ -102,8 +116,9 @@ public class TableMetaSyncService {
                         .toList();
             }
 
-            total = tables.size();
-            processed.set(0);
+            // 统计口径：补向量张数（仅增量模式有）+ 本轮 LLM 处理表数
+            total = filled + tables.size();
+            processed.set(filled);
             failed.set(0);
 
             for (int i = 0; i < tables.size(); i += BATCH_SIZE) {
@@ -117,6 +132,34 @@ public class TableMetaSyncService {
         } finally {
             running.set(false);
         }
+    }
+
+    /**
+     * 为"有描述但缺向量"的表补齐 embedding（手工灌入/审查过的表）。
+     * 只写 embedding 不覆盖其他字段，不调 LLM、不查 ClickHouse；返回补齐张数（不计入 processed）。
+     */
+    private int fillMissingEmbeddings() {
+        List<Map<String, Object>> rows = tableMetaStore.rowsWithoutEmbedding();
+        if (rows.isEmpty()) {
+            return 0;
+        }
+        log.info("[TableMetaSync] 补向量：{} 张表缺 embedding，仅生成向量不覆盖描述", rows.size());
+        for (Map<String, Object> row : rows) {
+            String database = String.valueOf(row.get("database_name"));
+            String table = String.valueOf(row.get("table_name"));
+            try {
+                String text = buildEmbeddingText(database, table,
+                        String.valueOf(row.get("table_comment")),
+                        String.valueOf(row.get("business_domain")),
+                        String.valueOf(row.get("keywords")),
+                        String.valueOf(row.get("columns_json")));
+                tableMetaStore.updateEmbedding(database, table, embeddingModel.embed(text));
+            } catch (Exception e) {
+                lastError = database + "." + table + ": " + e.getMessage();
+                log.warn("[TableMetaSync] 补向量失败 {}.{}: {}", database, table, e.getMessage());
+            }
+        }
+        return rows.size();
     }
 
     /** 读取两个库的全部业务表（过滤 ClickHouse 内部表），带行数与列结构 */

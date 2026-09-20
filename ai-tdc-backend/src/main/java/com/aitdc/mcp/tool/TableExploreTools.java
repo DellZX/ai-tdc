@@ -49,11 +49,14 @@ public class TableExploreTools extends LocalToolSupport {
         return run("searchTables", "query=" + query, () -> tableMetaStore.searchAsText(query, 5));
     }
 
-    @Tool(description = "列出指定 ClickHouse 库的数据表清单。database 可选 view_data（主查询库，"
-            + "含播放日志/榜单/粉丝/演出/抖音监控等业务表）或 center_data（业务明细库，"
-            + "含 DMH 版权结算/歌曲清单/专辑等表），默认 view_data。")
+    @Tool(description = "列出对 AI 开放的数据表清单（白名单表）。database 可选 view_data（主查询库，"
+            + "含播放日志/榜单/粉丝/演出/抖音监控等业务表）、center_data（DMH 版权结算/歌曲清单等）、"
+            + "showstart_data / activitycenter / usercenter / ordercenter（秀动演出业务）、"
+            + "online（推送数据）、short_url（短链日志），默认 view_data。"
+            + "清单外的表未对 AI 开放，不可查询。")
     public String listDbTables(
-            @ToolParam(description = "库名：view_data 或 center_data，默认 view_data", required = false)
+            @ToolParam(description = "库名：view_data / center_data / showstart_data / activitycenter / "
+                    + "usercenter / ordercenter / online / short_url，默认 view_data", required = false)
             String database) {
         return run("listDbTables", "database=" + database, () -> {
             String resolved = dbQueryTools.resolveDatabase(database);
@@ -62,9 +65,24 @@ public class TableExploreTools extends LocalToolSupport {
                     "SELECT name, comment, total_rows FROM system.tables "
                             + "WHERE database = ? AND name NOT LIKE '.inner%' ORDER BY name", resolved);
 
-            StringBuilder sb = new StringBuilder("库 ").append(resolved).append(" 共有 ")
-                    .append(rows.size()).append(" 张表：\n");
-            for (Map<String, Object> row : rows) {
+            // 表级白名单：元数据已同步时只展示对 AI 开放的表
+            boolean whitelistActive = tableMetaStore.whitelistActive();
+            java.util.Set<String> whitelist = whitelistActive ? tableMetaStore.whitelistedTables() : null;
+            List<Map<String, Object>> visible = rows;
+            if (whitelist != null) {
+                final String db = resolved;
+                visible = rows.stream()
+                        .filter(r -> whitelist.contains((db + "." + r.get("name")).toLowerCase()))
+                        .toList();
+            }
+
+            StringBuilder sb = new StringBuilder("库 ").append(resolved).append(" 对 AI 开放的表共 ")
+                    .append(visible.size()).append(" 张");
+            if (whitelist != null && visible.size() < rows.size()) {
+                sb.append("（全库 ").append(rows.size()).append(" 张，其余未开放）");
+            }
+            sb.append("：\n");
+            for (Map<String, Object> row : visible) {
                 sb.append("- ").append(row.get("name"));
                 Object comment = row.get("comment");
                 if (comment != null && !comment.toString().isBlank()) {
@@ -80,14 +98,25 @@ public class TableExploreTools extends LocalToolSupport {
         });
     }
 
-    @Tool(description = "查看某张表的列结构（列名/类型/注释）。database 可选 view_data / center_data，"
-            + "默认 view_data。确定相关表后先用它了解怎么查，再写 SELECT 语句用 queryDb 执行。")
+    @Tool(description = "查看某张表的列结构（列名/类型/注释），仅支持白名单内的表。database 可选 "
+            + "view_data / center_data / showstart_data / activitycenter / usercenter / ordercenter / "
+            + "online / short_url，默认 view_data。确定相关表后先用它了解怎么查，"
+            + "再写 SELECT 语句用 queryDb 执行。")
     public String describeTable(
             @ToolParam(description = "表名，如 dmh_taihe_track_list") String tableName,
-            @ToolParam(description = "库名：view_data 或 center_data，默认 view_data", required = false)
+            @ToolParam(description = "库名：view_data / center_data / showstart_data / activitycenter / "
+                    + "usercenter / ordercenter / online / short_url，默认 view_data", required = false)
             String database) {
         return run("describeTable", "table=" + tableName + ", database=" + database, () -> {
             String resolved = dbQueryTools.resolveDatabase(database);
+
+            // 表级白名单：未开放的表直接拒绝，不暴露其存在与结构
+            if (tableMetaStore.whitelistActive() && !tableMetaStore.isWhitelisted(resolved, tableName)) {
+                return "表 " + resolved + "." + tableName + " 不在 AI 授权表清单（白名单）内，禁止查看。"
+                        + "请改用 searchTables 或 listDbTables 从已开放的表中选择；"
+                        + "如确认业务上需要该表，请联系管理员开放。";
+            }
+
             List<Map<String, Object>> rows = dbQueryTools.jdbcTemplate().queryForList(
                     "SELECT name, type, comment FROM system.columns "
                             + "WHERE database = ? AND table = ? ORDER BY position", resolved, tableName);

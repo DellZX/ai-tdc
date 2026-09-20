@@ -12,8 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.service.mcp.McpToolLogService;
-import com.zaxxer.hikari.HikariConfig;
-import com.zaxxer.hikari.HikariDataSource;
+import com.clickhouse.jdbc.ClickHouseDataSource;
 
 /**
  * 数据库直查工具（深度思考专用，ClickHouse 只读）。
@@ -28,8 +27,11 @@ import com.zaxxer.hikari.HikariDataSource;
  * <ol>
  *   <li>SQL 守卫（应用层）：仅允许单条 SELECT/WITH 语句，黑名单关键词拦截写操作，
  *       无 LIMIT 时强制包一层子查询限行，库前缀白名单校验；</li>
+ *   <li>表级白名单：FROM/JOIN 引用的物理表必须在 ai_td_table_meta 的白名单内
+ *       （whitelisted=true，60 秒缓存；可用 ai.tdc.dbquery.table-whitelist-enabled 关闭），
+ *       表探索工具（searchTables/listDbTables/describeTable）同一套白名单；</li>
  *   <li>执行约束：maxRows 截断 + queryTimeout 超时；</li>
- *   <li>审计：每次查询通过 {@link LocalToolSupport#run} 全量落 tool 日志表。</li>
+ *   <li>审计：每次查询通过 {@link LocalToolSupport#run} 全量落 tool 日志表，白名单拒绝可追溯。</li>
  * </ol>
  * 数据库层兜底依赖只读账号（当前沿用 center-data 现有账号，后续替换为 AI 专用只读账号）。</p>
  *
@@ -56,6 +58,18 @@ public class DbQueryTools extends LocalToolSupport {
             "\\b(FROM|JOIN)\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*\\.",
             Pattern.CASE_INSENSITIVE);
 
+    /** FROM/JOIN 后的表引用：捕获组 2 为可选库前缀、捕获组 3 为表名，兼容反引号包裹（表级白名单校验用） */
+    private static final Pattern TABLE_REF = Pattern.compile(
+            "\\b(FROM|JOIN)\\s+`?(?:([a-zA-Z_][a-zA-Z0-9_]*)`?\\s*\\.\\s*)?`?([a-zA-Z_][a-zA-Z0-9_]*)`?",
+            Pattern.CASE_INSENSITIVE);
+
+    /** CTE 别名定义（WITH a AS (...)、, b AS (...)）：表级校验时需排除，别名不是物理表 */
+    private static final Pattern CTE_ALIAS = Pattern.compile(
+            "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\s+AS\\s*\\(", Pattern.CASE_INSENSITIVE);
+
+    /** 字符串字面量（含 '' 转义）：表名解析前先抹掉，避免 SQL 字符串里的内容被误识别为表 */
+    private static final Pattern STRING_LITERAL = Pattern.compile("'(?:[^']|'')*'");
+
     private final String url;
     private final String username;
     private final String password;
@@ -63,8 +77,15 @@ public class DbQueryTools extends LocalToolSupport {
     private final int timeoutSeconds;
     private final List<String> allowedDatabases;
 
-    /** 独立连接池：不与主数据源耦合，懒加载，配置错误不影响其他工具 */
-    private volatile HikariDataSource dataSource;
+    /** 表级白名单开关：开启后仅允许查询 ai_td_table_meta 中 whitelisted=true 的表 */
+    private final boolean tableWhitelistEnabled;
+
+    /** 表元数据仓库：提供白名单集合（60 秒缓存） */
+    private final com.aitdc.rag.TableMetaStore tableMetaStore;
+
+    /** 独立数据源：不与主数据源耦合，懒加载。用驱动自带 ClickHouseDataSource 而非 HikariCP，
+     * 因 Hikari 建连时无条件调 setReadOnly()，驱动实现会改会话设置，被只读账号（readonly profile）拒绝导致连接池初始化失败 */
+    private volatile ClickHouseDataSource dataSource;
 
     public DbQueryTools(McpToolLogService mcpToolLogService,
                         @Value("${ai.tdc.dbquery.url:}") String url,
@@ -73,7 +94,9 @@ public class DbQueryTools extends LocalToolSupport {
                         @Value("${ai.tdc.dbquery.max-rows:200}") int maxRows,
                         @Value("${ai.tdc.dbquery.timeout-seconds:30}") int timeoutSeconds,
                         @Value("${ai.tdc.dbquery.allowed-databases:view_data,center_data}")
-                        String allowedDatabases) {
+                        String allowedDatabases,
+                        @Value("${ai.tdc.dbquery.table-whitelist-enabled:true}") boolean tableWhitelistEnabled,
+                        com.aitdc.rag.TableMetaStore tableMetaStore) {
         super(mcpToolLogService);
         this.url = url;
         this.username = username;
@@ -81,10 +104,16 @@ public class DbQueryTools extends LocalToolSupport {
         this.maxRows = maxRows;
         this.timeoutSeconds = timeoutSeconds;
         this.allowedDatabases = List.of(allowedDatabases.split("\\s*,\\s*"));
+        this.tableWhitelistEnabled = tableWhitelistEnabled;
+        this.tableMetaStore = tableMetaStore;
     }
 
     @Tool(description = "在 ClickHouse 上执行只读 SELECT 查询（深度思考模式专用）。"
-            + "可用库：view_data（播放日志/榜单/粉丝/演出/抖音监控等）、center_data（DMH 版权结算/歌曲清单/专辑等），"
+            + "仅允许查询对 AI 开放的白名单表，可用 searchTables 检索或 listDbTables 查看开放清单；"
+            + "若 SQL 中引用了未开放的表会被拒绝，此时应换用已开放的表，不要变造表名硬凑。"
+            + "可用库（center-data 后端在用的全部库）：view_data（播放日志/榜单/粉丝/演出/抖音监控等）、"
+            + "center_data（DMH 版权结算/歌曲清单等）、showstart_data 与 activitycenter / usercenter / ordercenter"
+            + "（秀动演出业务）、online（推送数据）、short_url（短链日志），"
             + "跨库用全限定表名，如 SELECT ... FROM center_data.dmh_taihe_track_list。"
             + "要求：先用 searchTables 定位相关表、describeTable 了解列结构后再写 SQL；"
             + "只支持单条 SELECT/WITH 语句，写操作会被拒绝；返回行数有上限（超限自动截断）。"
@@ -166,19 +195,13 @@ public class DbQueryTools extends LocalToolSupport {
         if (dataSource == null) {
             synchronized (this) {
                 if (dataSource == null) {
-                    HikariConfig config = new HikariConfig();
-                    config.setJdbcUrl(url);
-                    config.setUsername(username);
-                    config.setPassword(password);
-                    config.setMaximumPoolSize(4);
-                    config.setMinimumIdle(0);
-                    config.setIdleTimeout(600000);
-                    config.setConnectionTimeout(10000);
-                    config.setPoolName("ai-tdc-dbquery");
+                    java.util.Properties props = new java.util.Properties();
+                    props.setProperty("user", username);
+                    props.setProperty("password", password);
                     try {
-                        dataSource = new HikariDataSource(config);
-                    } catch (Exception e) {
-                        throw new IllegalStateException("ClickHouse 连接池初始化失败：" + e.getMessage(), e);
+                        dataSource = new ClickHouseDataSource(url, props);
+                    } catch (java.sql.SQLException e) {
+                        throw new IllegalStateException("ClickHouse 数据源创建失败（检查 url/账号配置）：" + e.getMessage(), e);
                     }
                 }
             }
@@ -225,10 +248,59 @@ public class DbQueryTools extends LocalToolSupport {
             }
         }
 
+        // 表级白名单校验：FROM/JOIN 引用的所有物理表必须在 AI 授权清单内
+        // （覆盖无库前缀/反引号包裹/子查询内的表；CTE 别名不是物理表，先收集再排除）
+        if (tableWhitelistEnabled && tableMetaStore.whitelistActive()) {
+            java.util.Set<String> cteNames = extractCteNames(trimmed);
+            for (String[] ref : extractTableRefs(trimmed)) {
+                String table = ref[1];
+                if (cteNames.contains(table.toLowerCase())) {
+                    continue;
+                }
+                String db = resolveDatabase(ref[0]);
+                if (!tableMetaStore.isWhitelisted(db, table)) {
+                    throw new IllegalArgumentException("表 " + db + "." + table
+                            + " 不在 AI 授权表清单（白名单）内，禁止查询。"
+                            + "请用 searchTables/listDbTables 重新选择已开放的表，不要变造表名硬凑；"
+                            + "如确认业务上需要该表，请联系管理员开放。");
+                }
+            }
+        }
+
         // 已带 LIMIT 则原样执行；否则包子查询限行（子查询方式对 UNION/ORDER BY 场景最稳）
         if (HAS_LIMIT.matcher(trimmed).find()) {
             return trimmed;
         }
         return "SELECT * FROM (" + trimmed + ") AS _guarded LIMIT " + maxRows;
+    }
+
+    /**
+     * 提取 SQL 中 FROM/JOIN 引用的表（[可选库前缀, 表名]）。
+     * 先抹掉字符串字面量再匹配，避免 SQL 字符串常量里的内容被误识别为表。
+     * 包级可见，便于单元测试。
+     */
+    static List<String[]> extractTableRefs(String sql) {
+        String stripped = STRING_LITERAL.matcher(sql).replaceAll("''");
+        List<String[]> refs = new java.util.ArrayList<>();
+        Matcher m = TABLE_REF.matcher(stripped);
+        while (m.find()) {
+            refs.add(new String[] {m.group(2), m.group(3)});
+        }
+        return refs;
+    }
+
+    /**
+     * 收集 CTE 别名集合（WITH a AS (...), b AS (...)），小写返回。
+     * SELECT 列表中 "expr AS alias" 的别名后跟逗号/换行而非左括号，不会被此模式误匹配。
+     * 包级可见，便于单元测试。
+     */
+    static java.util.Set<String> extractCteNames(String sql) {
+        String stripped = STRING_LITERAL.matcher(sql).replaceAll("''");
+        java.util.Set<String> names = new java.util.HashSet<>();
+        Matcher m = CTE_ALIAS.matcher(stripped);
+        while (m.find()) {
+            names.add(m.group(1).toLowerCase());
+        }
+        return names;
     }
 }

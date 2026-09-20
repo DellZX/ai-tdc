@@ -63,6 +63,12 @@ public class TableMetaStore {
                 "CREATE INDEX IF NOT EXISTS idx_table_meta_embedding "
                     + "ON ai_td_table_meta USING hnsw (embedding vector_cosine_ops)"
             );
+            // 表级白名单标志：TRUE=对 AI 开放（可见可查）。存量表默认 TRUE 保证平滑上线，
+            // 治理方式为管理员按表 UPDATE 为 FALSE（60 秒内自动生效，无需重启）
+            jdbcTemplate.execute(
+                "ALTER TABLE ai_td_table_meta "
+                    + "ADD COLUMN IF NOT EXISTS whitelisted BOOLEAN NOT NULL DEFAULT TRUE"
+            );
             log.info("[TableMetaStore] 表元数据仓库就绪（ai_td_table_meta）");
         } catch (Exception e) {
             log.warn("[TableMetaStore] 元数据表初始化失败: {}", e.getMessage());
@@ -81,6 +87,9 @@ public class TableMetaStore {
 
     /**
      * 新增或更新一张表的元数据（UPSERT，按 库名+表名 唯一键）。
+     *
+     * <p>注意：不写 whitelisted 列——新表走列默认值 TRUE（开放），存量表冲突更新时
+     * 不覆盖管理员手工关闭的白名单标志。</p>
      */
     public void upsert(String database, String table, String comment, String domain, String keywords,
                        boolean bigTable, String bigHint, String columnsJson, long totalRows, float[] embedding) {
@@ -115,7 +124,7 @@ public class TableMetaStore {
             "SELECT database_name, table_name, table_comment, business_domain, keywords, "
                 + "is_big_table, big_table_hint, total_rows, "
                 + "(embedding::vector <=> ?::vector) AS distance "
-                + "FROM ai_td_table_meta WHERE embedding IS NOT NULL "
+                + "FROM ai_td_table_meta WHERE embedding IS NOT NULL AND whitelisted "
                 + "ORDER BY embedding::vector <=> ?::vector LIMIT ?",
             qv, qv, topK
         );
@@ -160,9 +169,81 @@ public class TableMetaStore {
         return c == null ? 0 : c;
     }
 
-    /** 已有元数据的表键集合（"库.表"），供增量同步时跳过 */
+    /** 已有元数据且向量已生成的表键集合（"库.表"），供增量同步时跳过；
+     * 缺向量的行（如手工灌入的白名单表）不算"已有"，增量同步会为它们补齐 embedding */
     public java.util.Set<String> existingKeys() {
         return new java.util.HashSet<>(jdbcTemplate.queryForList(
-                "SELECT database_name || '.' || table_name FROM ai_td_table_meta", String.class));
+                "SELECT database_name || '.' || table_name FROM ai_td_table_meta WHERE embedding IS NOT NULL", String.class));
+    }
+
+    /** 缺向量的元数据行（描述/关键词等字段已有），供"仅补向量"流程使用 */
+    public List<Map<String, Object>> rowsWithoutEmbedding() {
+        return jdbcTemplate.queryForList(
+            "SELECT database_name, table_name, table_comment, business_domain, keywords, columns_json "
+                + "FROM ai_td_table_meta WHERE embedding IS NULL");
+    }
+
+    /** 仅更新向量：不覆盖描述等人工校对字段 */
+    public void updateEmbedding(String database, String table, float[] embedding) {
+        jdbcTemplate.update(
+            "UPDATE ai_td_table_meta SET embedding = ?::vector, updated_at = CURRENT_TIMESTAMP "
+                + "WHERE database_name = ? AND table_name = ?",
+            embedding == null ? null : toPgVector(embedding), database, table);
+    }
+
+    /* ==================== 表级白名单（对 AI 开放的表） ==================== */
+
+    /** 白名单缓存刷新间隔：管理员在 PG 改标志后最多 60 秒生效，无需重启 */
+    private static final long WHITELIST_TTL_MS = 60_000L;
+
+    /** 白名单缓存（"库.表"小写键集合）与装载时间，volatile 保证跨线程可见 */
+    private volatile java.util.Set<String> whitelistCache = java.util.Set.of();
+    private volatile long whitelistLoadedAt;
+
+    /**
+     * 表白名单是否生效：元数据已有同步数据即生效。
+     * 元数据未同步时（空表）返回 false，调用方应放行，避免整库对 AI 不可见不可查。
+     */
+    public boolean whitelistActive() {
+        return count() > 0;
+    }
+
+    /**
+     * 带缓存读取白名单"库.表"键集合（小写）。
+     * 读取失败时返回 null 表示本轮放行（fail-open），不因元数据库抖动导致查询全拒。
+     */
+    public java.util.Set<String> whitelistedTables() {
+        long now = System.currentTimeMillis();
+        if (now - whitelistLoadedAt < WHITELIST_TTL_MS) {
+            return whitelistCache;
+        }
+        synchronized (this) {
+            if (System.currentTimeMillis() - whitelistLoadedAt < WHITELIST_TTL_MS) {
+                return whitelistCache;
+            }
+            try {
+                java.util.Set<String> loaded = new java.util.HashSet<>();
+                for (String key : jdbcTemplate.queryForList(
+                        "SELECT lower(database_name || '.' || table_name) FROM ai_td_table_meta WHERE whitelisted",
+                        String.class)) {
+                    loaded.add(key);
+                }
+                whitelistCache = loaded;
+                whitelistLoadedAt = System.currentTimeMillis();
+            } catch (Exception e) {
+                log.warn("[TableMetaStore] 读取表白名单失败，本轮放行: {}", e.getMessage());
+                return null;
+            }
+        }
+        return whitelistCache;
+    }
+
+    /** 指定表是否在白名单内；白名单未生效或读取失败时放行（fail-open） */
+    public boolean isWhitelisted(String database, String table) {
+        java.util.Set<String> whitelist = whitelistedTables();
+        if (whitelist == null) {
+            return true;
+        }
+        return whitelist.contains((database + "." + table).toLowerCase());
     }
 }
