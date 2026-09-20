@@ -131,6 +131,7 @@ runDefaultSuite / runClasspathSuite / runSuite
 | `RagEvalService.extractRetrievedFileNames` | [RagEvalService.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/eval/RagEvalService.java#L177-L191) | LinkedHashSet 去重保序 |
 | `RagEvalService.round4` | [RagEvalService.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/eval/RagEvalService.java#L221-L223) | 指标保留 4 位小数 |
 | `RagEvalReportComparator.resolveStatus` | [RagEvalReportComparator.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/eval/RagEvalReportComparator.java#L180-L196) | 五状态判定（阈值 0.1） |
+| `EvalSuiteSource` | [EvalSuiteSource.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/eval/support/EvalSuiteSource.java#L14-L15) | 用例集来源 record（`name` + `lines`），classpath/文件两种输入统一承载 |
 
 ## 四、数据模型 / 用例格式
 
@@ -236,6 +237,7 @@ RAG 报告 JSON：顶层为 `suiteName` / `generatedAt` / `totalCases` / `averag
 1. **环境锁定**：显式设置 `JAVA_HOME`（`.tools\jdk-25`）、`MAVEN_HOME`、`PATH`，避免会话里的 java/mvn 污染编译与运行结果
 2. **独立子进程打包**：用一个新的 `powershell.exe -NoProfile` 执行 `mvn -DskipTests -Dmaven.compiler.encoding=UTF-8 package`（`-SkipPackage` 可跳过），保证跑的是最新代码
 3. **`java -jar ... eval` 显式进入 CLI 模式**：参数含 `-Dspring.profiles.active=local` 与三个编码属性（`file/stdout/stderr.encoding=UTF-8`），第一个位置参数是 `eval`——这正是 [Application.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/Application.java#L54) 判定 CLI 模式的白名单命中点
+4. **残留参数说明**：第 3 步的 `-Dspring.profiles.active=local` 是 Nacos 时代多 profile 的遗留参数——项目已脱离 Nacos、application.yml 无任何 profile，该参数现为无效残留（无害），可随下次脚本清理移除。
 
 ### 5.3 CI：`.github/workflows/eval.yml`
 
@@ -243,14 +245,14 @@ RAG 报告 JSON：顶层为 `suiteName` / `generatedAt` / `totalCases` / `averag
 
 | 项 | 内容 |
 |----|------|
-| 触发 | `pull_request` → `main`/`develop`；`push` → `main`；均限定路径 `ai-tdc/ai-tdc-backend/**` |
+| 触发 | `pull_request` → `main`/`develop`；`push` → `main`；路径过滤为 `ai-tdc/ai-tdc-backend/**`（PR 触发额外包含 `.github/workflows/eval.yml` 自身） |
 | 环境 | ubuntu-latest + Temurin JDK 25 + Maven 仓库缓存（key 取 `pom.xml` hash） |
 | 构建 | `mvn -B -DskipTests compile` → `mvn -B -DskipTests package` |
 | 评测 | ① `eval --suite chat-smoke --limit 5 --offline` ② `eval --suite golden --limit 5 --offline` |
 | 基线对比 | 检查 `evals/baselines/golden-baseline.json` 是否存在，存在则加 `--baseline` 跑对比，否则跳过 |
 | 产物 | `actions/upload-artifact@v4` 上传 `evals/reports/*.json`，保留 14 天，`if: always()` |
 
-CI 只跑**离线 + limit 5**：既不需要模型密钥，也把耗时压到最低，定位是"关键用例别在 PR 阶段被改坏"的冒烟关卡。
+CI 只跑**离线 + limit 5**：既不需要模型密钥，也把耗时压到最低，定位是"关键用例别在 PR 阶段被改坏"的冒烟关卡。CI 命令同样带着 `-Dspring.profiles.active=local` 残留参数（同 §5.2 说明，无效但无害）。
 
 ## 六、值得学习的技术点
 

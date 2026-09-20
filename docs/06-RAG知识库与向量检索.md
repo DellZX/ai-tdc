@@ -52,7 +52,7 @@
 
 ### 2.1 上传入库（幂等）
 
-[`RagService.uploadDocumentToKb`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L200-L217) → [`uploadTextToKb`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L219-L247)：
+[`RagService.uploadDocumentToKb`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L201-L217) → [`uploadTextToKb`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L220-L247)：
 
 1. 按扩展名分流：`.pdf` 走 `PdfTextExtractor.extract`，提取为空直接返回友好提示（扫描件/加密 PDF）；
 2. 校验知识库存在，取 `effOwner`（知识库 owner 优先于上传者）；
@@ -62,7 +62,7 @@
 
 ### 2.2 检索（三段式 + 放大召回）
 
-[`RagService.retrieve`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L319-L378)：
+[`RagService.retrieve`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L329-L378)：
 
 ```
 ① embeddingModel.embed(query)               失败 → RagRetrievalResult.error("embedding_failed: ...")
@@ -81,32 +81,37 @@
 
 ### 2.3 可见性隔离
 
-[`RagService.retrieveForUser`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L384-L414)：
+[`RagService.retrieveForUser`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L390-L414)：
 逐 kbId 判断 `scope=public || ownerId==userId`，剔除不可见并打 warn；**全部不可见时返回空结果，而不是回退到全库检索**（防越权泄漏）。
 `ChatUserMessageService` 携带 userId 调用本方法，是唯一的线上入口（见 §2.5）。
 
 ### 2.4 表元数据同步（Vanna 的 DDL 训练阶段）
 
-[`TableMetaSyncService.startSync`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L71-L82) 异步执行 [`syncAll`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L92-L120)：
+[`TableMetaSyncService.startSync`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L76-L82) 异步执行 [`syncAll`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L93-L135)：
 
 ```
 ① AtomicBoolean.compareAndSet 防并发（重复触发直接返回 false）
-② loadAllTables：ClickHouse system.tables（view_data / center_data，过滤 .inner%）
-③ missingOnly=true 时用 existingKeys() 跳过已有元数据的表（增量、不覆盖人工校对）
-④ 每 8 张一批 processBatch：
+② missingOnly=true 时先 fillMissingEmbeddings：为"有描述但缺向量"的表仅补 embedding
+   （只写向量、不覆盖描述、不调 LLM、不查 ClickHouse）
+③ loadAllTables：ClickHouse system.tables（view_data / center_data，过滤 .inner%）
+④ 表级白名单生效（元数据非空）时只同步 whitelisted=true 的表——管理员删除/关闭的表不会被重新灌回
+⑤ missingOnly=true 时用 existingKeys() 跳过已有元数据的表（增量、不覆盖人工校对）
+⑥ 每 8 张一批 processBatch：
    loadColumns（system.columns IN 批量） → LLM 生成中文 JSON 数组 → 逐表 embedding → upsert
-⑤ 单批失败 log.warn 后继续；finally running.set(false)
+⑦ 单批失败 log.warn 后继续；finally running.set(false)
 ```
 
-- 大表阈值 `BIG_TABLE_ROWS = 50_000_000`：超过即 `is_big_table=true`，并强制补"必须先按时间列过滤"的提示（[`mergeBigHint`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L305-L309)）；
-- [`parseJsonArray`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L234-L260) 先剥 ` thinking…` 推理文本，再取 ```json 代码块，最后取第一个 `[` 到最后一个 `]`。
+- **增量补向量** [`fillMissingEmbeddings`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L141-L163)：服务于"手工灌入已审查描述的白名单表"场景——这类表只有描述没有向量。补向量走独立方法，**严禁并入全量 LLM 流程**（会覆盖人工校对结果）：只调 embedding 模型、只 UPDATE embedding 列，不触碰描述/关键词字段；
+- **表级白名单**（2026-09-20 上线）：`ai_td_table_meta.whitelisted` 列控制表对 AI 的可见性，同步 / 检索 / 表探索 / 直查全链路共用同一开关（详见 §4.3 与 09 篇 §7.4）；
+- 大表阈值 `BIG_TABLE_ROWS = 50_000_000`（[L43](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L43)）：超过即 `is_big_table=true`，并强制补"必须先按时间列过滤"的提示（[`mergeBigHint`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L349-L352)）；
+- [`parseJsonArray`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L278-L303) 先剥 `<think>…</think>` 推理文本，再取 ```json 代码块，最后取第一个 `[` 到最后一个 `]`。
 
 ### 2.5 RAG 注入对话
 
 ```
 POST /ai-tdc/chat/send  (ChatRequest.kbIds)
    ChatApplicationService.send：logTurnStarted(含 kb_ids)
-      └ prepareUserMessage            [ChatApplicationService.java:208-221]
+      └ prepareUserMessage            [ChatApplicationService.java:215-235]
           | preset.enableRag() && kbIds 非空 才检索
           └ ChatUserMessageService.prepare(message, kbIds, userId)
                RagService.retrieveForUser(…, DEFAULT_TOP_K=4 …)
@@ -123,7 +128,7 @@ ChatSystemPromptService：「企业知识库优先规则」要求模型在命中
 | 类.方法 | 位置（文件:行号） | 职责 |
 |---------|-------------------|------|
 | `BailianEmbeddingModel.embed(List)` | [BailianEmbeddingModel.java#L80-L91](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/BailianEmbeddingModel.java#L80-L91) | 按 `API_MAX_BATCH_SIZE=10` 拆子批、按序拼回 |
-| `BailianEmbeddingModel.embedBatch` | [L116-L151](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/BailianEmbeddingModel.java#L115-L151) | 429/5xx/网络异常重试，其余 4xx 直接抛 |
+| `BailianEmbeddingModel.embedBatch` | [L116-L151](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/BailianEmbeddingModel.java#L116-L151) | 429/5xx/网络异常重试，其余 4xx 直接抛 |
 | `BailianEmbeddingModel.waitBeforeRetry` | [L186-L195](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/BailianEmbeddingModel.java#L186-L195) | `2000 * 2^attempt` 指数退避并打 warn |
 | `PgVectorStore.onApplicationReady` | [L39-L56](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/PgVectorStore.java#L39-L56) | 启动幂等补 `heading/start_offset/end_offset` + 联合索引 |
 | `PgVectorStore.addAll` | [L71-L90](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/PgVectorStore.java#L71-L90) | 多值 INSERT，500 行一批 |
@@ -142,18 +147,18 @@ ChatSystemPromptService：「企业知识库优先规则」要求模型在命中
 | `RagService.embedInBatches` | [L516-L530](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L516-L530) | 128 条/批，任一批失败即抛 |
 | `RagService.applyEmbeddings` | [L535-L539](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L535-L539) | `withEmbedding` 返回新实例 → `docs.set(i, …)` 回填 |
 | `RagService.buildDocsFromChunks` | [L544-L562](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L544-L562) | heading 前置进正文（`【标题】\n正文`） |
-| `RagService.reindexAll` / `reindexFile` | [L597-L657](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L597-L657) | 换 embedding 模型后全量重灌 |
+| `RagService.reindexAll` / `reindexFile` | [L597-L668](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L597-L668) | 换 embedding 模型后全量重灌 |
 | `RagService.initSeedKnowledgeBases` | [L106-L116](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L106-L116) | 种子库 + 种子文档幂等初始化 |
-| `TableMetaStore.searchAsText` | [L112-L145](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L112-L145) | 输出给模型的紧凑候选表文本 |
-| `TableMetaSyncService.processBatch` | [L134-L178](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L134-L178) | 8 张/批 LLM 生成 + 逐表 upsert |
+| `TableMetaStore.searchAsText` | [L121-L154](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L121-L154) | 输出给模型的紧凑候选表文本（SQL 已限定 `whitelisted`） |
+| `TableMetaSyncService.processBatch` | [L178-L221](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaSyncService.java#L178-L221) | 8 张/批 LLM 生成 + 逐表 upsert |
 | `TableExploreTools.searchTables` | [L48-L50](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L48-L50) | 语义找表（topK=5） |
-| `TableExploreTools.listDbTables` | [L55-L81](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L55-L81) | 列库表清单 |
-| `TableExploreTools.describeTable` | [L85-L112](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L85-L112) | 列结构（system.columns） |
-| `DbQueryTools.queryDb` | [L93-L121](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L93-L121) | 守卫 → 执行 → 紧凑文本输出 |
-| `DbQueryTools.guardSql` | [L195-L233](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L195-L233) | SQL 只读守卫全部规则 |
-| `DbQueryTools.jdbcTemplate` | [L161-L187](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L161-L187) | 独立懒加载 Hikari 池（poolSize=4） |
+| `TableExploreTools.listDbTables` | [L57-L99](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L57-L99) | 列库表清单（仅白名单表） |
+| `TableExploreTools.describeTable` | [L105-L141](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L105-L141) | 列结构（system.columns，白名单外拒绝） |
+| `DbQueryTools.queryDb` | [L122-L150](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L122-L150) | 守卫 → 执行 → 紧凑文本输出 |
+| `DbQueryTools.guardSql` | [L218-L275](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L218-L275) | SQL 只读守卫全部规则（含表级白名单校验） |
+| `DbQueryTools.jdbcTemplate` | [L190-L210](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L190-L210) | 独立懒加载 `ClickHouseDataSource`（驱动自带，非 Hikari） |
 | `ChatUserMessageService.prepare` | [L60-L77](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/runtime/chat/ChatUserMessageService.java#L60-L77) | 拼 `【参考资料】…【问题】…` |
-| `ChatApplicationService.prepareUserMessage` | [L208-L221](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/chat/ChatApplicationService.java#L208-L221) | 决定是否检索 + 数据类问题注入可视化要求 |
+| `ChatApplicationService.prepareUserMessage` | [L222-L235](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/chat/ChatApplicationService.java#L222-L235) | 决定是否检索 + 数据类问题注入可视化要求 |
 | `SessionEventService.logRagRetrieval` | [L98-L120](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/chat/SessionEventService.java#L98-L120) | 命中/未命中/失败都落 `rag_retrieval` 事件 |
 
 ---
@@ -182,7 +187,7 @@ ORDER BY is_seed DESC,                              -- 系统预置库置顶
 
 ### 4.3 `ai_td_table_meta`（表元数据仓库）
 
-[`TableMetaStore.onApplicationReady`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L42-L70) 里直接建表：
+[`TableMetaStore.onApplicationReady`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L43-L76) 里直接建表：
 
 | 列 | 说明 |
 |----|------|
@@ -191,6 +196,7 @@ ORDER BY is_seed DESC,                              -- 系统预置库置顶
 | `is_big_table` / `big_table_hint` / `total_rows` | 大表标识、查询建议、行数 |
 | `columns_json` | 精简列结构 `[{"name":..,"type":..}]` |
 | `embedding vector(1536)` | HNSW + `vector_cosine_ops` 索引 `idx_table_meta_embedding` |
+| `whitelisted BOOLEAN NOT NULL DEFAULT TRUE` | **表级白名单标志（2026-09-20 新增）**：TRUE=对 AI 开放。启动时 `ADD COLUMN IF NOT EXISTS` 自动补列（[L68-L71](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L68-L71)），存量表默认 TRUE 平滑上线；`upsert` 刻意不写该列（[L88-L93](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L88-L93)）——新表走默认值开放，存量表冲突更新时不覆盖管理员手工关闭的标志 |
 
 ### 4.4 老数据兼容口径
 
@@ -223,7 +229,7 @@ ORDER BY is_seed DESC,                              -- 系统预置库置顶
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| POST | `/sync?missingOnly=` | 触发异步同步，返回 `started/status/hint` |
+| POST | `/sync?missingOnly=` | 触发异步同步（`missingOnly=true` 时先补缺向量再增量跳过已有），返回 `started/status/hint` |
 | GET | `/status` | `status` + `metaCount` |
 | GET | `/big-tables?limit=` | 大表 Top N 清单（limit 夹在 1~100），供人工校对 LLM 描述 |
 
@@ -288,11 +294,11 @@ this.maxSize   = Math.max(chunkSize, maxSize);
 
 ### ★ 6.6 PDF 噪音清洗按"行频次"而非规则枚举
 
-[`removeHeaderFooterLines`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/PdfTextExtractor.java#L88-L114)：短行（≤30 字符）出现次数 ≥3 即判定为页眉页脚，删除。原理是页脚在 N 页文档出现 N 次，而封面大标题/章节标题最多 1~2 次，不会误伤——比逐条正则枚举更稳。
+[`removeHeaderFooterLines`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/PdfTextExtractor.java#L95-L114)：短行（≤30 字符）出现次数 ≥3 即判定为页眉页脚，删除。原理是页脚在 N 页文档出现 N 次，而封面大标题/章节标题最多 1~2 次，不会误伤——比逐条正则枚举更稳。
 
 ### ★ 6.7 表元数据 `searchAsText`：返回"给模型看的文本"而不是 JSON
 
-[`TableMetaStore.searchAsText`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L112-L145) 输出形如：
+[`TableMetaStore.searchAsText`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L121-L154) 输出形如：
 
 ```
 与问题最相关的 5 张表：
@@ -304,22 +310,27 @@ this.maxSize   = Math.max(chunkSize, maxSize);
 
 末尾直接给出"下一步"，把工具编排意图写进工具输出，降低模型乱试的概率。空元数据时也有降级提示（引导用 `listDbTables`）。
 
-### ★ 6.8 `guardSql` 六道防线
+### ★ 6.8 `guardSql` 七道防线
 
 | 防线 | 实现 |
 |------|------|
 | 去尾分号后仍含 `;` | 拒绝（防多语句） |
 | 必须以 `SELECT` / `WITH` 开头 | `^(SELECT\|WITH)\b` |
 | 写操作/运维关键词黑名单 | `INSERT\|UPDATE\|DELETE\|DROP\|ALTER\|CREATE\|TRUNCATE\|GRANT\|REVOKE\|RENAME\|OPTIMIZE\|EXCHANGE\|DETACH\|ATTACH\|KILL\|SET\|SYSTEM\|USE\|INTO\|COPY` |
-| FROM/JOIN 库前缀白名单 | `ai.tdc.dbquery.allowed-databases`（默认 `view_data,center_data`） |
+| FROM/JOIN 库前缀白名单 | `ai.tdc.dbquery.allowed-databases`（代码默认 `view_data,center_data`，application.yml 已扩为 center-data 在用的 8 库） |
+| **表级白名单（2026-09-20 新增）** | FROM/JOIN 引用的全部物理表必须在 `ai_td_table_meta.whitelisted=true` 清单内（[`L251-L268`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L251-L268)）：先抹掉字符串字面量再提取表引用、排除 CTE 别名，逐表校验；可用 `ai.tdc.dbquery.table-whitelist-enabled` 关闭 |
 | 长度上限 | >4000 字符拒绝 |
 | 无 LIMIT 强制包一层 | `SELECT * FROM (…) AS _guarded LIMIT maxRows` |
 
 执行侧再叠三层：`setMaxRows(maxRows=200)`、`setQueryTimeout(30s)`、`LocalToolSupport.run` 全量落 `ai_td_mcp_tool_log` 审计。
 
-### ★ 6.9 独立懒加载 Hikari 池
+### ★ 6.9 独立懒加载 ClickHouseDataSource（2026-09-20 由 HikariCP 改造）
 
-[`DbQueryTools.jdbcTemplate()`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L160-L187) 用 `volatile` + 双检锁懒建 `HikariDataSource`（`maximumPoolSize=4`、`minimumIdle=0`、`poolName=ai-tdc-dbquery`）：ClickHouse 直查是可选能力，配置缺失只影响该工具，不牵连主数据源。
+[`DbQueryTools.jdbcTemplate()`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L190-L210) 用 `volatile` + 双检锁懒建驱动自带的 `com.clickhouse.jdbc.ClickHouseDataSource`：ClickHouse 直查是可选能力，配置缺失只影响该工具，不牵连主数据源。
+
+**为什么弃用 HikariCP**：Hikari 建连时无条件调 `connection.setReadOnly()`，clickhouse-jdbc 0.6.0 驱动实现会把该调用转成会话设置修改，被只读账号（`centerdata_r` 的 readonly profile）拒绝（`Cannot change the setting on a read-only connection`），连接池初始化直接失败。驱动自带 `ClickHouseDataSource` 走 HTTP 连接、轻量、无池初始化动作，天然绕开该冲突。
+
+附带噪音：clickhouse-jdbc 0.6.0 缺 `org.apache.hc.core5` 依赖时每次建连打 WARN 并 fallback 到 `HTTP_URL_CONNECTION`，功能正常，属可接受噪音。
 
 ### ★ 6.10 种子知识库异步初始化
 
@@ -329,7 +340,7 @@ this.maxSize   = Math.max(chunkSize, maxSize);
 
 ### ★ 6.11 检索轨迹全量落事件流
 
-[`logRagRetrieval`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/chat/SessionEventService.java#L88-L120) 无论 `hit/empty/error` 都写 `rag_retrieval` 事件：`status`、`error_message`、`chunk_count`，以及每条 chunk 的 `file_name/chunk_index/distance/preview(前 200 字符)`。既支撑排障（"为什么这次没用上知识库"），也支撑 Recall@K 评测与整轮回放。
+[`logRagRetrieval`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/chat/SessionEventService.java#L98-L120) 无论 `hit/empty/error` 都写 `rag_retrieval` 事件：`status`、`error_message`、`chunk_count`，以及每条 chunk 的 `file_name/chunk_index/distance/preview(前 200 字符)`。既支撑排障（"为什么这次没用上知识库"），也支撑 Recall@K 评测与整轮回放。
 
 ---
 
@@ -339,14 +350,14 @@ this.maxSize   = Math.max(chunkSize, maxSize);
 
 | 位置 | 值 | 场景 |
 |------|-----|------|
-| [`RagService.DEFAULT_TOP_K`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L41-L49) | 6 | 旧接口 `POST /ai-tdc/rag/chat` |
+| [`RagService.DEFAULT_TOP_K`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L49) | 6 | 旧接口 `POST /ai-tdc/rag/chat` |
 | [`ChatUserMessageService.DEFAULT_TOP_K`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/runtime/chat/ChatUserMessageService.java#L30-L31) | 4 | 主链路 `/ai-tdc/chat/send` |
 
 主对话链路走的是 4，而 RagService 注释里那段"4 条会被双主题挤出、提到 6 才够"的结论只对旧接口生效。建议收口为一个常量（或配置项），避免"改了一处没生效"。
 
 ### 7.2 `RagChunkProperties` 的配置项在 yml 里根本没配
 
-全仓检索 `ai.tdc.rag.chunk` 只命中 [RagChunkProperties.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagChunkProperties.java#L18) 自身；`application.yml` 与 `nacos/ai-tdc-*.yaml` 均无该段。也就是说 **size=500 / overlap=50 / headingAware=true / maxSize=2000 全部是代码默认值**，想调参只能改代码或补配置。
+全仓检索 `ai.tdc.rag.chunk` 只命中 [RagChunkProperties.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagChunkProperties.java#L18) 自身；当前唯一配置文件 `application.yml` 中没有该段（项目已于 2026-09-16 脱离 Nacos，不存在其它配置来源）。也就是说 **size=500 / overlap=50 / headingAware=true / maxSize=2000 全部是代码默认值**，想调参只能改代码或补配置。
 
 ### 7.3 `embedding::vector` 显式 cast 可能让 HNSW 索引退化
 
@@ -370,4 +381,10 @@ this.maxSize   = Math.max(chunkSize, maxSize);
 - **分块正文被改写过**：入库时 `content` 已被拼上 `【heading】` 前缀（[`buildDocsFromChunks`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/RagService.java#L549-L552)），重灌时"原样 embed，不再二次拼接"；因此从库里读出来的 `content` 与原文不完全一致；
 - **检索失败不抛异常**：`retrieve` 返回 `RagRetrievalResult.error(...)`，由调用方决定降级（当前都降级为"无上下文"），错误信息通过事件流可追溯；
 - **删除知识库是软删 + 硬删分块**：`deleteKb` 里 `docMapper.deleteByKbId`（物理删分块）+ `kbMapper.softDelete`（逻辑删库），种库 `is_seed=1` 直接拒绝；
-- **ClickHouse 权限仍是"沿用 center-data 读写账号"**：`DbQueryTools` javadoc 与 nacos 注释都标了 TODO，需替换为 AI 专用只读账号，才形成真正的数据库层兜底。
+- **ClickHouse 权限已用只读账号，但非 AI 专用**：连接账号为 center-data 现有只读账号（`centerdata_r`，readonly profile），SQL 守卫之上有了数据库层兜底；`DbQueryTools` javadoc 仍标注 TODO——后续替换为 AI 专用只读账号，实现按 AI 独立控权与审计。
+
+### 7.8 表级白名单与增量补向量的语义边界（2026-09-20 新增）
+
+- **fail-open 兜底是有意设计**：[`whitelistedTables()`](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L215-L239) 读取 PG 失败时返回 null 放行（不因元数据库抖动把全部问数打断）；元数据未同步（空表）时 `whitelistActive()=false` 同样放行，避免整库对 AI 不可见不可查。代价是元数据库故障窗口内白名单防线暂时失效，依赖 SQL 守卫 + 只读账号兜底；
+- **白名单 60 秒缓存**：管理员 `UPDATE ai_td_table_meta SET whitelisted=...` 后最多 60 秒生效，无需重启（`WHITELIST_TTL_MS = 60_000`，[L197](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/rag/TableMetaStore.java#L197)）；
+- **缺向量严禁走全量 LLM 流程**：`missingOnly=true` 增量同步先执行 `fillMissingEmbeddings` 只补向量；若误触发全量流程会用 LLM 新描述**覆盖人工校对结果**，这是该功能的最高红线（见 §2.4）。
