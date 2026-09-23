@@ -308,30 +308,36 @@ public class TableMetaStore {
      */
     public Map<String, Object> pageMeta(String keyword, String database, String domain,
                                         Boolean whitelisted, int pageNum, int pageSize) {
-        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        // 动态条件收进列表，空条件时不拼 WHERE（禁止 1=1 写法）
+        List<String> conditions = new ArrayList<>();
         List<Object> params = new ArrayList<>();
         if (keyword != null && !keyword.isBlank()) {
-            where.append(" AND (table_name ILIKE ? OR table_comment ILIKE ? OR keywords ILIKE ?)");
+            conditions.add("(table_name ILIKE ? OR table_comment ILIKE ? OR keywords ILIKE ?)");
             String like = "%" + keyword.trim() + "%";
             params.add(like);
             params.add(like);
             params.add(like);
         }
         if (database != null && !database.isBlank()) {
-            where.append(" AND database_name = ?");
+            conditions.add("database_name = ?");
             params.add(database.trim());
         }
         if (domain != null && !domain.isBlank()) {
-            where.append(" AND business_domain = ?");
+            conditions.add("business_domain = ?");
             params.add(domain.trim());
         }
         if (whitelisted != null) {
-            where.append(" AND whitelisted = ?");
+            conditions.add("whitelisted = ?");
             params.add(whitelisted);
         }
+        String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
 
         Long total = jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM ai_td_table_meta" + where, Long.class, params.toArray());
+        // 注意：筛选参数与分页参数合并成一个数组整体传入，避免 varargs 把嵌套数组当单个参数
+        List<Object> listParams = new ArrayList<>(params);
+        listParams.add(pageSize);
+        listParams.add((long) Math.max(pageNum - 1, 0) * pageSize);
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
             "SELECT database_name, table_name, table_comment, business_domain, keywords, "
                 + "is_big_table, big_table_hint, total_rows, whitelisted, "
@@ -339,7 +345,7 @@ public class TableMetaStore {
                 + "(embedding IS NOT NULL) AS has_embedding "
                 + "FROM ai_td_table_meta" + where
                 + " ORDER BY database_name, table_name LIMIT ? OFFSET ?",
-            params.toArray(), pageSize, (long) Math.max(pageNum - 1, 0) * pageSize);
+            listParams.toArray());
         Map<String, Object> result = new java.util.LinkedHashMap<>();
         result.put("rows", rows);
         result.put("total", total == null ? 0 : total);
