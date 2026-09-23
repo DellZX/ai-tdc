@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 
 import com.aitdc.model.SandboxDataset;
 import com.aitdc.service.crawler.HtmlCrawlerService;
-import com.aitdc.service.mcp.McpToolLogService;
 import com.aitdc.service.sandbox.SandboxService;
 
 /**
@@ -19,15 +18,13 @@ import com.aitdc.service.sandbox.SandboxService;
  * @date 2026-09-04
  */
 @Component
-public class CrawlerTools extends LocalToolSupport {
+public class CrawlerTools {
 
     private final HtmlCrawlerService crawlerService;
     private final SandboxService sandboxService;
 
-    public CrawlerTools(McpToolLogService mcpToolLogService,
-                        HtmlCrawlerService crawlerService,
+    public CrawlerTools(HtmlCrawlerService crawlerService,
                         SandboxService sandboxService) {
-        super(mcpToolLogService);
         this.crawlerService = crawlerService;
         this.sandboxService = sandboxService;
     }
@@ -38,10 +35,8 @@ public class CrawlerTools extends LocalToolSupport {
             + "参数：url（目标链接，必填，必须以 http:// 或 https:// 开头）")
     public String fetchUrl(
             @ToolParam(description = "目标链接，如 https://example.com/page") String url) {
-        return run("fetchUrl", url, () -> {
-            String text = crawlerService.fetchText(url);
-            return "已抓取页面正文（长度 " + text.length() + "）：\n" + text;
-        });
+        String text = crawlerService.fetchText(url);
+        return "已抓取页面正文（长度 " + text.length() + "）：\n" + text;
     }
 
     @Tool(description = "抓取指定 URL 的网页并把正文作为一条记录保存到数据沙箱的数据集。"
@@ -52,15 +47,13 @@ public class CrawlerTools extends LocalToolSupport {
             @ToolParam(description = "目标链接") String url,
             @ToolParam(description = "数据集名称，同名会复用已有数据集") String datasetName,
             @ToolParam(description = "数据集备注，可选", required = false) String remark) {
-        return run("fetchAndSave", "url=" + url + ", dataset=" + datasetName, () -> {
-            SandboxDataset dataset = sandboxService.ensureDataset(datasetName, url, remark, null);
-            String text = crawlerService.fetchText(url);
-            sandboxService.appendRecords(dataset.getId(), java.util.List.of(
-                "{\"url\": \"" + escape(url) + "\", \"page_text\": \"" + escape(text)
-                    + "\", \"length\": " + text.length() + "}"));
-            return "已抓取并保存到数据集「" + dataset.getName() + "」（数据集ID=" + dataset.getId()
-                + "，正文长度=" + text.length() + "）。可通过 list_datasets / query_dataset 查看。";
-        });
+        SandboxDataset dataset = sandboxService.ensureDataset(datasetName, url, remark, null);
+        String text = crawlerService.fetchText(url);
+        sandboxService.appendRecords(dataset.getId(), java.util.List.of(
+            "{\"url\": \"" + escape(url) + "\", \"page_text\": \"" + escape(text)
+                + "\", \"length\": " + text.length() + "}"));
+        return "已抓取并保存到数据集「" + dataset.getName() + "」（数据集ID=" + dataset.getId()
+            + "，正文长度=" + text.length() + "）。可通过 list_datasets / query_dataset 查看。";
     }
 
     private String escape(String s) {

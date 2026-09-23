@@ -8,7 +8,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 歌曲营销 KPI 工具集。
@@ -34,8 +33,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class TrackMktKpiTools extends BaseTdcTools {
 
-    public TrackMktKpiTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public TrackMktKpiTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 新歌营销 KPI 数据查询 ====================

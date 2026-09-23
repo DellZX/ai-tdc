@@ -7,7 +7,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 版权中心 KPI 工具集。
@@ -28,8 +27,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class CopyrightKpiTools extends BaseTdcTools {
 
-    public CopyrightKpiTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public CopyrightKpiTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 工作台 ====================

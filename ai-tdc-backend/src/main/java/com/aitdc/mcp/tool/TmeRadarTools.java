@@ -7,7 +7,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * TME 雷达工具集。
@@ -27,8 +26,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class TmeRadarTools extends BaseTdcTools {
 
-    public TmeRadarTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public TmeRadarTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 搜索与详情 ====================

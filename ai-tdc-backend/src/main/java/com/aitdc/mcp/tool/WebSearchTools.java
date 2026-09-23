@@ -12,7 +12,6 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
-import com.aitdc.service.mcp.McpToolLogService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -23,14 +22,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * <p>provider 路由策略：默认走博查（国内直连稳定、中文质量好）；
  * 查询内容偏海外/英文（如海外新闻、国外产品、英文技术资料）时用 Tavily。</p>
  *
- * <p>费用留痕：每次调用通过 {@link LocalToolSupport#run} 写入 tool 调用日志表
+ * <p>费用留痕：每次调用由 ToolCallbackEventWrapper 统一写入 tool 调用日志表
  * （记录 provider/query/结果数/成功失败/耗时），作为 API 费用报销与审计的凭据。</p>
  *
  * @author ai-tdc
  * @date 2026-09-08
  */
 @Component
-public class WebSearchTools extends LocalToolSupport {
+public class WebSearchTools {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -53,10 +52,8 @@ public class WebSearchTools extends LocalToolSupport {
     private final String bochaApiKey;
     private final String tavilyApiKey;
 
-    public WebSearchTools(McpToolLogService mcpToolLogService,
-                          @Value("${ai.tdc.websearch.bocha-api-key:}") String bochaApiKey,
+    public WebSearchTools(@Value("${ai.tdc.websearch.bocha-api-key:}") String bochaApiKey,
                           @Value("${ai.tdc.websearch.tavily-api-key:}") String tavilyApiKey) {
-        super(mcpToolLogService);
         this.bochaApiKey = bochaApiKey;
         this.tavilyApiKey = tavilyApiKey;
     }
@@ -73,12 +70,10 @@ public class WebSearchTools extends LocalToolSupport {
                     required = false) String provider,
             @ToolParam(description = "时效过滤：oneDay/oneWeek/oneMonth/oneYear，不传则不限",
                     required = false) String freshness) {
-        return run("webSearch", "query=" + query + ", provider=" + provider, () -> {
-            String resolved = resolveProvider(provider);
-            return "tavily".equals(resolved)
-                    ? searchTavily(query)
-                    : searchBocha(query, freshness);
-        });
+        String resolved = resolveProvider(provider);
+        return "tavily".equals(resolved)
+                ? searchTavily(query)
+                : searchBocha(query, freshness);
     }
 
     /** 确定 provider：未指定默认博查；显式指定 tavily 走海外通道 */

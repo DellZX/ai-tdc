@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import com.aitdc.context.AuthContextHolder;
 import com.aitdc.context.ChatContextHolder;
+import com.aitdc.dto.ExcelSheetData;
 import com.aitdc.model.ChatAttachment;
 import com.aitdc.service.document.ChatAttachmentService;
 import com.aitdc.service.document.DocumentRenderService;
@@ -54,7 +55,8 @@ public class DocumentTools {
     @Tool(description = "生成 Word 文档(.docx)并作为附件提供下载。"
             + "当用户需要把报告/调研结果/汇总内容导出为 Word 文件时使用。"
             + "参数：file_name（文件名，不含扩展名，如'许嵩潮汕演唱会调研报告'）、"
-            + "content（正文 Markdown，支持标题/段落/表格/列表/代码块/引用，内容需完整自包含）")
+            + "content（正文 Markdown，支持标题/段落/表格/列表/代码块/引用，内容需完整自包含）。"
+            + "如需导出多个 Word 文件，可多次调用本工具，每次生成一个独立附件。")
     public String generateWordDocument(
             @ToolParam(description = "文件名，不含扩展名") String fileName,
             @ToolParam(description = "正文内容，Markdown 格式，需完整自包含") String content) {
@@ -71,19 +73,20 @@ public class DocumentTools {
         }
     }
 
-    @Tool(description = "生成 Excel 表格(.xlsx)并作为附件提供下载。"
+    @Tool(description = "生成 Excel 表格(.xlsx)并作为附件提供下载，支持多 Sheet。"
             + "当用户需要把结构化数据（如收益测算、播放量统计、榜单数据）导出为 Excel 时使用。"
-            + "参数：fileName（文件名，不含扩展名）、headers（表头，JSON 字符串数组，如"
-            + " '[\\\"项目\\\",\\\"金额\\\"]'）、rows（数据行，JSON 二维字符串数组，如"
-            + " '[[\\\"票房收入\\\",\\\"500万\\\"]]')")
+            + "参数：fileName（文件名，不含扩展名）、sheets（Sheet 数组 JSON，每个元素含 sheet_name（可空）/headers（必填）/rows，"
+            + "如 '[{\"sheet_name\":\"播放量\",\"headers\":[\"歌曲\",\"播放量\"],\"rows\":[[\"晴天\",\"1亿\"]]},"
+            + "{\"sheet_name\":\"收益\",\"headers\":[\"项目\",\"金额\"],\"rows\":[[\"票房\",\"500万\"]]}]'）。"
+            + "需要按主题拆分多个工作表（如分平台、分月份、汇总+明细）时，全部放进 sheets 数组一次生成。"
+            + "如需导出多个 Excel 文件，可多次调用本工具，每次生成一个独立附件。")
     public String generateExcelDocument(
             @ToolParam(description = "文件名，不含扩展名") String fileName,
-            @ToolParam(description = "表头，JSON 字符串数组，如 [\"项目\",\"金额\"]") String headers,
-            @ToolParam(description = "数据行，JSON 二维字符串数组，如 [[\"票房收入\",\"500万\"]]") String rows) {
+            @ToolParam(description = "Sheet 数组 JSON，每个元素含 sheet_name（可空）、headers（必填字符串数组）、rows（二维字符串数组），"
+                    + "如 [{\"sheet_name\":\"播放量\",\"headers\":[\"歌曲\"],\"rows\":[[\"晴天\"]]}]") String sheets) {
         try {
-            List<String> headerList = parseStringArray(headers);
-            List<List<String>> rowList = parseRows(rows);
-            byte[] bytes = renderService.renderXlsx(fileName, headerList, rowList);
+            List<ExcelSheetData> sheetList = parseSheets(sheets);
+            byte[] bytes = renderService.renderXlsx(sheetList);
             ChatAttachment attachment = saveAttachment(fileName, "xlsx", bytes);
             return buildResultJson(attachment);
         } catch (IOException | IllegalArgumentException e) {
@@ -94,7 +97,8 @@ public class DocumentTools {
     @Tool(description = "生成 PDF 文档(.pdf)并作为附件提供下载。"
             + "当用户需要把报告导出为排版固定、适合打印或正式分发的 PDF 文件时使用。"
             + "参数：fileName（文件名，不含扩展名）、"
-            + "content（正文 Markdown，支持标题/段落/表格/列表/代码块/引用，内容需完整自包含）")
+            + "content（正文 Markdown，支持标题/段落/表格/列表/代码块/引用，内容需完整自包含）。"
+            + "如需导出多个 PDF 文件，可多次调用本工具，每次生成一个独立附件。")
     public String generatePdfDocument(
             @ToolParam(description = "文件名，不含扩展名") String fileName,
             @ToolParam(description = "正文内容，Markdown 格式，需完整自包含") String content) {
@@ -155,33 +159,54 @@ public class DocumentTools {
         }
     }
 
-    /** 解析 JSON 字符串数组（表头） */
-    private List<String> parseStringArray(String json) throws IOException {
-        JsonNode node = objectMapper.readTree(json);
-        if (!node.isArray() || node.isEmpty()) {
-            throw new IllegalArgumentException("表头必须是 JSON 字符串数组且不能为空");
+    /**
+     * 解析 sheets JSON 为 Sheet 数据列表。
+     *
+     * <p>入参形如：[{"sheet_name":"播放量","headers":["歌曲"],"rows":[["晴天"]]}]，
+     * sheet_name 可空（渲染层按"数据"兜底），headers 必填，rows 可空。</p>
+     */
+    private List<ExcelSheetData> parseSheets(String json) throws IOException {
+        JsonNode root = objectMapper.readTree(json);
+        if (!root.isArray() || root.isEmpty()) {
+            throw new IllegalArgumentException("sheets 必须是非空 JSON 数组");
         }
-        List<String> list = new ArrayList<>(node.size());
-        for (JsonNode item : node) {
-            list.add(item.asText());
-        }
-        return list;
-    }
-
-    /** 解析 JSON 二维字符串数组（数据行） */
-    private List<List<String>> parseRows(String json) throws IOException {
-        JsonNode node = objectMapper.readTree(json);
-        if (!node.isArray()) {
-            throw new IllegalArgumentException("数据行必须是 JSON 二维字符串数组");
-        }
-        List<List<String>> rows = new ArrayList<>(node.size());
-        for (JsonNode rowNode : node) {
-            List<String> row = new ArrayList<>(rowNode.size());
-            for (JsonNode cell : rowNode) {
-                row.add(cell.asText());
+        List<ExcelSheetData> sheets = new ArrayList<>(root.size());
+        for (JsonNode item : root) {
+            if (!item.isObject()) {
+                throw new IllegalArgumentException("sheets 每个元素必须是对象（含 sheet_name/headers/rows）");
             }
-            rows.add(row);
+
+            // sheet_name 可空，空值交给渲染层兜底
+            JsonNode nameNode = item.get("sheet_name");
+            String sheetName = nameNode == null || nameNode.isNull() ? null : nameNode.asText();
+
+            // headers 必填且为非空字符串数组
+            JsonNode headersNode = item.get("headers");
+            if (headersNode == null || !headersNode.isArray() || headersNode.isEmpty()) {
+                throw new IllegalArgumentException("每个 Sheet 的 headers 必须是非空字符串数组");
+            }
+            List<String> headers = new ArrayList<>(headersNode.size());
+            for (JsonNode header : headersNode) {
+                headers.add(header.asText());
+            }
+
+            // rows 可空，为二维字符串数组
+            List<List<String>> rows = new ArrayList<>();
+            JsonNode rowsNode = item.get("rows");
+            if (rowsNode != null && !rowsNode.isNull()) {
+                if (!rowsNode.isArray()) {
+                    throw new IllegalArgumentException("rows 必须是二维字符串数组");
+                }
+                for (JsonNode rowNode : rowsNode) {
+                    List<String> row = new ArrayList<>(rowNode.size());
+                    for (JsonNode cell : rowNode) {
+                        row.add(cell.asText());
+                    }
+                    rows.add(row);
+                }
+            }
+            sheets.add(new ExcelSheetData(sheetName, headers, rows));
         }
-        return rows;
+        return sheets;
     }
 }

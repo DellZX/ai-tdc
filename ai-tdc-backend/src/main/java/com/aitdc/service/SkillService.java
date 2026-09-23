@@ -2,16 +2,21 @@ package com.aitdc.service;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.aitdc.dto.SkillDTO;
+import com.aitdc.mapper.SkillFileMapper;
 import com.aitdc.mapper.SkillInstallMapper;
 import com.aitdc.mapper.SkillMapper;
 import com.aitdc.model.Skill;
@@ -26,21 +31,54 @@ public class SkillService {
 
     private static final Logger log = LoggerFactory.getLogger(SkillService.class);
 
+    /** 技能 L0 索引注入上限: 每条约 40~60 token, 15 条约 900 token 封顶, 防止安装过多撑爆 prompt */
+    private static final int SKILL_INDEX_MAX_COUNT = 15;
+
     private final SkillMapper skillMapper;
     private final SkillInstallMapper skillInstallMapper;
+    private final SkillFileMapper skillFileMapper;
+    private final JdbcTemplate aiTdcJdbcTemplate;
     private final ObjectMapper objectMapper;
+    private final AtomicBoolean globalColumnReady = new AtomicBoolean(false);
 
-    public SkillService(SkillMapper skillMapper, SkillInstallMapper skillInstallMapper) {
+    public SkillService(SkillMapper skillMapper,
+                        SkillInstallMapper skillInstallMapper,
+                        SkillFileMapper skillFileMapper,
+                        @Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbcTemplate) {
         this.skillMapper = skillMapper;
         this.skillInstallMapper = skillInstallMapper;
+        this.skillFileMapper = skillFileMapper;
+        this.aiTdcJdbcTemplate = aiTdcJdbcTemplate;
         this.objectMapper = new ObjectMapper();
     }
 
+    /**
+     * 惰性自愈: 为 ai_td_skill 补齐 is_global 列。
+     *
+     * <p>老库由旧 DDL 建成, 不含该列; 用 ADD COLUMN IF NOT EXISTS 幂等补齐,
+     * 保证全局技能的查询/写入不因缺列失败, 也兼容新建库(列已存在时跳过)。</p>
+     */
+    private void ensureGlobalColumn() {
+        if (globalColumnReady.get()) {
+            return;
+        }
+        try {
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_skill ADD COLUMN IF NOT EXISTS is_global BOOLEAN NOT NULL DEFAULT FALSE");
+            globalColumnReady.set(true);
+        } catch (Exception error) {
+            log.warn("Ensure ai_td_skill is_global column failed: {}", error.getMessage());
+        }
+    }
+
     public List<Skill> listPublicSkills() {
+        // 读路径同样需要确保 is_global 列存在（老库首次访问时幂等补列）
+        ensureGlobalColumn();
         return skillMapper.selectAllPublic();
     }
 
     public Skill getSkillById(Long id) {
+        ensureGlobalColumn();
         return skillMapper.selectById(id);
     }
 
@@ -58,6 +96,7 @@ public class SkillService {
     }
 
     public List<Skill> listInstalledSkills(Integer userId) {
+        ensureGlobalColumn();
         return skillInstallMapper.selectInstalledByUserId(userId);
     }
 
@@ -88,7 +127,166 @@ public class SkillService {
             .orElse(null);
     }
 
+    // ======================== 全局技能(免安装) + 渐进式披露 ========================
+
+    /**
+     * 当前用户可见的技能 L0 索引 = 全部 global 技能 + 该用户已安装技能。
+     *
+     * <p>合并去重(按 id, global 优先); 排序规则: global 置顶, 其余按 use_count 降序
+     * (个人安装的靠使用频次自然沉底); 截断 {@link #SKILL_INDEX_MAX_COUNT} 条,
+     * 防止安装过多撑爆 systemPrompt。</p>
+     *
+     * @param userId   当前用户 id(可为 null, 匿名时只有 global 技能)
+     * @param maxCount 索引条目上限
+     * @return 可见技能列表(已排序截断)
+     */
+    public List<Skill> listAvailableSkillIndex(Integer userId, int maxCount) {
+        ensureGlobalColumn();
+        // global 技能 + 已安装技能按 id 合并去重(global 先放, putIfAbsent 保证 global 优先)
+        Map<Long, Skill> merged = new LinkedHashMap<>();
+        for (Skill skill : skillMapper.selectAllGlobal()) {
+            if (skill.getId() != null) {
+                merged.put(skill.getId(), skill);
+            }
+        }
+        if (userId != null) {
+            for (Skill skill : skillInstallMapper.selectInstalledByUserId(userId)) {
+                if (skill.getId() != null) {
+                    merged.putIfAbsent(skill.getId(), skill);
+                }
+            }
+        }
+        return merged.values().stream()
+            .sorted(Comparator
+                .comparing((Skill s) -> !Boolean.TRUE.equals(s.getIsGlobal()))
+                .thenComparing(SkillService::useCountOf, Comparator.reverseOrder())
+                .thenComparing(Skill::getId))
+            .limit(Math.max(maxCount, 0))
+            .toList();
+    }
+
+    /** use_count 空值按 0 兜底(老数据无使用统计), 避免排序 NPE */
+    private static int useCountOf(Skill skill) {
+        return skill.getUseCount() == null ? 0 : skill.getUseCount();
+    }
+
+    /**
+     * 按名称解析"可读"技能: global 技能免安装直接返回;
+     * 非 global 必须是该用户已安装的, 否则返回 null。
+     *
+     * <p>供聊天工具(readSkill)按需读取技能正文时鉴权用; 名称兼容可选 @ 前缀、不区分大小写。</p>
+     *
+     * @param userId    当前用户 id
+     * @param skillName 技能名(可带 @ 前缀)
+     * @return 可读的技能; 无则 null
+     */
+    public Skill resolveReadableSkillByName(Integer userId, String skillName) {
+        String target = normalizeSkillName(skillName);
+        if (target.isEmpty()) {
+            return null;
+        }
+        ensureGlobalColumn();
+        // 第一优先: global 技能免安装直接可读
+        for (Skill skill : skillMapper.selectAllGlobal()) {
+            if (skill.getName() != null && skill.getName().equalsIgnoreCase(target)) {
+                return skill;
+            }
+        }
+        // 其次: 非 global 必须是该用户已安装的
+        if (userId == null) {
+            return null;
+        }
+        return skillInstallMapper.selectInstalledByUserId(userId).stream()
+            .filter(s -> s.getName() != null && s.getName().equalsIgnoreCase(target))
+            .findFirst()
+            .orElse(null);
+    }
+
+    /** 去掉技能名可选 @ 前缀并 trim; 入参为 null 时返回空串 */
+    private static String normalizeSkillName(String skillName) {
+        if (skillName == null) {
+            return "";
+        }
+        String target = skillName.trim();
+        if (target.startsWith("@")) {
+            target = target.substring(1).trim();
+        }
+        return target;
+    }
+
+    /**
+     * 技能文件清单(路径 + 说明 + 大小), 供 L3 读取前导航。
+     *
+     * @param skillId Skill 主键
+     * @return 文件简要信息列表(relative_path/file_name/file_size/is_entry)
+     */
+    public List<Map<String, Object>> listSkillFilesBrief(Long skillId) {
+        if (skillId == null) {
+            return List.of();
+        }
+        return skillFileMapper.selectBySkillId(skillId).stream()
+            .map(sf -> {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("relative_path", sf.getRelativePath());
+                item.put("file_name", sf.getFileName());
+                item.put("file_size", sf.getFileSize());
+                item.put("is_entry", Integer.valueOf(1).equals(sf.getIsEntry()));
+                return item;
+            })
+            .toList();
+    }
+
+    /** 查询某个技能的入口文件(SKILL.md)文本, 供 readSkill 返回正文 */
+    public String readSkillEntryContent(Long skillId) {
+        if (skillId == null) {
+            return null;
+        }
+        SkillFile entry = skillFileMapper.selectBySkillId(skillId).stream()
+            .filter(f -> Integer.valueOf(1).equals(f.getIsEntry()))
+            .findFirst()
+            .orElse(null);
+        return entry != null ? entry.getContentText() : null;
+    }
+
+    /** 查询某个技能的指定附件文本(按包内相对路径), 供 readSkillFile 返回 L3 内容 */
+    public String readSkillFileContent(Long skillId, String relativePath) {
+        if (skillId == null || relativePath == null || relativePath.isBlank()) {
+            return null;
+        }
+        SkillFile file = skillFileMapper.selectBySkillIdAndPath(skillId, relativePath.trim());
+        return file != null ? file.getContentText() : null;
+    }
+
+    /**
+     * 按路径后缀兜底查询附件文本。
+     *
+     * <p>上传 ZIP 时 relative_path 可能带根目录前缀(如 {@code TDC数据查询图谱/references/x.md}),
+     * 而模型按正文引用传的是 {@code references/x.md}, 精确匹配未命中时用「/ + 路径」后缀匹配兜底。</p>
+     *
+     * @param skillId      Skill 主键
+     * @param relativePath 不含根目录前缀的相对路径
+     * @return 匹配文件文本; 无则 null
+     */
+    public String readSkillFileContentBySuffix(Long skillId, String relativePath) {
+        if (skillId == null || relativePath == null || relativePath.isBlank()) {
+            return null;
+        }
+        String suffix = "/" + relativePath.trim();
+        return skillFileMapper.selectBySkillId(skillId).stream()
+            .filter(f -> f.getRelativePath() != null && f.getRelativePath().endsWith(suffix))
+            .findFirst()
+            .map(SkillFile::getContentText)
+            .orElse(null);
+    }
+
+    /** 更新技能的全局标记(管理端把技能设为内置/取消内置), 返回是否更新成功 */
+    public boolean updateGlobalFlag(Long skillId, boolean isGlobal) {
+        ensureGlobalColumn();
+        return skillMapper.updateGlobalFlag(skillId, isGlobal) > 0;
+    }
+
     public List<Skill> searchPublic(String kw) {
+        ensureGlobalColumn();
         if (kw == null || kw.isBlank()) {
             return skillMapper.selectAllPublic().stream().limit(10).toList();
         }
@@ -126,10 +324,15 @@ public class SkillService {
     }
 
     public Skill createSkill(Skill s) {
+        ensureGlobalColumn();
         s.setIsPublic(1);
         s.setIsDeleted(0);
         s.setDownloads(0);
         s.setFeishuEnabled(0);
+        // 全局标记兜底: 仅在未显式设置时置 false, 上传路径的 frontmatter global: true 不被覆盖
+        if (s.getIsGlobal() == null) {
+            s.setIsGlobal(false);
+        }
         // 状态兜底：用户手工创建默认已发布；AI 自省草稿由调用方显式设为 draft
         if (s.getStatus() == null) {
             s.setStatus(Skill.STATUS_PUBLISHED);
@@ -203,6 +406,8 @@ public class SkillService {
         skill.setOverview(dto.getOverview());
         skill.setContent(dto.getContent());
         skill.setExample(dto.getExample());
+        // 全局技能标记: 勾选后所有人免安装可用(内置技能)
+        skill.setIsGlobal(Boolean.TRUE.equals(dto.getIsGlobal()));
         skill.setOwnerId(userId);
         if (dto.getCatalog() != null) {
             skill.setCatalog(dto.getCatalog());
@@ -236,6 +441,7 @@ public class SkillService {
         dto.put("skill_type", skill.getSkillType());
         dto.put("status", skill.getStatus());
         dto.put("use_count", skill.getUseCount());
+        dto.put("is_global", Boolean.TRUE.equals(skill.getIsGlobal()));
         return dto;
     }
 

@@ -15,7 +15,13 @@ public interface SkillMapper {
 
     List<Skill> selectAllPublic();
 
+    /** 查询全部全局技能（is_global=TRUE，免安装即可用），按 use_count 降序 */
+    List<Skill> selectAllGlobal();
+
     Skill selectById(@Param("id") Long id);
+
+    /** 更新全局技能标记（is_global），供管理端把技能设为内置/取消内置 */
+    int updateGlobalFlag(@Param("id") Long id, @Param("isGlobal") Boolean isGlobal);
 
     int incrementDownloads(@Param("id") Long id);
 

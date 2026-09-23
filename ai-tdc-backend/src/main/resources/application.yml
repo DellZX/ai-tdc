@@ -101,12 +101,15 @@ ai:
       subagent-max-tool-calls: 20
       # 子 agent 编排工具整体超时(毫秒):等全部并行子 agent 跑完,远超普通工具 30s
       subagent-timeout-ms: 600000
-      # Hybrid 分层挂载:直接挂载真实 schema 的高频工具白名单(工具名 = @Tool 方法名)。
-      # 白名单内工具模型可原生调用(省一轮 search_tools 交互);其余工具走元工具检索。
+      # Hybrid 分层挂载:直接挂载真实 schema 的能力工具白名单(工具名 = @Tool 方法名)。
+      # 白名单只放「AI 自身能力」类工具(检索/读技能/查库/导出文档);业务数据工具
+      # (歌曲/榜单/监测/爬虫等)一律走 search_tools 检索后 call_tool 调用,
+      # 避免几十个业务 schema 常驻 prompt 每轮白耗 token。
       # 注意:webSearch/searchTables/listDbTables/describeTable/queryDb 为深度思考(deep-research)专用,
       # 仅 thinking=true 的对话会挂载,普通模式不生效。
-      # 文档生成三件套(Word/Excel/PDF)直挂,调研报告场景高频使用。
-      direct-mount-tools: getSongList,getTrackDetail,getTopSongs,getSoaringSongs,getTopArtists,getPlatformStats,getWorkbenchSummary,getTrackTrend,getSongChart,getSongDouyinUsage,listMonitorTracks,listInfringingTracks,getInfringingSummary,listMonitorSongs,listHotspot,getHotspotDetail,songQuickStats,songBasicInfo,fuzzySearchNeteaseTrack,searchDmhSongs,webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument
+      # 技能渐进式披露五件套(readSkill/listSkillFiles/readSkillFile/findSkills/installSkill)直挂:
+      # AI 需在 systemPrompt 只看索引的前提下主动读取技能正文,触发率依赖直挂,不可再藏一层 search_tools。
+      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill
     # AI 文档生成(Word/Excel/PDF 附件):LLM 产 Markdown/JSON 中间产物,后端渲染后上传 FastDFS。
     document:
       # 附件保留天数:超期附件由定时任务(每天 3:30)先删 FastDFS 文件再逻辑删除记录
@@ -124,9 +127,13 @@ ai:
       # Tavily API Key(app.tavily.com 申请,免费 1000 次/月),留空则海外搜索不可用
       tavily-api-key: REDACTED_TAVILY_API_KEY
     # 数据库直查(深度思考专用):ClickHouse 只读。
-    # 只读防护:仅允许单条 SELECT、强制 LIMIT、执行超时、库前缀白名单;每次查询全量落 tool 日志审计。
+    # 只读防护:仅允许单条 SELECT、强制 LIMIT、库前缀白名单;每次查询全量落 tool 日志审计。
     dbquery:
       # ClickHouse JDBC 连接(AI 专用只读账号 centerdata_r)
+      # 重要:该账号为 readonly=1,禁止在查询中修改任何 setting。clickhouse-jdbc 会把
+      # setQueryTimeout/setMaxRows 转成 max_execution_time/max_result_rows 查询级 setting,
+      # 服务端会以 Code 164 拒绝整条查询,故应用侧不得下发任何 setting;
+      # 行数上限由 SQL 层强制 LIMIT 保证,执行超时在账号 profile 端配置 max_execution_time。
       url: jdbc:clickhouse://10.16.100.155:8123/view_data
       username: centerdata_r
       password: REDACTED_PASSWORD
@@ -138,8 +145,6 @@ ai:
       table-whitelist-enabled: true
       # 单次查询最大返回行数(同时作为无 LIMIT 语句的强制 LIMIT)
       max-rows: 200
-      # 单条 SQL 执行超时(秒)
-      timeout-seconds: 30
 
 # 本地固定密码登录,方便调试
 ai-tdc:

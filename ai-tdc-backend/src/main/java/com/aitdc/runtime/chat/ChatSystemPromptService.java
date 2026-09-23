@@ -112,8 +112,8 @@ public class ChatSystemPromptService {
         systemPrompt.append("2. 绝对禁止告诉用户\"你可以使用某某接口\"\"请调用某某接口\"\"按照以下步骤操作\"等引导用户自行调用的内容。\n");
         systemPrompt.append("3. 绝对禁止在回复中输出工具名称、接口路径、参数名等技术细节给用户看，这些是你内部调用工具时使用的。\n");
         systemPrompt.append("4. 当用户询问任何数据相关问题（包括但不限于：查询歌曲、榜单、播放量、关注列表、艺人信息等），你必须立即调用工具，不要只回复文字说明。\n");
-        systemPrompt.append("5. 当用户问\"我关注的歌曲\"\"我关注了哪些歌\"时，直接调用 getSongList 并传 follow_filter=followed。\n");
-        systemPrompt.append("6. 当用户问\"大石监控歌曲\"\"大咖追踪监控\"\"监控采集的歌曲\"时，直接调用 listMonitorTracks；"
+        systemPrompt.append("5. 当用户问\"我关注的歌曲\"\"我关注了哪些歌\"时，先 search_tools 搜\"关注\"找到歌曲列表工具，再用 call_tool 调用并传 follow_filter=followed。\n");
+        systemPrompt.append("6. 当用户问\"大石监控歌曲\"\"大咖追踪监控\"\"监控采集的歌曲\"时，先 search_tools 搜\"监控\"找到监控工具再用 call_tool 调用；"
             + "问\"前十/Top10\"就传 page_size=10。\n");
         systemPrompt.append("7. 获取到工具返回的数据后，用自然语言总结数据内容回答用户，不要直接堆砌原始 JSON。\n");
         systemPrompt.append("8. 如果工具调用失败，根据错误信息调整参数重试；重试仍失败则告知用户具体原因，不要引导用户自行操作。\n");
@@ -121,12 +121,11 @@ public class ChatSystemPromptService {
 
         // ================= 工具使用说明 =================
         systemPrompt.append("【工具使用说明】（仅用于你内部理解，不要在回复中提及）\n");
-        systemPrompt.append("你的工具分两类：直接挂载的高频工具（可直接调用，如 getSongList、getTrackDetail、getTopSongs、listMonitorTracks 等）和 search_tools/call_tool 两个元工具：\n");
-        systemPrompt.append("- 优先使用已直接挂载的高频工具，参数按其 schema 直接传入，无需先搜索；\n");
-        systemPrompt.append("- 高频工具覆盖不到的需求，第一步用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；\n");
+        systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、webSearch、数据库四件套 searchTables/listDbTables/describeTable/queryDb、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument）和 search_tools/call_tool 两个元工具：\n");
+        systemPrompt.append("- 业务数据查询（歌曲/榜单/播放量/监测/爬虫/版权等）没有直接挂载，第一步必须用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；\n");
         systemPrompt.append("- 第二步：从返回列表中选择最相关工具，用 call_tool 调用：name 填工具名，查询/请求体参数放 params，路径参数放 pathParams；\n");
         systemPrompt.append("- 静态工具的参数名以搜索结果中的 params_schema 为准；动态工具（tdc_ 开头）的参数名以工具描述为准，一般为 snake_case；\n");
-        systemPrompt.append("- 一次搜索结果不理想时，更换关键词再搜，不要放弃也不要瞎猜工具名。\n");
+        systemPrompt.append("- 一次搜索结果不理想时，更换关键词再搜，不要放弃也不要瞎猜工具名；禁止因工具未直挂而回答\"无法查询\"。\n");
         systemPrompt.append("- search_tools 和 call_tool 都必须通过工具调用机制发起，绝对禁止在回复文本中书写 call_tool(...)、functions.call_tool(...) 等伪代码形式的\"调用\"，那不会被执行。\n\n");
 
         // ================= 多子 agent 并行调度规则 =================
@@ -153,22 +152,26 @@ public class ChatSystemPromptService {
         systemPrompt.append("- 注意：track-mkt-kpi/new/get-detail 接口必填参数是 asset_id 和 idx，不是 song_name 或 artist_name。\n");
         systemPrompt.append("- 如果 track-mkt-kpi 查不到数据，可以尝试 dmh-track-data/songs-list 接口（参数 keyword=歌曲名）搜索歌曲。\n");
 
-        // ================= 已安装技能 =================
-        if (userId != null) {
-            List<Skill> installedSkills = skillService.listInstalledSkills(userId);
-            if (installedSkills != null && !installedSkills.isEmpty()) {
-                systemPrompt.append("\n\n【已安装技能】你已安装以下技能，当用户需要这些能力时请主动调用对应工具或按技能指引回答：\n");
-                for (Skill skill : installedSkills) {
-                    systemPrompt.append("- ").append(skill.getName());
-                    if (skill.getDescription() != null) {
-                        systemPrompt.append("（").append(skill.getDescription()).append("）");
-                    }
-                    if (skill.getSystemPrompt() != null) {
-                        systemPrompt.append("：").append(skill.getSystemPrompt());
-                    }
-                    systemPrompt.append("\n");
+        // ================= 可用技能 L0 索引（渐进式披露：只注入索引，正文按需 readSkill 读取） =================
+        List<Skill> availableSkills = skillService.listAvailableSkillIndex(userId, 15);
+        if (!availableSkills.isEmpty()) {
+            systemPrompt.append("\n\n【可用技能】（仅索引，禁止凭名称与描述猜测技能内容；命中场景必须先调用 readSkill 加载正文）\n");
+            int index = 1;
+            for (Skill skill : availableSkills) {
+                systemPrompt.append(index++).append(". ").append(skill.getName());
+                if (Boolean.TRUE.equals(skill.getIsGlobal())) {
+                    systemPrompt.append(" [内置]");
+                }
+                if (skill.getTags() != null && !skill.getTags().isBlank()) {
+                    systemPrompt.append(" 标签: ").append(skill.getTags());
+                }
+                systemPrompt.append("\n");
+                if (skill.getDescription() != null && !skill.getDescription().isBlank()) {
+                    systemPrompt.append("   适用于：").append(skill.getDescription()).append("\n");
                 }
             }
+            systemPrompt.append("以上仅为索引。回答匹配到某个技能的适用场景时，必须先调用 readSkill 获取该技能正文并严格按其中规则执行，"
+                + "禁止跳过读取直接作答；正文引用 references/ 附属文件时，先 listSkillFiles 确认路径再 readSkillFile 按需读取。\n");
         }
 
         // ================= 用户画像（长期偏好 + 近期关注） =================

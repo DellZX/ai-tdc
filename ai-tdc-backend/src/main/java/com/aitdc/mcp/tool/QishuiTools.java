@@ -7,7 +7,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 汽水音乐数据工具集：对应 center-data 后端 QishuiDataController。
@@ -27,8 +26,8 @@ public class QishuiTools extends BaseTdcTools {
 
     private static final String PATH_PREFIX = "/backend/qishui-data";
 
-    public QishuiTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public QishuiTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     @Tool(description = "获取汽水音乐数据总览（汽水热度指数、播放量、搜播指数及抖音相关指标）。"

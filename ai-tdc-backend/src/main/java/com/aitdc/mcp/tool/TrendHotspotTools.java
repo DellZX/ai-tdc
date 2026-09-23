@@ -7,7 +7,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 趋势热搜工具集：对应 center-data 后端 TrendHotspotController。
@@ -32,8 +31,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class TrendHotspotTools extends BaseTdcTools {
 
-    public TrendHotspotTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public TrendHotspotTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 各平台热搜榜单 ====================

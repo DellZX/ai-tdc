@@ -1,7 +1,7 @@
 # 数据沙箱与 SQL 安全守卫
 
 > **板块定位**：AI 在对话中抓取的网页数据如何落地成"数据集 + JSON 行"，以及深度思考模式下让 AI 直连 ClickHouse 查数时，应用层如何用 SQL 守卫（库级 + 表级白名单）+ 执行约束 + 审计日志多层防线保证只读安全。
-> **关键源码目录**：`com/aitdc/service/sandbox`、`com/aitdc/mcp/tool`（`SandboxTools` / `CrawlerTools` / `DbQueryTools` / `TableExploreTools` / `LocalToolSupport`）、`com/aitdc/rag/TableMetaStore`、`com/aitdc/service/crawler`
+> **关键源码目录**：`com/aitdc/service/sandbox`、`com/aitdc/mcp/tool`（`SandboxTools` / `CrawlerTools` / `DbQueryTools` / `TableExploreTools`）、`com/aitdc/rag/TableMetaStore`、`com/aitdc/service/crawler`
 > **阅读难度**：★★☆
 
 ---
@@ -13,7 +13,7 @@
 1. **数据沙箱（Sandbox）**：面向"任意 URL 抓取 → 结构化落库 → 后续查询/删除"的轻量数据暂存区。真实形态是 **数据集（dataset）+ 数据行（record）两层结构**，两张表都存在 `ai_tdc` 这一个 PostgreSQL 库里（见 [AiTdcDataSourceConfig.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/config/datasource/AiTdcDataSourceConfig.java#L53-L75) 与全量配置 [application.yml#L52-L59](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/resources/application.yml#L52-L59) 的 `jdbc:postgresql://.../ai_tdc`）。**没有 Schema 隔离、没有 `SET search_path`、没有 `user_` 前缀限制**。
 2. **SQL 安全守卫（guardSql）**：属于 `DbQueryTools`，"深度思考"预设下给 AI 的只读数据库直查通道。守卫做**应用层正则黑名单 + 库级白名单 + 表级白名单**（表级清单来自 `ai_td_table_meta.whitelisted`），真正的兜底依赖数据库只读账号。
 
-两条链路的公共基座是 [LocalToolSupport.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/LocalToolSupport.java#L32-L51)：所有本地工具（沙箱、爬虫、直查、表探索）都通过 `run(toolName, input, action)` 包裹执行体，统一记录"耗时 / 成功失败 / 错误信息"到 tool 日志表，日志写入失败只 `warn`，不污染工具结果。
+所有本地工具（沙箱、爬虫、直查、表探索）的调用审计不再由各自埋点，而是统一由 [ToolCallbackEventWrapper.java](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/runtime/chat/ToolCallbackEventWrapper.java#L357-L363) 在工具调用出口落库：记录"工具名 / 入参 / 结果 / 成功失败 / 耗时 / 错误信息 / 调用人"，写入失败只在 [McpToolLogService.log](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/service/mcp/McpToolLogService.java#L68-L72) 内 `warn`，不污染工具结果。
 
 设计取舍上，沙箱刻意"做薄"：**不建模字段、不做类型校验、不建索引以外的约束**，整条记录就是一个 `content_json`（TEXT）。代价是无法做字段级 SQL 查询，收益是任意网站、任意结构都能立刻落库，且不需要为每种数据源建表。
 
@@ -84,13 +84,13 @@
 | `TableExploreTools.searchTables` | [TableExploreTools.java#L43-L50](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L43-L50) | `@Tool`：向量检索元数据表定位候选表（仅 whitelisted 表） |
 | `TableExploreTools.listDbTables` | [TableExploreTools.java#L52-L99](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L52-L99) | `@Tool`：列库表清单（过滤 `.inner%` + 表级白名单过滤） |
 | `TableExploreTools.describeTable` | [TableExploreTools.java#L101-L141](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/TableExploreTools.java#L101-L141) | `@Tool`：查 `system.columns` 看列结构（白名单外直接拒绝） |
-| `LocalToolSupport.run` | [LocalToolSupport.java#L32-L42](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/LocalToolSupport.java#L32-L42) | 统一埋点：计时 + 成功/失败落日志 |
+
 
 ### 3.3 SQL 守卫与直查
 
 | 类.方法 | 位置（文件:行号） | 职责 |
 | --- | --- | --- |
-| `DbQueryTools.queryDb` | [DbQueryTools.java#L111-L150](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L111-L150) | `@Tool`：守卫 → 设 maxRows/timeout → 执行 → 紧凑输出 |
+| `DbQueryTools.queryDb` | [DbQueryTools.java#L111-L150](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L111-L150) | `@Tool`：守卫 → 执行（不下发任何驱动 setting）→ 紧凑输出 |
 | `DbQueryTools.guardSql` | [DbQueryTools.java#L218-L275](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L218-L275) | SQL 守卫：单语句 + SELECT/WITH + 黑名单 + 库白名单 + 表级白名单 + 强制 LIMIT |
 | `DbQueryTools.FORBIDDEN_KEYWORDS` | [DbQueryTools.java#L45-L48](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L45-L48) | 写/DDL/运维关键词黑名单（词边界，忽略大小写） |
 | `DbQueryTools.SELECT_START` | [DbQueryTools.java#L51](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/DbQueryTools.java#L51) | `^(SELECT|WITH)\b` 开头校验 |
@@ -185,7 +185,7 @@ Mapper 与 XML 严格单表一对一：
 | `ai.tdc.dbquery.url` | 空（未配置则直查不可用） | ClickHouse JDBC URL |
 | `ai.tdc.dbquery.username` / `password` | — | 数据库账号（AI 专用只读账号 `centerdata_r`） |
 | `ai.tdc.dbquery.max-rows` | 200 | 截断行数 + 无 LIMIT 时的强制 LIMIT |
-| `ai.tdc.dbquery.timeout-seconds` | 30 | 单条 SQL 超时 |
+| ~~`ai.tdc.dbquery.timeout-seconds`~~ | — | 已移除：只读账号（readonly=1）禁止查询内修改 setting，驱动 `setQueryTimeout` 会下发 `max_execution_time` 而被 `Code 164` 拒绝；超时改由账号 profile 端配置 |
 | `ai.tdc.dbquery.allowed-databases` | `view_data,center_data` | 库前缀白名单（生产配置扩到 8 库：含 showstart_data / activitycenter / usercenter / ordercenter / online / short_url） |
 | `ai.tdc.dbquery.table-whitelist-enabled` | `true` | 表级白名单开关：开启后仅允许发现/查看/查询 `ai_td_table_meta` 中 `whitelisted=true` 的表 |
 
@@ -205,7 +205,7 @@ Mapper 与 XML 严格单表一对一：
 
 ★ **6. 元数据当"索引层"用**——不靠浏览全表清单定位，而是把表的中文描述/业务域/关键词离线向量化进 `ai_td_table_meta`，在线只做向量检索，把"选表"从 O(表数量) 降到 O(1) 次检索。同一张表还是**表级白名单的权威数据源**（`whitelisted` 列）：治理"AI 能看哪些表"只需管理员 UPDATE 一行数据，60 秒内全链路（检索/列表/详情/查询）同步生效，无需改代码或重启。
 
-★ **7. 工具统一基类埋点**——`LocalToolSupport.run` 用 `Supplier<String>` 包住执行体，把"计时 + 状态 + 错误"收敛到一处，日志失败 `try/catch` 后 `warn`，**审计能力不会反过来拖垮主链路**（`LocalToolSupport.java#L32-L51`）。
+★ **7. 工具埋点收敛到唯一出口**——审计不再散落在各工具类里，而是由 `ToolCallbackEventWrapper` 在调用出口统一落库（工具名 + 入参 + 结果 + 状态 + 耗时 + 调用人），日志失败 `try/catch` 后 `warn`，**审计能力不会反过来拖垮主链路**，也不会再出现"一次调用落两行"的统计失真（2026-09-22 由各工具类自埋点改为出口唯一埋点）。
 
 ★ **8. 删除粒度按语义设计**——沙箱"行物理删、主表逻辑删"是不对称但合理的：附属明细无追溯价值，主表保留"曾建过"的痕迹。
 

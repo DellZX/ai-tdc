@@ -5,7 +5,9 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFFont;
@@ -21,6 +23,7 @@ import org.apache.poi.xwpf.usermodel.ParagraphAlignment;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.DocumentProperties;
+import com.aitdc.dto.ExcelSheetData;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import com.vladsch.flexmark.ast.BlockQuote;
 import com.vladsch.flexmark.ast.BulletList;
@@ -324,23 +327,28 @@ public class DocumentRenderService {
     // ==================== Excel（结构化表格数据 -> XLSX） ====================
 
     /**
-     * 把表头 + 行数据渲染为 Excel 工作簿（单 Sheet）。
+     * 把多个 Sheet 的表头 + 行数据渲染为 Excel 工作簿（多 Sheet）。
      *
-     * @param sheetName Sheet 名称
-     * @param headers   表头（每列标题）
-     * @param rows      数据行（与表头等宽的二维数组，元素统一按字符串写入）
+     * <p>Sheet 名重复时自动追加序号去重（Excel 禁止重名 Sheet）；同时按
+     * max-content-chars 对全部单元格字符总量做防护，防止模型产出超大数据打爆内存。</p>
+     *
+     * @param sheets 各 Sheet 数据（每项表头不能为空）
      * @return xlsx 文件字节
      */
-    public byte[] renderXlsx(String sheetName, List<String> headers, List<List<String>> rows)
-            throws IOException {
-        if (headers == null || headers.isEmpty()) {
-            throw new IllegalArgumentException("表头不能为空");
+    public byte[] renderXlsx(List<ExcelSheetData> sheets) throws IOException {
+        if (sheets == null || sheets.isEmpty()) {
+            throw new IllegalArgumentException("至少需要一个 Sheet");
         }
+        for (ExcelSheetData sheet : sheets) {
+            if (sheet.getHeaders() == null || sheet.getHeaders().isEmpty()) {
+                throw new IllegalArgumentException("每个 Sheet 的表头不能为空");
+            }
+        }
+        validateTotalChars(sheets);
+
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            XSSFSheet sheet = workbook.createSheet(sanitizeSheetName(sheetName));
-
-            // 表头样式：加粗 + 灰底 + 居中
+            // 表头样式全工作簿共享：加粗 + 灰底
             XSSFFont headerFont = workbook.createFont();
             headerFont.setBold(true);
             XSSFCellStyle headerStyle = workbook.createCellStyle();
@@ -349,36 +357,88 @@ public class DocumentRenderService {
                     org.apache.poi.ss.usermodel.IndexedColors.GREY_25_PERCENT.getIndex());
             headerStyle.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
 
-            // 写表头
-            org.apache.poi.ss.usermodel.Row headerRow = sheet.createRow(0);
-            for (int c = 0; c < headers.size(); c++) {
-                org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(c);
-                cell.setCellValue(headers.get(c) == null ? "" : headers.get(c));
-                cell.setCellStyle(headerStyle);
+            // Sheet 名去重（Excel 禁止重名），重名时追加序号
+            Map<String, Integer> usedNames = new LinkedHashMap<>();
+            for (ExcelSheetData sheetData : sheets) {
+                String name = dedupeSheetName(sanitizeSheetName(sheetData.getSheetName()), usedNames);
+                XSSFSheet sheet = workbook.createSheet(name);
+                writeSheet(sheet, sheetData, headerStyle);
             }
-
-            // 写数据行
-            for (int r = 0; r < rows.size(); r++) {
-                org.apache.poi.ss.usermodel.Row row = sheet.createRow(r + 1);
-                List<String> rowData = rows.get(r);
-                for (int c = 0; c < headers.size(); c++) {
-                    String value = c < rowData.size() && rowData.get(c) != null ? rowData.get(c) : "";
-                    row.createCell(c).setCellValue(value);
-                }
-            }
-
-            // 自动列宽（限制最大宽度避免超长文本撑爆）+ 冻结首行
-            for (int c = 0; c < headers.size(); c++) {
-                sheet.autoSizeColumn(c);
-                if (sheet.getColumnWidth(c) > 12_000) {
-                    sheet.setColumnWidth(c, 12_000);
-                }
-            }
-            sheet.createFreezePane(0, 1);
 
             workbook.write(out);
             return out.toByteArray();
         }
+    }
+
+    /** 写单个 Sheet：表头 + 数据行 + 自动列宽 + 冻结首行 */
+    private void writeSheet(XSSFSheet sheet, ExcelSheetData sheetData, XSSFCellStyle headerStyle) {
+        List<String> headers = sheetData.getHeaders();
+        List<List<String>> rows = sheetData.getRows() == null ? List.of() : sheetData.getRows();
+
+        // 写表头
+        org.apache.poi.ss.usermodel.Row headerRow = sheet.createRow(0);
+        for (int c = 0; c < headers.size(); c++) {
+            org.apache.poi.ss.usermodel.Cell cell = headerRow.createCell(c);
+            cell.setCellValue(headers.get(c) == null ? "" : headers.get(c));
+            cell.setCellStyle(headerStyle);
+        }
+
+        // 写数据行
+        for (int r = 0; r < rows.size(); r++) {
+            org.apache.poi.ss.usermodel.Row row = sheet.createRow(r + 1);
+            List<String> rowData = rows.get(r);
+            for (int c = 0; c < headers.size(); c++) {
+                String value = c < rowData.size() && rowData.get(c) != null ? rowData.get(c) : "";
+                row.createCell(c).setCellValue(value);
+            }
+        }
+
+        // 自动列宽（限制最大宽度避免超长文本撑爆）+ 冻结首行
+        for (int c = 0; c < headers.size(); c++) {
+            sheet.autoSizeColumn(c);
+            if (sheet.getColumnWidth(c) > 12_000) {
+                sheet.setColumnWidth(c, 12_000);
+            }
+        }
+        sheet.createFreezePane(0, 1);
+    }
+
+    /** 全部 Sheet 的单元格字符总量防护（与 Markdown 文档共用 max-content-chars 上限） */
+    private void validateTotalChars(List<ExcelSheetData> sheets) {
+        int max = properties.getMaxContentChars();
+        int total = 0;
+        for (ExcelSheetData sheet : sheets) {
+            for (String header : sheet.getHeaders()) {
+                total += header == null ? 0 : header.length();
+            }
+            if (sheet.getRows() == null) {
+                continue;
+            }
+            for (List<String> row : sheet.getRows()) {
+                if (row == null) {
+                    continue;
+                }
+                for (String cell : row) {
+                    total += cell == null ? 0 : cell.length();
+                }
+            }
+        }
+        if (total > max) {
+            throw new IllegalArgumentException("Excel 数据总量超过上限（" + max + " 字符），请精简数据或拆分为多个文件");
+        }
+    }
+
+    /** Sheet 名去重：重名时追加 (2)/(3)... 序号 */
+    private String dedupeSheetName(String name, Map<String, Integer> usedNames) {
+        Integer count = usedNames.get(name);
+        if (count == null) {
+            usedNames.put(name, 1);
+            return name;
+        }
+        usedNames.put(name, count + 1);
+        // 追加序号后可能超 31 字符，再次截断（Excel Sheet 名上限 31）
+        String suffixed = name + "(" + (count + 1) + ")";
+        return suffixed.length() > 31 ? suffixed.substring(0, 31) : suffixed;
     }
 
     /** Sheet 名清洗：去除 Excel 不允许的字符，限长 31 字符，空则默认名 */

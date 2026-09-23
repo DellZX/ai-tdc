@@ -8,7 +8,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 秀动演出工具集：对应 center-data 后端演出相关接口。
@@ -31,8 +30,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class ShowstartTools extends BaseTdcTools {
 
-    public ShowstartTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public ShowstartTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 演出活动 BI 数据 ====================

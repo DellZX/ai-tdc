@@ -8,7 +8,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 网易爬虫工具集。
@@ -33,8 +32,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class NeteaseCrawlerTools extends BaseTdcTools {
 
-    public NeteaseCrawlerTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public NeteaseCrawlerTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== NeteaseCrawlerController：网易爬虫通用接口 ====================

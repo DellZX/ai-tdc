@@ -193,6 +193,14 @@
             <version>5.3.0</version>
         </dependency>
 
+        <!-- commons-io: POI 读取 xlsx 依赖 BoundedInputStream.builder()(2.16+),
+             传递版本 2.15.1 缺该方法会导致读工作簿报 NoSuchMethodError,显式升级 -->
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>2.16.1</version>
+        </dependency>
+
         <!-- flexmark: Markdown 解析(AST)与 HTML 渲染,文档生成的中间产物转换。
              HtmlRenderer 在核心 flexmark 包内,无需额外 renderer 依赖 -->
         <dependency>
@@ -221,6 +229,13 @@
             <groupId>com.github.tobato</groupId>
             <artifactId>fastdfs-client</artifactId>
             <version>1.27.2</version>
+        </dependency>
+
+        <!-- 测试:JUnit5 + Mockito + AssertJ,覆盖 Skill 渐进式披露等核心链路 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

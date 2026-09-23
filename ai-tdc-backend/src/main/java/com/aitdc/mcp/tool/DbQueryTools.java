@@ -8,10 +8,10 @@ import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import com.aitdc.service.mcp.McpToolLogService;
 import com.clickhouse.jdbc.ClickHouseDataSource;
 
 /**
@@ -30,16 +30,17 @@ import com.clickhouse.jdbc.ClickHouseDataSource;
  *   <li>表级白名单：FROM/JOIN 引用的物理表必须在 ai_td_table_meta 的白名单内
  *       （whitelisted=true，60 秒缓存；可用 ai.tdc.dbquery.table-whitelist-enabled 关闭），
  *       表探索工具（searchTables/listDbTables/describeTable）同一套白名单；</li>
- *   <li>执行约束：maxRows 截断 + queryTimeout 超时；</li>
- *   <li>审计：每次查询通过 {@link LocalToolSupport#run} 全量落 tool 日志表，白名单拒绝可追溯。</li>
+ *   <li>执行约束：maxRows 强制 LIMIT 截断（不下发驱动 setting，见 {@link #executeQuery}）；
+ *       执行超时由 ClickHouse 只读账号 profile 端的 max_execution_time 承担；</li>
+ *   <li>审计：每次查询由 ToolCallbackEventWrapper 统一落 tool 日志表，白名单拒绝可追溯。</li>
  * </ol>
- * 数据库层兜底依赖只读账号（当前沿用 center-data 现有账号，后续替换为 AI 专用只读账号）。</p>
+ * 数据库层兜底依赖 AI 专用只读账号 centerdata_r（readonly=1）。</p>
  *
  * @author ai-tdc
  * @date 2026-09-08
  */
 @Component
-public class DbQueryTools extends LocalToolSupport {
+public class DbQueryTools {
 
     /** 危险语句关键词（词边界匹配，大小写不敏感）：写操作 / DDL / 运维语句全拒绝 */
     private static final Pattern FORBIDDEN_KEYWORDS = Pattern.compile(
@@ -74,7 +75,6 @@ public class DbQueryTools extends LocalToolSupport {
     private final String username;
     private final String password;
     private final int maxRows;
-    private final int timeoutSeconds;
     private final List<String> allowedDatabases;
 
     /** 表级白名单开关：开启后仅允许查询 ai_td_table_meta 中 whitelisted=true 的表 */
@@ -87,22 +87,18 @@ public class DbQueryTools extends LocalToolSupport {
      * 因 Hikari 建连时无条件调 setReadOnly()，驱动实现会改会话设置，被只读账号（readonly profile）拒绝导致连接池初始化失败 */
     private volatile ClickHouseDataSource dataSource;
 
-    public DbQueryTools(McpToolLogService mcpToolLogService,
-                        @Value("${ai.tdc.dbquery.url:}") String url,
+    public DbQueryTools(@Value("${ai.tdc.dbquery.url:}") String url,
                         @Value("${ai.tdc.dbquery.username:}") String username,
                         @Value("${ai.tdc.dbquery.password:}") String password,
                         @Value("${ai.tdc.dbquery.max-rows:200}") int maxRows,
-                        @Value("${ai.tdc.dbquery.timeout-seconds:30}") int timeoutSeconds,
                         @Value("${ai.tdc.dbquery.allowed-databases:view_data,center_data}")
                         String allowedDatabases,
                         @Value("${ai.tdc.dbquery.table-whitelist-enabled:true}") boolean tableWhitelistEnabled,
                         com.aitdc.rag.TableMetaStore tableMetaStore) {
-        super(mcpToolLogService);
         this.url = url;
         this.username = username;
         this.password = password;
         this.maxRows = maxRows;
-        this.timeoutSeconds = timeoutSeconds;
         this.allowedDatabases = List.of(allowedDatabases.split("\\s*,\\s*"));
         this.tableWhitelistEnabled = tableWhitelistEnabled;
         this.tableMetaStore = tableMetaStore;
@@ -120,33 +116,61 @@ public class DbQueryTools extends LocalToolSupport {
             + "聚合查询尽量写 GROUP BY 控制返回规模，避免 SELECT * 大表全量拉取。"
             + "参数：sql（完整 SELECT 语句）。")
     public String queryDb(@ToolParam(description = "完整的 SELECT 查询语句，ClickHouse 方言，可跨库用 库名.表名") String sql) {
-        return run("queryDb", "sql=" + sql, () -> {
-            String guarded = guardSql(sql);
-            JdbcTemplate template = jdbcTemplate();
-            template.setMaxRows(maxRows);
-            template.setQueryTimeout(timeoutSeconds);
+        String guarded = guardSql(sql);
 
-            long start = System.currentTimeMillis();
-            List<Map<String, Object>> rows = template.queryForList(guarded);
-            long cost = System.currentTimeMillis() - start;
+        long start = System.currentTimeMillis();
+        List<Map<String, Object>> rows = executeQuery(jdbcTemplate(), guarded);
+        long cost = System.currentTimeMillis() - start;
 
-            if (rows.isEmpty()) {
-                return "查询成功，无匹配数据（耗时 " + cost + "ms）。若结果不符合预期，请检查过滤条件与时间范围。";
+        if (rows.isEmpty()) {
+            return "查询成功，无匹配数据（耗时 " + cost + "ms）。若结果不符合预期，请检查过滤条件与时间范围。";
+        }
+
+        // 紧凑文本输出：首行列名，后续每行取值，控制上下文 token
+        StringBuilder sb = new StringBuilder("查询成功，返回 ").append(rows.size())
+                .append(" 行（耗时 ").append(cost).append("ms）：\n");
+        sb.append(String.join(" | ", rows.get(0).keySet())).append("\n");
+        for (Map<String, Object> row : rows) {
+            StringBuilder line = new StringBuilder();
+            for (Object value : row.values()) {
+                line.append(formatValue(value)).append(" | ");
             }
+            sb.append(line.substring(0, line.length() - 3)).append("\n");
+        }
+        return sb.toString();
+    }
 
-            // 紧凑文本输出：首行列名，后续每行取值，控制上下文 token
-            StringBuilder sb = new StringBuilder("查询成功，返回 ").append(rows.size())
-                    .append(" 行（耗时 ").append(cost).append("ms）：\n");
-            sb.append(String.join(" | ", rows.get(0).keySet())).append("\n");
-            for (Map<String, Object> row : rows) {
-                StringBuilder line = new StringBuilder();
-                for (Object value : row.values()) {
-                    line.append(formatValue(value)).append(" | ");
-                }
-                sb.append(line.substring(0, line.length() - 3)).append("\n");
-            }
-            return sb.toString();
-        });
+    /**
+     * 执行查询，并把服务端真实错误透出。
+     *
+     * <p>此处刻意不下发任何驱动 setting：clickhouse-jdbc 会把 {@code setQueryTimeout} /
+     * {@code setMaxRows} 转成 {@code max_execution_time} / {@code max_result_rows} 查询级
+     * setting，而只读账号（readonly=1）禁止修改任何 setting，服务端会以
+     * "Code: 164 ... Cannot modify 'xxx' setting in readonly mode" 拒绝整条查询，
+     * 导致 queryDb 100% 失败。行数上限由 {@link #guardSql} 强制 LIMIT 保证，
+     * 执行超时交由 ClickHouse 账号 profile 端配置（应用侧无法在不违反只读限制的前提下下发）。</p>
+     *
+     * <p>驱动按 SQLState 把服务端异常统一映射成 {@code BadSqlGrammarException}
+     * （对外只显示 "bad SQL grammar"），真实原因在 rootCause，如
+     * {@code Code 47 UNKNOWN_IDENTIFIER}（模型写错字段）、{@code Code 164 READONLY}（账号限制）。
+     * 不透出会让模型误判为语法错误而反复改写 SQL。</p>
+     */
+    private List<Map<String, Object>> executeQuery(JdbcTemplate template, String guardedSql) {
+        try {
+            return template.queryForList(guardedSql);
+        } catch (DataAccessException e) {
+            throw new IllegalStateException("ClickHouse 执行失败：" + rootCauseMessage(e), e);
+        }
+    }
+
+    /** 取最深层异常信息（ClickHouse 的 DB::Exception 位于 rootCause），过长时截断避免污染模型上下文 */
+    private String rootCauseMessage(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String message = root.getMessage() == null ? root.getClass().getSimpleName() : root.getMessage();
+        return message.length() > 500 ? message.substring(0, 500) + "..." : message;
     }
 
     /**

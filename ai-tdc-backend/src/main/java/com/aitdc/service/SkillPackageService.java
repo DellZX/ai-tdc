@@ -36,7 +36,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
  *
  * <p>遵循 Anthropic Agent Skills Specification:
  *  - 根目录必须含 SKILL.md(全大写)
- *  - YAML frontmatter 含 name / description / version / author / tags 等
+ *  - YAML frontmatter 含 name / description / version / author / tags / global 等
  *  - 可选 scripts/ references/ assets/ 子目录
  * </p>
  *
@@ -364,6 +364,8 @@ public class SkillPackageService {
         pkg.overview = frontmatter.get("overview");
         pkg.example = frontmatter.get("example");
         pkg.systemPrompt = frontmatter.get("system_prompt");
+        // frontmatter global: true 标记全局技能(免安装生效的内置技能)
+        pkg.isGlobal = Boolean.parseBoolean(frontmatter.getOrDefault("global", "false"));
         pkg.content = extractMarkdownBody(entryText);
         pkg.catalog = buildCatalogFromMarkdown(pkg.content);
         pkg.files = files;
@@ -468,10 +470,13 @@ public class SkillPackageService {
         skill.setContent(pkg.content);
         skill.setExample(pkg.example);
         skill.setCatalog(pkg.catalog);
+        skill.setIsGlobal(pkg.isGlobal);
         skill.setIsPublic(1);
         skill.setIsDeleted(0);
         skill.setFeishuEnabled(0);
         skill.setDownloads(0);
+        // 上传包技能直接发布(全局技能也须 status=published 才进 L0 索引)
+        skill.setStatus("published");
         skill.setVersion(pkg.version);
         return skill;
     }
