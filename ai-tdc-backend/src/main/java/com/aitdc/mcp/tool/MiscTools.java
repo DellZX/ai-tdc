@@ -8,7 +8,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 杂项工具集：兜底收纳 center-data 后端未被专属工具类覆盖的接口。
@@ -45,8 +44,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class MiscTools extends BaseTdcTools {
 
-    public MiscTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public MiscTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== BackendApiController：系统 API 管理 ====================

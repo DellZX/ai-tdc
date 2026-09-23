@@ -32,6 +32,8 @@ public class ParsedPackage {
     public String content;
     /** Skill 目录(JSON 字符串)。 */
     public String catalog;
+    /** 是否全局技能(frontmatter global: true),免安装即可用。 */
+    public boolean isGlobal;
     /** 已解析文件列表。 */
     public List<ParsedFile> files;
 }

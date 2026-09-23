@@ -42,6 +42,8 @@ public class Skill {
     private String status;
     /** 被 @技能 调用的次数（使用统计回流）。 */
     private Integer useCount;
+    /** 全局技能：所有人免安装即可被索引注入并被 readSkill 读取（内置技能标 TRUE）。 */
+    private Boolean isGlobal;
 
     /** 状态常量：AI 自省生成的草稿 */
     public static final String STATUS_DRAFT = "draft";
@@ -232,5 +234,13 @@ public class Skill {
 
     public void setUseCount(Integer useCount) {
         this.useCount = useCount;
+    }
+
+    public Boolean getIsGlobal() {
+        return isGlobal;
+    }
+
+    public void setIsGlobal(Boolean isGlobal) {
+        this.isGlobal = isGlobal;
     }
 }

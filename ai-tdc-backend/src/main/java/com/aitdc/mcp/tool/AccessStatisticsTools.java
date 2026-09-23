@@ -7,7 +7,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 访问统计工具集：对应 center-data 后端 AccessStatisticsController。
@@ -25,8 +24,8 @@ public class AccessStatisticsTools extends BaseTdcTools {
 
     private static final String PATH_PREFIX = "/backend/access-statistics";
 
-    public AccessStatisticsTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public AccessStatisticsTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     @Tool(description = "获取访问统计总览（PV/UV/请求数等概览指标）。"

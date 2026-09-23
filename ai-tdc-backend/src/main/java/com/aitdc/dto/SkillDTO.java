@@ -39,6 +39,9 @@ public class SkillDTO {
     @Size(max = 4000, message = "example长度不能超过4000")
     private String example;
 
+    /** 全局技能：true 时所有人免安装即可使用（内置技能） */
+    private Boolean isGlobal;
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }
@@ -55,4 +58,6 @@ public class SkillDTO {
     public void setContent(String content) { this.content = content; }
     public String getExample() { return example; }
     public void setExample(String example) { this.example = example; }
+    public Boolean getIsGlobal() { return isGlobal; }
+    public void setIsGlobal(Boolean isGlobal) { this.isGlobal = isGlobal; }
 }

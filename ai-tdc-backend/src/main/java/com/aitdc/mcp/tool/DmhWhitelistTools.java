@@ -8,7 +8,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 平台曲目白名单工具集：对应 center-data 后端 DmhPlatTrackWhiteListController。
@@ -26,8 +25,8 @@ public class DmhWhitelistTools extends BaseTdcTools {
 
     private static final String PATH_PREFIX = "/backend/dmh-plat-track-white-list";
 
-    public DmhWhitelistTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public DmhWhitelistTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     @Tool(description = "查询平台曲目白名单列表（按 TSID 聚合展示，含歌曲信息）。"
@@ -111,8 +110,7 @@ public class DmhWhitelistTools extends BaseTdcTools {
             @ToolParam(description = "TSID 公司唯一码") String tsid) {
         Map<String, String> params = params();
         params.put("tsid", tsid);
-        return executeWithLog("deleteWhitelist", params.toString(), () ->
-                tdcApiClient.delete(PATH_PREFIX + "/delete", params));
+        return tdcApiClient.delete(PATH_PREFIX + "/delete", params);
     }
 
     /** 向 JSON body 中放入非 null 值（save 类接口空值表示删除平台关系，由后端判断，这里只过滤 null） */

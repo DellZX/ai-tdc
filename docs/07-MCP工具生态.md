@@ -200,10 +200,8 @@ DynamicToolService.getToolCallbacksForUser(auth)
 
 | 类.方法 | 位置（文件:行号） | 职责 |
 |---------|------------------|------|
-| `BaseTdcTools.executeWithLog` | [BaseTdcTools.java:133-143](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L133-L143) | HTTP 型工具统一计时 + 成功/失败落日志的模板方法 |
-| `BaseTdcTools.safeLog` | [BaseTdcTools.java:216-223](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L216-L223) | 日志写失败只 warn，绝不污染工具返回值 |
-| `BaseTdcTools.parseIntSet` / `parseStringList` | [L166-185](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L166-L185) / [L191-211](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L191-L211) | 兼容 LLM 输出的 `1,2,3` 与 `[1,2,3]` / `["a","b"]` 两种数组形态 |
-| `LocalToolSupport.run` | [LocalToolSupport.java:32-42](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/LocalToolSupport.java#L32-L42) | 本地型工具（沙箱/爬虫/定时/搜索/直查）的日志模板，caller 固定 `LocalTool` |
+| `BaseTdcTools.executeGet / executePost / executePostQuery / executePut / executeDelete` | [BaseTdcTools.java:72-115](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L72-L115) | HTTP 型工具的统一出口薄封装：规整参数后直连 `TdcApiClient`（不再自行落日志） |
+| `BaseTdcTools.parseIntSet` / `parseStringList` | [L135-154](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L135-L154) / [L160-180](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L160-L180) | 兼容 LLM 输出的 `1,2,3` 与 `[1,2,3]` / `["a","b"]` 两种数组形态 |
 | `ToolCatalog.search` | [ToolCatalog.java:96-123](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/ToolCatalog.java#L96-L123) | 词法检索；分数降序、同分按名称稳定排序 |
 | `ToolCatalog.scoreEntry` | [ToolCatalog.java:125-149](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/ToolCatalog.java#L125-L149) | 4/2/1 加权 + 整句命中 +10 |
 | `ToolCatalog.call` | [ToolCatalog.java:209-224](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/ToolCatalog.java#L209-L224) | 静态工具直接转发 params；动态工具组装 `{params,pathParams}` |
@@ -225,12 +223,14 @@ DynamicToolService.getToolCallbacksForUser(auth)
 
 ### 3.1 两套基类为什么分流
 
-| | `BaseTdcTools` | `LocalToolSupport` |
+| | `BaseTdcTools` | 本地型工具（沙箱/爬虫/联网搜索/CH 直查，无基类） |
 |---|---|---|
-| 适用 | 走 center-data HTTP 的工具 | 纯本地能力（沙箱/爬虫/定时/联网搜索/CH 直查） |
-| 注入 | `TdcApiClient` + `McpToolLogService` | 仅 `McpToolLogService` |
-| 模板方法 | `executeGet/Post/PostQuery/Put/Delete` + `executeWithLog` | 仅 `run` |
-| 附加值 | 4 个提示词常量、`params()/putIfNotNull`、数组解析 | 无（本地工具参数本来就规整） |
+| 适用 | 走 center-data HTTP 的工具 | 纯本地能力 |
+| 注入 | `TdcApiClient` | 各自需要的 Service |
+| 模板方法 | `executeGet/Post/PostQuery/Put/Delete` | 无（直接调 Service，参数本来就规整） |
+| 附加值 | 4 个提示词常量、`params()/putIfNotNull`、数组解析 | 无 |
+
+> 2026-09-22 变更：原本地型工具基类 `LocalToolSupport` 已删除。它存在的唯一价值是"统一埋点"，而埋点改为由 `ToolCallbackEventWrapper` 唯一落库（见下）。
 
 **4 个提示词常量**（编译期常量，可被 `@ToolParam(description=...)` 直接引用）：
 
@@ -241,7 +241,7 @@ DynamicToolService.getToolCallbacksForUser(auth)
 | `DATE_RANGE_HALF_OPEN_NOTE` | "半开区间，不含当日；查单日数据请传次日日期" | [L58-L59](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L58-L59) |
 | `PAGE_ZERO_BASED_NOTE` | "页码从 0 开始（非 1），首页传 0" | [L65-L66](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L65-L66) |
 
-分流的意义：本地工具没有 HTTP 语义，硬套 `executeGet` 会逼着子类造假的 path/params；日志是两类工具唯一的共性诉求，因此只有它被抽进 `run`。
+分流的意义：本地工具没有 HTTP 语义，硬套 `executeGet` 会逼着子类造假的 path/params；两类工具唯一真正的共性诉求（调用审计）已上移到 `ToolCallbackEventWrapper`，因此本地工具不再需要基类。
 
 ### 3.2 `ToolCatalogEntry`：一个终态条目承载检索与分发
 
@@ -271,7 +271,7 @@ DynamicToolService.getToolCallbacksForUser(auth)
 | `executeDelete(toolName, path)` | `tdcApiClient.delete(path)` | 无 body 删除 |
 | `executeDelete(toolName, path, body)` | `tdcApiClient.delete(path, body)` | 带 body 删除（批量 id） |
 
-全部汇聚到 [executeWithLog L133-L143](file:///e:/workSpace/trae-solo/refact/ai-tdc/ai-tdc-backend/src/main/java/com/aitdc/mcp/tool/BaseTdcTools.java#L133-L143)：`success` 与 `failed` 两种状态都落日志后原样 `throw`，异常语义不吞不改。
+这些方法只做"参数规整 + 转发"，不再自行落日志；异常原样 `throw`，不吞不改，统一由 `ToolCallbackEventWrapper` 归一化并记录 `success` / `error`。
 
 ---
 

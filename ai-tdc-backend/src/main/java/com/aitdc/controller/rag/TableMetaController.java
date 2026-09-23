@@ -36,12 +36,18 @@ public class TableMetaController {
         this.tableMetaStore = tableMetaStore;
     }
 
+    /**
+     * 触发同步。默认 force=false 只增不改（保护页面校对过的字段）；
+     * force=true 全字段覆盖已存在的表，仅在确认要重置人工校对结果时使用。
+     */
     @PostMapping("/sync")
-    public Map<String, Object> sync(@RequestParam(defaultValue = "false") boolean missingOnly) {
-        boolean started = syncService.startSync(missingOnly);
+    public Map<String, Object> sync(@RequestParam(defaultValue = "false") boolean missingOnly,
+                                    @RequestParam(defaultValue = "false") boolean force) {
+        boolean started = syncService.startSync(missingOnly, force);
         return Map.of(
                 "started", started,
                 "status", syncService.statusText(),
+                "force", force,
                 "hint", started ? "同步为异步任务，稍后用 GET /ai-tdc/table-meta/status 查询进度" : "已有同步任务在运行"
         );
     }

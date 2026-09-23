@@ -11,7 +11,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -36,8 +35,8 @@ public class ArtistManagerTools extends BaseTdcTools {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
-    public ArtistManagerTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public ArtistManagerTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 艺人列表与收藏 ====================

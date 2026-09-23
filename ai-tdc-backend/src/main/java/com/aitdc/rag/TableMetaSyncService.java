@@ -72,13 +72,65 @@ public class TableMetaSyncService {
      * 触发同步（异步执行）。返回 false 表示已有任务在跑。
      *
      * @param missingOnly true=增量模式，只生成 PG 中还没有元数据的表（补齐失败/新增的表）
+     * @param force       true=覆盖更新已存在的表（upsertForce）；
+     *                    false=只增不改（insertIfAbsent），保护页面人工校对过的字段（决策 D3）
      */
-    public boolean startSync(boolean missingOnly) {
+    public boolean startSync(boolean missingOnly, boolean force) {
         if (!running.compareAndSet(false, true)) {
             return false;
         }
-        CompletableFuture.runAsync(() -> syncAll(missingOnly));
+        CompletableFuture.runAsync(() -> syncAll(missingOnly, force));
         return true;
+    }
+
+    /**
+     * 触发向量批量重建（异步执行）。复用同步任务的 running/进度模型。
+     *
+     * @param keys "库.表" 键列表；空 = 全部元数据行
+     * @return false 表示已有任务在跑
+     */
+    public boolean rebuildEmbeddings(java.util.List<String> keys) {
+        if (!running.compareAndSet(false, true)) {
+            return false;
+        }
+        List<String> targets = (keys == null || keys.isEmpty()) ? tableMetaStore.listAllKeys() : keys;
+        CompletableFuture.runAsync(() -> doRebuildEmbeddings(targets));
+        return true;
+    }
+
+    /** 批量重建向量：只写 embedding 不触碰描述等字段；单表失败不中断 */
+    private void doRebuildEmbeddings(List<String> keys) {
+        try {
+            total = keys.size();
+            processed.set(0);
+            failed.set(0);
+            lastError = "";
+            for (String key : keys) {
+                int dotIdx = key.indexOf('.');
+                if (dotIdx <= 0 || dotIdx == key.length() - 1) {
+                    failed.incrementAndGet();
+                    lastError = key + ": 键格式非法（应为 库.表）";
+                    continue;
+                }
+                String database = key.substring(0, dotIdx);
+                String table = key.substring(dotIdx + 1);
+                try {
+                    if (tableMetaStore.rebuildRowEmbedding(database, table)) {
+                        processed.incrementAndGet();
+                    } else {
+                        failed.incrementAndGet();
+                        lastError = key + ": 元数据行不存在";
+                    }
+                } catch (Exception e) {
+                    failed.incrementAndGet();
+                    lastError = key + ": " + e.getMessage();
+                    log.warn("[TableMetaSync] 重建向量失败 {}: {}", key, e.getMessage());
+                }
+            }
+            log.info("[TableMetaSync] 向量重建完成: {}", statusText());
+        } finally {
+            running.set(false);
+        }
     }
 
     /** 同步进度（给管理接口查） */
@@ -90,7 +142,7 @@ public class TableMetaSyncService {
     }
 
     /** 同步主流程：拉取业务表（增量模式跳过已有元数据的）→ 分批 LLM 生成 → 向量入库 */
-    private void syncAll(boolean missingOnly) {
+    private void syncAll(boolean missingOnly, boolean force) {
         try {
             // 增量模式：先为"有描述但缺向量"的表补齐 embedding（手工灌入审查过的表）。
             // 只写向量不覆盖描述，不调 LLM、不查 ClickHouse——跨库只读权限未开时也能补
@@ -123,7 +175,7 @@ public class TableMetaSyncService {
 
             for (int i = 0; i < tables.size(); i += BATCH_SIZE) {
                 List<Map<String, Object>> batch = tables.subList(i, Math.min(i + BATCH_SIZE, tables.size()));
-                processBatch(batch);
+                processBatch(batch, force);
             }
             log.info("[TableMetaSync] 元数据同步完成: {}", statusText());
         } catch (Exception e) {
@@ -148,7 +200,7 @@ public class TableMetaSyncService {
             String database = String.valueOf(row.get("database_name"));
             String table = String.valueOf(row.get("table_name"));
             try {
-                String text = buildEmbeddingText(database, table,
+                String text = tableMetaStore.buildEmbeddingText(database, table,
                         String.valueOf(row.get("table_comment")),
                         String.valueOf(row.get("business_domain")),
                         String.valueOf(row.get("keywords")),
@@ -174,8 +226,9 @@ public class TableMetaSyncService {
         return tables;
     }
 
-    /** 处理一批表：LLM 生成元数据 → 逐表 embedding 入库；单批失败不中断整体 */
-    private void processBatch(List<Map<String, Object>> batch) {
+    /** 处理一批表：LLM 生成元数据 → 逐表 embedding 入库；单批失败不中断整体。
+     * force=false 走 insertIfAbsent（只增不改），true 走 upsertForce（全字段覆盖） */
+    private void processBatch(List<Map<String, Object>> batch, boolean force) {
         Map<String, List<Map<String, Object>>> columnsByTable = loadColumns(batch);
 
         try {
@@ -203,13 +256,20 @@ public class TableMetaSyncService {
                         : meta.path("bigTableHint").asText("");
 
                 String columnsJson = buildColumnsJson(columnsByTable.get(name));
-                String embeddingText = buildEmbeddingText(
+                String embeddingText = tableMetaStore.buildEmbeddingText(
                         String.valueOf(table.get("database")), name, comment, domain, keywords, columnsJson);
 
-                tableMetaStore.upsert(
-                        String.valueOf(table.get("database")), name, comment, domain, keywords,
-                        bigTable, bigHint, columnsJson, totalRows,
-                        embeddingModel.embed(embeddingText));
+                float[] embedding = embeddingModel.embed(embeddingText);
+                if (force) {
+                    tableMetaStore.upsertForce(
+                            String.valueOf(table.get("database")), name, comment, domain, keywords,
+                            bigTable, bigHint, columnsJson, totalRows, embedding);
+                } else {
+                    // 默认只增不改: 已校对的描述/关键词/白名单不被同步任务覆盖（决策 D3）
+                    tableMetaStore.insertIfAbsent(
+                            String.valueOf(table.get("database")), name, comment, domain, keywords,
+                            bigTable, bigHint, columnsJson, totalRows, embedding);
+                }
                 processed.incrementAndGet();
             }
         } catch (Exception e) {
@@ -326,23 +386,58 @@ public class TableMetaSyncService {
         return sb.append("]").toString();
     }
 
-    /** embedding 输入文本：表名 + 描述 + 业务域 + 关键词 + 前 20 个列名（控制长度） */
-    private String buildEmbeddingText(String database, String table, String comment,
-                                      String domain, String keywords, String columnsJson) {
-        String columnNames = columnsJson;
-        try {
-            JsonNode cols = objectMapper.readTree(columnsJson);
-            StringBuilder sb = new StringBuilder();
-            int limit = Math.min(20, cols.size());
-            for (int i = 0; i < limit; i++) {
-                if (sb.length() > 0) sb.append(", ");
-                sb.append(cols.get(i).path("name").asText());
-            }
-            columnNames = sb.toString();
-        } catch (Exception ignored) {
-            // JSON 解析失败时直接用原始串，不影响入库
+    /**
+     * 单表 LLM 重新生成元数据草稿：查列结构 → 复用批量 prompt 与解析逻辑 → 返回草稿。
+     *
+     * <p><b>不落库</b>：草稿由前端填回编辑表单，人工确认后走 /update 保存（决策 D5）。</p>
+     *
+     * @return 草稿 Map（tableComment/businessDomain/keywords/bigTableHint/isBigTable）
+     * @throws IllegalStateException 表不存在或 LLM 返回无法解析
+     */
+    public Map<String, Object> regenerateTableMeta(String database, String table) {
+        JdbcTemplate ch = dbQueryTools.jdbcTemplate();
+
+        List<Map<String, Object>> columns = ch.queryForList(
+            "SELECT name, type, comment FROM system.columns WHERE database = ? AND table = ? ORDER BY position",
+            database, table);
+        if (columns.isEmpty()) {
+            throw new IllegalStateException("表 " + database + "." + table + " 不存在或无列结构");
         }
-        return database + "." + table + " " + comment + " " + domain + " " + keywords + " 列: " + columnNames;
+
+        Long rowsObj = ch.queryForObject(
+            "SELECT total_rows FROM system.tables WHERE database = ? AND name = ?", Long.class, database, table);
+        long totalRows = rowsObj == null ? 0 : rowsObj;
+
+        // 复用批量管道的 prompt 构造与 JSON 解析，单表即单元素批次
+        List<Map<String, Object>> batch = List.of(Map.of(
+            "database", database, "name", table, "total_rows", totalRows));
+        Map<String, List<Map<String, Object>>> columnsByTable = Map.of(table, columns);
+        String prompt = buildPrompt(batch, columnsByTable);
+        try {
+            String raw = chatClient.prompt().user(prompt).call().content();
+            JsonNode meta = findMeta(parseJsonArray(raw), table);
+            if (meta == null) {
+                throw new IllegalStateException("LLM 返回中未包含表 " + table + " 的元数据");
+            }
+            boolean bigTable = totalRows >= BIG_TABLE_ROWS;
+            Map<String, Object> draft = new java.util.LinkedHashMap<>();
+            draft.put("database", database);
+            draft.put("table", table);
+            draft.put("tableComment", meta.path("comment").asText(""));
+            draft.put("businessDomain", meta.path("domain").asText("其他"));
+            draft.put("keywords", meta.path("keywords").asText(""));
+            draft.put("bigTableHint", meta.path("bigTableHint").asText(""));
+            draft.put("isBigTable", bigTable);
+            draft.put("totalRows", totalRows);
+            return draft;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("LLM 返回解析失败: " + e.getMessage(), e);
+        } catch (Exception e) {
+            if (e instanceof IllegalStateException ise) {
+                throw ise;
+            }
+            throw new IllegalStateException("LLM 生成失败: " + e.getMessage(), e);
+        }
     }
 
     /** 大表提示合并：LLM 建议存在则用之，否则用默认的时间收敛提示 */

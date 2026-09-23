@@ -37,6 +37,18 @@ public interface SkillFileMapper {
     List<SkillFile> selectBySkillId(@Param("skillId") Long skillId);
 
     /**
+     * 按 skill_id + 相对路径精确查询单个文件(含 content_text)。
+     *
+     * <p>供 readSkillFile 按 SKILL.md 正文引用的路径读取 L3 附件,防止模型凭猜测传错路径。</p>
+     *
+     * @param skillId      Skill 主键
+     * @param relativePath 包内相对路径(如 references/play-log-tables.md)
+     * @return 匹配的文件;无则 null
+     */
+    SkillFile selectBySkillIdAndPath(@Param("skillId") Long skillId,
+                                     @Param("relativePath") String relativePath);
+
+    /**
      * 按 skill_id 查询所有文件(含 BLOB content,用于下载打包)。
      *
      * @param skillId Skill 主键

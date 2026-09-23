@@ -27,12 +27,13 @@
         <result property="skillType" column="skill_type"/>
         <result property="status" column="status"/>
         <result property="useCount" column="use_count"/>
+        <result property="isGlobal" column="is_global"/>
     </resultMap>
 
     <sql id="allColumns">
         id, name, description, author, downloads, tags, is_public, feishu_enabled,
         system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at,
-        version, size_bytes, file_count, skill_type, status, use_count
+        version, size_bytes, file_count, skill_type, status, use_count, is_global
     </sql>
 
     <!-- 技能市场列表只展示已发布技能，AI 自省草稿(draft)与已驳回(rejected)不对外 -->
@@ -51,6 +52,24 @@
         WHERE id = #{id}
           AND is_deleted = 0
     </select>
+
+    <!-- 全局技能：免安装生效的内置技能，索引注入与 readSkill 免授权读取的来源 -->
+    <select id="selectAllGlobal" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE is_global = TRUE
+          AND is_deleted = 0
+          AND status = 'published'
+        ORDER BY use_count DESC, id ASC
+    </select>
+
+    <update id="updateGlobalFlag">
+        UPDATE ai_td_skill
+        SET is_global = #{isGlobal},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
 
     <update id="incrementDownloads">
         UPDATE ai_td_skill
@@ -98,11 +117,11 @@
         INSERT INTO ai_td_skill
             (name, description, author, downloads, tags, is_public, feishu_enabled,
              system_prompt, overview, catalog, content, example, is_deleted, owner_id,
-             status, use_count, created_at, updated_at)
+             status, use_count, is_global, created_at, updated_at)
         VALUES
             (#{name}, #{description}, #{author}, 0, #{tags}, #{isPublic}, 0,
              #{systemPrompt}, #{overview}, #{catalog}, #{content}, #{example}, 0, #{ownerId},
-             #{status}, 0, NOW(), NOW())
+             #{status}, 0, #{isGlobal}, NOW(), NOW())
     </insert>
 
     <update id="softDeleteSkill">

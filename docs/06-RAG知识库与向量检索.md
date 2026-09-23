@@ -322,7 +322,7 @@ this.maxSize   = Math.max(chunkSize, maxSize);
 | 长度上限 | >4000 字符拒绝 |
 | 无 LIMIT 强制包一层 | `SELECT * FROM (…) AS _guarded LIMIT maxRows` |
 
-执行侧再叠三层：`setMaxRows(maxRows=200)`、`setQueryTimeout(30s)`、`LocalToolSupport.run` 全量落 `ai_td_mcp_tool_log` 审计。
+执行侧只保留 `guardSql` 的无 LIMIT 强制包一层（`LIMIT maxRows=200`）：**不下发任何驱动 setting**（`setMaxRows` / `setQueryTimeout` 会被 clickhouse-jdbc 转成 `max_result_rows` / `max_execution_time` 查询级 setting，被只读账号 `readonly=1` 以 Code 164 拒绝，2026-09-20 已移除，执行超时改由账号 profile 端承担）；调用审计由 `ToolCallbackEventWrapper` 统一落 `ai_td_mcp_tool_log`（2026-09-22 由工具类自埋点改为出口唯一埋点）。
 
 ### ★ 6.9 独立懒加载 ClickHouseDataSource（2026-09-20 由 HikariCP 改造）
 

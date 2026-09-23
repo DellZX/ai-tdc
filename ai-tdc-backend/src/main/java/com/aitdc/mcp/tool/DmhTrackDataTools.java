@@ -4,16 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 歌曲数据工作台工具集。
@@ -28,22 +24,17 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class DmhTrackDataTools {
 
-    private static final Logger log = LoggerFactory.getLogger(DmhTrackDataTools.class);
-
     private final TdcApiClient tdcApiClient;
-    private final McpToolLogService mcpToolLogService;
 
-    public DmhTrackDataTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
+    public DmhTrackDataTools(TdcApiClient tdcApiClient) {
         this.tdcApiClient = tdcApiClient;
-        this.mcpToolLogService = mcpToolLogService;
     }
 
     // ==================== 工作台 ====================
 
     @Tool(description = "查询歌曲数据工作台的日期元数据，返回可用数据日期范围等信息。无需传入任何参数。")
     public String getWorkbenchDateMeta() {
-        return executeWithLog("getWorkbenchDateMeta", "", () ->
-                tdcApiClient.get("/backend/dmh-track-data/workbench-date-meta"));
+        return tdcApiClient.get("/backend/dmh-track-data/workbench-date-meta");
     }
 
     @Tool(description = "查询歌曲数据工作台的汇总数据，包括总播放量、歌曲数、艺人数等概览指标。"
@@ -55,8 +46,7 @@ public class DmhTrackDataTools {
             @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，如86。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐。可选", required = false) String spIdArr) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
-        return executeWithLog("getWorkbenchSummary", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/workbench-summary", params));
+        return tdcApiClient.get("/backend/dmh-track-data/workbench-summary", params);
     }
 
     @Tool(description = "查询歌曲数据各渠道播放量分布统计。当用户想知道各平台（腾讯/网易云等）播放量占比时使用。"
@@ -66,8 +56,7 @@ public class DmhTrackDataTools {
             @ToolParam(description = "结束日期，格式：yyyy-MM-dd，可选（含当日，与开始日期构成闭区间）", required = false) String endDate,
             @ToolParam(description = "渠道ID列表，逗号分隔，可选。渠道枚举：86=TME,112=网易云音乐,508=汽水音乐,341=华为音乐,75=AppleMusic,98=Spotify,102=Youtube,149=抖音,132=咪咕音乐", required = false) String spIdArr) {
         Map<String, String> params = buildDateParams(startDate, endDate, spIdArr);
-        return executeWithLog("getPlatformStats", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/platform-stats", params));
+        return tdcApiClient.get("/backend/dmh-track-data/platform-stats", params);
     }
 
     @Tool(description = "查询播放量最高的头部歌曲排行榜。当用户想知道哪些歌曲播放量最高、最热门时使用。"
@@ -81,8 +70,7 @@ public class DmhTrackDataTools {
         if (limit != null) {
             params.put("limit", String.valueOf(limit));
         }
-        return executeWithLog("getTopSongs", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/top-songs", params));
+        return tdcApiClient.get("/backend/dmh-track-data/top-songs", params);
     }
 
     @Tool(description = "查询播放量飙升最快的歌曲列表。当用户想知道哪些歌曲近期增长最快、正在爆发时使用。"
@@ -105,8 +93,7 @@ public class DmhTrackDataTools {
         if (changeRateThreshold != null) {
             params.put("change_rate_threshold", String.valueOf(changeRateThreshold));
         }
-        return executeWithLog("getSoaringSongs", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/soaring-songs", params));
+        return tdcApiClient.get("/backend/dmh-track-data/soaring-songs", params);
     }
 
     @Tool(description = "查询播放量最高的头部艺人排行榜。当用户想知道哪些艺人播放量最高时使用。"
@@ -120,8 +107,7 @@ public class DmhTrackDataTools {
         if (limit != null) {
             params.put("limit", String.valueOf(limit));
         }
-        return executeWithLog("getTopArtists", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/top-artists", params));
+        return tdcApiClient.get("/backend/dmh-track-data/top-artists", params);
     }
 
     // ==================== 歌曲列表 ====================
@@ -185,8 +171,7 @@ public class DmhTrackDataTools {
         if (dailyPlayMin != null) {
             params.put("daily_play_min", String.valueOf(dailyPlayMin));
         }
-        return executeWithLog("getSongList", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/songs-list", params));
+        return tdcApiClient.get("/backend/dmh-track-data/songs-list", params);
     }
 
     // ==================== 歌曲详情 ====================
@@ -197,8 +182,7 @@ public class DmhTrackDataTools {
             @ToolParam(description = "歌曲TSID（唯一标识），如T10063716774") String tsid) {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
-        return executeWithLog("getTrackDetail", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/track-detail", params));
+        return tdcApiClient.get("/backend/dmh-track-data/track-detail", params);
     }
 
     @Tool(description = "查询单首歌曲的播放量趋势数据，返回按日期排列的播放量序列。"
@@ -220,8 +204,7 @@ public class DmhTrackDataTools {
         if (endDate != null) {
             params.put("end_date", endDate);
         }
-        return executeWithLog("getTrackTrend", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/trend", params));
+        return tdcApiClient.get("/backend/dmh-track-data/trend", params);
     }
 
     @Tool(description = "查询单首歌曲在各渠道的播放量明细。当用户想知道某首歌在腾讯、网易云等各平台播放量时使用。"
@@ -246,8 +229,7 @@ public class DmhTrackDataTools {
         if (endDate != null) {
             params.put("end_date", endDate);
         }
-        return executeWithLog("getPlatformPlays", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/platform-plays", params));
+        return tdcApiClient.get("/backend/dmh-track-data/platform-plays", params);
     }
 
     // ==================== 歌曲榜单 / 抖音使用 ====================
@@ -275,8 +257,7 @@ public class DmhTrackDataTools {
         }
         params.put("page_num", pageNum != null ? String.valueOf(pageNum) : "1");
         params.put("page_size", pageSize != null ? String.valueOf(pageSize) : "20");
-        return executeWithLog("getSongChart", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/song-chart", params));
+        return tdcApiClient.get("/backend/dmh-track-data/song-chart", params);
     }
 
     @Tool(description = "查询单首歌曲在抖音的使用人数趋势。当用户想知道某首歌在抖音上有多少人在用、趋势如何时使用。"
@@ -293,8 +274,7 @@ public class DmhTrackDataTools {
         if (endDate != null) {
             params.put("end_date", endDate);
         }
-        return executeWithLog("getSongDouyinUsage", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/song-douyin-usage", params));
+        return tdcApiClient.get("/backend/dmh-track-data/song-douyin-usage", params);
     }
 
     // ==================== 关注操作 ====================
@@ -304,8 +284,7 @@ public class DmhTrackDataTools {
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid) {
         Map<String, String> body = new HashMap<>();
         body.put("tsid", tsid);
-        return executeWithLog("followTrack", body.toString(), () ->
-                tdcApiClient.post("/backend/dmh-track-data/follow", body));
+        return tdcApiClient.post("/backend/dmh-track-data/follow", body);
     }
 
     @Tool(description = "取消关注一首歌曲。当用户说\"取消关注\"\"不再关注\"时使用。参数：tsid（歌曲TSID，必填）")
@@ -313,8 +292,7 @@ public class DmhTrackDataTools {
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid) {
         Map<String, String> body = new HashMap<>();
         body.put("tsid", tsid);
-        return executeWithLog("unfollowTrack", body.toString(), () ->
-                tdcApiClient.post("/backend/dmh-track-data/unfollow", body));
+        return tdcApiClient.post("/backend/dmh-track-data/unfollow", body);
     }
 
     // ==================== 预警配置 ====================
@@ -324,8 +302,7 @@ public class DmhTrackDataTools {
             @ToolParam(description = "歌曲TSID（唯一标识）") String tsid) {
         Map<String, String> params = new HashMap<>();
         params.put("tsid", tsid);
-        return executeWithLog("getAlertConfig", params.toString(), () ->
-                tdcApiClient.get("/backend/dmh-track-data/alert-config", params));
+        return tdcApiClient.get("/backend/dmh-track-data/alert-config", params);
     }
 
     @Tool(description = "保存某首歌曲的预警配置。当用户想设置或修改歌曲的播放量预警时使用。"
@@ -360,16 +337,14 @@ public class DmhTrackDataTools {
         if (weeklyChangeThreshold != null) {
             body.put("weekly_change_threshold", weeklyChangeThreshold);
         }
-        return executeWithLog("saveAlertConfig", body.toString(), () ->
-                tdcApiClient.post("/backend/dmh-track-data/alert-config", body));
+        return tdcApiClient.post("/backend/dmh-track-data/alert-config", body);
     }
 
     // ==================== 个性化配置 ====================
 
     @Tool(description = "获取当前用户的歌曲数据个性化配置。无需传入任何参数。")
     public String getCustomizeConfig() {
-        return executeWithLog("getCustomizeConfig", "", () ->
-                tdcApiClient.get("/backend/dmh-track-data/customize-config"));
+        return tdcApiClient.get("/backend/dmh-track-data/customize-config");
     }
 
     @Tool(description = "保存当前用户的歌曲数据个性化配置（工作台展示偏好）。"
@@ -422,8 +397,7 @@ public class DmhTrackDataTools {
             body.put("top_artists", topArtists);
         }
         putBodyIfNotNull(body, "number_format", numberFormat);
-        return executeWithLog("saveCustomizeConfig", body.toString(), () ->
-                tdcApiClient.post("/backend/dmh-track-data/customize-config", body));
+        return tdcApiClient.post("/backend/dmh-track-data/customize-config", body);
     }
 
     // ==================== 私有辅助方法 ====================
@@ -443,31 +417,6 @@ public class DmhTrackDataTools {
             params.put("sp_id_arr", spIdArr);
         }
         return params;
-    }
-
-    /**
-     * 执行工具并记录调用日志。日志记录失败不影响工具调用结果。
-     */
-    private String executeWithLog(String toolName, String input, Supplier<String> action) {
-        long start = System.currentTimeMillis();
-        try {
-            String result = action.get();
-            safeLog(toolName, input, result, "success", System.currentTimeMillis() - start, null);
-            return result;
-        } catch (RuntimeException e) {
-            safeLog(toolName, input, null, "failed", System.currentTimeMillis() - start, e.getMessage());
-            throw e;
-        }
-    }
-
-    private void safeLog(String toolName, String input, String output, String status,
-                         long durationMs, String errorMsg) {
-        try {
-            mcpToolLogService.log(toolName, input, output, status, durationMs, "ChatClient", errorMsg);
-        } catch (RuntimeException ignored) {
-            // 日志记录失败不影响工具调用
-            log.warn("tool log failed,不影响主流程", ignored);
-        }
     }
 
     /**

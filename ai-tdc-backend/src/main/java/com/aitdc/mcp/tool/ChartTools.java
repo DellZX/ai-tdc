@@ -8,7 +8,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 榜单（Chart）相关工具集：封装 center-data 后端榜单类接口。
@@ -28,8 +27,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class ChartTools extends BaseTdcTools {
 
-    public ChartTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public ChartTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== PlatChart 平台榜单 ====================

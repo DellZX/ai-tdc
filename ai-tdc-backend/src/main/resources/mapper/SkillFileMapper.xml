@@ -49,6 +49,14 @@
         ORDER BY is_entry DESC, relative_path ASC
     </select>
 
+    <!-- 按相对路径精确查询单文件(含 content_text,readSkillFile 读取 L3 附件用) -->
+    <select id="selectBySkillIdAndPath" resultMap="skillFileLiteResultMap">
+        SELECT id, skill_id, relative_path, file_name, file_ext, content_text, file_size, is_entry, created_at
+        FROM ai_td_skill_file
+        WHERE skill_id = #{skillId}
+          AND relative_path = #{relativePath}
+    </select>
+
     <!-- 完整查询: 含 content BLOB,用于下载打包 -->
     <select id="selectWithContentBySkillId" resultMap="skillFileFullResultMap">
         SELECT id, skill_id, relative_path, file_name, file_ext, content, content_text, file_size, is_entry, created_at

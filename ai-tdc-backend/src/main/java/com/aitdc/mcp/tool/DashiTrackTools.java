@@ -9,7 +9,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 大咖追踪（大石版权）工具集：封装 center-data 后端 DashiTrackController 接口。
@@ -45,8 +44,8 @@ public class DashiTrackTools extends BaseTdcTools {
     /** 监控页/侵权页通用路径前缀，base-url 已含 /center-data */
     private static final String PATH_PREFIX = "/backend/music/dashi";
 
-    public DashiTrackTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public DashiTrackTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 监控页管理 ====================

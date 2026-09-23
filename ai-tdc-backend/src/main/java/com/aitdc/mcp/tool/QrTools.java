@@ -9,7 +9,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 快链（二维码短链）工具集：对应 center-data 后端 QrController。
@@ -27,8 +26,8 @@ public class QrTools extends BaseTdcTools {
 
     private static final String PATH_PREFIX = "/backend/qr";
 
-    public QrTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public QrTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 看板与标签 ====================
@@ -166,8 +165,7 @@ public class QrTools extends BaseTdcTools {
             @ToolParam(description = "被取消分享的用户邮箱") String userEmail) {
         Map<String, String> params = params();
         params.put("user_email", userEmail);
-        return executeWithLog("removeShare", params.toString(), () ->
-                tdcApiClient.delete(PATH_PREFIX + "/links/" + id + "/shares", params));
+        return tdcApiClient.delete(PATH_PREFIX + "/links/" + id + "/shares", params);
     }
 
     // ==================== 访问分析 ====================

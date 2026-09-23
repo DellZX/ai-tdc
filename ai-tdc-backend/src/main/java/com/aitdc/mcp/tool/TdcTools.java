@@ -9,7 +9,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * TDC 杂项工具集：兜底处理没有专属工具类的 center-data 接口。
@@ -28,8 +27,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class TdcTools extends BaseTdcTools {
 
-    public TdcTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public TdcTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 短链接 ====================

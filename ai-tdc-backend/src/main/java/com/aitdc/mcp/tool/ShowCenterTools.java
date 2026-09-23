@@ -7,7 +7,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 演出中心工具集：对应 center-data 后端演出中心相关接口。
@@ -27,8 +26,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class ShowCenterTools extends BaseTdcTools {
 
-    public ShowCenterTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public ShowCenterTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 基础选项 ====================

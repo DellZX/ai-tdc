@@ -8,7 +8,6 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.client.TdcApiClient;
-import com.aitdc.service.mcp.McpToolLogService;
 
 /**
  * 抖音监控工具集。
@@ -33,8 +32,8 @@ import com.aitdc.service.mcp.McpToolLogService;
 @Component
 public class DouyinMonitorTools extends BaseTdcTools {
 
-    public DouyinMonitorTools(TdcApiClient tdcApiClient, McpToolLogService mcpToolLogService) {
-        super(tdcApiClient, mcpToolLogService);
+    public DouyinMonitorTools(TdcApiClient tdcApiClient) {
+        super(tdcApiClient);
     }
 
     // ==================== 抖音监控（DouyinMonitorController） ====================
