@@ -62,31 +62,16 @@ public class TmeRadarTools extends BaseTdcTools {
         return executeGet("detail", "/backend/artist/tme-radar/detail", params);
     }
 
-    @Tool(description = "查询TME雷达歌曲详情多维度数据，根据 tab 切换不同子模块。"
-            + "当用户想从多维度（基础信息/数据分析/听众画像/推歌）查看某首歌在腾讯音乐的详细数据时使用。"
-            + "参数：tab（详情页签，必填：basic=基础信息，data_analysis=数据分析，user_profile=听众画像，promotion=推歌）、"
-            + "tme_id（TME歌曲ID，必填）、"
-            + "time_dimension（时间维度：日维度=day/小时=hour/分钟，默认日维度）、sub_tab（子页签：music=音乐推/video=视频号/longtail=长尾，仅推歌模块有效）、"
-            + "date（查询日期yyyy-MM-dd，可选）、time_interval（时间区间天数，默认7）、"
-            + "platform（平台：tme/qq/kg，默认tme）、cycle（周期：day=日/hour=小时，默认day）")
+    @Tool(description = "查询TME雷达歌曲数据分析（按小时/分钟维度）。"
+            + "当用户想看某首歌在腾讯音乐的小时级或分钟级数据分析时使用。"
+            + "参数：tme_id（TME歌曲ID，必填）、"
+            + "time_dimension（时间维度，必填：hour=小时级，返回各平台分时趋势与统计；minute=分钟级，返回最新播放快照与分钟趋势）")
     public String songDetail(
-            @ToolParam(description = "详情页签：basic=基础信息，data_analysis=数据分析，user_profile=听众画像，promotion=推歌") String tab,
             @ToolParam(description = "TME歌曲ID") String tmeId,
-            @ToolParam(description = "时间维度：日维度=day/小时=hour/分钟，默认日维度", required = false) String timeDimension,
-            @ToolParam(description = "子页签：music=音乐推/video=视频号/longtail=长尾，仅推歌模块有效", required = false) String subTab,
-            @ToolParam(description = "查询日期，格式yyyy-MM-dd，可选", required = false) String date,
-            @ToolParam(description = "时间区间天数，默认7", required = false) Integer timeInterval,
-            @ToolParam(description = "平台：tme/qq/kg，默认tme", required = false) String platform,
-            @ToolParam(description = "周期：day=日/hour=小时，默认day", required = false) String cycle) {
+            @ToolParam(description = "时间维度：hour=小时级，minute=分钟级") String timeDimension) {
         Map<String, String> params = params();
-        params.put("tab", tab);
         params.put("tme_id", tmeId);
-        putIfNotNull(params, "time_dimension", timeDimension);
-        putIfNotNull(params, "sub_tab", subTab);
-        putIfNotNull(params, "date", date);
-        putIfNotNull(params, "time_interval", timeInterval);
-        putIfNotNull(params, "platform", platform);
-        putIfNotNull(params, "cycle", cycle);
+        params.put("time_dimension", timeDimension);
         return executeGet("songDetail", "/backend/artist/tme-radar/song-detail", params);
     }
 
@@ -245,18 +230,6 @@ public class TmeRadarTools extends BaseTdcTools {
         params.put("tme_id", tmeId);
         putIfNotNull(params, "date", date);
         return executeGet("songHeatStats", "/backend/artist/tme-radar/song-heat-stats", params);
-    }
-
-    @Tool(description = "查询TME雷达歌曲快速统计，返回该歌的核心指标速览（含播放、榜单等汇总信息）。"
-            + "当用户想快速了解某首歌的整体数据表现时使用。"
-            + "参数：tme_id（TME歌曲ID，必填）、date（查询日期yyyy-MM-dd，可选）")
-    public String songQuickStats(
-            @ToolParam(description = "TME歌曲ID") String tmeId,
-            @ToolParam(description = "查询日期，格式yyyy-MM-dd，可选", required = false) String date) {
-        Map<String, String> params = params();
-        params.put("tme_id", tmeId);
-        putIfNotNull(params, "date", date);
-        return executeGet("songQuickStats", "/backend/artist/tme-radar/song-quick-stats", params);
     }
 
     @Tool(description = "查询TME雷达歌曲趋势数据，返回按日期排列的播放/热度趋势序列。"
