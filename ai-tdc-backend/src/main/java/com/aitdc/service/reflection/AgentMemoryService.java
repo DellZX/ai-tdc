@@ -1,7 +1,12 @@
 package com.aitdc.service.reflection;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.mapper.AgentMemoryMapper;
@@ -19,13 +24,36 @@ import com.aitdc.model.AgentMemory;
 @Service
 public class AgentMemoryService {
 
+    private static final Logger log = LoggerFactory.getLogger(AgentMemoryService.class);
+
     /** 注入 system prompt 的规则条数上限（控制 token） */
     private static final int MAX_PROMPT_RULES = 10;
 
     private final AgentMemoryMapper agentMemoryMapper;
+    private final JdbcTemplate aiTdcJdbcTemplate;
+    /** 惰性自愈 materials 列的幂等标志 */
+    private final AtomicBoolean materialsColumnReady = new AtomicBoolean(false);
 
-    public AgentMemoryService(AgentMemoryMapper agentMemoryMapper) {
+    public AgentMemoryService(AgentMemoryMapper agentMemoryMapper,
+                              @Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbcTemplate) {
         this.agentMemoryMapper = agentMemoryMapper;
+        this.aiTdcJdbcTemplate = aiTdcJdbcTemplate;
+    }
+
+    /**
+     * 惰性自愈: 为 ai_td_agent_memory 补齐 materials 列（老库幂等补列，兼容新建库）。
+     */
+    private void ensureMaterialsColumn() {
+        if (materialsColumnReady.get()) {
+            return;
+        }
+        try {
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_agent_memory ADD COLUMN IF NOT EXISTS materials TEXT");
+            materialsColumnReady.set(true);
+        } catch (Exception error) {
+            log.warn("Ensure ai_td_agent_memory materials column failed: {}", error.getMessage());
+        }
     }
 
     /** 按状态查询（管理页展示） */
@@ -38,8 +66,19 @@ public class AgentMemoryService {
         return agentMemoryMapper.selectAllActive();
     }
 
-    /** 新增经验规则草稿（自省沉淀与管理页手动创建共用，按标题查重） */
+    /** 新增经验规则草稿（管理页手动创建，无素材，按标题查重） */
     public boolean createDraft(String title, String content, String triggerDesc, Long sourceReportId) {
+        return createDraft(title, content, triggerDesc, sourceReportId, null);
+    }
+
+    /**
+     * 新增经验规则草稿（自省沉淀与管理页手动创建共用，按标题查重）。
+     *
+     * @param materials 对话证据素材 JSON（自省沉淀时携带，周度升级 Skill 的原料；可为空）
+     */
+    public boolean createDraft(String title, String content, String triggerDesc,
+                               Long sourceReportId, String materials) {
+        ensureMaterialsColumn();
         if (agentMemoryMapper.selectByTitle(title) != null) {
             return false;
         }
@@ -49,6 +88,7 @@ public class AgentMemoryService {
         record.setTriggerDesc(triggerDesc);
         record.setStatus(AgentMemory.STATUS_DRAFT);
         record.setSourceReportId(sourceReportId);
+        record.setMaterials(materials);
         agentMemoryMapper.insert(record);
         return true;
     }

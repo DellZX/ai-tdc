@@ -31,6 +31,8 @@ public class AgentMemory {
     private String status;
     /** 来源自省报告 id（手动创建为空） */
     private Long sourceReportId;
+    /** 对话证据素材（JSON 数组，自省时引用的对话片段，供周度聚合升级为 Skill 使用） */
+    private String materials;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -80,6 +82,14 @@ public class AgentMemory {
 
     public void setSourceReportId(Long sourceReportId) {
         this.sourceReportId = sourceReportId;
+    }
+
+    public String getMaterials() {
+        return materials;
+    }
+
+    public void setMaterials(String materials) {
+        this.materials = materials;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -10,19 +10,20 @@
         <result property="triggerDesc" column="trigger_desc"/>
         <result property="status" column="status"/>
         <result property="sourceReportId" column="source_report_id"/>
+        <result property="materials" column="materials"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
 
     <sql id="allColumns">
-        id, title, content, trigger_desc, status, source_report_id, created_at, updated_at
+        id, title, content, trigger_desc, status, source_report_id, materials, created_at, updated_at
     </sql>
 
     <insert id="insert" parameterType="com.aitdc.model.AgentMemory" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_agent_memory
-            (title, content, trigger_desc, status, source_report_id, created_at, updated_at)
+            (title, content, trigger_desc, status, source_report_id, materials, created_at, updated_at)
         VALUES
-            (#{title}, #{content}, #{triggerDesc}, #{status}, #{sourceReportId}, NOW(), NOW())
+            (#{title}, #{content}, #{triggerDesc}, #{status}, #{sourceReportId}, #{materials}, NOW(), NOW())
     </insert>
 
     <select id="selectByStatus" resultMap="agentMemoryResultMap">

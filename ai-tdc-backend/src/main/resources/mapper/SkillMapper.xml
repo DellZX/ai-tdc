@@ -28,21 +28,29 @@
         <result property="status" column="status"/>
         <result property="useCount" column="use_count"/>
         <result property="isGlobal" column="is_global"/>
+        <result property="source" column="source"/>
+        <result property="sourceUrl" column="source_url"/>
+        <result property="marketInstalls" column="market_installs"/>
+        <result property="reviewScore" column="review_score"/>
     </resultMap>
 
     <sql id="allColumns">
         id, name, description, author, downloads, tags, is_public, feishu_enabled,
         system_prompt, overview, catalog, content, example, is_deleted, owner_id, created_at, updated_at,
-        version, size_bytes, file_count, skill_type, status, use_count, is_global
+        version, size_bytes, file_count, skill_type, status, use_count, is_global,
+        source, source_url, market_installs, review_score
     </sql>
 
-    <!-- 技能市场列表只展示已发布技能，AI 自省草稿(draft)与已驳回(rejected)不对外 -->
+    <!-- 技能市场列表只展示已发布技能，AI 自省草稿(draft)与已驳回(rejected)不对外；source 可选筛选来源 -->
     <select id="selectAllPublic" resultMap="skillResultMap">
         SELECT <include refid="allColumns"/>
         FROM ai_td_skill
         WHERE is_public = 1
           AND is_deleted = 0
           AND status = 'published'
+        <if test="source != null and source != ''">
+          AND source = #{source}
+        </if>
         ORDER BY downloads DESC, id ASC
     </select>
 
@@ -117,11 +125,13 @@
         INSERT INTO ai_td_skill
             (name, description, author, downloads, tags, is_public, feishu_enabled,
              system_prompt, overview, catalog, content, example, is_deleted, owner_id,
-             status, use_count, is_global, created_at, updated_at)
+             status, use_count, is_global, source, source_url, market_installs, review_score,
+             created_at, updated_at)
         VALUES
             (#{name}, #{description}, #{author}, 0, #{tags}, #{isPublic}, 0,
              #{systemPrompt}, #{overview}, #{catalog}, #{content}, #{example}, 0, #{ownerId},
-             #{status}, 0, #{isGlobal}, NOW(), NOW())
+             #{status}, 0, #{isGlobal}, #{source}, #{sourceUrl}, #{marketInstalls}, #{reviewScore},
+             NOW(), NOW())
     </insert>
 
     <update id="softDeleteSkill">
@@ -193,6 +203,28 @@
             updated_at = NOW()
         WHERE id = #{id}
           AND is_deleted = 0
+    </update>
+
+    <!-- 按上游来源地址查询（市场技能周度同步去重/更新用） -->
+    <select id="selectBySourceUrl" resultMap="skillResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_skill
+        WHERE source_url = #{sourceUrl}
+        LIMIT 1
+    </select>
+
+    <!-- 市场技能周度更新：内容/热度/状态整体刷新（重扫后的状态直接覆盖） -->
+    <update id="updateMarketSkill">
+        UPDATE ai_td_skill
+        SET description = #{description},
+            content = #{content},
+            example = #{example},
+            tags = #{tags},
+            market_installs = #{marketInstalls},
+            status = #{status},
+            review_score = #{reviewScore},
+            updated_at = NOW()
+        WHERE id = #{id}
     </update>
 
 </mapper>

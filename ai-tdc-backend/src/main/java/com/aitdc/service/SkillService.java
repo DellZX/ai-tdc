@@ -53,32 +53,49 @@ public class SkillService {
     }
 
     /**
-     * 惰性自愈: 为 ai_td_skill 补齐 is_global 列。
+     * 惰性自愈: 为 ai_td_skill 补齐 is_global 与市场同步/质量评分类新列。
      *
-     * <p>老库由旧 DDL 建成, 不含该列; 用 ADD COLUMN IF NOT EXISTS 幂等补齐,
-     * 保证全局技能的查询/写入不因缺列失败, 也兼容新建库(列已存在时跳过)。</p>
+     * <p>老库由旧 DDL 建成, 不含这些列; 用 ADD COLUMN IF NOT EXISTS 幂等补齐,
+     * 保证查询/写入不因缺列失败, 也兼容新建库(列已存在时跳过)。</p>
      */
-    private void ensureGlobalColumn() {
+    private void ensureSchemaColumns() {
         if (globalColumnReady.get()) {
             return;
         }
         try {
             aiTdcJdbcTemplate.execute(
                 "ALTER TABLE ai_td_skill ADD COLUMN IF NOT EXISTS is_global BOOLEAN NOT NULL DEFAULT FALSE");
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_skill ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'self'");
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_skill ADD COLUMN IF NOT EXISTS source_url VARCHAR(500)");
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_skill ADD COLUMN IF NOT EXISTS market_installs INTEGER DEFAULT 0");
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_skill ADD COLUMN IF NOT EXISTS review_score INTEGER");
             globalColumnReady.set(true);
         } catch (Exception error) {
-            log.warn("Ensure ai_td_skill is_global column failed: {}", error.getMessage());
+            log.warn("Ensure ai_td_skill schema columns failed: {}", error.getMessage());
         }
     }
 
     public List<Skill> listPublicSkills() {
-        // 读路径同样需要确保 is_global 列存在（老库首次访问时幂等补列）
-        ensureGlobalColumn();
-        return skillMapper.selectAllPublic();
+        return listPublicSkills(null);
+    }
+
+    /**
+     * 按来源查询已发布技能（广场来源筛选）。
+     *
+     * @param source 来源：self=内部生成 / market=市场同步；null=全部
+     */
+    public List<Skill> listPublicSkills(String source) {
+        // 读路径同样需要确保新列存在（老库首次访问时幂等补列）
+        ensureSchemaColumns();
+        return skillMapper.selectAllPublic(source);
     }
 
     public Skill getSkillById(Long id) {
-        ensureGlobalColumn();
+        ensureSchemaColumns();
         return skillMapper.selectById(id);
     }
 
@@ -96,7 +113,7 @@ public class SkillService {
     }
 
     public List<Skill> listInstalledSkills(Integer userId) {
-        ensureGlobalColumn();
+        ensureSchemaColumns();
         return skillInstallMapper.selectInstalledByUserId(userId);
     }
 
@@ -141,7 +158,7 @@ public class SkillService {
      * @return 可见技能列表(已排序截断)
      */
     public List<Skill> listAvailableSkillIndex(Integer userId, int maxCount) {
-        ensureGlobalColumn();
+        ensureSchemaColumns();
         // global 技能 + 已安装技能按 id 合并去重(global 先放, putIfAbsent 保证 global 优先)
         Map<Long, Skill> merged = new LinkedHashMap<>();
         for (Skill skill : skillMapper.selectAllGlobal()) {
@@ -185,7 +202,7 @@ public class SkillService {
         if (target.isEmpty()) {
             return null;
         }
-        ensureGlobalColumn();
+        ensureSchemaColumns();
         // 第一优先: global 技能免安装直接可读
         for (Skill skill : skillMapper.selectAllGlobal()) {
             if (skill.getName() != null && skill.getName().equalsIgnoreCase(target)) {
@@ -281,14 +298,14 @@ public class SkillService {
 
     /** 更新技能的全局标记(管理端把技能设为内置/取消内置), 返回是否更新成功 */
     public boolean updateGlobalFlag(Long skillId, boolean isGlobal) {
-        ensureGlobalColumn();
+        ensureSchemaColumns();
         return skillMapper.updateGlobalFlag(skillId, isGlobal) > 0;
     }
 
     public List<Skill> searchPublic(String kw) {
-        ensureGlobalColumn();
+        ensureSchemaColumns();
         if (kw == null || kw.isBlank()) {
-            return skillMapper.selectAllPublic().stream().limit(10).toList();
+            return skillMapper.selectAllPublic(null).stream().limit(10).toList();
         }
         // 转义 ILIKE 通配符,防止用户输入 % _ 改变匹配语义;
         // SQL 层通过 ILIKE ... ESCAPE '\' 应用此转义结果
@@ -324,7 +341,7 @@ public class SkillService {
     }
 
     public Skill createSkill(Skill s) {
-        ensureGlobalColumn();
+        ensureSchemaColumns();
         s.setIsPublic(1);
         s.setIsDeleted(0);
         s.setDownloads(0);
@@ -332,6 +349,14 @@ public class SkillService {
         // 全局标记兜底: 仅在未显式设置时置 false, 上传路径的 frontmatter global: true 不被覆盖
         if (s.getIsGlobal() == null) {
             s.setIsGlobal(false);
+        }
+        // 来源兜底: 内部生成
+        if (s.getSource() == null || s.getSource().isBlank()) {
+            s.setSource(Skill.SOURCE_SELF);
+        }
+        // 市场热度兜底
+        if (s.getMarketInstalls() == null) {
+            s.setMarketInstalls(0);
         }
         // 状态兜底：用户手工创建默认已发布；AI 自省草稿由调用方显式设为 draft
         if (s.getStatus() == null) {
@@ -442,6 +467,10 @@ public class SkillService {
         dto.put("status", skill.getStatus());
         dto.put("use_count", skill.getUseCount());
         dto.put("is_global", Boolean.TRUE.equals(skill.getIsGlobal()));
+        dto.put("source", skill.getSource() == null ? Skill.SOURCE_SELF : skill.getSource());
+        dto.put("source_url", skill.getSourceUrl());
+        dto.put("market_installs", skill.getMarketInstalls());
+        dto.put("review_score", skill.getReviewScore());
         return dto;
     }
 

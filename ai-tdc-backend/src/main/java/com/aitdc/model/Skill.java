@@ -44,6 +44,14 @@ public class Skill {
     private Integer useCount;
     /** 全局技能：所有人免安装即可被索引注入并被 readSkill 读取（内置技能标 TRUE）。 */
     private Boolean isGlobal;
+    /** 技能来源：self=内部生成（自省/用户上传）/ market=外部市场同步。 */
+    private String source;
+    /** 上游来源地址（市场技能为 GitHub 目录，内部技能为空）。 */
+    private String sourceUrl;
+    /** 市场热度（源仓库 star 数，仅市场技能使用，广场排序参考）。 */
+    private Integer marketInstalls;
+    /** LLM 质量评审总分（0-20，辅助草稿人工审核）。 */
+    private Integer reviewScore;
 
     /** 状态常量：AI 自省生成的草稿 */
     public static final String STATUS_DRAFT = "draft";
@@ -51,6 +59,11 @@ public class Skill {
     public static final String STATUS_PUBLISHED = "published";
     /** 状态常量：已驳回 */
     public static final String STATUS_REJECTED = "rejected";
+
+    /** 来源常量：内部生成（自省/用户上传，默认值） */
+    public static final String SOURCE_SELF = "self";
+    /** 来源常量：外部市场同步 */
+    public static final String SOURCE_MARKET = "market";
 
     public Long getId() {
         return id;
@@ -242,5 +255,37 @@ public class Skill {
 
     public void setIsGlobal(Boolean isGlobal) {
         this.isGlobal = isGlobal;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
+    }
+
+    public Integer getMarketInstalls() {
+        return marketInstalls;
+    }
+
+    public void setMarketInstalls(Integer marketInstalls) {
+        this.marketInstalls = marketInstalls;
+    }
+
+    public Integer getReviewScore() {
+        return reviewScore;
+    }
+
+    public void setReviewScore(Integer reviewScore) {
+        this.reviewScore = reviewScore;
     }
 }

@@ -52,9 +52,13 @@ public class SkillController {
         this.currentUserService = currentUserService;
     }
 
+    /**
+     * 技能广场列表：source 可选筛选来源（self=内部生成 / market=市场同步，不传=全部）。
+     */
     @GetMapping
-    public Map<String, Object> list() {
-        List<Skill> skills = skillService.listPublicSkills();
+    public Map<String, Object> list(
+            @RequestParam(name = "source", required = false) @Size(max = 20) String source) {
+        List<Skill> skills = skillService.listPublicSkills(source);
         List<Map<String, Object>> data = skills.stream()
             .map(skillService::toSkillDto)
             .toList();

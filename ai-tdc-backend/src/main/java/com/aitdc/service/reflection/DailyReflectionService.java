@@ -14,6 +14,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
 
+import com.aitdc.dto.SkillJudgeResult;
 import com.aitdc.mapper.ChatHistoryMapper;
 import com.aitdc.mapper.ReflectionReportMapper;
 import com.aitdc.model.ChatHistory;
@@ -71,6 +72,7 @@ public class DailyReflectionService {
     private final McpToolLogService mcpToolLogService;
     private final SkillService skillService;
     private final AgentMemoryService agentMemoryService;
+    private final SkillJudgeService skillJudgeService;
     private final ChatClient chatClient;
     private final FeishuService feishuService;
     private final ObjectMapper objectMapper;
@@ -83,6 +85,7 @@ public class DailyReflectionService {
                                   McpToolLogService mcpToolLogService,
                                   SkillService skillService,
                                   AgentMemoryService agentMemoryService,
+                                  SkillJudgeService skillJudgeService,
                                   ChatClient chatClient,
                                   FeishuService feishuService,
                                   ThreadPoolTaskScheduler taskScheduler) {
@@ -91,6 +94,7 @@ public class DailyReflectionService {
         this.mcpToolLogService = mcpToolLogService;
         this.skillService = skillService;
         this.agentMemoryService = agentMemoryService;
+        this.skillJudgeService = skillJudgeService;
         this.chatClient = chatClient;
         this.feishuService = feishuService;
         this.taskScheduler = taskScheduler;
@@ -146,9 +150,11 @@ public class DailyReflectionService {
 
         List<ToolTraceStat> toolStats = mcpToolLogService.toolStats(startTime, endTime);
         List<ChatHistory> chats = chatHistoryMapper.selectByTimeRange(startTime, endTime, REFLECT_MESSAGE_LIMIT);
+        String toolNames = toolStats.isEmpty() ? "（当日无工具调用）"
+            : toolStats.stream().map(ToolTraceStat::toolName).distinct().collect(java.util.stream.Collectors.joining("、"));
         JsonNode insight = callLlmInsight(activeUsers, questionCount, buildToolStatsText(toolStats), buildDialogText(chats));
 
-        List<Map<String, Object>> drafts = createSkillDrafts(insight.path("skill_drafts"));
+        List<Map<String, Object>> drafts = createSkillDrafts(insight.path("skill_drafts"), toolNames);
         int memoryRuleCount = createMemoryRules(insight.path("memory_rules"));
 
         ReflectionReport report = new ReflectionReport();
@@ -194,19 +200,29 @@ public class DailyReflectionService {
                    若 memory_rules 或 skill_drafts 有产出，问题卡片的 destination 必须与之对应。
                 2. memory_rules：经验规则草稿（最多 %d 条）。把"以后遇到什么情况就怎么做"的处置方式沉淀为规则：
                    title（规则标题）、content（规则内容：遇到什么情况按什么方式处理）、
-                   trigger（触发条件：什么情况下直接按该规则执行）。没有值得沉淀的就输出 []。
+                   trigger（触发条件：什么情况下直接按该规则执行）、
+                   evidence（对话证据：支持该规则的对话原文片段，不超过 200 字，没有就输出空串）。
+                   没有值得沉淀的就输出 []。
                 3. faqs：聚类出最高频的问题（最多 %d 条），给出问题表述、出现次数、标准答案要点
-                4. skill_drafts：识别"值得沉淀为可复用技能"的工作流——判断标准：同类问题被多次提出，且回答涉及固定的多步骤流程（查数据→分析→出结论）。只提炼真正可复用的，最多 %d 个；没有就输出 []
+                4. skill_drafts：识别"值得沉淀为可复用技能"的多步骤工作流。宁缺毋滥，默认输出 []，
+                   仅当候选同时满足以下全部硬性条件才输出：
+                   (a) 至少 3 步固定工具编排，步骤具体到工具名与关键参数，且包含分支或异常处理逻辑；
+                   (b) 产出物可复用（固定格式的报告/文件/分析结论等），不是一次性问答；
+                   (c) 当日对话中有确凿证据：至少 2 次同类请求走了相同流程（在 evidence 中引用对话证据）。
+                   步骤中只能使用下方「工具调用统计」里出现过的工具名，禁止编造工具。
+                   不满足硬性条件但仍有参考价值的候选，不要写成 skill，改写入 memory_rules
+                   （content 开头加"升级候选："前缀），等待周度聚合升级为完整技能。
+                   每个草稿包含：name（英文小写连字符，如 netease-weekly-report）、
+                   description、tags（逗号分隔中文标签）、
+                   content（SKILL.md 格式 Markdown：能力说明、前置条件、执行步骤（具体到工具名与参数）、
+                   边界与异常处理、使用示例）、evidence（判定为 skill 的对话证据片段）。
                 5. tool_suggestions：结合工具调用统计（失败率、参数缺失率）与用户反馈，给出工具优化建议，最多 %d 条；没有就输出 []
-
-                skill_drafts 的 content 字段是 SKILL.md 格式的 Markdown，包含：能力说明、执行步骤、使用示例，步骤要具体到调用哪些工具。
-                name 用英文小写连字符（如 netease-weekly-report），tags 用逗号分隔的中文标签。
 
                 只输出 JSON 对象，不要任何其他内容，格式：
                 {"problem_cards":[{"title":"...","symptom":"...","root_cause":"...","action":"...","destination":"..."}],
-                 "memory_rules":[{"title":"...","content":"...","trigger":"..."}],
+                 "memory_rules":[{"title":"...","content":"...","trigger":"...","evidence":"..."}],
                  "faqs":[{"question":"...","count":3,"summary":"..."}],
-                 "skill_drafts":[{"name":"...","description":"...","tags":"...","content":"...","example":"..."}],
+                 "skill_drafts":[{"name":"...","description":"...","tags":"...","content":"...","example":"...","evidence":"..."}],
                  "tool_suggestions":[{"tool":"...","issue":"...","suggestion":"..."}]}
 
                 工具调用统计：
@@ -215,14 +231,17 @@ public class DailyReflectionService {
                 对话内容：
                 %s
                 """.formatted(activeUsers, questionCount, MAX_PROBLEM_CARDS, MAX_MEMORY_RULES,
-                    MAX_FAQ, MAX_SKILL_DRAFTS, MAX_TOOL_SUGGESTIONS, toolStatsText, dialog);
+                    MAX_FAQ, MAX_TOOL_SUGGESTIONS, toolStatsText, dialog);
 
         String response = chatClient.prompt().user(prompt).call().content();
         return parseJsonObject(response);
     }
 
-    /** 把 LLM 输出的 Skill 草稿列表落库（按名称查重，重名跳过） */
-    private List<Map<String, Object>> createSkillDrafts(JsonNode drafts) {
+    /**
+     * Skill 草稿落库（带 Judge 质量门禁）：总分 ≥14 保留为草稿，8~13 降级为经验规则，&lt;8 丢弃。
+     * 评审调用失败（total=0）按降级保守处理，不直接进 Skill 库。
+     */
+    private List<Map<String, Object>> createSkillDrafts(JsonNode drafts, String toolNames) {
         List<Map<String, Object>> created = new ArrayList<>();
         for (JsonNode item : drafts) {
             if (created.size() >= MAX_SKILL_DRAFTS) {
@@ -235,26 +254,50 @@ public class DailyReflectionService {
                 continue;
             }
 
+            String content = item.path("content").asText("");
+            SkillJudgeResult judge = skillJudgeService.judge(name, description, content, toolNames);
+
+            // 处置记录随自省报告落库，审核人有据可查
+            Map<String, Object> record = new LinkedHashMap<>();
+            record.put("name", name);
+            record.put("description", description);
+            record.put("judge_score", judge.total());
+            record.put("judge_reason", judge.reason());
+
+            // 总分不足 8 分：质量太差直接丢弃
+            if (judge.total() < SkillJudgeService.DOWNGRADE_SCORE) {
+                record.put("disposition", "dropped");
+                created.add(record);
+                continue;
+            }
+            // 总分 8~13（含评审失败）：降级为经验规则草稿，content 加"升级候选"前缀，等待周度聚合升级
+            if (judge.total() < SkillJudgeService.PASS_SCORE) {
+                boolean saved = agentMemoryService.createDraft(name, "升级候选：" + description,
+                    "", null, evidenceJson(item));
+                record.put("disposition", saved ? "downgraded_to_memory" : "duplicate");
+                created.add(record);
+                continue;
+            }
+
             Skill draft = new Skill();
             draft.setName(name);
             draft.setDescription(description);
             draft.setAuthor(DRAFT_AUTHOR);
             draft.setTags(item.path("tags").asText(""));
-            draft.setContent(item.path("content").asText(""));
+            draft.setContent(content);
             draft.setExample(item.path("example").asText(""));
             draft.setStatus(Skill.STATUS_DRAFT);
+            draft.setReviewScore(judge.total());
             skillService.createSkill(draft);
 
-            Map<String, Object> record = new LinkedHashMap<>();
             record.put("skill_id", draft.getId());
-            record.put("name", name);
-            record.put("description", description);
+            record.put("disposition", "skill_draft");
             created.add(record);
         }
         return created;
     }
 
-    /** 把 LLM 输出的经验规则落库为草稿（按标题查重，重名跳过） */
+    /** 把 LLM 输出的经验规则落库为草稿（按标题查重，重名跳过；对话证据存入 materials 供周度升级） */
     private int createMemoryRules(JsonNode rules) {
         int created = 0;
         for (JsonNode item : rules) {
@@ -266,11 +309,21 @@ public class DailyReflectionService {
             if (title.isEmpty() || content.isEmpty()) {
                 continue;
             }
-            if (agentMemoryService.createDraft(title, content, item.path("trigger").asText("").trim(), null)) {
+            if (agentMemoryService.createDraft(title, content, item.path("trigger").asText("").trim(),
+                    null, evidenceJson(item))) {
                 created++;
             }
         }
         return created;
+    }
+
+    /** 把对话证据片段包装为 JSON 数组字符串（materials 素材列的存储格式，失败返回空数组） */
+    private String evidenceJson(JsonNode item) {
+        try {
+            return objectMapper.writeValueAsString(List.of(item.path("evidence").asText("")));
+        } catch (Exception e) {
+            return "[]";
+        }
     }
 
     /** 把工具统计聚合成喂给 LLM 的文本（只保留调用量 Top10 与有失败的） */

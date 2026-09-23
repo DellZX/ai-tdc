@@ -13,7 +13,13 @@ import com.aitdc.model.Skill;
 @AiTdcDataSource
 public interface SkillMapper {
 
-    List<Skill> selectAllPublic();
+    /**
+     * 查询已发布技能列表。
+     *
+     * @param source 来源筛选：self=内部生成 / market=市场同步；null 或空=全部
+     * @return 已发布技能列表
+     */
+    List<Skill> selectAllPublic(@Param("source") String source);
 
     /** 查询全部全局技能（is_global=TRUE，免安装即可用），按 use_count 降序 */
     List<Skill> selectAllGlobal();
@@ -70,4 +76,29 @@ public interface SkillMapper {
 
     /** @技能 被调用时使用次数 +1（使用统计回流） */
     int incrementUseCount(@Param("id") Long id);
+
+    /** 按上游来源地址查询（市场技能周度同步去重/更新用） */
+    Skill selectBySourceUrl(@Param("sourceUrl") String sourceUrl);
+
+    /**
+     * 市场技能周度更新：内容/热度/状态整体刷新（重扫后的状态直接覆盖）。
+     *
+     * @param id             Skill 主键
+     * @param description    描述
+     * @param content        正文（SKILL.md）
+     * @param example        示例
+     * @param tags           标签
+     * @param marketInstalls 市场热度（源仓库 star 数）
+     * @param status         重扫后的状态（published/rejected）
+     * @param reviewScore    LLM 复核结论（1=通过/0=可疑，无独立评分时为 null 保持不变）
+     * @return 更新条数
+     */
+    int updateMarketSkill(@Param("id") Long id,
+                          @Param("description") String description,
+                          @Param("content") String content,
+                          @Param("example") String example,
+                          @Param("tags") String tags,
+                          @Param("marketInstalls") Integer marketInstalls,
+                          @Param("status") String status,
+                          @Param("reviewScore") Integer reviewScore);
 }

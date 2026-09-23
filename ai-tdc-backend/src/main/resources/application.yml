@@ -145,6 +145,18 @@ ai:
       table-whitelist-enabled: true
       # 单次查询最大返回行数(同时作为无 LIMIT 语句的强制 LIMIT)
       max-rows: 200
+    # 市场技能周度同步(每周一 5:00):从 GitHub 白名单仓库拉取 SKILL.md,
+    # 过三层安检(结构检查/静态扫描/LLM 一致性复核)后入 Skill 广场。
+    # 说明:skills.sh/ClawHub 无公开榜单 API(2026-09-23 实测),故采用白名单仓库方案。
+    market:
+      # 同步开关(关闭后 MarketSyncJob 不注册)
+      sync-enabled: true
+      # 本次同步最多入库的技能数(控制 GitHub 匿名额度 60 次/小时:每仓库 2 次 + 每技能 1 次)
+      top-n: 10
+      # 白名单来源仓库(owner/repo,逗号分隔):均为官方/知名精选仓库,可按需增删
+      sources: anthropics/skills,vercel-labs/agent-skills,mattpocock/skills
+      # 可选 GitHub token(配置后 API 额度提升到 5000 次/小时;留空走匿名)
+      github-token: ""
 
 # 本地固定密码登录,方便调试
 ai-tdc:
