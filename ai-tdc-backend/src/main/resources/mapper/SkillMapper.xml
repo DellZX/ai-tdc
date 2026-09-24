@@ -170,6 +170,16 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 同名覆盖更新时刷新 frontmatter 元信息（不动 status/owner/统计字段） -->
+    <update id="updateSkillPublishMeta">
+        UPDATE ai_td_skill
+        SET description = #{description},
+            tags = #{tags},
+            is_global = #{isGlobal},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
     <!-- 按名称精确查询（含草稿/驳回，自省草稿查重用，名称有唯一约束） -->
     <select id="selectByName" resultMap="skillResultMap">
         SELECT <include refid="allColumns"/>

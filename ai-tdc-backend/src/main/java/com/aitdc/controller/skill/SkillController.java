@@ -200,7 +200,8 @@ public class SkillController {
         }
         String ownerName = currentUserService.getCurrentUsernameOrDefault(userId);
         try {
-            Skill skill = skillPackageService.processUpload(file, userId, ownerName);
+            Skill skill = skillPackageService.processUpload(
+                file, userId, ownerName, currentUserService.isAdmin());
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("code", 0);
             response.put("message", "上传成功");

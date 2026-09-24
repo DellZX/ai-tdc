@@ -1,8 +1,12 @@
 package com.aitdc.service.reflection;
 
+import java.time.Duration;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.dto.SkillJudgeResult;
@@ -35,8 +39,13 @@ public class SkillJudgeService {
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public SkillJudgeService(ChatClient chatClient) {
+    /** LLM 请求级超时：与自省总结同源配置，避免裸 chatClient 回退 60s 掐断推理模型长调用 */
+    private final Duration openaiTimeout;
+
+    public SkillJudgeService(ChatClient chatClient,
+                             @Value("${spring.ai.openai.timeout:3600s}") Duration openaiTimeout) {
         this.chatClient = chatClient;
+        this.openaiTimeout = openaiTimeout;
     }
 
     /**
@@ -70,7 +79,9 @@ public class SkillJudgeService {
 
         try {
             JsonNode node = objectMapper.readTree(stripCodeFence(
-                chatClient.prompt().user(prompt).call().content()));
+                chatClient.prompt().user(prompt)
+                    .options(OpenAiChatOptions.builder().timeout(openaiTimeout))
+                    .call().content()));
             int total = node.path("total").asInt(0);
             if (total <= 0) {
                 return SkillJudgeResult.empty();

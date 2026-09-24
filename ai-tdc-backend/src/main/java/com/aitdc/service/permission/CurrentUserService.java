@@ -1,10 +1,14 @@
 package com.aitdc.service.permission;
 
+import java.util.List;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import com.aitdc.mapper.BackendUserRoleMapper;
 import com.aitdc.model.BackendUser;
+import com.aitdc.model.BackendUserRole;
 
 @Service
 public class CurrentUserService {
@@ -14,6 +18,15 @@ public class CurrentUserService {
      * 前端 access.ts 使用同一字符串做显隐控制，两端必须保持一致。
      */
     public static final String DEEP_THINKING_PERMISSION = "ai-tdc:deep-thinking";
+
+    /** center-data admin 角色固定 role_id=1（backend_role 初始化数据，全环境一致） */
+    private static final int ADMIN_ROLE_ID = 1;
+
+    private final BackendUserRoleMapper backendUserRoleMapper;
+
+    public CurrentUserService(BackendUserRoleMapper backendUserRoleMapper) {
+        this.backendUserRoleMapper = backendUserRoleMapper;
+    }
 
     public BackendUser getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -52,5 +65,19 @@ public class CurrentUserService {
         }
         return authentication.getAuthorities().stream()
             .anyMatch(item -> DEEP_THINKING_PERMISSION.equals(item.getAuthority()));
+    }
+
+    /**
+     * 当前用户是否绑定 admin 角色（backend_user_role.role_id=1，查 center-data 权限库）。
+     * 未登录或查询异常均视为非 admin，不阻塞正常请求。
+     */
+    public boolean isAdmin() {
+        Integer userId = getCurrentUserId();
+        if (userId == null) {
+            return false;
+        }
+        List<BackendUserRole> roles = backendUserRoleMapper.selectByUserId(userId);
+        return roles != null && roles.stream()
+            .anyMatch(role -> role.getRoleId() != null && role.getRoleId() == ADMIN_ROLE_ID);
     }
 }

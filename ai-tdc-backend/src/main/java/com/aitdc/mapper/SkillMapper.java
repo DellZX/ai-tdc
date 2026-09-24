@@ -59,6 +59,21 @@ public interface SkillMapper {
                                 @Param("fileCount") Integer fileCount,
                                 @Param("skillType") String skillType);
 
+    /**
+     * 同名覆盖更新时刷新发布元信息（frontmatter 可能变化的部分）。
+     * 不动 status/owner_id/downloads/use_count，保留安装关系与统计数据。
+     *
+     * @param id        Skill 主键
+     * @param description 新用途描述（SKILL.md frontmatter）
+     * @param tags      新标签
+     * @param isGlobal  是否全局技能（SKILL.md frontmatter global: true）
+     * @return 更新条数
+     */
+    int updateSkillPublishMeta(@Param("id") Long id,
+                                @Param("description") String description,
+                                @Param("tags") String tags,
+                                @Param("isGlobal") Boolean isGlobal);
+
     /** 按名称精确查询（含草稿/驳回，供自省生成草稿时查重，名称唯一约束） */
     Skill selectByName(@Param("name") String name);
 

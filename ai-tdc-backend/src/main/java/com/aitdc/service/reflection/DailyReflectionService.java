@@ -1,5 +1,6 @@
 package com.aitdc.service.reflection;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -11,6 +12,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
 
@@ -77,6 +80,9 @@ public class DailyReflectionService {
     private final FeishuService feishuService;
     private final ObjectMapper objectMapper;
 
+    /** LLM 请求级超时：2.0.1 中裸 chatClient 不显式设置会回退 60s，推理模型长调用被掐断 */
+    private final Duration openaiTimeout;
+
     /** Spring 管理的调度线程池（复用 @Scheduled 的 taskScheduler，不自建线程池） */
     private final ThreadPoolTaskScheduler taskScheduler;
 
@@ -88,7 +94,8 @@ public class DailyReflectionService {
                                   SkillJudgeService skillJudgeService,
                                   ChatClient chatClient,
                                   FeishuService feishuService,
-                                  ThreadPoolTaskScheduler taskScheduler) {
+                                  ThreadPoolTaskScheduler taskScheduler,
+                                  @Value("${spring.ai.openai.timeout:3600s}") Duration openaiTimeout) {
         this.chatHistoryMapper = chatHistoryMapper;
         this.reflectionReportMapper = reflectionReportMapper;
         this.mcpToolLogService = mcpToolLogService;
@@ -98,6 +105,7 @@ public class DailyReflectionService {
         this.chatClient = chatClient;
         this.feishuService = feishuService;
         this.taskScheduler = taskScheduler;
+        this.openaiTimeout = openaiTimeout;
         this.objectMapper = new ObjectMapper();
     }
 
@@ -233,7 +241,11 @@ public class DailyReflectionService {
                 """.formatted(activeUsers, questionCount, MAX_PROBLEM_CARDS, MAX_MEMORY_RULES,
                     MAX_FAQ, MAX_TOOL_SUGGESTIONS, toolStatsText, dialog);
 
-        String response = chatClient.prompt().user(prompt).call().content();
+        // 请求级显式设置 timeout：推理模型总结 30k 字符对话耗时可达数分钟，
+        // 裸 chatClient 不设置会回退 60s 被 OkHttp 掐断（自省失败丢报告的根因）
+        String response = chatClient.prompt().user(prompt)
+            .options(OpenAiChatOptions.builder().timeout(openaiTimeout))
+            .call().content();
         return parseJsonObject(response);
     }
 

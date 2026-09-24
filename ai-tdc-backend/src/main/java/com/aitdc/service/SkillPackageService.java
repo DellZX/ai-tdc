@@ -103,20 +103,41 @@ public class SkillPackageService {
     /**
      * 完整处理 ZIP 上传: 解压、解析、校验、入库(事务)。
      *
+     * <p>同名覆盖规则：全局技能仅 admin 可更新；普通技能仅创建者本人可更新；
+     * 其余情况拒绝（提示同名冲突）。覆盖保留 skill id / 安装记录 / 下载与使用统计。</p>
+     *
      * @param zipFile   ZIP 压缩包
      * @param ownerId   上传者用户 ID
      * @param ownerName 上传者用户名(用于 author 字段)
-     * @return 创建后的 Skill(含 id)
+     * @param admin     上传者是否 admin 角色（全局技能更新校验用）
+     * @return 创建或更新后的 Skill(含 id)
      */
     @Transactional
-    public Skill processUpload(MultipartFile zipFile, Integer ownerId, String ownerName) throws IOException {
+    public Skill processUpload(MultipartFile zipFile, Integer ownerId, String ownerName,
+                               boolean admin) throws IOException {
         validateZipFile(zipFile);
         ParsedPackage pkg = doParse(zipFile.getBytes());
 
-        // 校验 name 唯一(同 owner 下)
-        Skill existing = skillMapper.selectByNameAndOwner(pkg.name, ownerId);
+        // 同名判定：按名称全局查（不限 owner），命中则走权限校验 + 覆盖更新
+        Skill existing = skillMapper.selectByName(pkg.name);
         if (existing != null) {
-            throw new IllegalArgumentException("已存在同名 Skill: " + pkg.name);
+            // 软删/草稿态不参与覆盖：软删会造僵尸数据，草稿被覆盖等于绕过审核直接发布
+            if (existing.getIsDeleted() != null && existing.getIsDeleted() == 1) {
+                throw new IllegalArgumentException("名称已被占用（历史技能）: " + pkg.name);
+            }
+            if ("draft".equals(existing.getStatus())) {
+                throw new IllegalArgumentException("存在同名草稿「" + pkg.name + "」，请先在草稿审核中处理");
+            }
+            boolean global = Boolean.TRUE.equals(existing.getIsGlobal());
+            boolean ownerSelf = ownerId != null && ownerId.equals(existing.getOwnerId());
+            if (global && !admin) {
+                throw new IllegalArgumentException(
+                    "「" + pkg.name + "」为全局技能，仅管理员可更新");
+            }
+            if (!global && !ownerSelf) {
+                throw new IllegalArgumentException("已存在同名 Skill: " + pkg.name + "（他人创建，不可覆盖）");
+            }
+            return updateExistingSkill(existing, pkg);
         }
 
         // 构建 Skill 元数据
@@ -128,11 +149,60 @@ public class SkillPackageService {
         skillMapper.insertSkill(skill);
 
         // 批量插入文件
+        List<SkillFile> files = buildSkillFiles(skill.getId(), pkg);
+        long totalSize = files.stream().mapToLong(SkillFile::getFileSize).sum();
+        if (!files.isEmpty()) {
+            skillFileMapper.batchInsert(files);
+        }
+
+        // 回填压缩包元信息
+        fillPackageInfo(skill, pkg, totalSize);
+
+        log.info("Skill 上传成功: name={}, id={}, files={}, size={}bytes",
+            skill.getName(), skill.getId(), pkg.files.size(), totalSize);
+        return skill;
+    }
+
+    /**
+     * 同名覆盖更新：刷新 frontmatter 元信息 + 压缩包信息，文件全量替换。
+     * 保留 skill id（安装记录、L0 索引引用不失效）、downloads/use_count、owner、status。
+     */
+    private Skill updateExistingSkill(Skill existing, ParsedPackage pkg) {
+        Skill meta = buildSkillFromPackage(pkg);
+        skillMapper.updateSkillPublishMeta(
+            existing.getId(), meta.getDescription(), meta.getTags(), meta.getIsGlobal());
+
+        // 文件全量替换：先删旧再插新
+        skillFileMapper.deleteBySkillId(existing.getId());
+        List<SkillFile> files = buildSkillFiles(existing.getId(), pkg);
+        long totalSize = files.stream().mapToLong(SkillFile::getFileSize).sum();
+        if (!files.isEmpty()) {
+            skillFileMapper.batchInsert(files);
+        }
+
+        String skillType = classifySkillType(pkg.files);
+        skillMapper.updateSkillPackageInfo(
+            existing.getId(), pkg.version, totalSize, pkg.files.size(), skillType);
+
+        log.info("Skill 同名覆盖更新: name={}, id={}, files={}, size={}bytes",
+            existing.getName(), existing.getId(), pkg.files.size(), totalSize);
+
+        // 回传合并后的完整视图（id/owner 沿用旧记录，内容取新包）
+        meta.setId(existing.getId());
+        meta.setOwnerId(existing.getOwnerId());
+        meta.setVersion(pkg.version);
+        meta.setSizeBytes(totalSize);
+        meta.setFileCount(pkg.files.size());
+        meta.setSkillType(skillType);
+        return meta;
+    }
+
+    /** 由解压结果构建 SkillFile 列表（不含入库） */
+    private List<SkillFile> buildSkillFiles(Long skillId, ParsedPackage pkg) {
         List<SkillFile> files = new ArrayList<>();
-        long totalSize = 0;
         for (ParsedFile pf : pkg.files) {
             SkillFile sf = new SkillFile();
-            sf.setSkillId(skill.getId());
+            sf.setSkillId(skillId);
             sf.setRelativePath(pf.relativePath);
             sf.setFileName(pf.fileName);
             sf.setFileExt(pf.ext);
@@ -141,13 +211,12 @@ public class SkillPackageService {
             sf.setFileSize(pf.content.length);
             sf.setIsEntry(pf.isEntry ? 1 : 0);
             files.add(sf);
-            totalSize += pf.content.length;
         }
-        if (!files.isEmpty()) {
-            skillFileMapper.batchInsert(files);
-        }
+        return files;
+    }
 
-        // 回填压缩包元信息
+    /** 回填压缩包元信息到 Skill 对象（DB + 内存同步） */
+    private void fillPackageInfo(Skill skill, ParsedPackage pkg, long totalSize) {
         String skillType = classifySkillType(pkg.files);
         skillMapper.updateSkillPackageInfo(
             skill.getId(), pkg.version, totalSize, pkg.files.size(), skillType
@@ -156,10 +225,6 @@ public class SkillPackageService {
         skill.setSizeBytes(totalSize);
         skill.setFileCount(pkg.files.size());
         skill.setSkillType(skillType);
-
-        log.info("Skill 上传成功: name={}, id={}, files={}, size={}bytes",
-            skill.getName(), skill.getId(), pkg.files.size(), totalSize);
-        return skill;
     }
 
     /**
