@@ -176,6 +176,11 @@
         SET description = #{description},
             tags = #{tags},
             is_global = #{isGlobal},
+            content = #{content},
+            catalog = #{catalog},
+            overview = #{overview},
+            system_prompt = #{systemPrompt},
+            example = #{example},
             updated_at = NOW()
         WHERE id = #{id}
     </update>

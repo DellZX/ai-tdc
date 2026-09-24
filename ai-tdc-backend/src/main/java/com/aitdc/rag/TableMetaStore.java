@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>承载"表精准定位"的地基层：每张业务表一条记录（中文描述/业务域/同义词关键词/
  * 大表提示/列结构），文本 embedding 后供 {@code searchTables} 工具语义检索。
- * 元数据由 {@link TableMetaSyncService} 从 ClickHouse system 表读取结构并经 LLM 批量生成。</p>
+ * 元数据由管理员人工挑选维护（AI 数据库管理页），单表描述可经 LLM 生成草稿后校对保存。</p>
  *
  * @author ai-tdc
  * @date 2026-09-08
@@ -95,47 +95,6 @@ public class TableMetaStore {
     }
 
     /**
-     * 新增一张表的元数据，已存在时跳过（ON CONFLICT DO NOTHING）。
-     *
-     * <p>默认同步路径：只增不改，避免全量同步覆盖管理员在页面校对过的
-     * 描述/关键词/白名单等字段（决策 D3）；需强制覆盖用 {@link #upsertForce}。</p>
-     */
-    public void insertIfAbsent(String database, String table, String comment, String domain, String keywords,
-                               boolean bigTable, String bigHint, String columnsJson, long totalRows, float[] embedding) {
-        jdbcTemplate.update(
-            "INSERT INTO ai_td_table_meta (database_name, table_name, table_comment, business_domain, "
-                + "keywords, is_big_table, big_table_hint, columns_json, total_rows, embedding, updated_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::vector, CURRENT_TIMESTAMP) "
-                + "ON CONFLICT (database_name, table_name) DO NOTHING",
-            database, table, comment, domain, keywords, bigTable, bigHint, columnsJson, totalRows,
-            embedding == null ? null : toPgVector(embedding)
-        );
-    }
-
-    /**
-     * 新增或全字段覆盖一张表的元数据（UPSERT），仅 force=true 的显式同步使用。
-     *
-     * <p>注意：不写 whitelisted 列——新表走列默认值 TRUE（开放），存量表冲突更新时
-     * 不覆盖管理员手工关闭的白名单标志。</p>
-     */
-    public void upsertForce(String database, String table, String comment, String domain, String keywords,
-                            boolean bigTable, String bigHint, String columnsJson, long totalRows, float[] embedding) {
-        jdbcTemplate.update(
-            "INSERT INTO ai_td_table_meta (database_name, table_name, table_comment, business_domain, "
-                + "keywords, is_big_table, big_table_hint, columns_json, total_rows, embedding, updated_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::vector, CURRENT_TIMESTAMP) "
-                + "ON CONFLICT (database_name, table_name) DO UPDATE SET "
-                + "table_comment = EXCLUDED.table_comment, business_domain = EXCLUDED.business_domain, "
-                + "keywords = EXCLUDED.keywords, is_big_table = EXCLUDED.is_big_table, "
-                + "big_table_hint = EXCLUDED.big_table_hint, columns_json = EXCLUDED.columns_json, "
-                + "total_rows = EXCLUDED.total_rows, embedding = EXCLUDED.embedding, "
-                + "updated_at = CURRENT_TIMESTAMP",
-            database, table, comment, domain, keywords, bigTable, bigHint, columnsJson, totalRows,
-            embedding == null ? null : toPgVector(embedding)
-        );
-    }
-
-    /**
      * 按问题语义检索最相关的 N 张表（问题文本内部转 embedding），返回给模型的紧凑文本。
      */
     public String searchAsText(String query, int topK) {
@@ -161,7 +120,7 @@ public class TableMetaStore {
         );
 
         if (rows.isEmpty()) {
-            return "元数据库为空，请管理员先执行表元数据同步（POST /ai-tdc/table-meta/sync）。"
+            return "元数据库为空，请管理员先在 AI 数据库管理页维护表元数据。"
                     + "可暂时用 listDbTables 浏览表清单。";
         }
 
@@ -237,34 +196,10 @@ public class TableMetaStore {
           .append("）。跨表对比必须确认口径一致，同族首选表与禁用规则见技能「TDC数据查询图谱」");
     }
 
-    /** 大表 Top N 清单（按行数降序），用于人工校对 LLM 生成的元数据 */
-    public List<Map<String, Object>> topBigTables(int limit) {
-        return jdbcTemplate.queryForList(
-            "SELECT database_name, table_name, table_comment, business_domain, is_big_table, "
-                + "big_table_hint, total_rows FROM ai_td_table_meta "
-                + "ORDER BY total_rows DESC LIMIT ?",
-            limit
-        );
-    }
-
     /** 已同步的元数据条数 */
     public long count() {
         Long c = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ai_td_table_meta", Long.class);
         return c == null ? 0 : c;
-    }
-
-    /** 已有元数据且向量已生成的表键集合（"库.表"），供增量同步时跳过；
-     * 缺向量的行（如手工灌入的白名单表）不算"已有"，增量同步会为它们补齐 embedding */
-    public java.util.Set<String> existingKeys() {
-        return new java.util.HashSet<>(jdbcTemplate.queryForList(
-                "SELECT database_name || '.' || table_name FROM ai_td_table_meta WHERE embedding IS NOT NULL", String.class));
-    }
-
-    /** 缺向量的元数据行（描述/关键词等字段已有），供"仅补向量"流程使用 */
-    public List<Map<String, Object>> rowsWithoutEmbedding() {
-        return jdbcTemplate.queryForList(
-            "SELECT database_name, table_name, table_comment, business_domain, keywords, columns_json "
-                + "FROM ai_td_table_meta WHERE embedding IS NULL");
     }
 
     /** 仅更新向量：不覆盖描述等人工校对字段 */
@@ -306,11 +241,15 @@ public class TableMetaStore {
      *
      * @return {rows: 行列表(含 has_embedding), total: 过滤后总条数}
      */
-    public Map<String, Object> pageMeta(String keyword, String database, String domain,
+    public Map<String, Object> pageMeta(String tableName, String keyword, String database, String domain,
                                         Boolean whitelisted, int pageNum, int pageSize) {
         // 动态条件收进列表，空条件时不拼 WHERE（禁止 1=1 写法）
         List<String> conditions = new ArrayList<>();
         List<Object> params = new ArrayList<>();
+        if (tableName != null && !tableName.isBlank()) {
+            conditions.add("table_name ILIKE ?");
+            params.add("%" + tableName.trim() + "%");
+        }
         if (keyword != null && !keyword.isBlank()) {
             conditions.add("(table_name ILIKE ? OR table_comment ILIKE ? OR keywords ILIKE ?)");
             String like = "%" + keyword.trim() + "%";
@@ -413,16 +352,6 @@ public class TableMetaStore {
             "SELECT business_domain AS domain, COUNT(*) AS table_count, "
                 + "COUNT(embedding) AS embedding_count "
                 + "FROM ai_td_table_meta GROUP BY business_domain ORDER BY table_count DESC");
-    }
-
-    /** 同域表清单（校对首选表用），含白名单标志与向量状态 */
-    public List<Map<String, Object>> listSameDomain(String domain) {
-        return jdbcTemplate.queryForList(
-            "SELECT database_name, table_name, table_comment, is_big_table, whitelisted, "
-                + "(embedding IS NOT NULL) AS has_embedding "
-                + "FROM ai_td_table_meta WHERE business_domain = ? "
-                + "ORDER BY database_name, table_name",
-            domain);
     }
 
     /** 全部表键（"库.表"），供批量重建空 keys 时取全量 */

@@ -19,8 +19,8 @@ import com.aitdc.rag.TableMetaStore;
  *   <li>{@link #describeTable}：查看某表的列结构</li>
  * </ul>
  *
- * <p>searchTables 依赖元数据表 ai_td_table_meta（由 TableMetaSyncService 用 LLM 批量生成），
- * 未同步时返回提示引导模型降级到 listDbTables。</p>
+ * <p>searchTables 依赖元数据表 ai_td_table_meta（管理员在 AI 数据库管理页人工挑选维护），
+ * 元数据为空时返回提示引导模型降级到 listDbTables。</p>
  *
  * @author ai-tdc
  * @date 2026-09-08

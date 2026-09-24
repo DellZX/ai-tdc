@@ -15,6 +15,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.client.TdcApiClient;
+import com.aitdc.dto.ApiEndpointMetadata;
+import com.aitdc.dto.ApiParamMetadata;
 import com.aitdc.mcp.tool.DynamicApiToolCallback;
 import com.aitdc.model.BackendApi;
 import com.aitdc.model.BackendApiOperation;
@@ -55,6 +57,7 @@ public class DynamicToolService {
     private final BackendApiOperationService backendApiOperationService;
     private final BackendOperationService backendOperationService;
     private final TdcApiClient tdcApiClient;
+    private final ApiMetadataService apiMetadataService;
 
     /** apiId -> ToolCallback 实例缓存（callback 无状态，可全局共享） */
     private final Map<Integer, ToolCallback> callbackCache = new ConcurrentHashMap<>();
@@ -65,11 +68,13 @@ public class DynamicToolService {
     public DynamicToolService(BackendApiService backendApiService,
                                BackendApiOperationService backendApiOperationService,
                                BackendOperationService backendOperationService,
-                               TdcApiClient tdcApiClient) {
+                               TdcApiClient tdcApiClient,
+                               ApiMetadataService apiMetadataService) {
         this.backendApiService = backendApiService;
         this.backendApiOperationService = backendApiOperationService;
         this.backendOperationService = backendOperationService;
         this.tdcApiClient = tdcApiClient;
+        this.apiMetadataService = apiMetadataService;
     }
 
     /**
@@ -244,7 +249,11 @@ public class DynamicToolService {
         if (httpMethod == null) {
             return null;
         }
-        return new DynamicApiToolCallback(api, httpMethod, tdcApiClient);
+        // 挂接 center-data 反射元数据：命中则生成精确 params schema，未命中降级开放 schema
+        ApiEndpointMetadata metadata = apiMetadataService.findEndpoint(api.getPattern(), httpMethod);
+        List<ApiParamMetadata> paramMetadata =
+                metadata == null || metadata.params() == null ? List.of() : metadata.params();
+        return new DynamicApiToolCallback(api, httpMethod, tdcApiClient, paramMetadata);
     }
 
     /**

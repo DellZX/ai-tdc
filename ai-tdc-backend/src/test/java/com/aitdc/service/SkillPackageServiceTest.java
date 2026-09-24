@@ -101,7 +101,8 @@ class SkillPackageServiceTest {
         assertEquals(23L, result.getId());
         verify(skillMapper, never()).insertSkill(any(Skill.class));
         verify(skillMapper).updateSkillPublishMeta(
-            eq(23L), eq("测试技能描述"), any(), eq(Boolean.TRUE));
+            eq(23L), eq("测试技能描述"), any(), eq(Boolean.TRUE),
+            any(), any(), any(), any(), any());
         // 文件全量替换：先删后插，新包 2 个文件
         verify(skillFileMapper).deleteBySkillId(23L);
         ArgumentCaptor<List<SkillFile>> captor = ArgumentCaptor.forClass(List.class);
@@ -129,7 +130,8 @@ class SkillPackageServiceTest {
 
         assertEquals(7L, result.getId());
         verify(skillMapper).updateSkillPublishMeta(
-            eq(7L), eq("测试技能描述"), any(), eq(Boolean.FALSE));
+            eq(7L), eq("测试技能描述"), any(), eq(Boolean.FALSE),
+            any(), any(), any(), any(), any());
         verify(skillFileMapper).deleteBySkillId(7L);
     }
 

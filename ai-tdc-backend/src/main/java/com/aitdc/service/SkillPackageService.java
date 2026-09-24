@@ -169,8 +169,12 @@ public class SkillPackageService {
      */
     private Skill updateExistingSkill(Skill existing, ParsedPackage pkg) {
         Skill meta = buildSkillFromPackage(pkg);
+        // 正文列（content/catalog/overview/system_prompt/example）一并刷新，
+        // 否则详情页与 AI 的 readSkill/L0 注入仍读到旧包内容
         skillMapper.updateSkillPublishMeta(
-            existing.getId(), meta.getDescription(), meta.getTags(), meta.getIsGlobal());
+            existing.getId(), meta.getDescription(), meta.getTags(), meta.getIsGlobal(),
+            meta.getContent(), meta.getCatalog(), meta.getOverview(),
+            meta.getSystemPrompt(), meta.getExample());
 
         // 文件全量替换：先删旧再插新
         skillFileMapper.deleteBySkillId(existing.getId());

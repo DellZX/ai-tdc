@@ -19,18 +19,19 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 /**
- * 表元数据管理接口（AI 数据库管理页后端，与 {@link TableMetaController} 的同步管道入口共存）。
+ * 表元数据管理接口（AI 数据库管理页后端）。
  *
- * <p>路径前缀 /ai-tdc/table-meta/manage，落在已注册的 operation ai-tdc:table-meta 权限下。</p>
+ * <p>路径前缀 /ai-tdc/table-meta/manage，落在已注册的 operation ai-tdc:table-meta 权限下。
+ * 元数据表由管理员人工挑选维护，不做全量自动同步。</p>
  *
  * <ul>
- *   <li>GET /list：分页 + 筛选（keyword/database/domain/whitelisted），行含向量状态</li>
+ *   <li>GET /list：分页 + 筛选（table_name/keyword/database/domain/whitelisted），行含向量状态</li>
  *   <li>GET /detail：单表全字段 + embedding 预览文本（buildEmbeddingText 拼接结果）</li>
  *   <li>POST /update：保存人工可维护字段 + 同步重建向量（决策 D4），并即时失效白名单缓存</li>
  *   <li>POST /regenerate：单表 LLM 重新生成草稿（不落库，决策 D5）</li>
- *   <li>POST /rebuild + GET /rebuild-status：批量重建向量（异步）与进度</li>
+ *   <li>POST /rebuild：批量重建向量（异步），进度经 statusText 随响应返回</li>
  *   <li>POST /whitelist：单表白名单开关（写库后即时失效白名单缓存）</li>
- *   <li>GET /domains + GET /same-domain：域清单与同域表清单</li>
+ *   <li>GET /domains：域清单</li>
  * </ul>
  *
  * @author ai-tdc
@@ -54,11 +55,12 @@ public class TableMetaManageController {
     public Map<String, Object> list(
             @Positive @RequestParam(name = "page_num", defaultValue = "1") int pageNum,
             @Min(1) @Max(500) @RequestParam(name = "page_size", defaultValue = "20") int pageSize,
+            @Size(max = 200) @RequestParam(name = "table_name", required = false) String tableName,
             @Size(max = 100) @RequestParam(name = "keyword", required = false) String keyword,
             @Size(max = 100) @RequestParam(name = "database", required = false) String database,
             @Size(max = 100) @RequestParam(name = "domain", required = false) String domain,
             @RequestParam(name = "whitelisted", required = false) Boolean whitelisted) {
-        return tableMetaStore.pageMeta(keyword, database, domain, whitelisted, pageNum, pageSize);
+        return tableMetaStore.pageMeta(tableName, keyword, database, domain, whitelisted, pageNum, pageSize);
     }
 
     /** 单表详情：全字段 + columns_json + embedding 预览文本（前端编辑回显与预览校验共用） */
@@ -128,12 +130,6 @@ public class TableMetaManageController {
         return Map.of("started", started, "status", syncService.statusText());
     }
 
-    /** 重建/同步任务进度 */
-    @GetMapping("/rebuild-status")
-    public Map<String, Object> rebuildStatus() {
-        return Map.of("status", syncService.statusText());
-    }
-
     /** 单表白名单开关（写库后即时失效缓存，绕过 60s TTL） */
     @PostMapping("/whitelist")
     public Map<String, Object> whitelist(
@@ -145,16 +141,9 @@ public class TableMetaManageController {
         return Map.of("updated", updated > 0, "whitelisted", whitelisted);
     }
 
-    /** 域清单：[{domain, table_count, embedding_count}]，域下拉与同域视图数据源 */
+    /** 域清单：[{domain, table_count, embedding_count}]，域下拉数据源 */
     @GetMapping("/domains")
     public List<Map<String, Object>> domains() {
         return tableMetaStore.listDomains();
-    }
-
-    /** 同域表清单（校对首选表用），含白名单标志与向量状态 */
-    @GetMapping("/same-domain")
-    public List<Map<String, Object>> sameDomain(
-            @Size(max = 100) @RequestParam(name = "domain") String domain) {
-        return tableMetaStore.listSameDomain(domain);
     }
 }

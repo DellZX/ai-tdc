@@ -11,6 +11,8 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
 import com.aitdc.client.TdcApiClient;
+import com.aitdc.dto.ApiEndpointMetadata;
+import com.aitdc.dto.ApiParamMetadata;
 import com.aitdc.model.BackendApi;
 import com.aitdc.model.HttpMethod;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,11 +28,12 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * 调用时通过 {@link TdcApiClient} 转发请求（含 auth header），
  * 返回 center-data 的 JSON 响应。</p>
  *
- * <p>schema 动态生成策略（无独立参数元信息表场景下的兜底方案）：
+ * <p>schema 生成策略（按是否有反射元数据分两级）：
  * <ol>
- *   <li>路径参数：从 pattern 中解析 {@code {xxx}} 或单段通配 {@code *}，生成 pathParams 字段</li>
- *   <li>查询/请求体参数：用 params 开放对象，由 description 引导模型传参</li>
- *   <li>描述：直接用 backend_api.description，不再硬编码业务说明</li>
+ *   <li>有元数据（{@link ApiEndpointMetadata}）：params 按参数元数据生成精确字段
+ *       （类型/必填/逐参数 description），additionalProperties=false；路径参数仍走 pathParams</li>
+ *   <li>无元数据（元数据接口拉取失败或未匹配）：路径参数解析 {xxx}/通配生成 pathParams，
+ *       params 开放对象兜底，由 description 引导模型传参</li>
  * </ol>
  * </p>
  *
@@ -55,11 +58,19 @@ public class DynamicApiToolCallback implements ToolCallback {
     private final String inputSchema;
     /** 从 pattern 解析出的路径参数名列表（按出现顺序），用于 call 阶段填充 URL */
     private final List<String> pathParams;
+    /** center-data 反射元数据参数清单；空列表表示无元数据（降级开放 schema） */
+    private final List<ApiParamMetadata> paramMetadata;
 
     public DynamicApiToolCallback(BackendApi api, HttpMethod httpMethod, TdcApiClient tdcApiClient) {
+        this(api, httpMethod, tdcApiClient, List.of());
+    }
+
+    public DynamicApiToolCallback(BackendApi api, HttpMethod httpMethod, TdcApiClient tdcApiClient,
+            List<ApiParamMetadata> paramMetadata) {
         this.api = api;
         this.httpMethod = httpMethod;
         this.tdcApiClient = tdcApiClient;
+        this.paramMetadata = paramMetadata == null ? List.of() : paramMetadata;
         this.toolName = generateToolName(api.getPattern(), httpMethod);
         this.pathParams = extractPathParams(api.getPattern());
         this.toolDescription = generateDescription(api, httpMethod, pathParams);
@@ -266,61 +277,104 @@ public class DynamicApiToolCallback implements ToolCallback {
             sb.append("路径参数：").append(String.join(", ", pathParams)).append("。");
         }
 
-        sb.append("调用时将查询/请求体参数以 JSON 对象放在 params 字段中传入");
-        if (!pathParams.isEmpty()) {
+        // 有精确元数据时 schema 已含字段定义，引导语简化；无元数据时强调把参数塞进 params
+        if (!paramMetadata.isEmpty()) {
+            sb.append("查询/请求体参数按 input schema 的 params 字段结构传入，字段类型与必填性以 schema 为准。");
+        } else {
+            sb.append("调用时将查询/请求体参数以 JSON 对象放在 params 字段中传入");
+        }
+        if (!pathParams.isEmpty() && paramMetadata.isEmpty()) {
             sb.append("，路径参数可放在 pathParams 字段或直接放在 params 中");
         }
-        sb.append("。");
+        if (paramMetadata.isEmpty()) {
+            sb.append("。");
+        }
         return sb.toString();
     }
 
     /**
-     * 生成输入 Schema：pathParams + params 两个字段，pathParams 严格定义字段，params 开放。
+     * 生成输入 Schema：pathParams 严格定义；params 按是否有反射元数据分两级
+     * （有元数据 → 逐参数精确字段 + additionalProperties=false；无元数据 → 开放对象兜底）。
      */
     private String generateInputSchema(HttpMethod httpMethod, List<String> pathParams) {
         ObjectNode schema = OBJECT_MAPPER.createObjectNode();
         schema.put("type", "object");
         schema.put("additionalProperties", false);
 
+        // 元数据中的路径参数（in=path）与非路径参数分离；无元数据时走 pattern 解析兜底
+        List<ApiParamMetadata> metaPathParams = new ArrayList<>();
+        List<ApiParamMetadata> metaValueParams = new ArrayList<>();
+        for (ApiParamMetadata param : paramMetadata) {
+            if ("path".equals(param.in())) {
+                metaPathParams.add(param);
+            } else {
+                metaValueParams.add(param);
+            }
+        }
         ObjectNode properties = OBJECT_MAPPER.createObjectNode();
 
-        // pathParams: 严格定义每个路径参数字段
-        if (!pathParams.isEmpty()) {
+        // pathParams: 严格定义每个路径参数字段（优先元数据，缺哪个用 pattern 解析结果补）
+        List<String> effectivePathParams = new ArrayList<>(pathParams);
+        for (ApiParamMetadata param : metaPathParams) {
+            if (!effectivePathParams.contains(param.name())) {
+                effectivePathParams.add(param.name());
+            }
+        }
+        if (!effectivePathParams.isEmpty()) {
             ObjectNode pathParamsProp = OBJECT_MAPPER.createObjectNode();
             pathParamsProp.put("type", "object");
             pathParamsProp.put("description", "路径参数，URL 中 {xxx} 或 * 位置的值");
             pathParamsProp.put("additionalProperties", false);
 
             ObjectNode pathParamFields = OBJECT_MAPPER.createObjectNode();
-            for (String name : pathParams) {
+            ArrayNode pathRequired = OBJECT_MAPPER.createArrayNode();
+            for (String name : effectivePathParams) {
                 ObjectNode field = OBJECT_MAPPER.createObjectNode();
                 field.put("type", "string");
                 field.put("description", "路径参数 " + name);
                 pathParamFields.set(name, field);
-            }
-            pathParamsProp.set("properties", pathParamFields);
-
-            ArrayNode pathRequired = OBJECT_MAPPER.createArrayNode();
-            for (String name : pathParams) {
                 pathRequired.add(name);
             }
+            pathParamsProp.set("properties", pathParamFields);
             pathParamsProp.set("required", pathRequired);
-
             properties.set("pathParams", pathParamsProp);
         }
 
-        // params: 查询/请求体参数，开放结构（无独立参数元信息表时的兜底，参数引导由 description 维护）
-        ObjectNode paramsProperty = OBJECT_MAPPER.createObjectNode();
-        paramsProperty.put("type", "object");
-        paramsProperty.put("description", "查询参数或请求体参数键值对，具体字段参见工具描述");
-        paramsProperty.put("additionalProperties", true);
-        properties.set("params", paramsProperty);
+        // params: 查询/请求体参数
+        if (!metaValueParams.isEmpty()) {
+            // 有元数据：逐参数生成精确 schema
+            ObjectNode paramsProperty = OBJECT_MAPPER.createObjectNode();
+            paramsProperty.put("type", "object");
+            paramsProperty.put("description", "查询/请求体参数，字段结构如下");
+            paramsProperty.put("additionalProperties", false);
+
+            ObjectNode paramFields = OBJECT_MAPPER.createObjectNode();
+            ArrayNode paramRequired = OBJECT_MAPPER.createArrayNode();
+            for (ApiParamMetadata param : metaValueParams) {
+                paramFields.set(param.name(), buildParamField(param));
+                if (param.required()) {
+                    paramRequired.add(param.name());
+                }
+            }
+            paramsProperty.set("properties", paramFields);
+            if (!paramRequired.isEmpty()) {
+                paramsProperty.set("required", paramRequired);
+            }
+            properties.set("params", paramsProperty);
+        } else {
+            // 无元数据：开放结构兜底，参数引导由 description 维护
+            ObjectNode paramsProperty = OBJECT_MAPPER.createObjectNode();
+            paramsProperty.put("type", "object");
+            paramsProperty.put("description", "查询参数或请求体参数键值对，具体字段参见工具描述");
+            paramsProperty.put("additionalProperties", true);
+            properties.set("params", paramsProperty);
+        }
 
         schema.set("properties", properties);
 
         // pathParams 有则必填，params 可选（某些接口无 query/body 参数）
         ArrayNode required = OBJECT_MAPPER.createArrayNode();
-        if (!pathParams.isEmpty()) {
+        if (!effectivePathParams.isEmpty()) {
             required.add("pathParams");
         }
         if (!required.isEmpty()) {
@@ -328,6 +382,70 @@ public class DynamicApiToolCallback implements ToolCallback {
         }
 
         return schema.toString();
+    }
+
+    /**
+     * 按元数据生成单个参数的 JSON Schema 字段：类型 + 位置/约束 description + 默认值。
+     */
+    private ObjectNode buildParamField(ApiParamMetadata param) {
+        ObjectNode field = OBJECT_MAPPER.createObjectNode();
+        writeTypeSchema(field, param.type() == null ? "string" : param.type());
+
+        StringBuilder desc = new StringBuilder();
+        if (param.in() != null && !param.in().isEmpty()) {
+            desc.append("[").append(param.in()).append("] ");
+        }
+        if (param.description() != null && !param.description().isEmpty()) {
+            desc.append(param.description());
+        }
+        if (desc.length() > 0) {
+            field.put("description", desc.toString());
+        }
+        if (param.defaultValue() != null && !param.defaultValue().isEmpty()) {
+            field.put("default", param.defaultValue());
+        }
+        return field;
+    }
+
+    /**
+     * 把 center-data 类型标签写入 JSON Schema 节点（支持 array[元素] 与 enum(v1|v2)）。
+     */
+    private void writeTypeSchema(ObjectNode node, String type) {
+        if (type.startsWith("array[")) {
+            node.put("type", "array");
+            String elementType = type.substring("array[".length(), type.length() - 1);
+            ObjectNode items = OBJECT_MAPPER.createObjectNode();
+            writeTypeSchema(items, elementType);
+            node.set("items", items);
+            return;
+        }
+        if (type.startsWith("enum(")) {
+            node.put("type", "string");
+            ArrayNode enumValues = node.putArray("enum");
+            for (String value : type.substring("enum(".length(), type.length() - 1).split("\\|")) {
+                enumValues.add(value);
+            }
+            return;
+        }
+        switch (type) {
+            case "integer" -> node.put("type", "integer");
+            case "number" -> node.put("type", "number");
+            case "boolean" -> node.put("type", "boolean");
+            case "string(date)" -> {
+                node.put("type", "string");
+                node.put("format", "date");
+            }
+            case "string(date-time)" -> {
+                node.put("type", "string");
+                node.put("format", "date-time");
+            }
+            case "file" -> {
+                node.put("type", "string");
+                node.put("format", "binary");
+            }
+            case "object" -> node.put("type", "object");
+            default -> node.put("type", "string");
+        }
     }
 
     /** 获取工具名 */
