@@ -137,9 +137,14 @@ ai:
       url: jdbc:clickhouse://10.16.100.155:8123/view_data
       username: centerdata_r
       password: REDACTED_PASSWORD
+      # 独立 ClickHouse 实例（秀动演出 BI）：showstart2 库单独部署，按 SQL 库前缀自动路由
+      showstart2:
+        url: jdbc:clickhouse://10.16.100.150:9090/showstart2
+        username: showstart2-read
+        password: REDACTED_PASSWORD
       # 允许查询的库白名单(SQL 中 库名.表名 前缀校验 + 工具入参校验)
       # 覆盖 center-data 后端在用的全部 ClickHouse 库(表级白名单另见 ai_td_table_meta.whitelisted)
-      allowed-databases: view_data,center_data,showstart_data,activitycenter,usercenter,ordercenter,online,short_url
+      allowed-databases: view_data,center_data,showstart_data,showstart2,activitycenter,usercenter,ordercenter,online,short_url
       # 表级白名单:开启后仅允许发现/查看/查询 ai_td_table_meta 中 whitelisted=true 的表
       # (白名单治理:管理员 UPDATE ai_td_table_meta SET whitelisted=..., 60 秒内生效无需重启)
       table-whitelist-enabled: true

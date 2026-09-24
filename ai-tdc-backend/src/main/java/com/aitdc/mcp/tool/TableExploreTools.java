@@ -48,16 +48,17 @@ public class TableExploreTools {
 
     @Tool(description = "列出对 AI 开放的数据表清单（白名单表）。database 可选 view_data（主查询库，"
             + "含播放日志/榜单/粉丝/演出/抖音监控等业务表）、center_data（DMH 版权结算/歌曲清单等）、"
+            + "showstart2（秀动演出 BI：活动热度/搜索/埋点日志）、"
             + "showstart_data / activitycenter / usercenter / ordercenter（秀动演出业务）、"
             + "online（推送数据）、short_url（短链日志），默认 view_data。"
             + "清单外的表未对 AI 开放，不可查询。")
     public String listDbTables(
-            @ToolParam(description = "库名：view_data / center_data / showstart_data / activitycenter / "
-                    + "usercenter / ordercenter / online / short_url，默认 view_data", required = false)
+            @ToolParam(description = "库名：view_data / center_data / showstart2 / showstart_data / "
+                    + "activitycenter / usercenter / ordercenter / online / short_url，默认 view_data", required = false)
             String database) {
         String resolved = dbQueryTools.resolveDatabase(database);
         // 过滤 ClickHouse 内部表（.inner_id.* 物化视图内部表），只展示业务表
-        List<Map<String, Object>> rows = dbQueryTools.jdbcTemplate().queryForList(
+        List<Map<String, Object>> rows = dbQueryTools.jdbcFor(resolved).queryForList(
                 "SELECT name, comment, total_rows FROM system.tables "
                         + "WHERE database = ? AND name NOT LIKE '.inner%' ORDER BY name", resolved);
 
@@ -94,13 +95,13 @@ public class TableExploreTools {
     }
 
     @Tool(description = "查看某张表的列结构（列名/类型/注释），仅支持白名单内的表。database 可选 "
-            + "view_data / center_data / showstart_data / activitycenter / usercenter / ordercenter / "
+            + "view_data / center_data / showstart2 / showstart_data / activitycenter / usercenter / ordercenter / "
             + "online / short_url，默认 view_data。确定相关表后先用它了解怎么查，"
             + "再写 SELECT 语句用 queryDb 执行。")
     public String describeTable(
             @ToolParam(description = "表名，如 dmh_taihe_track_list") String tableName,
-            @ToolParam(description = "库名：view_data / center_data / showstart_data / activitycenter / "
-                    + "usercenter / ordercenter / online / short_url，默认 view_data", required = false)
+            @ToolParam(description = "库名：view_data / center_data / showstart2 / showstart_data / "
+                    + "activitycenter / usercenter / ordercenter / online / short_url，默认 view_data", required = false)
             String database) {
         String resolved = dbQueryTools.resolveDatabase(database);
 
@@ -111,7 +112,7 @@ public class TableExploreTools {
                     + "如确认业务上需要该表，请联系管理员开放。";
         }
 
-        List<Map<String, Object>> rows = dbQueryTools.jdbcTemplate().queryForList(
+        List<Map<String, Object>> rows = dbQueryTools.jdbcFor(resolved).queryForList(
                 "SELECT name, type, comment FROM system.columns "
                         + "WHERE database = ? AND table = ? ORDER BY position", resolved, tableName);
 

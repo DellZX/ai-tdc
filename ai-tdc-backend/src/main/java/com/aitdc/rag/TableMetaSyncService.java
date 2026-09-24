@@ -226,7 +226,7 @@ public class TableMetaSyncService {
         if (tableMetaStore.findByKey(database, table) != null) {
             return Map.of("added", false, "exists", true);
         }
-        JdbcTemplate ch = dbQueryTools.jdbcTemplate();
+        JdbcTemplate ch = dbQueryTools.jdbcFor(database);
 
         List<Map<String, Object>> columns = ch.queryForList(
             "SELECT name, type, comment FROM system.columns WHERE database = ? AND table = ? ORDER BY position",
@@ -276,7 +276,7 @@ public class TableMetaSyncService {
      * @throws IllegalStateException 表不存在或 LLM 返回无法解析
      */
     public Map<String, Object> regenerateTableMeta(String database, String table) {
-        JdbcTemplate ch = dbQueryTools.jdbcTemplate();
+        JdbcTemplate ch = dbQueryTools.jdbcFor(database);
 
         List<Map<String, Object>> columns = ch.queryForList(
             "SELECT name, type, comment FROM system.columns WHERE database = ? AND table = ? ORDER BY position",

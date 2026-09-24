@@ -74,8 +74,17 @@ public class DbQueryTools {
     private final String url;
     private final String username;
     private final String password;
+
+    /** 独立实例配置（showstart2 库单独部署），url 为空表示未启用 */
+    private final String showstart2Url;
+    private final String showstart2Username;
+    private final String showstart2Password;
+
     private final int maxRows;
     private final List<String> allowedDatabases;
+
+    /** showstart2 库名：唯一部署在独立实例上的库，SQL 路由的分流标识 */
+    private static final String SHOWSTART2_DB = "showstart2";
 
     /** 表级白名单开关：开启后仅允许查询 ai_td_table_meta 中 whitelisted=true 的表 */
     private final boolean tableWhitelistEnabled;
@@ -83,13 +92,19 @@ public class DbQueryTools {
     /** 表元数据仓库：提供白名单集合（60 秒缓存） */
     private final com.aitdc.rag.TableMetaStore tableMetaStore;
 
-    /** 独立数据源：不与主数据源耦合，懒加载。用驱动自带 ClickHouseDataSource 而非 HikariCP，
+    /** 主实例数据源：不与主数据源耦合，懒加载。用驱动自带 ClickHouseDataSource 而非 HikariCP，
      * 因 Hikari 建连时无条件调 setReadOnly()，驱动实现会改会话设置，被只读账号（readonly profile）拒绝导致连接池初始化失败 */
     private volatile ClickHouseDataSource dataSource;
+
+    /** showstart2 实例数据源：懒加载，同上不用 HikariCP */
+    private volatile ClickHouseDataSource showstart2DataSource;
 
     public DbQueryTools(@Value("${ai.tdc.dbquery.url:}") String url,
                         @Value("${ai.tdc.dbquery.username:}") String username,
                         @Value("${ai.tdc.dbquery.password:}") String password,
+                        @Value("${ai.tdc.dbquery.showstart2.url:}") String showstart2Url,
+                        @Value("${ai.tdc.dbquery.showstart2.username:}") String showstart2Username,
+                        @Value("${ai.tdc.dbquery.showstart2.password:}") String showstart2Password,
                         @Value("${ai.tdc.dbquery.max-rows:200}") int maxRows,
                         @Value("${ai.tdc.dbquery.allowed-databases:view_data,center_data}")
                         String allowedDatabases,
@@ -98,6 +113,9 @@ public class DbQueryTools {
         this.url = url;
         this.username = username;
         this.password = password;
+        this.showstart2Url = showstart2Url;
+        this.showstart2Username = showstart2Username;
+        this.showstart2Password = showstart2Password;
         this.maxRows = maxRows;
         this.allowedDatabases = List.of(allowedDatabases.split("\\s*,\\s*"));
         this.tableWhitelistEnabled = tableWhitelistEnabled;
@@ -108,18 +126,23 @@ public class DbQueryTools {
             + "仅允许查询对 AI 开放的白名单表，可用 searchTables 检索或 listDbTables 查看开放清单；"
             + "若 SQL 中引用了未开放的表会被拒绝，此时应换用已开放的表，不要变造表名硬凑。"
             + "可用库（center-data 后端在用的全部库）：view_data（播放日志/榜单/粉丝/演出/抖音监控等）、"
-            + "center_data（DMH 版权结算/歌曲清单等）、showstart_data 与 activitycenter / usercenter / ordercenter"
-            + "（秀动演出业务）、online（推送数据）、short_url（短链日志），"
+            + "center_data（DMH 版权结算/歌曲清单等）、showstart2（秀动演出 BI：活动热度/搜索/埋点日志）、"
+            + "showstart_data 与 activitycenter / usercenter / ordercenter（秀动演出业务）、"
+            + "online（推送数据）、short_url（短链日志），"
             + "跨库用全限定表名，如 SELECT ... FROM center_data.dmh_taihe_track_list。"
+            + "注意：showstart2 库部署在独立实例上，与其余库无法同句 JOIN，"
+            + "需要两个库的数据时拆成两步查询（先查一个库拿中间结果再查另一个）。"
             + "要求：先用 searchTables 定位相关表、describeTable 了解列结构后再写 SQL；"
             + "只支持单条 SELECT/WITH 语句，写操作会被拒绝；返回行数有上限（超限自动截断）。"
             + "聚合查询尽量写 GROUP BY 控制返回规模，避免 SELECT * 大表全量拉取。"
             + "参数：sql（完整 SELECT 语句）。")
     public String queryDb(@ToolParam(description = "完整的 SELECT 查询语句，ClickHouse 方言，可跨库用 库名.表名") String sql) {
-        String guarded = guardSql(sql);
+        // 按库前缀路由实例：showstart2 库在独立实例，AI 无感知
+        JdbcTemplate template = routeTemplate(sql);
+        String guarded = guardSql(sql, defaultDbOf(sql));
 
         long start = System.currentTimeMillis();
-        List<Map<String, Object>> rows = executeQuery(jdbcTemplate(), guarded);
+        List<Map<String, Object>> rows = executeQuery(template, guarded);
         long cost = System.currentTimeMillis() - start;
 
         if (rows.isEmpty()) {
@@ -198,16 +221,54 @@ public class DbQueryTools {
      */
     public String resolveDatabase(String database) {
         if (database == null || database.isBlank()) {
-            // 从 JDBC URL 提取默认库名（jdbc:clickhouse://host:port/<db>）
-            int idx = url.lastIndexOf('/');
-            String db = idx >= 0 ? url.substring(idx + 1) : "";
-            return db.isBlank() ? allowedDatabases.get(0) : db;
+            return defaultDbOf("");
         }
+        return resolveDbName(database);
+    }
+
+    /** 库名白名单校验（已带前缀时调用） */
+    private String resolveDbName(String database) {
         if (!allowedDatabases.contains(database)) {
             throw new IllegalArgumentException(
                     "不支持的库 '" + database + "'，可选：" + String.join(" / ", allowedDatabases));
         }
         return database;
+    }
+
+    /** 连接访问器：按库名路由（showstart2 → 独立实例，其余 → 主实例），供表探索工具/元数据管道复用 */
+    public JdbcTemplate jdbcFor(String database) {
+        return SHOWSTART2_DB.equals(database) ? showstart2JdbcTemplate() : jdbcTemplate();
+    }
+
+    /** SQL 路由：按 FROM/JOIN 的库前缀分流实例，禁止一条 SQL 跨实例 JOIN */
+    private JdbcTemplate routeTemplate(String sql) {
+        java.util.Set<String> dbs = new java.util.HashSet<>();
+        Matcher m = DB_QUALIFIED_TABLE.matcher(sql);
+        while (m.find()) {
+            dbs.add(m.group(2));
+        }
+        // 无库前缀的表按主实例默认库处理
+        boolean hasShowstart2 = dbs.contains(SHOWSTART2_DB);
+        boolean hasMain = dbs.stream().anyMatch(d -> !SHOWSTART2_DB.equals(d));
+        if (hasShowstart2 && hasMain) {
+            throw new IllegalArgumentException("SQL 同时引用了 showstart2 与其他库：showstart2 部署在独立 ClickHouse 实例上，"
+                    + "无法同句 JOIN。请拆成两步查询（先查一个库拿中间结果，再查另一个库）");
+        }
+        return hasShowstart2 ? showstart2JdbcTemplate() : jdbcTemplate();
+    }
+
+    /** SQL 的默认库（无库前缀表名的归属）：引用了 showstart2 则默认 showstart2，否则主实例默认库 */
+    private String defaultDbOf(String sql) {
+        Matcher m = DB_QUALIFIED_TABLE.matcher(sql == null ? "" : sql);
+        while (m.find()) {
+            if (SHOWSTART2_DB.equals(m.group(2))) {
+                return SHOWSTART2_DB;
+            }
+        }
+        // 从 JDBC URL 提取主实例默认库名（jdbc:clickhouse://host:port/<db>）
+        int idx = url.lastIndexOf('/');
+        String db = idx >= 0 ? url.substring(idx + 1) : "";
+        return db.isBlank() ? allowedDatabases.get(0) : db;
     }
 
     /** 连接池访问器：供表探索工具查询 system.tables / system.columns 复用 */
@@ -219,27 +280,49 @@ public class DbQueryTools {
         if (dataSource == null) {
             synchronized (this) {
                 if (dataSource == null) {
-                    java.util.Properties props = new java.util.Properties();
-                    props.setProperty("user", username);
-                    props.setProperty("password", password);
-                    try {
-                        dataSource = new ClickHouseDataSource(url, props);
-                    } catch (java.sql.SQLException e) {
-                        throw new IllegalStateException("ClickHouse 数据源创建失败（检查 url/账号配置）：" + e.getMessage(), e);
-                    }
+                    dataSource = createDataSource(url, username, password, "主实例");
                 }
             }
         }
         return new JdbcTemplate(dataSource);
     }
 
+    /** showstart2 独立实例连接（懒加载），未配置时明确报错 */
+    private JdbcTemplate showstart2JdbcTemplate() {
+        if (showstart2Url == null || showstart2Url.isBlank()) {
+            throw new IllegalStateException("showstart2 独立实例未配置（ai.tdc.dbquery.showstart2.url），该库暂不可查");
+        }
+
+        if (showstart2DataSource == null) {
+            synchronized (this) {
+                if (showstart2DataSource == null) {
+                    showstart2DataSource = createDataSource(showstart2Url, showstart2Username, showstart2Password, "showstart2 实例");
+                }
+            }
+        }
+        return new JdbcTemplate(showstart2DataSource);
+    }
+
+    /** 创建 ClickHouse 数据源：驱动自带 DataSource，不用 HikariCP（见类注释只读账号说明） */
+    private ClickHouseDataSource createDataSource(String jdbcUrl, String user, String pass, String name) {
+        java.util.Properties props = new java.util.Properties();
+        props.setProperty("user", user);
+        props.setProperty("password", pass);
+        try {
+            return new ClickHouseDataSource(jdbcUrl, props);
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(name + "数据源创建失败（检查 url/账号配置）：" + e.getMessage(), e);
+        }
+    }
+
     /**
      * SQL 守卫：只放行单条只读 SELECT。
      *
      * <p>规则：去掉尾部分号后不允许再出现分号（防多语句）；必须 SELECT/WITH 开头；
-     * 黑名单关键词拦截写操作；FROM/JOIN 处的库前缀必须在白名单内；无 LIMIT 时包一层子查询强制限行。</p>
+     * 黑名单关键词拦截写操作；FROM/JOIN 处的库前缀必须在白名单内；无 LIMIT 时包一层子查询强制限行。
+     * defaultDb 为无库前缀表名的归属库（随实例路由变化）。</p>
      */
-    private String guardSql(String sql) {
+    private String guardSql(String sql, String defaultDb) {
         if (sql == null || sql.isBlank()) {
             throw new IllegalArgumentException("SQL 不能为空");
         }
@@ -265,11 +348,7 @@ public class DbQueryTools {
         // 跨库白名单校验：FROM/JOIN 后的 db.table 前缀，db 必须在允许列表（如 center_data.dmh_xxx）
         Matcher m = DB_QUALIFIED_TABLE.matcher(trimmed);
         while (m.find()) {
-            String db = m.group(2);
-            if (!allowedDatabases.contains(db)) {
-                throw new IllegalArgumentException(
-                        "SQL 中引用了未授权的库 '" + db + "'，仅允许：" + String.join(" / ", allowedDatabases));
-            }
+            resolveDbName(m.group(2));
         }
 
         // 表级白名单校验：FROM/JOIN 引用的所有物理表必须在 AI 授权清单内
@@ -281,7 +360,7 @@ public class DbQueryTools {
                 if (cteNames.contains(table.toLowerCase())) {
                     continue;
                 }
-                String db = resolveDatabase(ref[0]);
+                String db = ref[0] == null ? defaultDb : resolveDbName(ref[0]);
                 if (!tableMetaStore.isWhitelisted(db, table)) {
                     throw new IllegalArgumentException("表 " + db + "." + table
                             + " 不在 AI 授权表清单（白名单）内，禁止查询。"
