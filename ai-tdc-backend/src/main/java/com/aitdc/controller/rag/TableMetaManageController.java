@@ -28,6 +28,7 @@ import jakarta.validation.constraints.Size;
  *   <li>GET /list：分页 + 筛选（table_name/keyword/database/domain/whitelisted），行含向量状态</li>
  *   <li>GET /detail：单表全字段 + embedding 预览文本（buildEmbeddingText 拼接结果）</li>
  *   <li>POST /update：保存人工可维护字段 + 同步重建向量（决策 D4），并即时失效白名单缓存</li>
+ *   <li>POST /add：人工挑表新增元数据（ClickHouse 结构 → LLM 草稿 → 入库 + 向量）</li>
  *   <li>POST /regenerate：单表 LLM 重新生成草稿（不落库，决策 D5）</li>
  *   <li>POST /rebuild：批量重建向量（异步），进度经 statusText 随响应返回</li>
  *   <li>POST /whitelist：单表白名单开关（写库后即时失效白名单缓存）</li>
@@ -112,6 +113,14 @@ public class TableMetaManageController {
         boolean embeddingRebuilt = tableMetaStore.rebuildRowEmbedding(database, table);
         tableMetaStore.refreshWhitelistCache();
         return Map.of("updated", updated > 0, "embeddingRebuilt", embeddingRebuilt);
+    }
+
+    /** 新增表元数据（人工挑表录入）：ClickHouse 结构 → LLM 草稿 → 入库并重建向量 */
+    @PostMapping("/add")
+    public Map<String, Object> add(
+            @Size(max = 100) @RequestParam(name = "database") String database,
+            @Size(max = 200) @RequestParam(name = "table") String table) {
+        return syncService.addTableMeta(database, table);
     }
 
     /** 单表 LLM 重新生成草稿（不落库，由前端填回表单，决策 D5） */

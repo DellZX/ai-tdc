@@ -118,7 +118,7 @@ public class TableMetaSyncService {
                 "你是音乐数据平台的数据治理专家。为下列 ClickHouse 表生成元数据，用于数据表的语义检索。\n"
                 + "按表名和列名语义推断表的业务含义。返回纯 JSON 数组（不要 markdown 代码块），每项格式：\n"
                 + "{\"table\":\"表名\",\"comment\":\"一句话中文表描述（含数据粒度，如按天/按歌曲）\","
-                + "\"domain\":\"业务域（播放日志/榜单/粉丝/演出/抖音监控/版权结算/歌曲库/歌手库/专辑/其他）\","
+                + "\"domain\":\"业务域（播放日志/榜单/粉丝/演出/演出订单/抖音监控/版权结算/歌曲库/歌手库/专辑/访问统计/短链/其他）\","
                 + "\"keywords\":\"中文同义词，逗号分隔，3~6 个\",\"bigTableHint\":\"查询建议或空字符串\"}\n\n"
                 + "表清单：\n");
         for (Map<String, Object> table : batch) {
@@ -174,6 +174,99 @@ public class TableMetaSyncService {
         return null;
     }
 
+    /** 调 LLM 生成单表元数据并解析（prompt → JsonNode），失败统一转 IllegalStateException */
+    private JsonNode generateMeta(String prompt, String table) {
+        try {
+            String raw = chatClient.prompt().user(prompt).call().content();
+            JsonNode meta = findMeta(parseJsonArray(raw), table);
+            if (meta == null) {
+                throw new IllegalStateException("LLM 返回中未包含表 " + table + " 的元数据");
+            }
+            return meta;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("LLM 返回解析失败: " + e.getMessage(), e);
+        } catch (Exception e) {
+            if (e instanceof IllegalStateException ise) {
+                throw ise;
+            }
+            throw new IllegalStateException("LLM 生成失败: " + e.getMessage(), e);
+        }
+    }
+
+    /** 列结构序列化为精简 JSON（name:type:comment），供元数据入库与后续展示 */
+    private String buildColumnsJson(List<Map<String, Object>> columns) {
+        if (columns == null || columns.isEmpty()) {
+            return "[]";
+        }
+        StringBuilder sb = new StringBuilder("[");
+        for (Map<String, Object> col : columns) {
+            if (sb.length() > 1) sb.append(",");
+            sb.append("{\"name\":\"").append(col.get("name"))
+              .append("\",\"type\":\"").append(col.get("type")).append("\"}");
+        }
+        return sb.append("]").toString();
+    }
+
+    /** 大表提示合并：LLM 建议存在则用之，否则用默认的时间收敛提示 */
+    private String mergeBigHint(String llmHint, long totalRows) {
+        String defaultHint = "大表(约 " + totalRows + " 行)，必须先按时间列(如 stat_date)过滤收敛再聚合，禁止全表扫描";
+        return llmHint == null || llmHint.isBlank() ? defaultHint : llmHint;
+    }
+
+    /**
+     * 人工挑选新增一张表的元数据：查 ClickHouse 结构 → LLM 生成草稿 → 入库并重建向量。
+     *
+     * <p>全量同步已下线，新表由管理员逐张挑选录入（对齐"人工挑表维护"的运维模式）。
+     * embedding 先置空入库，再经 rebuildRowEmbedding 补齐。</p>
+     *
+     * @return {added, exists, embeddingRebuilt, tableComment, businessDomain, keywords}
+     * @throws IllegalStateException 表不存在或 LLM 返回无法解析
+     */
+    public Map<String, Object> addTableMeta(String database, String table) {
+        if (tableMetaStore.findByKey(database, table) != null) {
+            return Map.of("added", false, "exists", true);
+        }
+        JdbcTemplate ch = dbQueryTools.jdbcTemplate();
+
+        List<Map<String, Object>> columns = ch.queryForList(
+            "SELECT name, type, comment FROM system.columns WHERE database = ? AND table = ? ORDER BY position",
+            database, table);
+        if (columns.isEmpty()) {
+            throw new IllegalStateException("表 " + database + "." + table + " 不存在或无列结构");
+        }
+
+        Long rowsObj = ch.queryForObject(
+            "SELECT total_rows FROM system.tables WHERE database = ? AND name = ?", Long.class, database, table);
+        long totalRows = rowsObj == null ? 0 : rowsObj;
+
+        // LLM 生成草稿：单表即单元素批次，复用 prompt 构造与解析
+        List<Map<String, Object>> batch = List.of(Map.of(
+            "database", database, "name", table, "total_rows", totalRows));
+        JsonNode meta = generateMeta(buildPrompt(batch, Map.of(table, columns)), table);
+
+        String comment = meta.path("comment").asText("");
+        String domain = meta.path("domain").asText("其他");
+        String keywords = meta.path("keywords").asText("");
+        boolean bigTable = totalRows >= BIG_TABLE_ROWS;
+        // 大表提示优先用 LLM 给的查询建议；行数达到阈值的表强制补充时间收敛提示
+        String bigHint = bigTable
+                ? mergeBigHint(meta.path("bigTableHint").asText(""), totalRows)
+                : meta.path("bigTableHint").asText("");
+
+        tableMetaStore.insertIfAbsent(database, table, comment, domain, keywords,
+                bigTable, bigHint, buildColumnsJson(columns), totalRows, null);
+        boolean embeddingRebuilt = tableMetaStore.rebuildRowEmbedding(database, table);
+        log.info("[TableMetaSync] 新增表元数据 {}.{}（domain={}，向量重建={}）", database, table, domain, embeddingRebuilt);
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("added", true);
+        result.put("exists", false);
+        result.put("embeddingRebuilt", embeddingRebuilt);
+        result.put("tableComment", comment);
+        result.put("businessDomain", domain);
+        result.put("keywords", keywords);
+        return result;
+    }
+
     /**
      * 单表 LLM 重新生成元数据草稿：查列结构 → 构造 prompt 与解析逻辑 → 返回草稿。
      *
@@ -200,32 +293,19 @@ public class TableMetaSyncService {
         List<Map<String, Object>> batch = List.of(Map.of(
             "database", database, "name", table, "total_rows", totalRows));
         Map<String, List<Map<String, Object>>> columnsByTable = Map.of(table, columns);
-        String prompt = buildPrompt(batch, columnsByTable);
-        try {
-            String raw = chatClient.prompt().user(prompt).call().content();
-            JsonNode meta = findMeta(parseJsonArray(raw), table);
-            if (meta == null) {
-                throw new IllegalStateException("LLM 返回中未包含表 " + table + " 的元数据");
-            }
-            boolean bigTable = totalRows >= BIG_TABLE_ROWS;
-            Map<String, Object> draft = new java.util.LinkedHashMap<>();
-            draft.put("database", database);
-            draft.put("table", table);
-            draft.put("tableComment", meta.path("comment").asText(""));
-            draft.put("businessDomain", meta.path("domain").asText("其他"));
-            draft.put("keywords", meta.path("keywords").asText(""));
-            draft.put("bigTableHint", meta.path("bigTableHint").asText(""));
-            draft.put("isBigTable", bigTable);
-            draft.put("totalRows", totalRows);
-            return draft;
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException("LLM 返回解析失败: " + e.getMessage(), e);
-        } catch (Exception e) {
-            if (e instanceof IllegalStateException ise) {
-                throw ise;
-            }
-            throw new IllegalStateException("LLM 生成失败: " + e.getMessage(), e);
-        }
+        JsonNode meta = generateMeta(buildPrompt(batch, columnsByTable), table);
+
+        boolean bigTable = totalRows >= BIG_TABLE_ROWS;
+        Map<String, Object> draft = new java.util.LinkedHashMap<>();
+        draft.put("database", database);
+        draft.put("table", table);
+        draft.put("tableComment", meta.path("comment").asText(""));
+        draft.put("businessDomain", meta.path("domain").asText("其他"));
+        draft.put("keywords", meta.path("keywords").asText(""));
+        draft.put("bigTableHint", meta.path("bigTableHint").asText(""));
+        draft.put("isBigTable", bigTable);
+        draft.put("totalRows", totalRows);
+        return draft;
     }
 
     private long toLong(Object value) {

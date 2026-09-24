@@ -95,6 +95,24 @@ public class TableMetaStore {
     }
 
     /**
+     * 新增一张表的元数据，已存在时跳过（ON CONFLICT DO NOTHING）。
+     *
+     * <p>人工挑表录入路径：管理员在管理页逐张添加（全量同步已下线）。
+     * embedding 先置空，入库后由 rebuildRowEmbedding 补齐。</p>
+     */
+    public void insertIfAbsent(String database, String table, String comment, String domain, String keywords,
+                               boolean bigTable, String bigHint, String columnsJson, long totalRows, float[] embedding) {
+        jdbcTemplate.update(
+            "INSERT INTO ai_td_table_meta (database_name, table_name, table_comment, business_domain, "
+                + "keywords, is_big_table, big_table_hint, columns_json, total_rows, embedding, updated_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::vector, CURRENT_TIMESTAMP) "
+                + "ON CONFLICT (database_name, table_name) DO NOTHING",
+            database, table, comment, domain, keywords, bigTable, bigHint, columnsJson, totalRows,
+            embedding == null ? null : toPgVector(embedding)
+        );
+    }
+
+    /**
      * 按问题语义检索最相关的 N 张表（问题文本内部转 embedding），返回给模型的紧凑文本。
      */
     public String searchAsText(String query, int topK) {
