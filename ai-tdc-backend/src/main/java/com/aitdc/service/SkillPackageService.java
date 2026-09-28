@@ -546,6 +546,8 @@ public class SkillPackageService {
         skill.setDownloads(0);
         // 上传包技能直接发布(全局技能也须 status=published 才进 L0 索引)
         skill.setStatus("published");
+        // 来源标记为自建(INSERT 显式包含 source 列，不设值会违反 NOT NULL 约束)
+        skill.setSource(Skill.SOURCE_SELF);
         skill.setVersion(pkg.version);
         return skill;
     }
