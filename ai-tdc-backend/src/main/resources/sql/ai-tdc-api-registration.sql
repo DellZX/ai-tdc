@@ -1,35 +1,40 @@
 -- ============================================================================
--- ai-tdc API 权限注册脚本（两层结构）
+-- AI-TDC API 权限注册脚本（生产环境在 center_data 库执行，幂等，可重复执行）
 --
--- 结构：
---   第一层  ai-tdc              (parent_id = 0, 根节点)
---   第二层  ai-tdc:chat         (chat 模块操作)
---           ai-tdc:agent        (agent 模块操作)
---           ai-tdc:mcp          (mcp 模块操作)
---           ai-tdc:rag          (rag 模块操作)
+-- 执行顺序（严格按步骤，同表 SQL 各只有一处，无散落）：
+--   第 0 步  遗留数据清理（music 下线 / 通配符 API / scheduler 已删模块）
+--   第 1 步  backend_operation        操作表：根节点 + 11 个模块
+--   第 2 步  backend_api              接口表：全部 81 个接口一次性插入
+--   第 3 步  backend_auth             权限挂点表：operation 需要（type=2），API 不需要
+--   第 4 步  backend_api_operation    接口-操作关联表：按 URL 前缀一次刷全
+--   第 5 步  backend_role_auth        角色绑定表：admin 绑全部 + 清理误绑
+--   第 6 步  验证查询
 --
--- 注意：auth 模块 (/ai-tdc/auth/**) 为公开接口，不注册权限。
--- 注意：所有 pattern 均为具体路径，不使用 ** 通配符。
---       对于路径参数端点，使用单段 * (Ant 单段匹配，非 ** 多段通配)。
+-- 鉴权链路（为什么第 3 步必须有）：
+--   请求匹配 backend_api.pattern → 经 backend_api_operation 找到 operation
+--   → 用户 authorities 来源：backend_role_auth.auth_id → backend_auth.id (type=2)
+--     → backend_auth.item_id → backend_operation → 叶子操作名 = authority
+--   即 auth_id 必须指向 backend_auth.id（不是 operation.id！），
+--   backend_auth 里没有 type=2 行，任何角色都拿不到该操作权限。
 --
--- http_method_id 映射: GET=1, POST=3, DELETE=6
---
--- 幂等：可重复执行 (使用 ON DUPLICATE KEY UPDATE)
--- 前提：
---   backend_api           唯一键 (pattern, http_method_id)
---   backend_operation     唯一键 (name)
---   backend_api_operation 唯一键 (api_id, operation_id)
+-- 注意：
+--   1) /ai-tdc/auth/** 为公开登录接口，不注册权限
+--   2) 所有 pattern 均为具体路径，路径参数用单段 *（Ant 单段匹配，非 **）
+--   3) http_method_id 映射: GET=1, POST=3, PUT=4, DELETE=6
+--   4) 前提唯一键：backend_api(pattern, http_method_id)、
+--      backend_operation(name)、backend_api_operation(api_id, operation_id)
 -- ============================================================================
 
--- ---------------------------------------------------------------------------
--- 0. 清理旧的 ai-tdc:access 单层结构及其关联（如果存在）
--- ---------------------------------------------------------------------------
+-- ============================================================================
+-- 第 0 步：遗留数据清理（幂等）
+-- ============================================================================
+-- 0.1 清理最早期的 ai-tdc:access 单层结构及其 API 关联
 DELETE bo, bao
 FROM backend_operation bo
 LEFT JOIN backend_api_operation bao ON bao.operation_id = bo.id
 WHERE bo.name = 'ai-tdc:access';
 
--- 同时清理旧的通配符 API 记录（/ai-tdc/agent/** 等）
+-- 0.2 清理通配符 API 记录（** 多段通配符鉴权引擎不认）
 DELETE bao
 FROM backend_api_operation bao
 JOIN backend_api a ON a.id = bao.api_id
@@ -38,7 +43,7 @@ WHERE a.pattern IN ('/ai-tdc/agent/**', '/ai-tdc/music/**', '/ai-tdc/mcp/**');
 DELETE FROM backend_api
 WHERE pattern IN ('/ai-tdc/agent/**', '/ai-tdc/music/**', '/ai-tdc/mcp/**');
 
--- 清理已下线的 music 模块注册数据（AI 音乐能力整体下线，含对话工具）
+-- 0.3 清理已下线的 music 模块（AI 音乐能力整体下线，含对话工具）
 DELETE bao, bo
 FROM backend_operation bo
 LEFT JOIN backend_api_operation bao ON bao.operation_id = bo.id
@@ -47,278 +52,57 @@ WHERE bo.name = 'ai-tdc:music';
 DELETE FROM backend_api
 WHERE pattern IN ('/ai-tdc/music/generate', '/ai-tdc/music/status/*', '/ai-tdc/music/history');
 
--- ---------------------------------------------------------------------------
--- 1. 第一层：ai-tdc 根节点
--- ---------------------------------------------------------------------------
+-- 0.4 清理已删除的 scheduler 模块（代码不存在，关联行先删、操作行最后删）
+DELETE ra
+FROM backend_role_auth ra
+JOIN backend_auth ba ON ba.id = ra.auth_id AND ba.type = 2
+JOIN backend_operation o ON o.id = ba.item_id
+WHERE o.name = 'ai-tdc:scheduler';
+
+DELETE FROM backend_auth
+WHERE item_id = (SELECT id FROM backend_operation WHERE name = 'ai-tdc:scheduler') AND type = 2;
+
+DELETE FROM backend_api_operation
+WHERE operation_id = (SELECT id FROM backend_operation WHERE name = 'ai-tdc:scheduler');
+
+DELETE FROM backend_operation WHERE name = 'ai-tdc:scheduler';
+
+-- ============================================================================
+-- 第 1 步：backend_operation 操作表（根节点 + 11 个模块，全项目仅此两处插入）
+-- ============================================================================
+-- 1.1 根节点
 INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
 VALUES (0, 'ai-tdc', 'AI-TDC 智能助手服务', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 智能助手服务', updated_at = NOW();
+ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 
--- ---------------------------------------------------------------------------
--- 2. 第二层：模块操作（parent_id 指向 ai-tdc 根节点）
--- ---------------------------------------------------------------------------
+-- 1.2 模块操作（parent 指向根节点；LIKE 'ai-tdc:%' 的挂点/绑定天然不含根节点）
 INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:chat', 'AI-TDC 对话模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 对话模块', updated_at = NOW();
+SELECT r.id, m.name, m.description, NOW(), NOW()
+FROM backend_operation r
+JOIN (
+    SELECT 'ai-tdc:chat'          AS name, 'AI-TDC 对话模块'         AS description UNION ALL
+    SELECT 'ai-tdc:agent',        'AI-TDC 智能体模块'               UNION ALL
+    SELECT 'ai-tdc:mcp',          'AI-TDC MCP 工具模块'             UNION ALL
+    SELECT 'ai-tdc:rag',          'AI-TDC 知识库模块'               UNION ALL
+    SELECT 'ai-tdc:capabilities', 'AI-TDC 能力展示模块'             UNION ALL
+    SELECT 'ai-tdc:feishu',       'AI-TDC 飞书推送模块'             UNION ALL
+    SELECT 'ai-tdc:user-profile', 'AI-TDC 用户画像模块'             UNION ALL
+    SELECT 'ai-tdc:reflection',   'AI-TDC 每日自省模块'             UNION ALL
+    SELECT 'ai-tdc:table-meta',   'AI-TDC 表元数据模块'             UNION ALL
+    SELECT 'ai-tdc:skills',       'AI-TDC 技能市场模块'             UNION ALL
+    SELECT 'ai-tdc:tool-trace',   'AI-TDC 工具调用追踪模块'
+) m
+WHERE r.name = 'ai-tdc'
+ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:agent', 'AI-TDC 智能体模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 智能体模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:mcp', 'AI-TDC MCP 工具模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC MCP 工具模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:rag', 'AI-TDC 知识库模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 知识库模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:capabilities', 'AI-TDC 能力展示模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 能力展示模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:feishu', 'AI-TDC 飞书推送模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 飞书推送模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:user-profile', 'AI-TDC 用户画像模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 用户画像模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:reflection', 'AI-TDC 每日自省模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 每日自省模块', updated_at = NOW();
-
--- ---------------------------------------------------------------------------
--- 3. 注册 backend_api 记录（具体路径，无 ** 通配符）
--- ---------------------------------------------------------------------------
-
--- === chat 模块 ===
+-- ============================================================================
+-- 第 2 步：backend_api 接口表（全部 81 个接口，全项目仅此一处插入）
+--   唯一键 (pattern, http_method_id)，同 pattern 不同 HTTP 方法各占一行
+-- ============================================================================
 INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/chat/send', 3, '对话消息流式发送 (SSE)', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '对话消息流式发送 (SSE)', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/chat/stop', 3, '停止一轮进行中的对话生成', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '停止一轮进行中的对话生成', updated_at = NOW();
-
--- === agent 模块 ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/agent/data-analysis', 3, '数据分析 (SSE)', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '数据分析 (SSE)', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/agent/agents', 1, '智能体列表', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '智能体列表', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/agent/workflow/run', 3, '工作流执行', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '工作流执行', updated_at = NOW();
-
--- === mcp 模块 ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/mcp/tools', 1, 'MCP 工具列表', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = 'MCP 工具列表', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/mcp/tool-logs', 1, 'MCP 工具日志列表', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = 'MCP 工具日志列表', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/mcp/tool-logs/*', 1, '单个 MCP 工具日志 (路径参数)', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '单个 MCP 工具日志 (路径参数)', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/mcp/stats', 1, 'MCP 统计信息', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = 'MCP 统计信息', updated_at = NOW();
-
--- === rag 模块 ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/rag/upload', 3, '上传知识库文档', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '上传知识库文档', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/rag/upload-text', 3, '上传知识库文本', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '上传知识库文本', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/rag/chat', 3, '知识库问答 (SSE)', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '知识库问答 (SSE)', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/rag/status', 1, '知识库状态', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '知识库状态', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/rag/clear', 6, '清空知识库', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '清空知识库', updated_at = NOW();
-
--- === capabilities 模块 ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/capabilities/my-apis', 1, '获取当前用户有权限的后端接口列表', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '获取当前用户有权限的后端接口列表', updated_at = NOW();
-
--- === feishu 模块 ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/feishu/notify', 3, '飞书默认通知推送', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '飞书默认通知推送', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/feishu/send', 3, '飞书消息发送到指定接收者', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '飞书消息发送到指定接收者', updated_at = NOW();
-
--- === user-profile 模块（问题2：用户画像） ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/user-profile/facts', 1, '查看当前用户画像事实', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '查看当前用户画像事实', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/user-profile/facts', 3, '新增/更新画像事实', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '新增/更新画像事实', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/user-profile/facts/*', 6, '删除画像事实 (路径参数)', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '删除画像事实 (路径参数)', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/user-profile/extract', 3, '手动触发画像提炼', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '手动触发画像提炼', updated_at = NOW();
-
--- === reflection 模块（问题3：每日自省） ===
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/reflection/reports', 1, '自省报告列表', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '自省报告列表', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/reflection/skill-drafts', 1, '待审核 Skill 草稿列表', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '待审核 Skill 草稿列表', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/reflection/skill-drafts/*/publish', 3, '发布 Skill 草稿', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '发布 Skill 草稿', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/reflection/skill-drafts/*/reject', 3, '驳回 Skill 草稿', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '驳回 Skill 草稿', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/reflection/run', 3, '手动触发每日自省', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '手动触发每日自省', updated_at = NOW();
-
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-VALUES ('/ai-tdc/reflection/coverage-check', 3, '手动触发工具覆盖率校验', NOW(), NOW())
-ON DUPLICATE KEY UPDATE description = '手动触发工具覆盖率校验', updated_at = NOW();
-
--- ---------------------------------------------------------------------------
--- 4. 关联 API 与操作 (backend_api_operation)
--- ---------------------------------------------------------------------------
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:chat'
-WHERE a.pattern IN ('/ai-tdc/chat/send', '/ai-tdc/chat/stop')
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:agent'
-WHERE a.pattern IN ('/ai-tdc/agent/data-analysis', '/ai-tdc/agent/agents', '/ai-tdc/agent/workflow/run')
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:mcp'
-WHERE a.pattern IN ('/ai-tdc/mcp/tools', '/ai-tdc/mcp/tool-logs', '/ai-tdc/mcp/tool-logs/*', '/ai-tdc/mcp/stats')
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:rag'
-WHERE a.pattern IN ('/ai-tdc/rag/upload', '/ai-tdc/rag/upload-text', '/ai-tdc/rag/chat', '/ai-tdc/rag/status', '/ai-tdc/rag/clear')
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:capabilities'
-WHERE a.pattern = '/ai-tdc/capabilities/my-apis'
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:feishu'
-WHERE a.pattern IN ('/ai-tdc/feishu/notify', '/ai-tdc/feishu/send')
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:user-profile'
-WHERE (a.pattern = '/ai-tdc/user-profile/facts' AND a.http_method_id IN (1, 3))
-   OR (a.pattern = '/ai-tdc/user-profile/facts/*' AND a.http_method_id = 6)
-   OR a.pattern = '/ai-tdc/user-profile/extract'
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:reflection'
-WHERE a.pattern IN ('/ai-tdc/reflection/reports', '/ai-tdc/reflection/skill-drafts',
-                    '/ai-tdc/reflection/skill-drafts/*/publish', '/ai-tdc/reflection/skill-drafts/*/reject',
-                    '/ai-tdc/reflection/run', '/ai-tdc/reflection/coverage-check')
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
--- ---------------------------------------------------------------------------
--- 5. 验证查询（可选，执行后查看结果）
--- ---------------------------------------------------------------------------
--- SELECT id, parent_id, name, description FROM backend_operation WHERE name LIKE 'ai-tdc%' ORDER BY id;
--- SELECT a.pattern, a.http_method_id, a.description, o.name AS operation_name
--- FROM backend_api a
--- JOIN backend_api_operation bao ON bao.api_id = a.id
--- JOIN backend_operation o ON o.id = bao.operation_id
--- WHERE a.pattern LIKE '/ai-tdc/%' ORDER BY a.pattern;
-
--- ---------------------------------------------------------------------------
--- 6. 全量补注册（对齐代码现存接口，幂等可重放）
---    新增模块：scheduler / table-meta / skills / tool-trace
---    补注册明细接口：chat 11 个、rag kb 系列 10 个、capabilities my-tools
--- ---------------------------------------------------------------------------
-
--- 6.1 新增模块 operation（parent_id 指向 ai-tdc 根节点）
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:scheduler', 'AI-TDC 定时任务模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 定时任务模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:table-meta', 'AI-TDC 表元数据模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 表元数据模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:skills', 'AI-TDC 技能市场模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 技能市场模块', updated_at = NOW();
-
-INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
-SELECT id, 'ai-tdc:tool-trace', 'AI-TDC 工具调用追踪模块', NOW(), NOW()
-FROM backend_operation WHERE name = 'ai-tdc'
-ON DUPLICATE KEY UPDATE description = 'AI-TDC 工具调用追踪模块', updated_at = NOW();
-
--- 6.2 批量注册缺失的 backend_api 记录（具体路径，单段 * 匹配路径参数）
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
+-- === chat 对话模块（13 个） ===
+SELECT '/ai-tdc/chat/send', 3, '对话消息流式发送 (SSE)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/stop', 3, '停止一轮进行中的对话生成', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/models', 1, '对话模型列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/history', 1, '历史消息列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/sessions', 1, '会话列表', NOW(), NOW() UNION ALL
@@ -330,6 +114,22 @@ SELECT '/ai-tdc/chat/fork', 3, '会话分叉', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/context/usage', 1, '上下文用量查询', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/context/compact', 3, '上下文压缩', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/attachments/*/download', 1, '附件下载 (路径参数)', NOW(), NOW() UNION ALL
+-- === agent 智能体模块（3 个） ===
+SELECT '/ai-tdc/agent/data-analysis', 3, '数据分析 (SSE)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/agent/agents', 1, '智能体列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/agent/workflow/run', 3, '工作流执行', NOW(), NOW() UNION ALL
+-- === mcp 工具模块（4 个） ===
+SELECT '/ai-tdc/mcp/tools', 1, 'MCP 工具列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/mcp/tool-logs', 1, 'MCP 工具日志列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/mcp/tool-logs/*', 1, '单个 MCP 工具日志 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/mcp/stats', 1, 'MCP 统计信息', NOW(), NOW() UNION ALL
+-- === rag 知识库模块（16 个） ===
+SELECT '/ai-tdc/rag/upload', 3, '上传知识库文档', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/upload-text', 3, '上传知识库文本', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/chat', 3, '知识库问答 (SSE)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/status', 1, '知识库状态', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/clear', 6, '清空知识库', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/reindex', 3, 'RAG 全量重灌向量 (切换 embedding 模型后执行)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/list', 1, '知识库列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/create', 3, '创建知识库', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/*/update', 3, '更新知识库 (路径参数)', NOW(), NOW() UNION ALL
@@ -340,7 +140,34 @@ SELECT '/ai-tdc/rag/kb/*/doc/download', 1, '知识库文档下载 (路径参数)
 SELECT '/ai-tdc/rag/kb/*/doc', 6, '删除知识库文档 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/*/upload', 3, '上传知识库文档 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/example/preview', 1, '示例知识库预览', NOW(), NOW() UNION ALL
+-- === capabilities 能力展示模块（2 个） ===
+SELECT '/ai-tdc/capabilities/my-apis', 1, '获取当前用户有权限的后端接口列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/capabilities/my-tools', 1, '获取当前用户可用的 MCP 工具列表', NOW(), NOW() UNION ALL
+-- === feishu 飞书推送模块（2 个） ===
+SELECT '/ai-tdc/feishu/notify', 3, '飞书默认通知推送', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/feishu/send', 3, '飞书消息发送到指定接收者', NOW(), NOW() UNION ALL
+-- === user-profile 用户画像模块（4 个） ===
+SELECT '/ai-tdc/user-profile/facts', 1, '查看当前用户画像事实', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/user-profile/facts', 3, '新增/更新画像事实', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/user-profile/facts/*', 6, '删除画像事实 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/user-profile/extract', 3, '手动触发画像提炼', NOW(), NOW() UNION ALL
+-- === reflection 每日自省模块（15 个） ===
+SELECT '/ai-tdc/reflection/reports', 1, '自省报告列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/skill-drafts', 1, '待审核 Skill 草稿列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/skill-drafts/*/publish', 3, '发布 Skill 草稿', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/skill-drafts/*/reject', 3, '驳回 Skill 草稿', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/run', 3, '手动触发每日自省', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/coverage-check', 3, '手动触发工具覆盖率校验', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory', 1, '经验规则列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory', 3, '手动新增经验规则草稿', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/*/adopt', 3, '采纳经验规则 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/*/archive', 3, '废弃经验规则 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/*', 6, '删除经验规则草稿 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts', 1, '页面上下文字典列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts', 3, '新增页面上下文', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts/*', 4, '更新页面上下文 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts/*', 6, '删除页面上下文 (路径参数)', NOW(), NOW() UNION ALL
+-- === skills 技能市场模块（13 个） ===
 SELECT '/ai-tdc/skills', 1, '技能列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills', 3, '创建技能', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills/search', 1, '技能搜索', NOW(), NOW() UNION ALL
@@ -354,10 +181,36 @@ SELECT '/ai-tdc/skills/*/install', 3, '安装技能 (路径参数)', NOW(), NOW(
 SELECT '/ai-tdc/skills/*/uninstall', 3, '卸载技能 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills/*/files', 1, '技能文件列表 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills/*/download', 1, '技能下载 (路径参数)', NOW(), NOW() UNION ALL
+-- === table-meta 表元数据模块（8 个，AI 数据库管理页） ===
+SELECT '/ai-tdc/table-meta/manage/list', 1, '表元数据分页列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/detail', 1, '表元数据详情', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/update', 3, '更新表元数据可维护字段', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/add', 3, '新增表元数据 (查CH结构+LLM草稿)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/regenerate', 3, '单表重新生成元数据草稿', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/rebuild', 3, '批量重建表元数据向量', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/whitelist', 3, '单表白名单开关', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/domains', 1, '业务域清单', NOW(), NOW() UNION ALL
+-- === tool-trace 工具追踪模块（1 个） ===
 SELECT '/ai-tdc/tool-trace/stats', 1, '工具调用统计', NOW(), NOW()
 ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 
--- 6.3 全量重刷 API 与模块 operation 的关联（按 URL 前缀映射，幂等）
+-- ============================================================================
+-- 第 3 步：backend_auth 权限挂点表
+--   结论：operation 必须写 auth 表（type=2），否则任何角色都拿不到该操作权限；
+--         API 不写 auth 表（API 通过第 4 步关联到 operation，鉴权只认操作名）
+-- ============================================================================
+INSERT INTO backend_auth (item_id, type)
+SELECT o.id, 2
+FROM backend_operation o
+WHERE o.name LIKE 'ai-tdc:%'
+  AND NOT EXISTS (
+      SELECT 1 FROM backend_auth ba WHERE ba.item_id = o.id AND ba.type = 2
+  );
+
+-- ============================================================================
+-- 第 4 步：backend_api_operation 接口-操作关联表（按 URL 前缀一次刷全，
+--         全项目仅此一处关联；skills 根路径需单独等值条件，LIKE 不匹配无斜杠尾）
+-- ============================================================================
 INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
 SELECT a.id, o.id, NOW(), NOW()
 FROM backend_api a
@@ -370,77 +223,61 @@ JOIN backend_operation o ON (
     OR (o.name = 'ai-tdc:feishu'       AND a.pattern LIKE '/ai-tdc/feishu/%')
     OR (o.name = 'ai-tdc:user-profile' AND a.pattern LIKE '/ai-tdc/user-profile/%')
     OR (o.name = 'ai-tdc:reflection'   AND a.pattern LIKE '/ai-tdc/reflection/%')
-    OR (o.name = 'ai-tdc:scheduler'    AND a.pattern LIKE '/ai-tdc/scheduler/%')
     OR (o.name = 'ai-tdc:table-meta'   AND a.pattern LIKE '/ai-tdc/table-meta/%')
     OR (o.name = 'ai-tdc:skills'       AND (a.pattern = '/ai-tdc/skills' OR a.pattern LIKE '/ai-tdc/skills/%'))
     OR (o.name = 'ai-tdc:tool-trace'   AND a.pattern LIKE '/ai-tdc/tool-trace/%')
 )
 ON DUPLICATE KEY UPDATE updated_at = NOW();
 
--- 6.4 角色-权限分配：admin 角色获得全部 ai-tdc 权限，其余角色（业务角色误分配）一律清理（幂等）
+-- ============================================================================
+-- 第 5 步：backend_role_auth 角色绑定表（权限一律绑 admin 角色 role_id=1）
+-- ============================================================================
+-- 5.1 清理历史错误绑定行（旧版本 bug：auth_id 直接写成 operation.id）
+DELETE ra
+FROM backend_role_auth ra
+JOIN backend_operation o ON o.id = ra.auth_id
+WHERE o.name LIKE 'ai-tdc%';
+
+-- 5.2 admin（role_id=1）绑定全部 ai-tdc 操作权限（auth_id 指向 backend_auth.id）
 INSERT INTO backend_role_auth (role_id, auth_id, created_at, updated_at)
-SELECT 1, o.id, NOW(), NOW()
-FROM backend_operation o
-WHERE o.name LIKE 'ai-tdc%'
+SELECT 1, ba.id, NOW(), NOW()
+FROM backend_auth ba
+JOIN backend_operation o ON o.id = ba.item_id
+WHERE ba.type = 2
+  AND o.name LIKE 'ai-tdc:%'
   AND NOT EXISTS (
       SELECT 1 FROM backend_role_auth ra
-      WHERE ra.role_id = 1 AND ra.auth_id = o.id
+      WHERE ra.role_id = 1 AND ra.auth_id = ba.id
   );
 
-DELETE ra FROM backend_role_auth ra
-JOIN backend_operation o ON o.id = ra.auth_id
-WHERE o.name LIKE 'ai-tdc%'
+-- 5.3 非 admin 角色（业务角色误分配）一律清理
+DELETE ra
+FROM backend_role_auth ra
+JOIN backend_auth ba ON ba.id = ra.auth_id
+JOIN backend_operation o ON o.id = ba.item_id
+WHERE ba.type = 2
+  AND o.name LIKE 'ai-tdc%'
   AND ra.role_id <> 1;
 
--- ---------------------------------------------------------------------------
--- 7. 本次新增：经验规则管理 + 页面上下文管理接口（reflection 模块，幂等可重放）
---    http_method_id 映射：GET=1, POST=3, PUT=4, DELETE=6
--- ---------------------------------------------------------------------------
+-- ============================================================================
+-- 第 6 步：验证查询（执行后人工核对）
+--   查询1 期望：11 行（11 个模块），每行 auth_id 非空且 admin_bound=1
+--   查询2 期望：0 行（无未关联操作的接口）
+-- ============================================================================
 
--- 7.1 注册 backend_api
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-SELECT '/ai-tdc/reflection/memory', 1, '经验规则列表', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/memory', 3, '手动新增经验规则草稿', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/memory/*/adopt', 3, '采纳经验规则 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/memory/*/archive', 3, '废弃经验规则 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/memory/*', 6, '删除经验规则草稿 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/page-contexts', 1, '页面上下文字典列表', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/page-contexts', 3, '新增页面上下文', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/page-contexts/*', 4, '更新页面上下文 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/page-contexts/*', 6, '删除页面上下文 (路径参数)', NOW(), NOW()
-ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
-
--- 7.2 关联到 reflection 模块 operation
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
-FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:reflection'
-WHERE a.pattern LIKE '/ai-tdc/reflection/%'
-ON DUPLICATE KEY UPDATE updated_at = NOW();
-
--- 7.3 admin 角色补齐分配
-INSERT INTO backend_role_auth (role_id, auth_id, created_at, updated_at)
-SELECT 1, o.id, NOW(), NOW()
+-- 6.1 操作 → auth 挂点 → admin 绑定 全链核对
+SELECT o.id AS op_id, o.name,
+       ba.id AS auth_id,
+       (SELECT COUNT(*) FROM backend_role_auth ra
+         WHERE ra.auth_id = ba.id AND ra.role_id = 1) AS admin_bound
 FROM backend_operation o
-WHERE o.name LIKE 'ai-tdc%'
-  AND NOT EXISTS (
-      SELECT 1 FROM backend_role_auth ra
-      WHERE ra.role_id = 1 AND ra.auth_id = o.id
-  );
+LEFT JOIN backend_auth ba ON ba.item_id = o.id AND ba.type = 2
+WHERE o.name LIKE 'ai-tdc:%'
+ORDER BY o.id;
 
--- ---------------------------------------------------------------------------
--- 8. 本次新增：RAG 全量重灌向量接口（embedding 模型切换后调用，幂等可重放）
--- ---------------------------------------------------------------------------
-
--- 8.1 注册 backend_api
-INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
-SELECT '/ai-tdc/rag/reindex', 3, 'RAG 全量重灌向量 (切换 embedding 模型后执行)', NOW(), NOW()
-ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
-
--- 8.2 关联到 rag 模块 operation
-INSERT INTO backend_api_operation (api_id, operation_id, created_at, updated_at)
-SELECT a.id, o.id, NOW(), NOW()
+-- 6.2 接口 → 操作关联核对（期望无 NULL operation_name）
+SELECT a.pattern, a.http_method_id, o.name AS operation_name
 FROM backend_api a
-JOIN backend_operation o ON o.name = 'ai-tdc:rag'
-WHERE a.pattern = '/ai-tdc/rag/reindex'
-ON DUPLICATE KEY UPDATE updated_at = NOW();
+LEFT JOIN backend_api_operation bao ON bao.api_id = a.id
+LEFT JOIN backend_operation o ON o.id = bao.operation_id
+WHERE a.pattern LIKE '/ai-tdc/%' AND o.id IS NULL;
