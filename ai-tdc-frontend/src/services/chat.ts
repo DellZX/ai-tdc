@@ -132,8 +132,11 @@ export async function* streamMessage(
       let eventData: string[] = []
       for (const line of lines) {
         if (line.startsWith('data:')) {
-          // slice(5) 去掉 "data:"，再 trim 去掉可能的前导空格
-          eventData.push(line.slice(5).trimStart())
+          // SSE 规范只剥掉 data: 后的"一个"空格，且 Spring 写 data: 时本就不加空格；
+          // delta 开头的空格是正文内容（如 "###" + " 关键数值对照" 两个 token），
+          // trimStart 会把它误杀，导致流式渲染时标题缺空格而不生效
+          const payload = line.slice(5)
+          eventData.push(payload.startsWith(' ') ? payload.slice(1) : payload)
         } else if (line === '') {
           if (eventData.length > 0) {
             const data = eventData.join('\n')
