@@ -379,7 +379,11 @@ public class ChatApplicationService {
                         ? response.getResult().getOutput()
                         : null;
                 String chunk = assistant != null ? assistant.getText() : null;
-                responseBuilder.append(chunk);
+                // 判空后再拼接：StringBuilder.append((String) null) 会追加字面量 "null"，
+                // 残留进回复尾部与历史记录（SSE 下发本就有判空，落库之前也要拦住）
+                if (chunk != null) {
+                    responseBuilder.append(chunk);
+                }
                 if (chunk != null && !chunk.isEmpty()) {
                     sink.tryEmitNext(chunk);
                 }
@@ -704,7 +708,7 @@ public class ChatApplicationService {
      * 已含结论小节、或正文包含实质性作答(以句号/问号/表格节点正常收尾)均不追加，
      * 避免误伤正常回答。深度思考模式下模型常在工具往返后把正文留在思考态，这里兜底提示。</p>
      */
-    private static void appendConclusionFallback(StringBuilder response, List<ToolCallRecord> toolCalls) {
+    static void appendConclusionFallback(StringBuilder response, List<ToolCallRecord> toolCalls) {
         if (toolCalls.isEmpty() || response.isEmpty()) {
             return;
         }
@@ -714,13 +718,19 @@ public class ChatApplicationService {
                 || text.contains("【结论】")) {
             return;
         }
-        // 仅当正文把思考性独白词当成"结尾句"、且整段没有正常句号作答时判定为无收敛。
-        // 注意：不能把"以句号结尾"判为未完成——正常回答都以句号收尾。
+        // 正文已含实质性产出（图表/小节标题/GFM 表格）视为已收敛：
+        // 五节以上的完整报告即使没有"结论"字样也不应误加提示
+        if (text.contains("```echarts") || text.contains("\n## ") || text.contains("\n|")) {
+            return;
+        }
+        // 仅当结尾窗口（最后 200 字符）呈现"思考性收尾"特征时才兜底。
+        // 旧实现用 (?s) 对全文匹配，等价于"全文任意位置出现过思考词"，长报告极易误伤
         String tail = text.trim();
-        boolean thinkingEnd = !tail.endsWith("。") && !tail.endsWith(".")
-            && !tail.endsWith("？") && !tail.endsWith("!") && !tail.endsWith("！")
-            && java.util.regex.Pattern.matches(
-                "(?s).*(让我|我需|我先|我在|我决定|我给出|我接下来|总结|核实|确认|再确认|换个思路|重新试|需要再).*$", tail);
+        String window = tail.length() > 200 ? tail.substring(tail.length() - 200) : tail;
+        boolean thinkingEnd = !window.endsWith("。") && !window.endsWith(".")
+            && !window.endsWith("？") && !window.endsWith("!") && !window.endsWith("！")
+            && window.matches(
+                "(?s).*(让我|我需|我先|我在|我决定|我给出|我接下来|总结|核实|确认|再确认|换个思路|重新试|需要再).*");
         if (thinkingEnd) {
             response.append("\n\n> 已尝试查询相关数据并完成工具调用，但本次未在正文给出明确结论。"
                 + "如需更精确结果，可调整时间范围或查询条件后重试。\n");
