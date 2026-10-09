@@ -46,4 +46,9 @@ public interface RagDocumentMapper {
      * 按文件名删除该文件的所有分块
      */
     int deleteByKbIdAndFileName(@Param("kbId") Long kbId, @Param("fileName") String fileName);
+
+    /**
+     * 按文件名统计分块数(种子库刷新后返回灌入的分块量,数分块数合理)
+     */
+    Long countByKbIdAndFileName(@Param("kbId") Long kbId, @Param("fileName") String fileName);
 }

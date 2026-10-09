@@ -3,8 +3,8 @@
 --
 -- 执行顺序（严格按步骤，同表 SQL 各只有一处，无散落）：
 --   第 0 步  遗留数据清理（music 下线 / 通配符 API / scheduler 已删模块）
---   第 1 步  backend_operation        操作表：根节点 + 11 个模块
---   第 2 步  backend_api              接口表：全部 81 个接口一次性插入
+--   第 1 步  backend_operation        操作表：根节点 + 13 个模块（含 2 个纯权限码）
+--   第 2 步  backend_api              接口表：全部 83 个接口一次性插入
 --   第 3 步  backend_auth             权限挂点表：operation 需要（type=2），API 不需要
 --   第 4 步  backend_api_operation    接口-操作关联表：按 URL 前缀一次刷全
 --   第 5 步  backend_role_auth        角色绑定表：admin 绑全部 + 清理误绑
@@ -68,7 +68,7 @@ WHERE operation_id = (SELECT id FROM backend_operation WHERE name = 'ai-tdc:sche
 DELETE FROM backend_operation WHERE name = 'ai-tdc:scheduler';
 
 -- ============================================================================
--- 第 1 步：backend_operation 操作表（根节点 + 11 个模块，全项目仅此两处插入）
+-- 第 1 步：backend_operation 操作表（根节点 + 13 个模块，全项目仅此两处插入）
 -- ============================================================================
 -- 1.1 根节点
 INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
@@ -76,6 +76,8 @@ VALUES (0, 'ai-tdc', 'AI-TDC 智能助手服务', NOW(), NOW())
 ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 
 -- 1.2 模块操作（parent 指向根节点；LIKE 'ai-tdc:%' 的挂点/绑定天然不含根节点）
+--     其中 kb-enterprise / kb-department 为纯权限码：不绑定任何 API（第 4 步前缀匹配不到），
+--     仅作为 authorities 供业务层判断（企业/部门知识库的创建与管理权，可指派给任意角色）
 INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
 SELECT r.id, m.name, m.description, NOW(), NOW()
 FROM backend_operation r
@@ -90,13 +92,15 @@ JOIN (
     SELECT 'ai-tdc:reflection',   'AI-TDC 每日自省模块'             UNION ALL
     SELECT 'ai-tdc:table-meta',   'AI-TDC 表元数据模块'             UNION ALL
     SELECT 'ai-tdc:skills',       'AI-TDC 技能市场模块'             UNION ALL
-    SELECT 'ai-tdc:tool-trace',   'AI-TDC 工具调用追踪模块'
+    SELECT 'ai-tdc:tool-trace',   'AI-TDC 工具调用追踪模块'         UNION ALL
+    SELECT 'ai-tdc:kb-enterprise', 'AI-TDC 企业知识库管理权限（创建/管理全公司可见库）' UNION ALL
+    SELECT 'ai-tdc:kb-department', 'AI-TDC 部门知识库管理权限（创建/管理部门挂载库）'
 ) m
 WHERE r.name = 'ai-tdc'
 ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 
 -- ============================================================================
--- 第 2 步：backend_api 接口表（全部 81 个接口，全项目仅此一处插入）
+-- 第 2 步：backend_api 接口表（全部 83 个接口，全项目仅此一处插入）
 --   唯一键 (pattern, http_method_id)，同 pattern 不同 HTTP 方法各占一行
 -- ============================================================================
 INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
@@ -123,15 +127,17 @@ SELECT '/ai-tdc/mcp/tools', 1, 'MCP 工具列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/mcp/tool-logs', 1, 'MCP 工具日志列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/mcp/tool-logs/*', 1, '单个 MCP 工具日志 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/mcp/stats', 1, 'MCP 统计信息', NOW(), NOW() UNION ALL
--- === rag 知识库模块（16 个） ===
+-- === rag 知识库模块（18 个） ===
 SELECT '/ai-tdc/rag/upload', 3, '上传知识库文档', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/upload-text', 3, '上传知识库文本', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/chat', 3, '知识库问答 (SSE)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/status', 1, '知识库状态', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/clear', 6, '清空知识库', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/reindex', 3, 'RAG 全量重灌向量 (切换 embedding 模型后执行)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/groups', 1, '部门组织树 (创建部门知识库时选择挂载部门)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/list', 1, '知识库列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/create', 3, '创建知识库', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/seed/refresh', 3, '刷新种子知识库内容 (重灌企业/示例手册)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/*/update', 3, '更新知识库 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/*', 6, '删除知识库 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/*/docs', 1, '知识库文档列表 (路径参数)', NOW(), NOW() UNION ALL
@@ -261,7 +267,7 @@ WHERE ba.type = 2
 
 -- ============================================================================
 -- 第 6 步：验证查询（执行后人工核对）
---   查询1 期望：11 行（11 个模块），每行 auth_id 非空且 admin_bound=1
+--   查询1 期望：13 行（13 个模块，含 2 个纯权限码），每行 auth_id 非空且 admin_bound=1
 --   查询2 期望：0 行（无未关联操作的接口）
 -- ============================================================================
 

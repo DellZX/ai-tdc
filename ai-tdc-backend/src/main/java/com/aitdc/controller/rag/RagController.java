@@ -22,6 +22,7 @@ import com.aitdc.dto.UploadTextRequest;
 import com.aitdc.model.Kb;
 import com.aitdc.rag.RagService;
 import com.aitdc.service.permission.CurrentUserService;
+import com.aitdc.service.permission.DeptGroupService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -37,10 +38,12 @@ public class RagController {
 
     private final RagService ragService;
     private final CurrentUserService currentUserService;
+    private final DeptGroupService deptGroupService;
 
-    public RagController(RagService ragService, CurrentUserService currentUserService) {
+    public RagController(RagService ragService, CurrentUserService currentUserService, DeptGroupService deptGroupService) {
         this.ragService = ragService;
         this.currentUserService = currentUserService;
+        this.deptGroupService = deptGroupService;
     }
 
     // ===================== 知识库 =====================
@@ -51,6 +54,9 @@ public class RagController {
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", 0);
         resp.put("data", ragService.listKbItems(uid));
+        // 前端"新建库"按钮显隐依据：企业/部门库创建权由权限码控制,后续指派给角色即生效
+        resp.put("can_manage_enterprise", currentUserService.hasPermission(CurrentUserService.KB_ENTERPRISE_PERMISSION));
+        resp.put("can_manage_department", currentUserService.hasPermission(CurrentUserService.KB_DEPARTMENT_PERMISSION));
         return resp;
     }
 
@@ -58,8 +64,30 @@ public class RagController {
     public Map<String, Object> createKb(@Valid @RequestBody CreateKbRequest req) {
         Integer uid = currentUserService.getCurrentUserId();
         if (uid == null) return err(401, "请先登录");
+        String scope = req.scope() == null ? "personal" : req.scope();
+        Long deptGroupId = req.deptGroupId();
+        // 企业库：需 kb-enterprise 权限码（或 admin），不允许挂部门
+        if ("public".equals(scope)) {
+            if (!currentUserService.hasPermission(CurrentUserService.KB_ENTERPRISE_PERMISSION)) {
+                return err(403, "无权限创建企业知识库");
+            }
+            deptGroupId = null;
+        } else if ("department".equals(scope)) {
+            // 部门库：需 kb-department 权限码（或 admin），且必须指定挂载部门节点
+            if (!currentUserService.hasPermission(CurrentUserService.KB_DEPARTMENT_PERMISSION)) {
+                return err(403, "无权限创建部门知识库");
+            }
+            if (deptGroupId == null || deptGroupId <= 0) {
+                return err(400, "部门知识库必须选择挂载部门");
+            }
+        } else if ("personal".equals(scope)) {
+            // 个人库保持现状：仅本人可见，不涉及部门与权限码
+            deptGroupId = null;
+        } else {
+            return err(400, "非法的可见范围: " + scope);
+        }
         Kb kb = ragService.createKb(req.name(), req.description() == null ? "" : req.description(),
-            req.scope() == null ? "personal" : req.scope(), uid, req.icon() == null ? "📁" : req.icon());
+            scope, deptGroupId, uid, req.icon() == null ? "📁" : req.icon());
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("code", 0);
         resp.put("message", "创建成功");
@@ -125,6 +153,7 @@ public class RagController {
             @RequestParam(name = "filename") @NotBlank @Size(max = 255) String filename) {
         Integer uid = currentUserService.getCurrentUserId();
         if (uid == null) return err(401, "请先登录");
+        if (!canManage(id)) return err(403, "无权限管理该知识库");
         int deleted = ragService.deleteDocByFileName(id, filename);
         return deleted > 0 ? okMsg("已删除 " + deleted + " 个分块") : err(404, "文档不存在或已删除");
     }
@@ -134,6 +163,7 @@ public class RagController {
             @Positive @PathVariable Long id,
             @RequestParam(name = "file") @NotNull(message = "file不能为空") MultipartFile file) throws Exception {
         Integer uid = currentUserService.getCurrentUserId();
+        if (!canManage(id)) return err(403, "无权限管理该知识库");
         try {
             String msg = ragService.uploadDocumentToKb(id, uid == null ? 0 : uid, file);
             Map<String, Object> resp = new LinkedHashMap<>();
@@ -143,6 +173,41 @@ public class RagController {
         } catch (IllegalArgumentException e) {
             return err(404, e.getMessage());
         }
+    }
+
+    /**
+     * 部门组织树（前端创建部门库时的 TreeSelect 数据源）
+     */
+    @GetMapping("/groups")
+    public Map<String, Object> listGroups() {
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("code", 0);
+        resp.put("data", deptGroupService.getGroupTree());
+        return resp;
+    }
+
+    /**
+     * 刷新种子知识库内容：重读包内种子手册重新分块入库（同名文件覆盖旧分块）。
+     * 用于"企业知识库/示例知识库内容写错或需更新"的场景，发版后调一次即可。
+     */
+    @PostMapping("/kb/seed/refresh")
+    public Map<String, Object> refreshSeedKbs() {
+        Integer uid = currentUserService.getCurrentUserId();
+        if (uid == null) return err(401, "请先登录");
+        // 刷新种子库等价于管理企业知识库,复用 kb-enterprise 权限码（admin 恒通过）
+        if (!currentUserService.hasPermission(CurrentUserService.KB_ENTERPRISE_PERMISSION)) {
+            return err(403, "无权限刷新种子知识库");
+        }
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("code", 0);
+        resp.put("data", ragService.refreshSeedKnowledgeBases());
+        return resp;
+    }
+
+    /** 当前用户是否可管理该知识库（上传/删除文档前校验） */
+    private boolean canManage(Long kbId) {
+        Kb kb = ragService.getKb(kbId);
+        return kb != null && ragService.canManageKb(kb);
     }
 
     @GetMapping("/kb/example/preview")
@@ -175,7 +240,7 @@ public class RagController {
             "no-cache, no-store, max-age=0, must-revalidate, no-transform");
         // X-Accel-Buffering: no:通知链路上所有 nginx 反代对本响应禁用缓冲,保证 chunk 立即透传
         servletResponse.setHeader("X-Accel-Buffering", "no");
-        return ragService.ragChat(request.query());
+        return ragService.ragChatForUser(request.query(), currentUserService.getCurrentUserId());
     }
 
     @GetMapping("/status")

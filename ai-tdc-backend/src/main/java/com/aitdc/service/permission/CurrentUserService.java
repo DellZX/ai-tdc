@@ -19,6 +19,12 @@ public class CurrentUserService {
      */
     public static final String DEEP_THINKING_PERMISSION = "ai-tdc:deep-thinking";
 
+    /** 企业知识库管理权限码：创建/管理全公司可见的知识库 */
+    public static final String KB_ENTERPRISE_PERMISSION = "ai-tdc:kb-enterprise";
+
+    /** 部门知识库管理权限码：创建/管理部门可见的知识库 */
+    public static final String KB_DEPARTMENT_PERMISSION = "ai-tdc:kb-department";
+
     /** center-data admin 角色固定 role_id=1（backend_role 初始化数据，全环境一致） */
     private static final int ADMIN_ROLE_ID = 1;
 
@@ -54,17 +60,24 @@ public class CurrentUserService {
     }
 
     /**
-     * 当前用户是否拥有深度思考权限（权限码 ai-tdc:deep-thinking，存于 backend_operation，
-     * 经 user/group/role 授权路径聚合进 authorities）。
-     * 深度思考模式可访问全部 ClickHouse 库，属特殊权限；未登录或无该权限码均视为无权限。
+     * 当前用户是否拥有指定权限码（backend_operation.name，经 user/group/role
+     * 授权路径聚合进 authorities）。未登录视为无权限。
      */
-    public boolean hasDeepThinkingPermission() {
+    public boolean hasPermission(String permissionCode) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             return false;
         }
         return authentication.getAuthorities().stream()
-            .anyMatch(item -> DEEP_THINKING_PERMISSION.equals(item.getAuthority()));
+            .anyMatch(item -> permissionCode.equals(item.getAuthority()));
+    }
+
+    /**
+     * 当前用户是否拥有深度思考权限（权限码 ai-tdc:deep-thinking）。
+     * 深度思考模式可访问全部 ClickHouse 库，属特殊权限；未登录或无该权限码均视为无权限。
+     */
+    public boolean hasDeepThinkingPermission() {
+        return hasPermission(DEEP_THINKING_PERMISSION);
     }
 
     /**

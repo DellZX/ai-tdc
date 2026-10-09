@@ -65,8 +65,9 @@
         WHERE kb_id = #{kbId}
     </delete>
 
+    <!-- 文档数按"文件数"口径统计（与 listDocMetaByKbId 的按文件分组对齐），禁止用 COUNT(*) 数分块 -->
     <select id="countByKbId" resultType="long">
-        SELECT COUNT(*) FROM ai_td_rag_document WHERE kb_id = #{kbId}
+        SELECT COUNT(DISTINCT COALESCE(file_name, source)) FROM ai_td_rag_document WHERE kb_id = #{kbId}
     </select>
 
     <select id="countByKbIds" resultType="long">
@@ -112,4 +113,11 @@
         WHERE kb_id = #{kbId}
           AND COALESCE(file_name, source) = #{fileName}
     </delete>
+
+    <!-- 种子库刷新后统计该文件灌入的分块数,此处按分块数口径 -->
+    <select id="countByKbIdAndFileName" resultType="long">
+        SELECT COUNT(*) FROM ai_td_rag_document
+        WHERE kb_id = #{kbId}
+          AND COALESCE(file_name, source) = #{fileName}
+    </select>
 </mapper>

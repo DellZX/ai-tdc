@@ -11,7 +11,8 @@ import jakarta.validation.constraints.Size;
  *
  * @param name        知识库名称
  * @param description 描述
- * @param scope       作用域(personal/team)
+ * @param scope       作用域(personal/department/public)
+ * @param deptGroupId 部门挂载节点 id(scope=department 时必填)
  * @param icon        图标
  */
 public record CreateKbRequest(
@@ -22,6 +23,7 @@ public record CreateKbRequest(
         String description,
         @Size(max = 20, message = "scope长度不能超过20")
         String scope,
+        Long deptGroupId,
         @Size(max = 20, message = "icon长度不能超过20")
         String icon) {
 }

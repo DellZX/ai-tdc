@@ -29,6 +29,8 @@ import com.aitdc.mapper.KbMapper;
 import com.aitdc.mapper.RagDocumentMapper;
 import com.aitdc.model.Kb;
 import com.aitdc.model.RagDocument;
+import com.aitdc.service.permission.CurrentUserService;
+import com.aitdc.service.permission.DeptGroupService;
 
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
@@ -71,6 +73,11 @@ public class RagService {
     private final JdbcTemplate aiTdcJdbc;
     private final RagChunkProperties chunkProperties;
     private final MarkdownChunker chunker;
+    private final CurrentUserService currentUserService;
+    private final DeptGroupService deptGroupService;
+
+    /** ai_td_kb 新列惰性补列是否已确认（避免每次请求重复执行 ALTER） */
+    private volatile boolean kbSchemaChecked = false;
 
     public RagService(EmbeddingModel embeddingModel,
                       PgVectorStore vectorStore,
@@ -78,7 +85,9 @@ public class RagService {
                       KbMapper kbMapper,
                       RagDocumentMapper docMapper,
                       @org.springframework.beans.factory.annotation.Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbc,
-                      RagChunkProperties chunkProperties) {
+                      RagChunkProperties chunkProperties,
+                      CurrentUserService currentUserService,
+                      DeptGroupService deptGroupService) {
         this.embeddingModel = embeddingModel;
         this.vectorStore = vectorStore;
         this.chatClient = chatClient;
@@ -87,6 +96,8 @@ public class RagService {
         this.aiTdcJdbc = aiTdcJdbc;
         this.chunkProperties = chunkProperties;
         this.chunker = new MarkdownChunker(chunkProperties);
+        this.currentUserService = currentUserService;
+        this.deptGroupService = deptGroupService;
         log.info("[RAG] Chunker 初始化: chunkSize={}, overlap={}, headingAware={}, maxSize={}",
             chunkProperties.getSize(), chunkProperties.getOverlap(),
             chunkProperties.isHeadingAware(), chunkProperties.getMaxSize());
@@ -96,6 +107,7 @@ public class RagService {
     public void onApplicationReady() {
         Schedulers.boundedElastic().schedule(() -> {
             try {
+                ensureKbSchemaColumns();
                 initSeedKnowledgeBases();
             } catch (Exception e) {
                 log.warn("[RAG] 种子知识库初始化调度失败", e);
@@ -103,10 +115,29 @@ public class RagService {
         });
     }
 
+    /**
+     * ai_td_kb 惰性补列：老库不含 dept_group_id / kb_type，用 ADD COLUMN IF NOT EXISTS 幂等补齐。
+     * 失败只告警不抛异常，避免阻塞启动/请求（此时旧查询会因列缺失报错，需人工检查 PG）。
+     */
+    private void ensureKbSchemaColumns() {
+        if (kbSchemaChecked) return;
+        synchronized (this) {
+            if (kbSchemaChecked) return;
+            try {
+                aiTdcJdbc.execute("ALTER TABLE ai_td_kb ADD COLUMN IF NOT EXISTS dept_group_id BIGINT DEFAULT NULL");
+                aiTdcJdbc.execute("ALTER TABLE ai_td_kb ADD COLUMN IF NOT EXISTS kb_type VARCHAR(20) NOT NULL DEFAULT 'normal'");
+                kbSchemaChecked = true;
+                log.info("[RAG] ai_td_kb 列结构确认/补齐完成");
+            } catch (Exception e) {
+                log.warn("[RAG] ai_td_kb 补列失败(库权限或连接异常),知识库查询可能报错", e);
+            }
+        }
+    }
+
     private void initSeedKnowledgeBases() {
         try {
-            Long enterpriseKbId = ensureKbExists("企业知识库", "太合音乐集团官方知识手册（公司介绍、组织架构、TDC 使用指南、版权术语、业务 FAQ 等）", "public", 0, "📚", 1);
-            Long exampleKbId = ensureKbExists("知识库示例", "上传知识库文档的最佳实践示例（供业务同学参考格式）", "public", 0, "💡", 1);
+            Long enterpriseKbId = ensureKbExists("企业知识库", "太合音乐集团官方知识手册（公司介绍、组织架构、TDC 使用指南、版权术语、业务 FAQ 等）", "public", 0, "📚", 1, "normal");
+            Long exampleKbId = ensureKbExists("知识库示例", "上传知识库文档的最佳实践示例（供业务同学参考格式）", "public", 0, "💡", 1, "example");
             seedKbIfEmpty(enterpriseKbId, "seed/enterprise-handbook.md", "enterprise-handbook.md");
             seedKbIfEmpty(exampleKbId, "seed/knowledge-example.md", "knowledge-example.md");
             log.info("[RAG] 种子知识库检查/初始化完成, enterpriseKbId={}, exampleKbId={}", enterpriseKbId, exampleKbId);
@@ -115,10 +146,14 @@ public class RagService {
         }
     }
 
-    private Long ensureKbExists(String name, String description, String scope, int ownerId, String icon, int isSeed) {
+    private Long ensureKbExists(String name, String description, String scope, int ownerId, String icon, int isSeed, String kbType) {
         List<Kb> existing = "public".equals(scope) ? kbMapper.selectPublic() : kbMapper.selectByOwner(ownerId);
         for (Kb k : existing) {
             if (name.equals(k.getName())) {
+                // 存量示例库自愈：kb_type 仍为 normal 时修正为 example，保证检索剔除口径生效
+                if ("example".equals(kbType) && !"example".equals(k.getKbType())) {
+                    kbMapper.updateKbType(k.getId(), "example");
+                }
                 return k.getId();
             }
         }
@@ -130,6 +165,7 @@ public class RagService {
         kb.setIcon(icon);
         kb.setIsSeed(isSeed);
         kb.setIsDeleted(0);
+        kb.setKbType(kbType);
         kbMapper.insert(kb);
         return kb.getId();
     }
@@ -138,14 +174,10 @@ public class RagService {
         Long count = docMapper.countByKbId(kbId);
         if (count != null && count > 0) return;
         try {
-            ClassPathResource res = new ClassPathResource(classpath);
-            if (!res.exists()) {
+            String content = loadSeedContent(classpath);
+            if (content == null) {
                 log.warn("[RAG] 种子文件不存在: {}", classpath);
                 return;
-            }
-            String content;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(res.getInputStream(), StandardCharsets.UTF_8))) {
-                content = reader.lines().collect(Collectors.joining("\n"));
             }
             uploadTextToKb(kbId, 0, content, filename);
             log.info("[RAG] 已初始化种子知识库: kbId={}, file={}", kbId, filename);
@@ -156,11 +188,13 @@ public class RagService {
 
     // ======================== KB CRUD ========================
 
-    public Kb createKb(String name, String description, String scope, int ownerId, String icon) {
+    public Kb createKb(String name, String description, String scope, Long deptGroupId, int ownerId, String icon) {
+        ensureKbSchemaColumns();
         Kb kb = new Kb();
         kb.setName(name);
         kb.setDescription(description);
         kb.setScope(scope);
+        kb.setDeptGroupId(deptGroupId);
         kb.setOwnerId(ownerId);
         kb.setIcon(icon);
         kb.setIsSeed(0);
@@ -169,30 +203,104 @@ public class RagService {
         return kb;
     }
 
+    /**
+     * 当前用户可见的知识库列表。
+     *
+     * <p>口径：admin 全量；普通用户 = public + 个人库 + 部门链上的部门库
+     * （部门链 = 所属节点 + 祖先链，见 {@link DeptGroupService#getVisibleDeptIds}）。</p>
+     */
     public List<Kb> listAvailableKbs(Integer ownerId) {
+        ensureKbSchemaColumns();
         if (ownerId == null || ownerId <= 0) {
             return kbMapper.selectPublic();
         }
-        return kbMapper.selectAvailableForUser(ownerId);
+        if (currentUserService.isAdmin()) {
+            return kbMapper.selectAll();
+        }
+        return kbMapper.selectAvailableForUser(ownerId, deptGroupService.getVisibleDeptIds(ownerId));
     }
 
     public Kb getKb(Long kbId) {
+        ensureKbSchemaColumns();
         return kbMapper.selectById(kbId);
     }
 
+    /**
+     * 当前用户是否可管理该知识库（改名/描述、上传/删除文档、删除库）。
+     *
+     * <p>口径：admin 全部可管；个人库/部门库创建者可管；企业库需 kb-enterprise 权限码；
+     * 部门库需 kb-department 权限码。</p>
+     */
+    public boolean canManageKb(Kb kb) {
+        Integer uid = currentUserService.getCurrentUserId();
+        if (uid == null) return false;
+        if (currentUserService.isAdmin()) return true;
+        if (kb.getOwnerId() != null && kb.getOwnerId() > 0 && kb.getOwnerId().equals(uid)) return true;
+        String scope = kb.getScope() == null ? "" : kb.getScope();
+        if ("public".equals(scope)) {
+            return currentUserService.hasPermission(CurrentUserService.KB_ENTERPRISE_PERMISSION);
+        }
+        if ("department".equals(scope)) {
+            return currentUserService.hasPermission(CurrentUserService.KB_DEPARTMENT_PERMISSION);
+        }
+        return false;
+    }
+
     public boolean renameKb(Long kbId, String name, String description, int ownerId) {
+        Kb kb = getKb(kbId);
+        if (kb == null || !canManageKb(kb)) return false;
         return kbMapper.updateName(kbId, name, description) > 0;
     }
 
     @Transactional
     public boolean deleteKb(Long kbId, int ownerId) {
-        Kb kb = kbMapper.selectById(kbId);
+        Kb kb = getKb(kbId);
         if (kb == null) return false;
-        if (kb.getIsSeed() != null && kb.getIsSeed() == 1) return false;
-        if (kb.getOwnerId() != null && kb.getOwnerId() != ownerId && ownerId != 0) return false;
+        // 种子库仅 admin 可删（普通用户即使可见也不可删）
+        if (kb.getIsSeed() != null && kb.getIsSeed() == 1 && !currentUserService.isAdmin()) return false;
+        if (!canManageKb(kb)) return false;
         docMapper.deleteByKbId(kbId);
-        kbMapper.softDelete(kbId, ownerId);
+        kbMapper.softDelete(kbId);
         return true;
+    }
+
+    /**
+     * 刷新种子知识库内容：重读 classpath 种子文件，按同名清旧分块后重新入库。
+     * 修复"改了种子手册发版后线上内容不更新"的问题（seedKbIfEmpty 只在库空时灌一次）。
+     */
+    public Map<String, Object> refreshSeedKnowledgeBases() {
+        ensureKbSchemaColumns();
+        Long enterpriseKbId = ensureKbExists("企业知识库", "太合音乐集团官方知识手册（公司介绍、组织架构、TDC 使用指南、版权术语、业务 FAQ 等）", "public", 0, "📚", 1, "normal");
+        Long exampleKbId = ensureKbExists("知识库示例", "上传知识库文档的最佳实践示例（供业务同学参考格式）", "public", 0, "💡", 1, "example");
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("enterprise_chunks", seedKbRefresh(enterpriseKbId, "seed/enterprise-handbook.md", "enterprise-handbook.md"));
+        result.put("example_chunks", seedKbRefresh(exampleKbId, "seed/knowledge-example.md", "knowledge-example.md"));
+        log.info("[RAG] 种子知识库刷新完成: {}", result);
+        return result;
+    }
+
+    /** 强制重灌单个种子文件（同名清旧 → 重新分块入库），返回新分块数 */
+    private int seedKbRefresh(Long kbId, String classpath, String filename) {
+        String content = loadSeedContent(classpath);
+        if (content == null) {
+            throw new IllegalArgumentException("种子文件不存在: " + classpath);
+        }
+        uploadTextToKb(kbId, 0, content, filename);
+        return docMapper.countByKbIdAndFileName(kbId, filename).intValue();
+    }
+
+    /** 读取 classpath 种子文件全文，不存在返回 null */
+    private String loadSeedContent(String classpath) {
+        try {
+            ClassPathResource res = new ClassPathResource(classpath);
+            if (!res.exists()) return null;
+            try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(res.getInputStream(), StandardCharsets.UTF_8))) {
+                return reader.lines().collect(Collectors.joining("\n"));
+            }
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // ======================== Document ========================
@@ -384,12 +492,23 @@ public class RagService {
     /**
      * 按当前用户可见范围过滤 kb 后再检索，防止越权检索他人私有知识库。
      *
-     * <p>过滤口径：仅保留 {@code scope=public} 或 {@code ownerId==userId} 的知识库；
-     * userId 为 null 时只允许 public。不可见的 kbId 直接剔除，不足 topK 不硬凑。</p>
+     * <p>过滤口径：
+     * 1) 未选库（kbIds 为空）时按"用户可见知识库"检索（admin 全量/普通用户 public+个人+部门链），
+     *    并排除示例库（kb_type=example），避免示例内容污染真实问答；
+     * 2) 显式选库时逐个校验可见性 + 剔除示例库，双重过滤后检索；
+     * 3) 过滤后为空直接返回空结果，不回退全库检索，避免越权泄漏。</p>
      */
     public RagRetrievalResult retrieveForUser(String query, int topK, List<Long> kbIds, Integer userId) {
         if (kbIds == null || kbIds.isEmpty()) {
-            return retrieve(query, topK, null);
+            List<Long> visible = new ArrayList<>();
+            for (Kb k : listAvailableKbs(userId)) {
+                if (isExampleKb(k)) continue;
+                visible.add(k.getId());
+            }
+            if (visible.isEmpty()) {
+                return RagRetrievalResult.empty();
+            }
+            return retrieve(query, topK, visible);
         }
         List<Long> allowed = new ArrayList<>(kbIds.size());
         for (Long kbId : kbIds) {
@@ -397,20 +516,48 @@ public class RagService {
             if (kb == null || kb.getIsDeleted() != null && kb.getIsDeleted().intValue() == 1) {
                 continue;
             }
-            boolean isPublic = "public".equalsIgnoreCase(kb.getScope());
-            boolean isOwner = userId != null && userId.equals(kb.getOwnerId());
-            if (isPublic || isOwner) {
-                allowed.add(kbId);
-            } else {
+            // 示例库不参与智能对话检索（仅作上传格式参考）
+            if (isExampleKb(kb)) {
+                log.info("[RAG] 示例库不参与检索,已剔除: kbId={}", kbId);
+                continue;
+            }
+            if (!isVisibleKb(kb, userId)) {
                 log.warn("[RAG] 越权检索被拦截: kbId={}, userId={}, scope={}, ownerId={}",
                     kbId, userId, kb.getScope(), kb.getOwnerId());
+                continue;
             }
+            allowed.add(kbId);
         }
         // 全部不可见时不走全库检索，直接返回空结果，避免越权泄漏
         if (allowed.isEmpty()) {
             return RagRetrievalResult.empty();
         }
         return retrieve(query, topK, allowed);
+    }
+
+    /** 是否示例库（kb_type=example）：示例库只做上传格式参考，不参与检索/对话 */
+    private boolean isExampleKb(Kb kb) {
+        return kb != null && "example".equals(kb.getKbType());
+    }
+
+    /**
+     * 当前用户是否可见该知识库（用于显式选库时的越权校验）。
+     * 口径与 listAvailableKbs 一致：admin 全量；public 所有人可见；
+     * 个人库仅本人；部门库仅部门链（所属节点+祖先链）上的用户。
+     */
+    private boolean isVisibleKb(Kb kb, Integer userId) {
+        if (userId == null || userId <= 0) {
+            return "public".equalsIgnoreCase(kb.getScope());
+        }
+        if (currentUserService.isAdmin()) return true;
+        if (userId.equals(kb.getOwnerId())) return true;
+        String scope = kb.getScope() == null ? "" : kb.getScope();
+        if ("public".equals(scope)) return true;
+        if ("department".equals(scope)) {
+            if (kb.getDeptGroupId() == null) return false;
+            return deptGroupService.getVisibleDeptIds(userId).contains(kb.getDeptGroupId().intValue());
+        }
+        return false;
     }
 
     /** 兼容老调用方：只返回拼好的 context 字符串 */
@@ -481,15 +628,29 @@ public class RagService {
 
     public Flux<String> ragChat(String query, List<Long> kbIds) {
         String context = retrieveContext(query, DEFAULT_TOP_K, kbIds);
+        return ragChatStream(query, context);
+    }
+
+    public Flux<String> ragChat(String query) {
+        return ragChat(query, null);
+    }
+
+    /**
+     * 带用户上下文的 RAG 问答：走 retrieveForUser 的可见口径（public+个人+部门链，剔除示例库），
+     * 防止遗留 /rag/chat 端点全库检索导致越权读取他人个人库或示例内容污染回答。
+     */
+    public Flux<String> ragChatForUser(String query, Integer userId) {
+        String context = retrieveForUser(query, DEFAULT_TOP_K, null, userId).getContext();
+        return ragChatStream(query, context);
+    }
+
+    /** 用已检索的上下文组装增强 prompt 并流式问答（ragChat/ragChatForUser 共用） */
+    private Flux<String> ragChatStream(String query, String context) {
         String augmentedPrompt = context.isEmpty()
             ? query
             : "请基于以下参考文档回答问题,优先引用参考文档中的内容。如果参考文档中没有相关信息,再结合你的知识回答。\n\n"
                 + "【参考文档】\n" + context + "\n\n【问题】" + query;
         return chatClient.prompt().user(augmentedPrompt).stream().content();
-    }
-
-    public Flux<String> ragChat(String query) {
-        return ragChat(query, null);
     }
 
     // ======================== Legacy (兼容旧接口) ========================
@@ -570,10 +731,11 @@ public class RagService {
 
     public Map<String, Object> getStatusForUser(Integer ownerId) {
         List<Kb> kbs = listAvailableKbs(ownerId);
+        // 文档数按"文件数"口径（与详情抽屉的按文件分组对齐），禁止数分块
         long total = 0;
-        List<Long> ids = new ArrayList<>();
-        for (Kb k : kbs) { ids.add(k.getId()); }
-        if (!ids.isEmpty()) total = vectorStore.size(ids);
+        for (Kb k : kbs) {
+            total += docMapper.countByKbId(k.getId());
+        }
         return Map.of(
             "kb_count", kbs.size(),
             "document_count", total,
@@ -659,7 +821,7 @@ public class RagService {
     // ======================== Controller 业务下沉 ========================
 
     /**
-     * 列出用户可见的知识库并组装为前端 DTO(含 doc_count)。
+     * 列出用户可见的知识库并组装为前端 DTO(含 doc_count / kb_type / 部门名 / 管理权标记)。
      * <p>从 Controller 下沉的字段映射逻辑,返回 snake_case key 的 Map,
      * 保证 Jackson 序列化后响应字段名与原接口一致。</p>
      *
@@ -668,6 +830,8 @@ public class RagService {
      */
     public List<Map<String, Object>> listKbItems(Integer ownerId) {
         List<Kb> kbs = listAvailableKbs(ownerId);
+        // 一次查出部门名映射,避免逐库回查(N+1)
+        Map<Integer, String> groupNameMap = deptGroupService.getGroupNameMap();
         List<Map<String, Object>> data = new ArrayList<>(kbs.size());
         for (Kb k : kbs) {
             Map<String, Object> dto = new LinkedHashMap<>();
@@ -680,6 +844,11 @@ public class RagService {
             dto.put("is_seed", k.getIsSeed());
             dto.put("doc_count", countKbDocuments(k.getId()));
             dto.put("created_at", k.getCreatedAt());
+            // 示例库标记/部门挂载信息/当前用户管理权(前端按此显隐上传删除按钮)
+            dto.put("kb_type", k.getKbType());
+            dto.put("dept_group_id", k.getDeptGroupId());
+            dto.put("dept_name", k.getDeptGroupId() == null ? null : groupNameMap.get(k.getDeptGroupId().intValue()));
+            dto.put("can_manage", canManageKb(k));
             data.add(dto);
         }
         return data;

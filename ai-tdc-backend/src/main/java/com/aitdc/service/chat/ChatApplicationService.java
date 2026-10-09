@@ -56,6 +56,9 @@ public class ChatApplicationService {
      *  注意：深度思考（thinking）不是独立模型，通过请求里的 thinking 参数控制（见 attemptStream），
      *  百炼上 deepseek/qwen 系均支持该参数（实测生效）。 */
     private static final String FALLBACK_CHAT = "qwen3.8-flash";
+    /** 从失败异常信息中提取"未注册工具名"（如 No ToolCallback found for tool name: searchTables） */
+    private static final java.util.regex.Pattern UNKNOWN_TOOL_NAME_PATTERN =
+        java.util.regex.Pattern.compile("No ToolCallback found for tool name: (\\S+)");
     private static final com.fasterxml.jackson.databind.ObjectMapper ERROR_MAPPER = new com.fasterxml.jackson.databind.ObjectMapper();
     /** SSE 心跳帧：每 15s 注入一条，前端识别后直接忽略 */
     private static final String SSE_PING_FRAME = "[PING]";
@@ -335,7 +338,7 @@ public class ChatApplicationService {
 
         // 所有模型统一走主客户端(备用客户端仅作失败降级兜底)
         attemptStream(0, false, modelOverride, thinking, prepared, responseBuilder,
-            sessionId, turnId, userId, startedAt, sink, upstreamRef);
+            sessionId, turnId, userId, startedAt, sink, upstreamRef, null);
 
         // 心跳:每 15s 注入一条 [PING] 帧。模型推理/工具执行期间主链路可能长时间静默,
         // 上层负载/网关会按空闲超时切断 SSE(实测:静默期必掐,持续有数据不掐),
@@ -360,6 +363,7 @@ public class ChatApplicationService {
      * @param useFallback true=备用客户端（qwen3.8-flash），false=主客户端（deepseek-v4.1-flash 默认 + 用户选模型）
      * @param model      模型名；null 表示用客户端默认模型
      * @param thinking   深度思考开关：true=enabled，false=disabled。deepseek/qwen 系请求注入 thinking 参数
+     * @param failureHint 非空时附加的系统提示（降级重试场景：告知上次失败原因，避免备用模型复现同样错误）
      */
     private void attemptStream(int attemptNo,
                                boolean useFallback,
@@ -372,9 +376,16 @@ public class ChatApplicationService {
                                Integer userId,
                                long startedAt,
                                Sinks.Many<String> sink,
-                               java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef) {
+                               java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef,
+                               String failureHint) {
         ChatClient client = useFallback ? fallbackChatClient : chatClient;
-        var promptSpec = client.prompt().messages(prepared.messages());
+        // 降级重试时在消息尾部附加失败原因提示（SystemMessage），避免备用模型踩同一个坑
+        List<org.springframework.ai.chat.messages.Message> requestMessages = prepared.messages();
+        if (failureHint != null && !failureHint.isBlank()) {
+            requestMessages = new java.util.ArrayList<>(requestMessages);
+            requestMessages.add(new org.springframework.ai.chat.messages.SystemMessage(failureHint));
+        }
+        var promptSpec = client.prompt().messages(requestMessages);
         applyModelOptions(promptSpec, useFallback, model, thinking);
         if (!prepared.wrappedTools().isEmpty()) {
             promptSpec.tools(prepared.wrappedTools().toArray());
@@ -419,7 +430,8 @@ public class ChatApplicationService {
                         sink.tryEmitNext(notice);
                     }
                     attemptStream(1, true, FALLBACK_CHAT, thinking, prepared, responseBuilder,
-                        sessionId, turnId, userId, startedAt, sink, upstreamRef);
+                        sessionId, turnId, userId, startedAt, sink, upstreamRef,
+                        buildFallbackHint(error.getMessage()));
                     return;
                 }
                 handleError(prepared, responseBuilder, sessionId, turnId, userId, startedAt, error, sink,
@@ -440,6 +452,27 @@ public class ChatApplicationService {
             return model;
         }
         return useFallback ? FALLBACK_CHAT : null;
+    }
+
+    /**
+     * 构造降级重试时附加给备用模型的失败原因提示，避免其原样重发后复现同样错误。
+     *
+     * <p>若是"调用了不存在的工具"类失败，明确点名该工具并引导改用 search_tools/call_tool；
+     * 其他失败附带截断后的错误信息。信息异常时返回 null（不附加提示，行为与旧逻辑一致）。</p>
+     */
+    private static String buildFallbackHint(String errorMessage) {
+        if (errorMessage == null || errorMessage.isBlank()) {
+            return null;
+        }
+
+        String detail = errorMessage.length() > 300 ? errorMessage.substring(0, 300) : errorMessage;
+        java.util.regex.Matcher matcher = UNKNOWN_TOOL_NAME_PATTERN.matcher(errorMessage);
+        String toolGuidance = matcher.find()
+            ? "请勿再调用工具 " + matcher.group(1)
+                + "（该工具不存在或当前模式不可用），需要类似能力时先用 search_tools 检索再用 call_tool 调用。"
+            : "请避免触发同样的错误。";
+        return "上一次模型调用因错误中断：" + detail + "。" + toolGuidance
+            + "请基于已有信息继续完成用户的请求。";
     }
 
     /**

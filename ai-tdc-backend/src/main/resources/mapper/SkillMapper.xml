@@ -99,9 +99,11 @@
         searchPublic: 关键词全模糊搜索
         性能方案: 依赖 db/migration/V20260817__skill_trgm_gin_index.sql 中
                   在 name/description/tags 上建立的 pg_trgm GIN 索引,
-                  ILIKE CONCAT('%', ?, '%') 全模糊搜索可走 GIN trigram 索引,
+                  ILIKE CONCAT('%', CAST(? AS text), '%') 全模糊搜索可走 GIN trigram 索引,
                   避免 B-Tree 失效导致全表扫描,满足 database-rules.md 第 5 节
                   "禁止左模糊/全模糊搜索,走搜索引擎"的等价替代方案。
+        参数类型: keyword 必须 CAST AS text,否则 PG 无法推断 CONCAT 内 ? 的类型,
+                  会报 "could not determine data type of parameter $1"。
         安全:    keyword 的 % _ \ 通配符转义在 SkillService#escapeLikePattern 中完成,
                   SQL 层通过 ILIKE ... ESCAPE '\' 应用转义,防止用户输入 % _ 改变匹配语义。
     -->
@@ -112,9 +114,9 @@
           AND is_deleted = 0
           AND status = 'published'
           AND (
-            name ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
-            OR description ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
-            OR tags ILIKE CONCAT('%', #{keyword}, '%') ESCAPE '\'
+            name ILIKE CONCAT('%', CAST(#{keyword} AS text), '%') ESCAPE '\'
+            OR description ILIKE CONCAT('%', CAST(#{keyword} AS text), '%') ESCAPE '\'
+            OR tags ILIKE CONCAT('%', CAST(#{keyword} AS text), '%') ESCAPE '\'
           )
         <!-- 补充 id ASC 作为稳定分页排序的 tiebreaker,避免相同 downloads 时翻页漂移 -->
         ORDER BY downloads DESC, id ASC
