@@ -3,6 +3,8 @@ package com.aitdc.vo;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.ChatHistoryContent;
 import com.aitdc.model.ToolCallRecord;
@@ -38,8 +40,12 @@ public class ChatHistoryVo {
     /** token 消耗 */
     private Integer tokens;
 
-    /** 创建时间 */
+    /** 创建时间（会话列表场景下为该会话最近一条消息时间，即活跃时间） */
     private LocalDateTime createdAt;
+
+    /** 是否有未读内容（仅会话分页列表接口填充；历史消息接口不返回该字段） */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean unread;
 
     public ChatHistoryVo() {
     }
@@ -124,5 +130,13 @@ public class ChatHistoryVo {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Boolean getUnread() {
+        return unread;
+    }
+
+    public void setUnread(Boolean unread) {
+        this.unread = unread;
     }
 }

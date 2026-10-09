@@ -59,6 +59,12 @@ public class ChatApplicationService {
     private static final com.fasterxml.jackson.databind.ObjectMapper ERROR_MAPPER = new com.fasterxml.jackson.databind.ObjectMapper();
     /** SSE 心跳帧：每 15s 注入一条，前端识别后直接忽略 */
     private static final String SSE_PING_FRAME = "[PING]";
+    /** 单用户同时进行的生成轮数上限（软限制）：超出后新发送直接返回错误事件 */
+    private static final int MAX_CONCURRENT_GENERATIONS = 5;
+    /** 已读水位 Redis Key 前缀：hash，field=sessionId，value=最后已读时间戳（毫秒） */
+    private static final String CHAT_READ_KEY_PREFIX = "ai-tdc:chat:read:";
+    /** 已读水位过期时间：90 天不活跃自动清理，避免无界增长 */
+    private static final java.time.Duration CHAT_READ_TTL = java.time.Duration.ofDays(90);
     /** 正在进行的生成注册表：sessionId -> 本轮生成，用户主动停止时精准终止对应上游 */
     private final java.util.concurrent.ConcurrentHashMap<String, ActiveGeneration> activeGenerations =
         new java.util.concurrent.ConcurrentHashMap<>();
@@ -120,6 +126,16 @@ public class ChatApplicationService {
             log.warn("ChatApplicationService.send() denied: user has no deep-thinking permission");
             return Flux.just(
                 "error:" + buildErrorEvent("permission_denied", "当前用户无深度思考权限，请联系管理员开通"),
+                "[DONE]");
+        }
+
+        // 阶段0.5: 单用户并发轮数软限制（防止一个用户同时跑大量生成拖垮上游模型额度）
+        Integer currentUserId = currentUserService.getCurrentUserId();
+        if (currentUserId != null && countActiveGenerations(currentUserId) >= MAX_CONCURRENT_GENERATIONS) {
+            log.warn("ChatApplicationService.send() denied: user {} reached max concurrent generations", currentUserId);
+            return Flux.just(
+                "error:" + buildErrorEvent("too_many_generations",
+                    "最多同时生成 " + MAX_CONCURRENT_GENERATIONS + " 个对话，请等待部分对话完成后再发送"),
                 "[DONE]");
         }
 
@@ -516,7 +532,81 @@ public class ChatApplicationService {
         List<com.aitdc.vo.ChatHistoryVo> list = records.stream()
             .map(com.aitdc.vo.ChatHistoryVo::from)
             .toList();
+        enrichUnreadFlags(list, userId);
         return new com.aitdc.vo.SessionPageVo(list, total, pageNum, pageSize);
+    }
+
+    /**
+     * 批量装配会话未读标记：会话最近活跃时间 > 该用户已读水位 即为未读。
+     *
+     * <p>已读水位存 Redis hash（ai-tdc:chat:read:{userId}），一次读出整页比对，无 N+1；
+     * 正在生成中的会话不标未读（AI 回复尚未落库，用户此刻通常正看着该会话）。
+     * 水位缺失视为未读（该用户从未打开过该会话）。</p>
+     */
+    private void enrichUnreadFlags(List<com.aitdc.vo.ChatHistoryVo> list, Integer userId) {
+        if (userId == null || list.isEmpty()) {
+            return;
+        }
+        java.util.Map<Object, Object> readWatermarks =
+            redisTemplate.opsForHash().entries(CHAT_READ_KEY_PREFIX + userId);
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        for (com.aitdc.vo.ChatHistoryVo vo : list) {
+            // 正在生成中的会话不标未读：AI 回复尚未落库，用户此刻通常正看着该会话
+            if (activeGenerations.containsKey(vo.getSessionId())) {
+                vo.setUnread(false);
+                continue;
+            }
+            Object watermark = readWatermarks.get(vo.getSessionId());
+            // 水位缺失 = 从未打开过 = 未读
+            if (watermark == null) {
+                vo.setUnread(true);
+                continue;
+            }
+            if (vo.getCreatedAt() == null) {
+                vo.setUnread(false);
+                continue;
+            }
+            try {
+                java.time.LocalDateTime watermarkTime = java.time.LocalDateTime.ofInstant(
+                    java.time.Instant.ofEpochMilli(Long.parseLong(watermark.toString())), zone);
+                vo.setUnread(vo.getCreatedAt().isAfter(watermarkTime));
+            } catch (NumberFormatException ignored) {
+                // 水位值异常按未读兜底，不影响列表展示
+                vo.setUnread(true);
+            }
+        }
+    }
+
+    /**
+     * 查询当前用户正在进行的生成列表（前端历史抽屉「生成中」转圈 + 完成检测轮询用）。
+     */
+    public List<com.aitdc.vo.ActiveGenerationVo> listActiveGenerations() {
+        Integer userId = currentUserService.getCurrentUserId();
+        return activeGenerations.values().stream()
+            .filter(g -> userId != null && userId.equals(g.userId()))
+            .map(g -> new com.aitdc.vo.ActiveGenerationVo(g.sessionId(), g.startedAt()))
+            .toList();
+    }
+
+    /**
+     * 上报会话已读水位（前端每次打开会话时调用），用于服务端持久化未读判定。
+     */
+    public void markSessionRead(String sessionId) {
+        Integer userId = currentUserService.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+        String key = CHAT_READ_KEY_PREFIX + userId;
+        redisTemplate.<String, String>opsForHash()
+            .put(key, sessionId, String.valueOf(System.currentTimeMillis()));
+        redisTemplate.expire(key, CHAT_READ_TTL);
+    }
+
+    /** 统计某用户当前正在进行的生成轮数（并发软限制用） */
+    private long countActiveGenerations(Integer userId) {
+        return activeGenerations.values().stream()
+            .filter(g -> userId.equals(g.userId()))
+            .count();
     }
 
     /**

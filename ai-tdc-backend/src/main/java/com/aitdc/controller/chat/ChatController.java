@@ -122,6 +122,28 @@ public class ChatController {
     }
 
     /**
+     * 查询当前用户正在进行的生成列表（历史抽屉「生成中」转圈 + 完成检测轮询）。
+     *
+     * <p>数据来自后端内存注册表（按登录用户过滤）；刷新页面后前端据此恢复生成中标识，
+     * 并以「上一轮在列表、这一轮消失」判定某会话已后台跑完，联动未读红点与完成提醒。</p>
+     */
+    @GetMapping("/active-generations")
+    public java.util.List<com.aitdc.vo.ActiveGenerationVo> activeGenerations() {
+        return chatApplicationService.listActiveGenerations();
+    }
+
+    /**
+     * 上报会话已读水位（前端每次打开会话时调用）。
+     *
+     * <p>水位存 Redis（按用户隔离，90 天过期），服务端持久化：刷新页面后
+     * 会话分页列表仍能据此返回准确的 unread 标记。</p>
+     */
+    @PostMapping("/sessions/{sessionId}/read")
+    public void markSessionRead(@PathVariable @Size(max = 100) String sessionId) {
+        chatApplicationService.markSessionRead(sessionId);
+    }
+
+    /**
      * 定位某会话在历史分页列表中的页码（按最近活跃时间倒序）。
      *
      * <p>前端打开历史抽屉时先调本接口得到当前会话所在页，再按页加载，
