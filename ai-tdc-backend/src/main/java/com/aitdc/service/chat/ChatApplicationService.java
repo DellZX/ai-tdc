@@ -547,9 +547,24 @@ public class ChatApplicationService {
         if (userId == null || list.isEmpty()) {
             return;
         }
-        java.util.Map<Object, Object> readWatermarks =
-            redisTemplate.opsForHash().entries(CHAT_READ_KEY_PREFIX + userId);
+        String readKey = CHAT_READ_KEY_PREFIX + userId;
+        // 用户从未上报过任何已读水位（水位体系上线后首次进入）：全部视为已读，
+        // 避免存量历史会话首屏全部误标未读
+        if (!Boolean.TRUE.equals(redisTemplate.hasKey(readKey))) {
+            return;
+        }
+        java.util.Map<Object, Object> readWatermarks = redisTemplate.opsForHash().entries(readKey);
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        // 已读基线 = 用户最早的水位时间：最后活跃早于基线的存量会话一律视为已读
+        //（水位体系启用前不存在"未读"概念），基线之后的新消息仍按各会话水位逐条判定
+        java.time.LocalDateTime baseline = readWatermarks.values().stream()
+            .map(v -> parseReadWatermark(v, zone))
+            .filter(java.util.Objects::nonNull)
+            .min(java.time.LocalDateTime::compareTo)
+            .orElse(null);
+        if (baseline == null) {
+            return;
+        }
         for (com.aitdc.vo.ChatHistoryVo vo : list) {
             // 正在生成中的会话不标未读：AI 回复尚未落库，用户此刻通常正看着该会话
             if (activeGenerations.containsKey(vo.getSessionId())) {
@@ -557,23 +572,28 @@ public class ChatApplicationService {
                 continue;
             }
             Object watermark = readWatermarks.get(vo.getSessionId());
-            // 水位缺失 = 从未打开过 = 未读
+            // 水位缺失：最后活跃晚于基线（基线后收到新消息且未打开过）= 未读，否则视为已读
             if (watermark == null) {
-                vo.setUnread(true);
+                vo.setUnread(vo.getCreatedAt() != null && vo.getCreatedAt().isAfter(baseline));
                 continue;
             }
             if (vo.getCreatedAt() == null) {
                 vo.setUnread(false);
                 continue;
             }
-            try {
-                java.time.LocalDateTime watermarkTime = java.time.LocalDateTime.ofInstant(
-                    java.time.Instant.ofEpochMilli(Long.parseLong(watermark.toString())), zone);
-                vo.setUnread(vo.getCreatedAt().isAfter(watermarkTime));
-            } catch (NumberFormatException ignored) {
-                // 水位值异常按未读兜底，不影响列表展示
-                vo.setUnread(true);
-            }
+            java.time.LocalDateTime watermarkTime = parseReadWatermark(watermark, zone);
+            // 水位值异常按未读兜底，不影响列表展示
+            vo.setUnread(watermarkTime == null || vo.getCreatedAt().isAfter(watermarkTime));
+        }
+    }
+
+    /** 解析 Redis 水位值（毫秒时间戳字符串）为 LocalDateTime，格式异常返回 null */
+    private java.time.LocalDateTime parseReadWatermark(Object watermark, java.time.ZoneId zone) {
+        try {
+            return java.time.LocalDateTime.ofInstant(
+                java.time.Instant.ofEpochMilli(Long.parseLong(watermark.toString())), zone);
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
