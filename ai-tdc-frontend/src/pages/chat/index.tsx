@@ -459,7 +459,8 @@ function ChatPage() {
   const [historyPage, setHistoryPage] = useState<Conversation[]>([])
   const [historyTotal, setHistoryTotal] = useState(0)
   const [historyPageNum, setHistoryPageNum] = useState(1)
-  const [historyPageLoading, setHistoryPageLoading] = useState(false)
+  // loading 值未在渲染中使用，仅保留 setter 驱动请求互斥
+  const [, setHistoryPageLoading] = useState(false)
   const [traceDrawerOpen, setTraceDrawerOpen] = useState(false)
   // 上下文管理 Drawer：用量展示 + 手动压缩
   const [contextDrawerOpen, setContextDrawerOpen] = useState(false)
@@ -859,14 +860,19 @@ function ChatPage() {
             if (event.type === 'text') {
               return { ...m, content: m.content + event.content, loading: false }
             }
-            const prevCalls = m.toolCalls ?? []
+            // 同名工具只合并"还在执行中"的那条：running→success/error 属于同一次调用的两帧；
+            // 已完成的同名调用（如先导出的 QQ Excel）不会被后续同名调用覆盖（历史 bug：导出多个 Excel 时只显示最后一个）
             const next = event.toolCall
-            const exists = prevCalls.some((c) => c.toolName === next.toolName)
-            const toolCalls = exists
-              ? prevCalls.map((c) =>
-                  c.toolName === next.toolName ? { ...c, ...next } : c,
-                )
-              : [...prevCalls, next]
+            const prevCalls = m.toolCalls ?? []
+            const runningIdx = prevCalls.findIndex(
+              (c) => c.toolName === next.toolName && c.status === 'running',
+            )
+            const toolCalls =
+              runningIdx >= 0
+                ? prevCalls.map((c, i) =>
+                    i === runningIdx ? { ...c, ...next } : c,
+                  )
+                : [...prevCalls, next]
             return { ...m, toolCalls, loading: false }
           }),
         )
@@ -944,11 +950,6 @@ function ChatPage() {
     })
     setActiveKey(newSessionId)
   }, [activeKey])
-
-  const sortedConversations = useMemo(
-    () => [...conversations].sort((a, b) => b.createdAt - a.createdAt),
-    [conversations],
-  )
 
   const bubbleItems = messages.map((m) => {
     const hasErrorTool = (m.toolCalls ?? []).some((t) => t.status === 'error')
