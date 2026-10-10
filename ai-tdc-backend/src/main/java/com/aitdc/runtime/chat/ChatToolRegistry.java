@@ -98,7 +98,6 @@ public class ChatToolRegistry {
                             TrendHotspotTools trendHotspotTools,
                             TrackMktKpiTools trackMktKpiTools,
                             ShowstartTools showstartTools,
-                            ShowCenterTools showCenterTools,
                             MiscTools miscTools,
                             CrawlerTools crawlerTools,
                             SandboxTools sandboxTools,
@@ -126,7 +125,6 @@ public class ChatToolRegistry {
         this.trendHotspotTools = trendHotspotTools;
         this.trackMktKpiTools = trackMktKpiTools;
         this.showstartTools = showstartTools;
-        this.showCenterTools = showCenterTools;
         this.miscTools = miscTools;
         this.crawlerTools = crawlerTools;
         this.sandboxTools = sandboxTools;
@@ -217,13 +215,13 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集全部静态工具回调（21 个业务 *Tools bean，不含研究工具） */
+    /** 收集全部静态工具回调（20 个业务 *Tools bean，不含研究工具；show-center 已退役走动态） */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
                 tdcTools, dmhTrackDataTools, skillTools, tmeRadarTools,
                 douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
-                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, showCenterTools,
+                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools,
                 miscTools, crawlerTools, sandboxTools, documentTools,
                 qishuiTools, accessStatisticsTools, dmhWhitelistTools, userProfileMemoryTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
