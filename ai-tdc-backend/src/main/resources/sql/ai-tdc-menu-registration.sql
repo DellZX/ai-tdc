@@ -2,7 +2,7 @@
 -- AI-TDC 菜单注册脚本（生产环境在 center_data 库执行，幂等，可重复执行）
 --
 -- 执行顺序（严格按步骤，同表 SQL 各只有一处）：
---   第 1 步  backend_menu       菜单表：在顶层「AI」目录（path=/ai）下插 5 个子菜单
+--   第 1 步  backend_menu       菜单表：在顶层「AI」目录（path=/ai）下插 6 个子菜单
 --   第 2 步  backend_auth       权限挂点表：菜单必须写 auth 表（type=1）
 --   第 3 步  backend_role_auth  角色绑定表：admin（role_id=1）绑定全部菜单权限
 --   第 4 步  遗留清理：已删除的 scheduler（定时任务）菜单
@@ -33,7 +33,8 @@ FROM (
     SELECT '企业知识库',           '/ai/tdc/knowledge',   'book',    6,  'AI-TDC 企业知识库管理' UNION ALL
     SELECT '技能广场',             '/ai/tdc/skills',      'appstore', 7,  'AI-TDC Skill 社区与已安装技能管理' UNION ALL
     SELECT '每日自省',             '/ai/tdc/reflection',  'audit',   9,  'AI-TDC 每日自省报告与技能草稿审核' UNION ALL
-    SELECT 'AI 数据库管理',        '/ai/tdc/db-manage',   'database', 10, 'AI-TDC 表元数据维护与向量重建'
+    SELECT 'AI 数据库管理',        '/ai/tdc/db-manage',   'database', 10, 'AI-TDC 表元数据维护与向量重建' UNION ALL
+    SELECT 'AI 工具管理',          '/ai/tdc/tool-manage', 'tool',    11, 'AI-TDC 工具注册中心：描述/关键词/参数说明维护与检索试跑'
 ) m
 WHERE @ai_parent_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM backend_menu bm WHERE bm.path = m.path);
@@ -45,7 +46,7 @@ INSERT INTO backend_auth (item_id, type)
 SELECT bm.id, 1
 FROM backend_menu bm
 WHERE bm.path IN ('/ai/tdc/chat', '/ai/tdc/knowledge', '/ai/tdc/skills',
-                  '/ai/tdc/reflection', '/ai/tdc/db-manage')
+                  '/ai/tdc/reflection', '/ai/tdc/db-manage', '/ai/tdc/tool-manage')
   AND NOT EXISTS (
       SELECT 1 FROM backend_auth ba WHERE ba.item_id = bm.id AND ba.type = 1
   );
@@ -59,7 +60,7 @@ FROM backend_auth ba
 JOIN backend_menu bm ON bm.id = ba.item_id
 WHERE ba.type = 1
   AND bm.path IN ('/ai/tdc/chat', '/ai/tdc/knowledge', '/ai/tdc/skills',
-                  '/ai/tdc/reflection', '/ai/tdc/db-manage')
+                  '/ai/tdc/reflection', '/ai/tdc/db-manage', '/ai/tdc/tool-manage')
   AND NOT EXISTS (
       SELECT 1 FROM backend_role_auth ra
       WHERE ra.role_id = 1 AND ra.auth_id = ba.id

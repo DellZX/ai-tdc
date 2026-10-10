@@ -1,10 +1,18 @@
 package com.aitdc.mcp.tool;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
+import com.aitdc.dto.ToolRegistryEntry;
+import com.aitdc.service.mcp.ToolRegistryStore;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -13,6 +21,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 /**
  * 工具检索元工具：大模型通过它按业务关键词检索可用工具，而不是把全部工具
  * schema 塞进上下文。
+ *
+ * <p>检索为混合模式（2026-10-10）：词法粗排（候选池 30）+ 注册中心向量精排（top 30）
+ * → RRF 融合（score = Σ 1/(60+rank)）→ 截取 limit 条；向量链路任何失败
+ * （网络/维度不一致/注册表异常）降级纯词法，检索永不因精排挂掉。</p>
  *
  * <p>返回结果为 JSON 数组，每项含工具名、类型、方法、路径、描述（截断）；
  * 静态工具额外携带 params_schema（参数名与类型），使模型无需看到完整
@@ -23,19 +35,38 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  */
 public class ToolSearchMetaTool implements ToolCallback {
 
+    private static final Logger log = LoggerFactory.getLogger(ToolSearchMetaTool.class);
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** 搜索结果中工具描述的截断长度，控制单次检索的上下文开销 */
-    private static final int DESCRIPTION_MAX_LENGTH = 300;
+    /** 搜索结果中工具描述的截断长度：描述权重已提升，精修描述可放宽到 500 字（2026-10-10） */
+    private static final int DESCRIPTION_MAX_LENGTH = 500;
 
-    /** 默认/最大返回条数 */
-    private static final int DEFAULT_LIMIT = 10;
+    /** 默认/最大返回条数：默认 15 给动态工具留位（旧值 10 易被静态占满，大麦 bug 场景） */
+    private static final int DEFAULT_LIMIT = 15;
     private static final int MAX_LIMIT = 30;
 
+    /** 词法/向量各自候选池大小：比 limit 大，保证 RRF 融合后有得选 */
+    private static final int CANDIDATE_POOL = 30;
+
+    /** RRF 融合常数（业界常用 60）：rank 越前贡献越大，双路命中条目天然靠前 */
+    private static final double RRF_K = 60;
+
     private final ToolCatalog catalog;
+    /** 工具注册中心（可空：为空时纯词法检索） */
+    private final ToolRegistryStore registryStore;
+    /** 语义向量模型（可空：为空时纯词法检索） */
+    private final EmbeddingModel embeddingModel;
 
     public ToolSearchMetaTool(ToolCatalog catalog) {
+        this(catalog, null, null);
+    }
+
+    public ToolSearchMetaTool(ToolCatalog catalog, ToolRegistryStore registryStore,
+            EmbeddingModel embeddingModel) {
         this.catalog = catalog;
+        this.registryStore = registryStore;
+        this.embeddingModel = embeddingModel;
     }
 
     @Override
@@ -100,7 +131,7 @@ public class ToolSearchMetaTool implements ToolCallback {
             // 上限保护，防止模型传超大值撑爆上下文
             limit = Math.max(1, Math.min(limit, MAX_LIMIT));
 
-            List<ToolCatalogEntry> results = catalog.search(query, limit);
+            List<ToolCatalogEntry> results = hybridSearch(query, limit);
             if (results.isEmpty()) {
                 ObjectNode empty = MAPPER.createObjectNode();
                 empty.put("message", "未找到相关工具，请更换关键词后重试，"
@@ -111,6 +142,93 @@ public class ToolSearchMetaTool implements ToolCallback {
         } catch (Exception e) {
             throw new RuntimeException("检索工具失败: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * 混合检索：词法粗排 + 注册中心向量精排 → RRF 融合。
+     * 注册中心/向量模型未接入或链路失败时降级纯词法。
+     */
+    private List<ToolCatalogEntry> hybridSearch(String query, int limit) {
+        List<ToolCatalogEntry> lexicalHits = catalog.search(query, CANDIDATE_POOL);
+        if (registryStore == null || embeddingModel == null) {
+            return trimToLimit(lexicalHits, limit);
+        }
+
+        try {
+            List<ToolRegistryEntry> semanticHits =
+                registryStore.searchByVector(embeddingModel.embed(query), CANDIDATE_POOL);
+            return trimToLimit(fuseRrf(lexicalHits, semanticHits), limit);
+        } catch (Exception e) {
+            // 向量链路任何异常降级纯词法：检索是主链路，精排只是增强
+            log.warn("工具语义检索失败，降级纯词法: {}", e.getMessage());
+            return trimToLimit(lexicalHits, limit);
+        }
+    }
+
+    /** RRF 融合：score = Σ 1/(60+rank)，双路同时命中的条目天然排前 */
+    private List<ToolCatalogEntry> fuseRrf(List<ToolCatalogEntry> lexicalHits,
+            List<ToolRegistryEntry> semanticHits) {
+        Map<String, Double> scores = new LinkedHashMap<>();
+        Map<String, ToolCatalogEntry> entryByKey = new LinkedHashMap<>();
+
+        // 词法侧：按 toolKey 约定（static:<name> / dynamic:<apiId>）记账
+        int rank = 1;
+        for (ToolCatalogEntry entry : lexicalHits) {
+            String key = toolKeyOf(entry);
+            if (key != null) {
+                scores.merge(key, 1.0 / (RRF_K + rank), Double::sum);
+                entryByKey.putIfAbsent(key, entry);
+            }
+            rank++;
+        }
+
+        // 向量侧：注册中心行映射回目录条目（不在当前用户目录内的行自动丢弃）；
+        // 表内只有动态行，沿用 dynamic:<apiId> 约定与词法侧记账对齐
+        rank = 1;
+        for (ToolRegistryEntry row : semanticHits) {
+            ToolCatalogEntry entry = mapRegistryRow(row);
+            String key = registryKeyOf(row);
+            if (entry != null && key != null) {
+                scores.merge(key, 1.0 / (RRF_K + rank), Double::sum);
+                entryByKey.putIfAbsent(key, entry);
+            }
+            rank++;
+        }
+
+        List<Map.Entry<String, Double>> sorted = new ArrayList<>(scores.entrySet());
+        sorted.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+        List<ToolCatalogEntry> merged = new ArrayList<>(sorted.size());
+        for (Map.Entry<String, Double> item : sorted) {
+            merged.add(entryByKey.get(item.getKey()));
+        }
+        return merged;
+    }
+
+    /** 目录条目 → 注册中心 toolKey（与登记侧约定同构） */
+    private String toolKeyOf(ToolCatalogEntry entry) {
+        if ("static".equals(entry.type())) {
+            return "static:" + entry.name();
+        }
+        if (entry.callback() instanceof DynamicApiToolCallback dynamic
+                && dynamic.getApiId() != null) {
+            return "dynamic:" + dynamic.getApiId();
+        }
+        return null;
+    }
+
+    /** 注册中心行 → 记账键（表内只有动态行，沿用 dynamic:<apiId> 约定与词法侧对齐） */
+    private String registryKeyOf(ToolRegistryEntry row) {
+        return row.getApiId() == null ? null : "dynamic:" + row.getApiId();
+    }
+
+    /** 注册中心行 → 目录条目：按 apiId 查目录 */
+    private ToolCatalogEntry mapRegistryRow(ToolRegistryEntry row) {
+        return row.getApiId() == null ? null : catalog.findByApiId(row.getApiId());
+    }
+
+    /** 截取前 limit 条（融合结果可能超 limit） */
+    private List<ToolCatalogEntry> trimToLimit(List<ToolCatalogEntry> hits, int limit) {
+        return hits.size() > limit ? new ArrayList<>(hits.subList(0, limit)) : hits;
     }
 
     /** 将检索结果格式化为 JSON 数组：静态工具附 params_schema 供模型组装参数 */

@@ -9,12 +9,15 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -25,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.aitdc.dto.EmbeddedImage;
 import com.aitdc.mapper.KbMapper;
 import com.aitdc.mapper.RagDocumentMapper;
 import com.aitdc.model.Kb;
@@ -65,6 +69,9 @@ public class RagService {
     /** 单次批量 embedding 的最大文本条数,防止大文档一次请求超长/超时。 */
     private static final int EMBEDDING_BATCH_SIZE = 128;
 
+    /** 图片占位符正则：{@code 【图N】}，N 为 1 起始全局序号（解析层产出，与 imageSink 序号一一对应）。 */
+    private static final Pattern IMAGE_PLACEHOLDER = Pattern.compile("【图(\\d+)】");
+
     private final EmbeddingModel embeddingModel;
     private final PgVectorStore vectorStore;
     private final ChatClient chatClient;
@@ -75,6 +82,9 @@ public class RagService {
     private final MarkdownChunker chunker;
     private final CurrentUserService currentUserService;
     private final DeptGroupService deptGroupService;
+
+    /** 图片转写服务提供器：enabled=false 时不注册该 Bean，此处用 ObjectProvider 兜底 */
+    private final ObjectProvider<ImageUnderstandingService> imageUnderstandingProvider;
 
     /** ai_td_kb 新列惰性补列是否已确认（避免每次请求重复执行 ALTER） */
     private volatile boolean kbSchemaChecked = false;
@@ -87,7 +97,8 @@ public class RagService {
                       @org.springframework.beans.factory.annotation.Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbc,
                       RagChunkProperties chunkProperties,
                       CurrentUserService currentUserService,
-                      DeptGroupService deptGroupService) {
+                      DeptGroupService deptGroupService,
+                      ObjectProvider<ImageUnderstandingService> imageUnderstandingProvider) {
         this.embeddingModel = embeddingModel;
         this.vectorStore = vectorStore;
         this.chatClient = chatClient;
@@ -98,6 +109,7 @@ public class RagService {
         this.chunker = new MarkdownChunker(chunkProperties);
         this.currentUserService = currentUserService;
         this.deptGroupService = deptGroupService;
+        this.imageUnderstandingProvider = imageUnderstandingProvider;
         log.info("[RAG] Chunker 初始化: chunkSize={}, overlap={}, headingAware={}, maxSize={}",
             chunkProperties.getSize(), chunkProperties.getOverlap(),
             chunkProperties.isHeadingAware(), chunkProperties.getMaxSize());
@@ -305,23 +317,62 @@ public class RagService {
 
     // ======================== Document ========================
 
-    @Transactional
+    /**
+     * 文档上传入口：解析（含内嵌图片提取）→ VLM 转写回填 → 交由 uploadTextToKb 分块入库。
+     *
+     * <p>本方法不加 {@code @Transactional}：VLM 图片转写是慢调用（单图数秒、按并发排队），
+     * 必须移出事务避免长时间占用数据库连接；入库原子性由 uploadTextToKb 的 @Transactional 承担。</p>
+     */
     public String uploadDocumentToKb(Long kbId, int ownerId, MultipartFile file) throws Exception {
         String filename = file.getOriginalFilename();
-        String content;
         String lname = filename == null ? "" : filename.toLowerCase();
+        ImageUnderstandingService understanding = imageUnderstandingProvider.getIfAvailable();
+
+        String content;
+        List<EmbeddedImage> images = new ArrayList<>();
         if (lname.endsWith(".pdf")) {
-            // PDF 解析失败时返回空字符串，由 splitText 兜底提示
-            content = PdfTextExtractor.extract(file.getInputStream());
+            // PDF 解析失败时返回空字符串，由下方兜底提示
+            content = understanding == null
+                    ? PdfTextExtractor.extract(file.getInputStream())
+                    : PdfTextExtractor.extractWithImages(file.getInputStream(), images);
             if (content == null || content.isBlank()) {
                 return "PDF 文本提取失败（可能是扫描件或加密 PDF），请上传 TXT/Markdown 版本";
             }
+        } else if (lname.endsWith(".docx")) {
+            // 转写服务未启用时传 null sink，解析层不插占位符（与历史纯文本行为一致）
+            content = DocxTextExtractor.extractWithImages(file.getInputStream(), understanding == null ? null : images);
         } else {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
                 content = reader.lines().collect(Collectors.joining("\n"));
             }
         }
-        return uploadTextToKb(kbId, ownerId, content, filename);
+        return uploadTextToKb(kbId, ownerId, fillImageDescriptions(content, images, understanding), filename);
+    }
+
+    /**
+     * 图片转写回填（管线第 3 段）：把正文中的 {@code 【图N】} 占位符替换为 VLM 转写文字。
+     *
+     * <p>N 为 1 起始全局序号，与 {@code images} 下标一一对应；转写服务关闭或文档无图时原样返回。
+     * 单图转写失败由转写层回填失败占位文本，不阻断上传。</p>
+     */
+    private String fillImageDescriptions(String content, List<EmbeddedImage> images,
+                                         ImageUnderstandingService understanding) {
+        if (understanding == null || images.isEmpty()) {
+            return content;
+        }
+        log.info("[RAG] 开始转写文档内嵌图片: count={}", images.size());
+        List<String> descriptions = understanding.transcribeAll(images);
+        Matcher matcher = IMAGE_PLACEHOLDER.matcher(content);
+        StringBuilder sb = new StringBuilder(content.length());
+        while (matcher.find()) {
+            int index = Integer.parseInt(matcher.group(1)) - 1;
+            // 序号越界（理论上不会发生）按失败占位处理
+            String description = index >= 0 && index < descriptions.size()
+                    ? descriptions.get(index) : ImageUnderstandingService.FAILED_DESCRIPTION;
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(description));
+        }
+        matcher.appendTail(sb);
+        return sb.toString();
     }
 
     @Transactional

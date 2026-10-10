@@ -42,6 +42,18 @@ public class TdcApiClient {
     }
 
     /**
+     * 内部直连 GET：后台线程/定时任务等无用户上下文场景专用。
+     * center-data 侧该路径已加白名单，防伪靠 X-Internal-Token 请求头（固定值 ai-tdc）。
+     */
+    public String getInternal(String path) {
+        return restClient.get()
+            .uri(baseUrl + path)
+            .header("X-Internal-Token", "ai-tdc")
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
      * Execute a GET request to the TDC backend with auth header forwarding.
      *
      * @param path API path (relative to base URL, e.g. /backend/xxx)
@@ -218,15 +230,20 @@ public class TdcApiClient {
         // 回退到请求头转发
         ServletRequestAttributes attributes =
             (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-        if (attributes == null) {
-            return;
+        if (attributes != null) {
+            HttpServletRequest request = attributes.getRequest();
+            copyHeader(request, headers, "X-User-Email");
+            copyHeader(request, headers, "Authorization");
+            copyHeader(request, headers, "X-User-Name");
+            copyHeader(request, headers, "X-User-Avatar");
+            copyHeader(request, headers, "X-User-Mobile");
+            if (headers.get(HttpHeaders.AUTHORIZATION) != null) {
+                return;
+            }
         }
-        HttpServletRequest request = attributes.getRequest();
-        copyHeader(request, headers, "X-User-Email");
-        copyHeader(request, headers, "Authorization");
-        copyHeader(request, headers, "X-User-Name");
-        copyHeader(request, headers, "X-User-Avatar");
-        copyHeader(request, headers, "X-User-Mobile");
+
+        // 后台线程场景（无任何用户上下文）不再回退写死 token：
+        // 拉反射元数据改走 getInternal()（X-Internal-Token 白名单头，见 ApiMetadataService）
     }
 
     private void copyHeader(HttpServletRequest request, HttpHeaders headers, String name) {

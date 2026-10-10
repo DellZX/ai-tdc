@@ -22,7 +22,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * 因此检索与调用天然只覆盖当前用户有权限的工具。</p>
  *
  * <p>检索为轻量词法打分（中文二元组 + 拉丁词），无需向量服务：
- * 得分 = 词元在工具名(权重4)/路径(权重2)/描述(权重1)中的命中加权和。</p>
+ * 得分 = 词元在工具名(权重4)/路径(权重1)/描述(权重3)中的命中加权和，
+ * 整句命中任意字段 +10，静态工具同分 tie-breaker +2。</p>
  *
  * @author ai-tdc
  * @date 2026-08-31
@@ -40,40 +41,68 @@ public class ToolCatalog {
     /** 单个词元在某字段的命中次数上限（防超长描述刷分） */
     private static final int MAX_TOKEN_HITS = 3;
 
-    /** 词元权重：工具名最高 */
+    /**
+     * 词元权重（2026-10-10 调整）：
+     * 中文自然语言查询在英文 name/path 上基本恒为 0，描述是唯一/首要命中面，
+     * 因此 desc 权重提到 3；path 降为 1（对中文查询意义小）；name 保持 4。
+     * 旧版 desc=1/path=2 导致动态工具结构性劣势（20 分静态加成下永远进不了 top10）。
+     */
     private static final int WEIGHT_NAME = 4;
-    private static final int WEIGHT_PATH = 2;
-    private static final int WEIGHT_DESC = 1;
+    private static final int WEIGHT_PATH = 1;
+    private static final int WEIGHT_DESC = 3;
 
-    /** 整句查询完整命中的加分 */
+    /** 整句查询完整命中工具名/路径/描述的加分 */
     private static final int FULL_QUERY_BONUS = 10;
 
     /**
-     * 静态工具类型加权：静态工具（*Tools 注解 bean）带完整 params_schema 与人工描述，
-     * 等价接口的动态工具（backend_api 生成）无参数 schema，检索时静态工具应稳定排在前面，
-     * 动态工具仅作为未平移接口的兜底。
+     * 静态工具同分 tie-breaker：静态与动态等价时保证静态排前。
+     * 旧值 20 相当于把"来源类型"当成了相关性信号，静态描述缺触发词时
+     * 会把相关动态工具挤出结果页（大麦 bug 帮凶之一），降为同分排序因子。
      */
-    private static final int STATIC_TYPE_BONUS = 20;
+    private static final int STATIC_TYPE_BONUS = 2;
 
     private final Map<String, ToolCatalogEntry> entries = new LinkedHashMap<>();
 
+    /** 动态工具按 backend_api.id 的索引：注册中心向量行（dynamic:&lt;apiId&gt;）映射回目录 */
+    private final Map<Integer, ToolCatalogEntry> entriesByApiId = new LinkedHashMap<>();
+
     public ToolCatalog(List<ToolCallback> staticCallbacks, List<ToolCallback> dynamicCallbacks) {
+        this(staticCallbacks, dynamicCallbacks, Map.of());
+    }
+
+    /**
+     * @param descriptionOverrides 静态工具描述覆盖表（key=工具名）：值来自工具注册中心
+     *        （description + keywords 合并文本），管理页精修后词法检索与展示立即生效，
+     *        无需改 Java 源码；缺失时回退注解原文
+     */
+    public ToolCatalog(List<ToolCallback> staticCallbacks, List<ToolCallback> dynamicCallbacks,
+            Map<String, String> descriptionOverrides) {
         // 静态工具：元信息直接取 ToolDefinition（schema 留给搜索结果按需下发）
         for (ToolCallback callback : staticCallbacks) {
             var definition = callback.getToolDefinition();
+            String desc = descriptionOverrides.getOrDefault(definition.name(), definition.description());
             entries.putIfAbsent(definition.name(), new ToolCatalogEntry(
-                definition.name(), "static", null, null, definition.description(), callback));
+                definition.name(), "static", null, null, desc, callback));
         }
 
-        // 动态工具：仅接受 DynamicApiToolCallback（含接口路径与方法元信息）
+        // 动态工具：回调自身携带注册中心元信息（描述/param_desc 已在构造时注入，直接取 definition）
         for (ToolCallback callback : dynamicCallbacks) {
-            if (callback instanceof DynamicApiToolCallback dynamic) {
+            DynamicApiToolCallback dynamic = unwrapDynamic(callback);
+            if (dynamic != null) {
                 entries.putIfAbsent(dynamic.getToolName(), new ToolCatalogEntry(
                     dynamic.getToolName(), "dynamic",
-                    dynamic.getHttpMethod().name(), dynamic.getApi().getPattern(),
-                    dynamic.getToolDescription(), callback));
+                    dynamic.getHttpMethod().name(), dynamic.getPath(),
+                    callback.getToolDefinition().description(), callback));
+                if (dynamic.getApiId() != null) {
+                    entriesByApiId.putIfAbsent(dynamic.getApiId(),
+                        entries.get(dynamic.getToolName()));
+                }
             }
         }
+    }
+
+    private DynamicApiToolCallback unwrapDynamic(ToolCallback callback) {
+        return callback instanceof DynamicApiToolCallback dynamic ? dynamic : null;
     }
 
     /** 目录规模（用于日志与观测） */
@@ -84,6 +113,11 @@ public class ToolCatalog {
     /** 按名查找条目（call_tool 分发用） */
     public ToolCatalogEntry find(String name) {
         return name == null ? null : entries.get(name);
+    }
+
+    /** 按 backend_api.id 查找动态条目（注册中心向量检索结果映射回目录用） */
+    public ToolCatalogEntry findByApiId(Integer apiId) {
+        return apiId == null ? null : entriesByApiId.get(apiId);
     }
 
     /**
@@ -134,14 +168,17 @@ public class ToolCatalog {
             score += WEIGHT_DESC * countHits(desc, token);
         }
 
-        // 静态工具类型加权：与等价动态工具同时命中时保证静态工具排前
+        // 静态工具同分 tie-breaker：与等价动态工具同时命中时保证静态工具排前
         if ("static".equals(entry.type())) {
             score += STATIC_TYPE_BONUS;
         }
 
-        // 整句完整命中工具名/路径，强相关加分
+        // 整句完整命中工具名/路径/描述，强相关加分。
+        // desc 纳入整句判定：改库后的描述（如"演出中心秀动大麦比较汇总"）
+        // 可被用户原话整句命中，这是人工精修描述最直接的回报通道
         if (!normalizedQuery.isEmpty()
-                && (name.contains(normalizedQuery) || path.contains(normalizedQuery))) {
+                && (name.contains(normalizedQuery) || path.contains(normalizedQuery)
+                    || desc.contains(normalizedQuery))) {
             score += FULL_QUERY_BONUS;
         }
         return score;

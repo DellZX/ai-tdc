@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.security.core.Authentication;
@@ -41,6 +43,7 @@ import com.aitdc.mcp.tool.TrendHotspotTools;
 import com.aitdc.mcp.tool.UserProfileMemoryTools;
 import com.aitdc.mcp.tool.WebSearchTools;
 import com.aitdc.service.mcp.DynamicToolService;
+import com.aitdc.service.mcp.ToolRegistryStore;
 
 /**
  * 聊天运行时工具注册表。
@@ -77,6 +80,8 @@ public class ChatToolRegistry {
     private final UserProfileMemoryTools userProfileMemoryTools;
     private final DynamicToolService dynamicToolService;
     private final ToolExecutionProperties toolProperties;
+    private final ToolRegistryStore toolRegistryStore;
+    private final EmbeddingModel embeddingModel;
 
     public ChatToolRegistry(TdcTools tdcTools,
                             DmhTrackDataTools dmhTrackDataTools,
@@ -93,6 +98,7 @@ public class ChatToolRegistry {
                             TrendHotspotTools trendHotspotTools,
                             TrackMktKpiTools trackMktKpiTools,
                             ShowstartTools showstartTools,
+                            ShowCenterTools showCenterTools,
                             MiscTools miscTools,
                             CrawlerTools crawlerTools,
                             SandboxTools sandboxTools,
@@ -102,7 +108,9 @@ public class ChatToolRegistry {
                             DocumentTools documentTools,
                             UserProfileMemoryTools userProfileMemoryTools,
                             DynamicToolService dynamicToolService,
-                            ToolExecutionProperties toolProperties) {
+                            ToolExecutionProperties toolProperties,
+                            ToolRegistryStore toolRegistryStore,
+                            EmbeddingModel embeddingModel) {
         this.tdcTools = tdcTools;
         this.dmhTrackDataTools = dmhTrackDataTools;
         this.skillTools = skillTools;
@@ -118,6 +126,7 @@ public class ChatToolRegistry {
         this.trendHotspotTools = trendHotspotTools;
         this.trackMktKpiTools = trackMktKpiTools;
         this.showstartTools = showstartTools;
+        this.showCenterTools = showCenterTools;
         this.miscTools = miscTools;
         this.crawlerTools = crawlerTools;
         this.sandboxTools = sandboxTools;
@@ -128,6 +137,8 @@ public class ChatToolRegistry {
         this.userProfileMemoryTools = userProfileMemoryTools;
         this.dynamicToolService = dynamicToolService;
         this.toolProperties = toolProperties;
+        this.toolRegistryStore = toolRegistryStore;
+        this.embeddingModel = embeddingModel;
     }
 
     /**
@@ -164,8 +175,11 @@ public class ChatToolRegistry {
         // 白名单内的高频工具直接挂载，模型可原生调用
         List<ToolCallback> directMountCallbacks = pickDirectMountCallbacks(staticCallbacks);
 
+        // 注册中心静态描述覆盖：静态工具不进注册中心，覆盖恒为空（纯注解描述兜底）
+        Map<String, String> descriptionOverrides = Map.of();
+
         // 目录仍包含全部工具（含直挂），长尾工具靠元工具检索调用
-        ToolCatalog catalog = new ToolCatalog(staticCallbacks, dynamicCallbacks);
+        ToolCatalog catalog = new ToolCatalog(staticCallbacks, dynamicCallbacks, descriptionOverrides);
 
         log.debug("resolveTools: preset={}, directMount={}, catalogSize={}, dynamic={}",
             preset.name(),
@@ -174,7 +188,7 @@ public class ChatToolRegistry {
 
         List<ToolCallback> tools = new ArrayList<>(directMountCallbacks.size() + 2);
         tools.addAll(directMountCallbacks);
-        tools.add(new ToolSearchMetaTool(catalog));
+        tools.add(new ToolSearchMetaTool(catalog, toolRegistryStore, embeddingModel));
         tools.add(new ToolCallMetaTool(catalog));
         return tools;
     }
@@ -203,14 +217,14 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集全部静态工具回调（20 个业务 *Tools bean，不含研究工具） */
+    /** 收集全部静态工具回调（21 个业务 *Tools bean，不含研究工具） */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
                 tdcTools, dmhTrackDataTools, skillTools, tmeRadarTools,
                 douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
-                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, miscTools,
-                crawlerTools, sandboxTools, documentTools,
+                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools, showCenterTools,
+                miscTools, crawlerTools, sandboxTools, documentTools,
                 qishuiTools, accessStatisticsTools, dmhWhitelistTools, userProfileMemoryTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
@@ -227,16 +241,26 @@ public class ChatToolRegistry {
     }
 
     /**
+     * 全部注解工具回调（静态 + 研究三件套），接口覆盖率周校验的数据源。
+     *
+     * <p>静态工具不进注册中心（将逐步被 center-data 接口替代），
+     * 本方法仅供 listRegisteredToolNames 做覆盖率比对，清单唯一来源保持在本类。</p>
+     */
+    public List<ToolCallback> listAllAnnotatedCallbacks() {
+        List<ToolCallback> all = collectStaticCallbacks();
+        all.addAll(collectResearchCallbacks());
+        return all;
+    }
+
+    /**
      * 全部静态 + 研究工具的注册名集合（接口覆盖率周校验用）。
      *
      * <p>返回 ChatToolRegistry 实际会装配的全部工具名，
      * 供覆盖率任务与 tool 包内 @Tool 方法声明做差集比对。</p>
      */
     public Set<String> listRegisteredToolNames() {
-        List<ToolCallback> all = collectStaticCallbacks();
-        all.addAll(collectResearchCallbacks());
         Set<String> names = new HashSet<>();
-        for (ToolCallback callback : all) {
+        for (ToolCallback callback : listAllAnnotatedCallbacks()) {
             names.add(callback.getToolDefinition().name());
         }
         return names;

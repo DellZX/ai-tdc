@@ -1,14 +1,14 @@
 package com.aitdc.service.mcp;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -17,35 +17,29 @@ import org.springframework.stereotype.Service;
 import com.aitdc.client.TdcApiClient;
 import com.aitdc.dto.ApiEndpointMetadata;
 import com.aitdc.dto.ApiParamMetadata;
+import com.aitdc.dto.PermittedApiSnapshot;
+import com.aitdc.dto.ToolRegistryEntry;
 import com.aitdc.mcp.tool.DynamicApiToolCallback;
-import com.aitdc.model.BackendApi;
-import com.aitdc.model.BackendApiOperation;
-import com.aitdc.model.BackendOperation;
 import com.aitdc.model.HttpMethod;
-import com.aitdc.service.permission.BackendApiService;
-import com.aitdc.service.permission.BackendApiOperationService;
-import com.aitdc.service.permission.BackendOperationService;
 
 /**
- * 动态工具服务。
+ * 动态工具服务：运行时完全只读 PG 注册中心（ai_td_tool_registry）。
  *
- * <p>根据当前登录用户的权限，生成对应的 {@link ToolCallback} 列表，
- * 使大模型能够通过 function calling 调用用户有权限访问的后端接口。</p>
+ * <p>调用定义（tool_name/path/http_method + AI 生成/人工精修的 description/param_desc）
+ * 与权限判定数据（operation_names，每小时同步自 backend_api → operation 权限链）
+ * 全部在注册中心条目上，本服务不再查 MySQL backend_api——
+ * 对 center-data 业务接口的调用与 center-data 侧 api 表完全隔离。</p>
  *
- * <p>权限过滤逻辑与 {@code CapabilityController.myApis()} 一致：
- * 遍历所有 backend_api，检查用户 authorities 是否包含该 API 关联的任一 operation。</p>
+ * <p>权限过滤口径与旧链一致：用户 authorities 与条目关联的任一 operation 名
+ * 交集命中即放行；operation_names 为空的条目视为无权限（不下发）。</p>
  *
- * <p>缓存策略（双层）：
+ * <p>缓存策略：
  * <ul>
- *   <li>callbackCache：apiId -> ToolCallback，全局共享。DynamicApiToolCallback 无状态
- *       （schema/desc 构造时计算完毕，TdcApiClient 单例），可安全共享。</li>
- *   <li>userPermittedApiIdsCache：userId -> 该用户有权限的 apiId 列表。
- *       第一次请求时按 authorities 计算并缓存，后续请求直接命中，避免每次 N+1 查 operation。</li>
+ *   <li><b>权限快照 5 分钟 TTL</b>：userId → {@link PermittedApiSnapshot}，
+ *       读取时校验 loadedAtMillis，超时自动重算。权限变更最迟 5 分钟生效，
+ *       或由管理端 refresh 端点调用 {@link #invalidateAllCache()} 立即生效。</li>
  * </ul>
- * 权限变更时调用 {@link #invalidateUserCache(Integer)}；api 元信息变更时调用 {@link #invalidateAllCache()}。</p>
- *
- * <p>重构说明:权限快照计算与 callback 构造改为批量预查 + 内存 Map join,
- * 避免对每个 api 单独查 apiOp、每个 apiOp 单独查 operation 形成 N+1。</p>
+ * callback 按请求构建（构造为毫秒级字符串拼接 + 正则解析，无缓存必要）。</p>
  *
  * @author ai-tdc
  * @date 2026-07-15
@@ -53,35 +47,31 @@ import com.aitdc.service.permission.BackendOperationService;
 @Service
 public class DynamicToolService {
 
-    private final BackendApiService backendApiService;
-    private final BackendApiOperationService backendApiOperationService;
-    private final BackendOperationService backendOperationService;
+    private static final Logger log = LoggerFactory.getLogger(DynamicToolService.class);
+
+    /** 权限快照 TTL：5 分钟。超时后下次访问自动重算 */
+    private static final long PERMITTED_SNAPSHOT_TTL_MS = 5 * 60 * 1000L;
+
     private final TdcApiClient tdcApiClient;
     private final ApiMetadataService apiMetadataService;
+    private final ToolRegistryStore toolRegistryStore;
 
-    /** apiId -> ToolCallback 实例缓存（callback 无状态，可全局共享） */
-    private final Map<Integer, ToolCallback> callbackCache = new ConcurrentHashMap<>();
+    /** userId -> 权限快照（带加载时间戳，读取时做 TTL 判定） */
+    private final Map<Integer, PermittedApiSnapshot> permittedSnapshotCache = new ConcurrentHashMap<>();
 
-    /** userId -> 该用户有权限的 apiId 列表（权限快照） */
-    private final Map<Integer, List<Integer>> userPermittedApiIdsCache = new ConcurrentHashMap<>();
-
-    public DynamicToolService(BackendApiService backendApiService,
-                               BackendApiOperationService backendApiOperationService,
-                               BackendOperationService backendOperationService,
-                               TdcApiClient tdcApiClient,
-                               ApiMetadataService apiMetadataService) {
-        this.backendApiService = backendApiService;
-        this.backendApiOperationService = backendApiOperationService;
-        this.backendOperationService = backendOperationService;
+    public DynamicToolService(TdcApiClient tdcApiClient,
+                               ApiMetadataService apiMetadataService,
+                               ToolRegistryStore toolRegistryStore) {
         this.tdcApiClient = tdcApiClient;
         this.apiMetadataService = apiMetadataService;
+        this.toolRegistryStore = toolRegistryStore;
     }
 
     /**
      * 为当前用户生成动态工具回调列表。
      *
      * @param authentication 当前认证信息
-     * @return 用户有权限的 API 对应的 ToolCallback 列表
+     * @return 用户有权限的注册中心条目对应的 ToolCallback 列表
      */
     public List<ToolCallback> getToolCallbacksForUser(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()) {
@@ -89,22 +79,25 @@ public class DynamicToolService {
         }
 
         Integer userId = extractUserId(authentication);
-        if (userId == null) {
-            // 无法解析 userId 时走无缓存路径，保证功能可用
-            return buildToolCallbacksWithoutCache(authentication);
+
+        // 快照带 TTL 读取：userId 不可解析时退化为实时计算（不缓存）
+        PermittedApiSnapshot snapshot = userId == null ? null : permittedSnapshotCache.get(userId);
+        if (snapshot != null && isSnapshotExpired(snapshot)) {
+            permittedSnapshotCache.remove(userId);
+            snapshot = null;
+        }
+        if (snapshot == null) {
+            snapshot = new PermittedApiSnapshot(
+                resolvePermittedEntries(authentication), System.currentTimeMillis());
+            if (userId != null) {
+                permittedSnapshotCache.put(userId, snapshot);
+            }
         }
 
-        // 双检：缓存未命中时用当前 authentication 计算权限快照
-        List<Integer> permittedApiIds = userPermittedApiIdsCache.get(userId);
-        if (permittedApiIds == null) {
-            permittedApiIds = resolvePermittedApiIds(authentication, userId);
-        }
-
-        // 用全量 api 列表构造 apiId -> BackendApi 索引,避免每个 apiId 都触发 queryAll() 形成 N+1
-        Map<Integer, BackendApi> apiById = loadApiIndex();
-        List<ToolCallback> callbacks = new ArrayList<>(permittedApiIds.size());
-        for (Integer apiId : permittedApiIds) {
-            ToolCallback callback = callbackCache.computeIfAbsent(apiId, id -> buildCallback(apiById.get(id)));
+        // 逐条构建 callback（注册中心描述/param_desc 已在 callback 构造时注入，无需包装层）
+        List<ToolCallback> callbacks = new ArrayList<>(snapshot.entries().size());
+        for (ToolRegistryEntry entry : snapshot.entries()) {
+            ToolCallback callback = buildCallback(entry);
             if (callback != null) {
                 callbacks.add(callback);
             }
@@ -113,20 +106,22 @@ public class DynamicToolService {
     }
 
     /**
-     * 失效指定用户的权限快照缓存。在用户角色/权限变更时调用。
+     * 失效指定用户的权限快照（权限变更时可主动调用；主要机制仍是 TTL 自动过期）。
      */
     public void invalidateUserCache(Integer userId) {
         if (userId != null) {
-            userPermittedApiIdsCache.remove(userId);
+            permittedSnapshotCache.remove(userId);
         }
     }
 
     /**
-     * 失效所有缓存（api 元信息变更时调用，如新增 backend_api 记录）。
+     * 手动刷新入口：清空全部权限快照，下次访问全部重算。
+     * 供管理端 refresh 端点调用（改库/改权限后立即生效，不必等 TTL）。
      */
     public void invalidateAllCache() {
-        callbackCache.clear();
-        userPermittedApiIdsCache.clear();
+        int cleared = permittedSnapshotCache.size();
+        permittedSnapshotCache.clear();
+        log.info("动态工具权限快照已手动刷新: 清除 {} 个用户快照", cleared);
     }
 
     private Integer extractUserId(Authentication authentication) {
@@ -141,181 +136,75 @@ public class DynamicToolService {
         return null;
     }
 
+    /** 快照是否超时：TTL 机制的核心判定，过期即重算 */
+    private boolean isSnapshotExpired(PermittedApiSnapshot snapshot) {
+        return System.currentTimeMillis() - snapshot.loadedAtMillis() > PERMITTED_SNAPSHOT_TTL_MS;
+    }
+
     /**
-     * 按当前 authentication 计算用户有权限的 apiId 列表，并写入缓存。
-     * 第一次请求或缓存失效后调用。
+     * 按当前 authentication 计算用户有权限的注册中心条目。
      *
-     * <p>重构后:一次性查全量 api、批量查所有 api 的 apiOp、批量查所有涉及的 operation,
-     * 在内存中按 id join 完成 hasPermission 判定。</p>
+     * <p>单次 listEnabled 全量读取（PG，600+ 条内存过滤，毫秒级），
+     * 资格判定 + 权限判定均基于条目自身字段完成，零 MySQL 查询。</p>
      */
-    private List<Integer> resolvePermittedApiIds(Authentication authentication, Integer userId) {
+    private List<ToolRegistryEntry> resolvePermittedEntries(Authentication authentication) {
         Set<String> authoritySet = authentication.getAuthorities().stream()
             .map(GrantedAuthority::getAuthority)
             .collect(Collectors.toSet());
 
-        List<BackendApi> allApis = backendApiService.queryAll();
-        // 内存中完成权限判定,不再触发 N+1
-        Map<Integer, List<BackendApiOperation>> apiOpsByApiId = loadApiOpsIndex(allApis);
-        Map<Integer, BackendOperation> operationById = loadOperationIndex(apiOpsByApiId);
-
-        List<Integer> permitted = new ArrayList<>();
-        for (BackendApi api : allApis) {
-            if (!isApiEligible(api) || api.getId() == null) {
+        List<ToolRegistryEntry> permitted = new ArrayList<>();
+        for (ToolRegistryEntry entry : toolRegistryStore.listEnabled()) {
+            if (!isEntryEligible(entry) || !hasPermission(entry, authoritySet)) {
                 continue;
             }
-            if (hasPermission(api.getId(), authoritySet, apiOpsByApiId, operationById)) {
-                permitted.add(api.getId());
-            }
+            permitted.add(entry);
         }
-        userPermittedApiIdsCache.put(userId, permitted);
         return permitted;
     }
 
-    /**
-     * 无缓存兜底路径：按 authentication 实时计算并构造 callback。
-     * 仅用于无法解析 userId 时。
-     *
-     * <p>重构后同样走批量预查 + 内存 join。</p>
-     */
-    private List<ToolCallback> buildToolCallbacksWithoutCache(Authentication authentication) {
-        Set<String> authoritySet = authentication.getAuthorities().stream()
-            .map(GrantedAuthority::getAuthority)
-            .collect(Collectors.toSet());
-
-        List<BackendApi> allApis = backendApiService.queryAll();
-        Map<Integer, List<BackendApiOperation>> apiOpsByApiId = loadApiOpsIndex(allApis);
-        Map<Integer, BackendOperation> operationById = loadOperationIndex(apiOpsByApiId);
-
-        List<ToolCallback> callbacks = new ArrayList<>();
-        for (BackendApi api : allApis) {
-            if (!isApiEligible(api) || api.getId() == null) {
-                continue;
-            }
-            if (!hasPermission(api.getId(), authoritySet, apiOpsByApiId, operationById)) {
-                continue;
-            }
-            ToolCallback callback = buildCallback(api);
-            if (callback != null) {
-                callbacks.add(callback);
-            }
-        }
-        return callbacks;
-    }
-
-    private boolean isApiEligible(BackendApi api) {
-        if (api.getPattern() == null || api.getPattern().isBlank()) {
+    private boolean isEntryEligible(ToolRegistryEntry entry) {
+        if (entry.getPath() == null || entry.getPath().isBlank()) {
             return false;
         }
         // ai-tdc 自身接口不走动态工具（避免循环调用）
-        return !api.getPattern().startsWith("/ai-tdc/");
+        return !entry.getPath().startsWith("/ai-tdc/");
     }
 
     /**
-     * 在内存中判断用户是否拥有访问某 api 的权限。
-     *
-     * <p>重构后数据源从 Mapper 切换为预查的内存 Map,避免循环单查。</p>
-     *
-     * @param apiId api id
-     * @param authoritySet 用户 authorities
-     * @param apiOpsByApiId 按 apiId 索引的 apiOp 列表(替代 queryByApiId 循环单查)
-     * @param operationById 按 operationId 索引的 operation 对象(替代 queryById 循环单查)
-     * @return 命中任一关联 operation 即返回 true
+     * 权限判定：条目 operation_names（逗号分隔，同步自权限链）与用户 authorities 交集。
+     * 命中任一关联 operation 即放行；集合为空视为无权限。
      */
-    private boolean hasPermission(Integer apiId,
-                                  Set<String> authoritySet,
-                                  Map<Integer, List<BackendApiOperation>> apiOpsByApiId,
-                                  Map<Integer, BackendOperation> operationById) {
-        List<BackendApiOperation> apiOps = apiOpsByApiId.get(apiId);
-        if (apiOps == null || apiOps.isEmpty()) {
+    private boolean hasPermission(ToolRegistryEntry entry, Set<String> authoritySet) {
+        String operationNames = entry.getOperationNames();
+        if (operationNames == null || operationNames.isBlank()) {
             return false;
         }
-        for (BackendApiOperation apiOp : apiOps) {
-            BackendOperation operation = operationById.get(apiOp.getOperationId());
-            if (operation == null || operation.getName() == null) {
-                continue;
-            }
-            if (authoritySet.contains(operation.getName())) {
+        for (String name : operationNames.split(",")) {
+            if (authoritySet.contains(name.trim())) {
                 return true;
             }
         }
         return false;
     }
 
-    private ToolCallback buildCallback(BackendApi api) {
-        if (api == null) {
+    private ToolCallback buildCallback(ToolRegistryEntry entry) {
+        String methodName = entry.getHttpMethod();
+        if (methodName == null || methodName.isBlank()) {
             return null;
         }
-        HttpMethod httpMethod = HttpMethod.fromId(api.getHttpMethodId());
-        if (httpMethod == null) {
+        HttpMethod httpMethod;
+        try {
+            httpMethod = HttpMethod.valueOf(methodName);
+        } catch (IllegalArgumentException e) {
+            // 同步源 http_method_id 越界/未知值，跳过该条目
             return null;
         }
+
         // 挂接 center-data 反射元数据：命中则生成精确 params schema，未命中降级开放 schema
-        ApiEndpointMetadata metadata = apiMetadataService.findEndpoint(api.getPattern(), httpMethod);
+        ApiEndpointMetadata metadata = apiMetadataService.findEndpoint(entry.getPath(), httpMethod);
         List<ApiParamMetadata> paramMetadata =
                 metadata == null || metadata.params() == null ? List.of() : metadata.params();
-        return new DynamicApiToolCallback(api, httpMethod, tdcApiClient, paramMetadata);
-    }
-
-    /**
-     * 一次性查全量 api,构造 apiId -> BackendApi 索引,供 callbackCache 回填时复用。
-     * 替代旧版 buildCallbackByApiId 中每个 apiId 都触发 queryAll() 的 N+1。
-     */
-    private Map<Integer, BackendApi> loadApiIndex() {
-        List<BackendApi> allApis = backendApiService.queryAll();
-        Map<Integer, BackendApi> apiById = new LinkedHashMap<>(allApis.size());
-        for (BackendApi api : allApis) {
-            if (api.getId() != null) {
-                apiById.put(api.getId(), api);
-            }
-        }
-        return apiById;
-    }
-
-    /**
-     * 一次性批量查所有 api 关联的 apiOp,按 apiId 分组为 Map。
-     * 替代 hasPermission 中循环 queryByApiId。
-     */
-    private Map<Integer, List<BackendApiOperation>> loadApiOpsIndex(List<BackendApi> allApis) {
-        List<Integer> apiIds = new ArrayList<>(allApis.size());
-        for (BackendApi api : allApis) {
-            if (api.getId() != null) {
-                apiIds.add(api.getId());
-            }
-        }
-        if (apiIds.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        List<BackendApiOperation> allApiOps = backendApiOperationService.queryByApiIds(apiIds);
-        Map<Integer, List<BackendApiOperation>> result = new LinkedHashMap<>(apiIds.size());
-        for (BackendApiOperation apiOp : allApiOps) {
-            result.computeIfAbsent(apiOp.getApiId(), k -> new ArrayList<>()).add(apiOp);
-        }
-        return result;
-    }
-
-    /**
-     * 一次性批量查所有 operationId 对应的 operation,按 id 索引为 Map。
-     * 替代 hasPermission 中循环 queryById。
-     */
-    private Map<Integer, BackendOperation> loadOperationIndex(Map<Integer, List<BackendApiOperation>> apiOpsByApiId) {
-        Set<Integer> operationIds = new java.util.LinkedHashSet<>();
-        for (List<BackendApiOperation> apiOps : apiOpsByApiId.values()) {
-            for (BackendApiOperation apiOp : apiOps) {
-                if (apiOp.getOperationId() != null) {
-                    operationIds.add(apiOp.getOperationId());
-                }
-            }
-        }
-        if (operationIds.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        List<BackendOperation> operations = backendOperationService.queryByIds(operationIds);
-        Map<Integer, BackendOperation> result = new LinkedHashMap<>(operations.size());
-        for (BackendOperation op : operations) {
-            if (op.getId() != null) {
-                result.put(op.getId(), op);
-            }
-        }
-        return result;
+        return new DynamicApiToolCallback(entry, httpMethod, tdcApiClient, paramMetadata,
+            entry.getParamDesc());
     }
 }

@@ -19,7 +19,8 @@
 --
 -- 注意：
 --   1) /ai-tdc/auth/** 为公开登录接口，不注册权限
---   2) 所有 pattern 均为具体路径，路径参数用单段 *（Ant 单段匹配，非 **）
+--   2) 所有 pattern 均为具体路径，路径参数统一写 {参数名}（与代码 @PathVariable 同名，
+--      供 /backend/api-metadata/list 反射元数据精确匹配，禁止再用 * 写法）
 --   3) http_method_id 映射: GET=1, POST=3, PUT=4, DELETE=6
 --   4) 前提唯一键：backend_api(pattern, http_method_id)、
 --      backend_operation(name)、backend_api_operation(api_id, operation_id)
@@ -49,8 +50,10 @@ FROM backend_operation bo
 LEFT JOIN backend_api_operation bao ON bao.operation_id = bo.id
 WHERE bo.name = 'ai-tdc:music';
 
+--     status 路径兼容新旧两种参数写法（* 为历史遗留, {id} 为规范写法, 该模块已下线一律删）
 DELETE FROM backend_api
-WHERE pattern IN ('/ai-tdc/music/generate', '/ai-tdc/music/status/*', '/ai-tdc/music/history');
+WHERE pattern IN ('/ai-tdc/music/generate', '/ai-tdc/music/status/*', '/ai-tdc/music/status/{id}',
+                  '/ai-tdc/music/history');
 
 -- 0.4 清理已删除的 scheduler 模块（代码不存在，关联行先删、操作行最后删）
 DELETE ra
@@ -111,13 +114,13 @@ SELECT '/ai-tdc/chat/models', 1, '对话模型列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/history', 1, '历史消息列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/sessions', 1, '会话列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/sessions/locate', 1, '定位会话', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/chat/sessions/*', 6, '删除会话 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/chat/trace/*', 1, '会话调用链 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/sessions/{sessionId}', 6, '删除会话 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/trace/{sessionId}', 1, '会话调用链 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/replay', 3, '会话回放', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/fork', 3, '会话分叉', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/context/usage', 1, '上下文用量查询', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/context/compact', 3, '上下文压缩', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/chat/attachments/*/download', 1, '附件下载 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/attachments/{id}/download', 1, '附件下载 (路径参数)', NOW(), NOW() UNION ALL
 -- === agent 智能体模块（3 个） ===
 SELECT '/ai-tdc/agent/data-analysis', 3, '数据分析 (SSE)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/agent/agents', 1, '智能体列表', NOW(), NOW() UNION ALL
@@ -125,7 +128,7 @@ SELECT '/ai-tdc/agent/workflow/run', 3, '工作流执行', NOW(), NOW() UNION AL
 -- === mcp 工具模块（4 个） ===
 SELECT '/ai-tdc/mcp/tools', 1, 'MCP 工具列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/mcp/tool-logs', 1, 'MCP 工具日志列表', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/mcp/tool-logs/*', 1, '单个 MCP 工具日志 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/mcp/tool-logs/{toolName}', 1, '单个 MCP 工具日志 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/mcp/stats', 1, 'MCP 统计信息', NOW(), NOW() UNION ALL
 -- === rag 知识库模块（18 个） ===
 SELECT '/ai-tdc/rag/upload', 3, '上传知识库文档', NOW(), NOW() UNION ALL
@@ -138,13 +141,13 @@ SELECT '/ai-tdc/rag/groups', 1, '部门组织树 (创建部门知识库时选择
 SELECT '/ai-tdc/rag/kb/list', 1, '知识库列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/create', 3, '创建知识库', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/seed/refresh', 3, '刷新种子知识库内容 (重灌企业/示例手册)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/rag/kb/*/update', 3, '更新知识库 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/rag/kb/*', 6, '删除知识库 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/rag/kb/*/docs', 1, '知识库文档列表 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/rag/kb/*/doc/content', 1, '知识库文档内容 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/rag/kb/*/doc/download', 1, '知识库文档下载 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/rag/kb/*/doc', 6, '删除知识库文档 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/rag/kb/*/upload', 3, '上传知识库文档 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/{id}/update', 3, '更新知识库 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/{id}', 6, '删除知识库 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/{id}/docs', 1, '知识库文档列表 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/{id}/doc/content', 1, '知识库文档内容 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/{id}/doc/download', 1, '知识库文档下载 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/{id}/doc', 6, '删除知识库文档 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/rag/kb/{id}/upload', 3, '上传知识库文档 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/rag/kb/example/preview', 1, '示例知识库预览', NOW(), NOW() UNION ALL
 -- === capabilities 能力展示模块（2 个） ===
 SELECT '/ai-tdc/capabilities/my-apis', 1, '获取当前用户有权限的后端接口列表', NOW(), NOW() UNION ALL
@@ -155,24 +158,24 @@ SELECT '/ai-tdc/feishu/send', 3, '飞书消息发送到指定接收者', NOW(), 
 -- === user-profile 用户画像模块（4 个） ===
 SELECT '/ai-tdc/user-profile/facts', 1, '查看当前用户画像事实', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/user-profile/facts', 3, '新增/更新画像事实', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/user-profile/facts/*', 6, '删除画像事实 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/user-profile/facts/{id}', 6, '删除画像事实 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/user-profile/extract', 3, '手动触发画像提炼', NOW(), NOW() UNION ALL
 -- === reflection 每日自省模块（15 个） ===
 SELECT '/ai-tdc/reflection/reports', 1, '自省报告列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/reflection/skill-drafts', 1, '待审核 Skill 草稿列表', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/skill-drafts/*/publish', 3, '发布 Skill 草稿', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/skill-drafts/*/reject', 3, '驳回 Skill 草稿', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/skill-drafts/{id}/publish', 3, '发布 Skill 草稿', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/skill-drafts/{id}/reject', 3, '驳回 Skill 草稿', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/reflection/run', 3, '手动触发每日自省', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/reflection/coverage-check', 3, '手动触发工具覆盖率校验', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/reflection/memory', 1, '经验规则列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/reflection/memory', 3, '手动新增经验规则草稿', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/memory/*/adopt', 3, '采纳经验规则 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/memory/*/archive', 3, '废弃经验规则 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/memory/*', 6, '删除经验规则草稿 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/{id}/adopt', 3, '采纳经验规则 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/{id}/archive', 3, '废弃经验规则 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/memory/{id}', 6, '删除经验规则草稿 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/reflection/page-contexts', 1, '页面上下文字典列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/reflection/page-contexts', 3, '新增页面上下文', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/page-contexts/*', 4, '更新页面上下文 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/reflection/page-contexts/*', 6, '删除页面上下文 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts/{id}', 4, '更新页面上下文 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/reflection/page-contexts/{id}', 6, '删除页面上下文 (路径参数)', NOW(), NOW() UNION ALL
 -- === skills 技能市场模块（13 个） ===
 SELECT '/ai-tdc/skills', 1, '技能列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills', 3, '创建技能', NOW(), NOW() UNION ALL
@@ -181,12 +184,12 @@ SELECT '/ai-tdc/skills/leaderboard', 1, '技能排行榜', NOW(), NOW() UNION AL
 SELECT '/ai-tdc/skills/installed', 1, '已安装技能列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills/upload-by-package', 3, '按技能包上传', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills/parse-package', 3, '解析技能包', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/skills/*', 1, '技能详情 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/skills/*', 6, '删除技能 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/skills/*/install', 3, '安装技能 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/skills/*/uninstall', 3, '卸载技能 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/skills/*/files', 1, '技能文件列表 (路径参数)', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/skills/*/download', 1, '技能下载 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/{id}', 1, '技能详情 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/{id}', 6, '删除技能 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/{id}/install', 3, '安装技能 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/{id}/uninstall', 3, '卸载技能 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/{id}/files', 1, '技能文件列表 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/skills/{id}/download', 1, '技能下载 (路径参数)', NOW(), NOW() UNION ALL
 -- === table-meta 表元数据模块（8 个，AI 数据库管理页） ===
 SELECT '/ai-tdc/table-meta/manage/list', 1, '表元数据分页列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/manage/detail', 1, '表元数据详情', NOW(), NOW() UNION ALL

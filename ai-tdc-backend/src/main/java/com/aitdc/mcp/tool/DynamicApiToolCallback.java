@@ -13,7 +13,7 @@ import org.springframework.ai.tool.definition.ToolDefinition;
 import com.aitdc.client.TdcApiClient;
 import com.aitdc.dto.ApiEndpointMetadata;
 import com.aitdc.dto.ApiParamMetadata;
-import com.aitdc.model.BackendApi;
+import com.aitdc.dto.ToolRegistryEntry;
 import com.aitdc.model.HttpMethod;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,19 +21,18 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * 动态 API 工具回调。
+ * 动态 API 工具回调：注册中心条目（ai_td_tool_registry）包装为 Spring AI {@link ToolCallback}。
  *
- * <p>将单个 {@link BackendApi} 包装为 Spring AI {@link ToolCallback}，
- * 使大模型能够通过 function calling 调用该后端接口。
- * 调用时通过 {@link TdcApiClient} 转发请求（含 auth header），
+ * <p>调用定义（工具名/描述/路径/HTTP 方法）全部来自注册中心条目——运行时
+ * 与 backend_api 完全隔离；调用时通过 {@link TdcApiClient} 转发请求（含 auth header），
  * 返回 center-data 的 JSON 响应。</p>
  *
- * <p>schema 生成策略（按是否有反射元数据分两级）：
+ * <p>schema 生成策略（三级融合）：
  * <ol>
- *   <li>有元数据（{@link ApiEndpointMetadata}）：params 按参数元数据生成精确字段
- *       （类型/必填/逐参数 description），additionalProperties=false；路径参数仍走 pathParams</li>
- *   <li>无元数据（元数据接口拉取失败或未匹配）：路径参数解析 {xxx}/通配生成 pathParams，
- *       params 开放对象兜底，由 description 引导模型传参</li>
+ *   <li>param_desc（注册中心，manual/ai 生成）：逐参数 description 注入，优先级最高</li>
+ *   <li>反射元数据（{@link ApiEndpointMetadata}）：params 按参数元数据生成精确字段
+ *       （类型/必填），additionalProperties=false；路径参数仍走 pathParams</li>
+ *   <li>无元数据：路径参数解析 {xxx}/通配生成 pathParams，params 开放对象兜底</li>
  * </ol>
  * </p>
  *
@@ -50,7 +49,8 @@ public class DynamicApiToolCallback implements ToolCallback {
     /** 匹配单段通配 *（仅作为路径参数占位，非 ** 多段） */
     private static final Pattern WILDCARD_SEGMENT_PATTERN = Pattern.compile("/\\*([^/]|$)");
 
-    private final BackendApi api;
+    private final Integer apiId;
+    private final String path;
     private final HttpMethod httpMethod;
     private final TdcApiClient tdcApiClient;
     private final String toolName;
@@ -61,20 +61,29 @@ public class DynamicApiToolCallback implements ToolCallback {
     /** center-data 反射元数据参数清单；空列表表示无元数据（降级开放 schema） */
     private final List<ApiParamMetadata> paramMetadata;
 
-    public DynamicApiToolCallback(BackendApi api, HttpMethod httpMethod, TdcApiClient tdcApiClient) {
-        this(api, httpMethod, tdcApiClient, List.of());
+    public DynamicApiToolCallback(ToolRegistryEntry entry, HttpMethod httpMethod,
+            TdcApiClient tdcApiClient, List<ApiParamMetadata> paramMetadata) {
+        this(entry, httpMethod, tdcApiClient, paramMetadata, Map.of());
     }
 
-    public DynamicApiToolCallback(BackendApi api, HttpMethod httpMethod, TdcApiClient tdcApiClient,
-            List<ApiParamMetadata> paramMetadata) {
-        this.api = api;
+    /**
+     * 全参构造器：paramDesc 为注册中心人工/AI 维护的参数描述（优先注入 schema 字段 description）。
+     */
+    public DynamicApiToolCallback(ToolRegistryEntry entry, HttpMethod httpMethod,
+            TdcApiClient tdcApiClient, List<ApiParamMetadata> paramMetadata,
+            Map<String, String> paramDesc) {
+        this.apiId = entry.getApiId();
+        this.path = entry.getPath();
         this.httpMethod = httpMethod;
         this.tdcApiClient = tdcApiClient;
         this.paramMetadata = paramMetadata == null ? List.of() : paramMetadata;
-        this.toolName = generateToolName(api.getPattern(), httpMethod);
-        this.pathParams = extractPathParams(api.getPattern());
-        this.toolDescription = generateDescription(api, httpMethod, pathParams);
-        this.inputSchema = generateInputSchema(httpMethod, pathParams);
+        String toolName = entry.getToolName();
+        this.toolName = toolName == null || toolName.isBlank()
+            ? generateToolName(path, httpMethod) : toolName;
+        this.pathParams = extractPathParams(path);
+        this.toolDescription = generateDescription(entry, httpMethod, pathParams);
+        this.inputSchema = injectParamDescriptions(
+            generateInputSchema(httpMethod, pathParams), paramDesc);
     }
 
     @Override
@@ -134,27 +143,27 @@ public class DynamicApiToolCallback implements ToolCallback {
             }
 
             // 渲染路径：把 {id} 或 * 替换为实际值
-            String path = renderPath(normalizePath(api.getPattern()), pathParamValues);
+            String renderedPath = renderPath(normalizePath(path), pathParamValues);
 
             String result;
             if (httpMethod == HttpMethod.GET) {
-                result = tdcApiClient.get(path, params);
+                result = tdcApiClient.get(renderedPath, params);
             } else if (httpMethod == HttpMethod.POST) {
                 Object body = params.isEmpty() ? Map.of() : params;
-                result = tdcApiClient.post(path, body);
+                result = tdcApiClient.post(renderedPath, body);
             } else if (httpMethod == HttpMethod.PUT) {
                 Object body = params.isEmpty() ? Map.of() : params;
-                result = tdcApiClient.put(path, body);
+                result = tdcApiClient.put(renderedPath, body);
             } else if (httpMethod == HttpMethod.DELETE) {
                 if (params.isEmpty()) {
-                    result = tdcApiClient.delete(path);
+                    result = tdcApiClient.delete(renderedPath);
                 } else {
-                    result = tdcApiClient.delete(path, params);
+                    result = tdcApiClient.delete(renderedPath, params);
                 }
             } else {
                 // 其他方法（HEAD/PATCH/OPTIONS）暂不支持，统一走 POST 兜底
                 Object body = params.isEmpty() ? Map.of() : params;
-                result = tdcApiClient.post(path, body);
+                result = tdcApiClient.post(renderedPath, body);
             }
 
             return result != null ? result : "{\"error\": \"无返回数据\"}";
@@ -171,23 +180,23 @@ public class DynamicApiToolCallback implements ToolCallback {
         if (pattern == null || pattern.isBlank()) {
             return "/";
         }
-        String path = pattern;
-        if (path.startsWith("/center-data")) {
-            path = path.substring("/center-data".length());
+        String normalized = pattern;
+        if (normalized.startsWith("/center-data")) {
+            normalized = normalized.substring("/center-data".length());
         }
-        if (!path.startsWith("/")) {
-            path = "/" + path;
+        if (!normalized.startsWith("/")) {
+            normalized = "/" + normalized;
         }
-        return path;
+        return normalized;
     }
 
     /**
      * 渲染路径：将 {paramName} 与单段 * 替换为实际值。
      * 若某路径参数未提供值，保留原占位符（由后端 404 兜底）。
      */
-    private String renderPath(String path, Map<String, String> values) {
+    private String renderPath(String normalizedPath, Map<String, String> values) {
         // 先替换 {paramName}
-        Matcher matcher = PATH_PARAM_PATTERN.matcher(path);
+        Matcher matcher = PATH_PARAM_PATTERN.matcher(normalizedPath);
         StringBuilder sb = new StringBuilder();
         while (matcher.find()) {
             String name = matcher.group(1);
@@ -252,25 +261,25 @@ public class DynamicApiToolCallback implements ToolCallback {
      * 从 API pattern + HTTP 方法生成工具名（含方法前缀避免 GET/POST 同路径重名）。
      * GET  /backend/chart/query → tdc_get_backend_chart_query
      */
-    private String generateToolName(String pattern, HttpMethod method) {
+    public static String generateToolName(String pattern, HttpMethod method) {
         String cleaned = pattern.replaceAll("^/+", "").replaceAll("/+", "_");
         cleaned = cleaned.replaceAll("[^a-zA-Z0-9_]", "_");
         return "tdc_" + method.name().toLowerCase() + "_" + cleaned;
     }
 
     /**
-     * 生成工具描述：直接使用 backend_api.description，附加路径参数与请求方法说明。
-     * 不再硬编码业务 if-else，参数引导由数据库 description 字段维护。
+     * 生成工具描述：以注册中心 description 为主文本（manual/ai 内容优先，由同步与覆盖规则保证），
+     * 附加路径参数与请求方法说明；参数引导由 input schema 维护。
      */
-    private String generateDescription(BackendApi api, HttpMethod method, List<String> pathParams) {
+    private String generateDescription(ToolRegistryEntry entry, HttpMethod method, List<String> pathParams) {
         StringBuilder sb = new StringBuilder();
-        String desc = api.getDescription();
+        String desc = entry.getDescription();
         if (desc != null && !desc.isBlank()) {
             sb.append(desc);
         } else {
             sb.append("调用 TDC 后端接口");
         }
-        sb.append("。接口路径：").append(api.getPattern());
+        sb.append("。接口路径：").append(path);
         sb.append("，请求方法：").append(method.name()).append("。");
 
         if (!pathParams.isEmpty()) {
@@ -385,6 +394,45 @@ public class DynamicApiToolCallback implements ToolCallback {
     }
 
     /**
+     * 把注册中心 param_desc 注入 schema 的参数 description：
+     * 优先注入 properties.params.properties（动态工具规范结构），
+     * 无 params 嵌套时注入顶层 properties；仅覆盖已存在字段，不新增字段。
+     * 解析失败回退原 schema，注入永不破坏调用链。
+     */
+    private String injectParamDescriptions(String originalSchema, Map<String, String> paramDesc) {
+        if (paramDesc == null || paramDesc.isEmpty()) {
+            return originalSchema;
+        }
+        try {
+            JsonNode root = OBJECT_MAPPER.readTree(originalSchema);
+            JsonNode properties = root.path("properties");
+
+            JsonNode target = properties.path("params").path("properties");
+            if (!target.isObject()) {
+                target = properties;
+            }
+            if (!target.isObject()) {
+                return originalSchema;
+            }
+
+            int injected = 0;
+            for (Map.Entry<String, String> param : paramDesc.entrySet()) {
+                JsonNode field = target.get(param.getKey());
+                if (field instanceof ObjectNode fieldNode) {
+                    fieldNode.put("description", param.getValue());
+                    injected++;
+                }
+            }
+            if (injected == 0) {
+                return originalSchema;
+            }
+            return OBJECT_MAPPER.writeValueAsString(root);
+        } catch (Exception e) {
+            return originalSchema;
+        }
+    }
+
+    /**
      * 按元数据生成单个参数的 JSON Schema 字段：类型 + 位置/约束 description + 默认值。
      */
     private ObjectNode buildParamField(ApiParamMetadata param) {
@@ -458,9 +506,14 @@ public class DynamicApiToolCallback implements ToolCallback {
         return toolDescription;
     }
 
-    /** 获取关联的 API */
-    public BackendApi getApi() {
-        return api;
+    /** 获取关联的 backend_api.id（ToolCatalog 建立注册中心向量行映射用） */
+    public Integer getApiId() {
+        return apiId;
+    }
+
+    /** 获取接口路径（含 /center-data 前缀与 {param} 占位） */
+    public String getPath() {
+        return path;
     }
 
     /** 获取 HTTP 方法 */

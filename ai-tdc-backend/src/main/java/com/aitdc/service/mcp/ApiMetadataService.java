@@ -19,8 +19,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <p>缓存策略：进程内 volatile 快照 + 10 分钟 TTL，命中期间不发起网络请求；
  * 拉取失败（未登录/网络异常）返回空列表并降级，DynamicApiToolCallback 据此回退开放 params schema。</p>
  *
- * <p>鉴权说明：元数据请求经 {@link TdcApiClient} 转发当前用户 Bearer token，
- * 因此仅在用户请求链路内可用（构建工具回调的时机恰好满足）。</p>
+ * <p>鉴权说明：元数据接口在 center-data 已加白名单，走 {@link TdcApiClient#getInternal}
+ * 的 X-Internal-Token 内部头（后台线程/定时任务无用户上下文也可用）。</p>
  *
  * @author ai-tdc
  * @date 2026-09-24
@@ -92,7 +92,7 @@ public class ApiMetadataService {
      */
     private List<ApiEndpointMetadata> fetchEndpoints() {
         try {
-            String body = tdcApiClient.get(METADATA_PATH);
+            String body = tdcApiClient.getInternal(METADATA_PATH);
             JsonNode data = OBJECT_MAPPER.readTree(body).path("data");
             if (!data.isArray()) {
                 return List.of();
