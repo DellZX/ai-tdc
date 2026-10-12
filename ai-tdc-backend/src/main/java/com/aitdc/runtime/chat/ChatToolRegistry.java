@@ -16,30 +16,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.ToolExecutionProperties;
-import com.aitdc.mcp.tool.AccessStatisticsTools;
-import com.aitdc.mcp.tool.ChartTools;
-import com.aitdc.mcp.tool.CopyrightKpiTools;
-import com.aitdc.mcp.tool.CrawlerTools;
-import com.aitdc.mcp.tool.DashiTrackTools;
 import com.aitdc.mcp.tool.DbQueryTools;
-import com.aitdc.mcp.tool.DmhWhitelistTools;
 import com.aitdc.mcp.tool.DocumentTools;
 import com.aitdc.mcp.tool.TableExploreTools;
-import com.aitdc.mcp.tool.DmhTrackDataTools;
-import com.aitdc.mcp.tool.DouyinMonitorTools;
-import com.aitdc.mcp.tool.MiscTools;
-import com.aitdc.mcp.tool.NeteaseCrawlerTools;
-import com.aitdc.mcp.tool.QishuiTools;
 import com.aitdc.mcp.tool.SandboxTools;
-import com.aitdc.mcp.tool.ShowstartTools;
 import com.aitdc.mcp.tool.SkillTools;
-import com.aitdc.mcp.tool.TdcTools;
 import com.aitdc.mcp.tool.ToolCallMetaTool;
 import com.aitdc.mcp.tool.ToolCatalog;
 import com.aitdc.mcp.tool.ToolSearchMetaTool;
-import com.aitdc.mcp.tool.TmeRadarTools;
-import com.aitdc.mcp.tool.TrackMktKpiTools;
-import com.aitdc.mcp.tool.TrendHotspotTools;
 import com.aitdc.mcp.tool.UserProfileMemoryTools;
 import com.aitdc.mcp.tool.WebSearchTools;
 import com.aitdc.service.mcp.DynamicToolService;
@@ -55,23 +39,7 @@ public class ChatToolRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(ChatToolRegistry.class);
 
-    private final TdcTools tdcTools;
-    private final DmhTrackDataTools dmhTrackDataTools;
     private final SkillTools skillTools;
-    private final TmeRadarTools tmeRadarTools;
-    private final DouyinMonitorTools douyinMonitorTools;
-    private final CopyrightKpiTools copyrightKpiTools;
-    private final NeteaseCrawlerTools neteaseCrawlerTools;
-    private final QishuiTools qishuiTools;
-    private final AccessStatisticsTools accessStatisticsTools;
-    private final DmhWhitelistTools dmhWhitelistTools;
-    private final DashiTrackTools dashiTrackTools;
-    private final ChartTools chartTools;
-    private final TrendHotspotTools trendHotspotTools;
-    private final TrackMktKpiTools trackMktKpiTools;
-    private final ShowstartTools showstartTools;
-    private final MiscTools miscTools;
-    private final CrawlerTools crawlerTools;
     private final SandboxTools sandboxTools;
     private final WebSearchTools webSearchTools;
     private final DbQueryTools dbQueryTools;
@@ -83,23 +51,7 @@ public class ChatToolRegistry {
     private final ToolRegistryStore toolRegistryStore;
     private final EmbeddingModel embeddingModel;
 
-    public ChatToolRegistry(TdcTools tdcTools,
-                            DmhTrackDataTools dmhTrackDataTools,
-                            SkillTools skillTools,
-                            TmeRadarTools tmeRadarTools,
-                            DouyinMonitorTools douyinMonitorTools,
-                            CopyrightKpiTools copyrightKpiTools,
-                            NeteaseCrawlerTools neteaseCrawlerTools,
-                            QishuiTools qishuiTools,
-                            AccessStatisticsTools accessStatisticsTools,
-                            DmhWhitelistTools dmhWhitelistTools,
-                            DashiTrackTools dashiTrackTools,
-                            ChartTools chartTools,
-                            TrendHotspotTools trendHotspotTools,
-                            TrackMktKpiTools trackMktKpiTools,
-                            ShowstartTools showstartTools,
-                            MiscTools miscTools,
-                            CrawlerTools crawlerTools,
+    public ChatToolRegistry(SkillTools skillTools,
                             SandboxTools sandboxTools,
                             WebSearchTools webSearchTools,
                             DbQueryTools dbQueryTools,
@@ -110,23 +62,7 @@ public class ChatToolRegistry {
                             ToolExecutionProperties toolProperties,
                             ToolRegistryStore toolRegistryStore,
                             EmbeddingModel embeddingModel) {
-        this.tdcTools = tdcTools;
-        this.dmhTrackDataTools = dmhTrackDataTools;
         this.skillTools = skillTools;
-        this.tmeRadarTools = tmeRadarTools;
-        this.douyinMonitorTools = douyinMonitorTools;
-        this.copyrightKpiTools = copyrightKpiTools;
-        this.neteaseCrawlerTools = neteaseCrawlerTools;
-        this.qishuiTools = qishuiTools;
-        this.accessStatisticsTools = accessStatisticsTools;
-        this.dmhWhitelistTools = dmhWhitelistTools;
-        this.dashiTrackTools = dashiTrackTools;
-        this.chartTools = chartTools;
-        this.trendHotspotTools = trendHotspotTools;
-        this.trackMktKpiTools = trackMktKpiTools;
-        this.showstartTools = showstartTools;
-        this.miscTools = miscTools;
-        this.crawlerTools = crawlerTools;
         this.sandboxTools = sandboxTools;
         this.webSearchTools = webSearchTools;
         this.dbQueryTools = dbQueryTools;
@@ -215,15 +151,11 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集全部静态工具回调（20 个业务 *Tools bean，不含研究工具；show-center 已退役走动态） */
+    /** 收集静态 AI 能力工具回调（技能/沙箱/文档/用户记忆四件套）；业务工具已全部退役走注册中心动态链路 */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
-                tdcTools, dmhTrackDataTools, skillTools, tmeRadarTools,
-                douyinMonitorTools, copyrightKpiTools, neteaseCrawlerTools, dashiTrackTools,
-                chartTools, trendHotspotTools, trackMktKpiTools, showstartTools,
-                miscTools, crawlerTools, sandboxTools, documentTools,
-                qishuiTools, accessStatisticsTools, dmhWhitelistTools, userProfileMemoryTools)) {
+                skillTools, sandboxTools, documentTools, userProfileMemoryTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
         return callbacks;
@@ -241,7 +173,7 @@ public class ChatToolRegistry {
     /**
      * 全部注解工具回调（静态 + 研究三件套），接口覆盖率周校验的数据源。
      *
-     * <p>静态工具不进注册中心（将逐步被 center-data 接口替代），
+     * <p>静态工具不进注册中心（业务工具已全部退役走注册中心动态链路，仅剩 AI 能力类静态工具），
      * 本方法仅供 listRegisteredToolNames 做覆盖率比对，清单唯一来源保持在本类。</p>
      */
     public List<ToolCallback> listAllAnnotatedCallbacks() {

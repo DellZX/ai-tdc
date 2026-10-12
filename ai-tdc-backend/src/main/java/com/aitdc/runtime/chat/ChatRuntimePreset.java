@@ -20,7 +20,7 @@ package com.aitdc.runtime.chat;
  * </ul>
  *
  * @param name              预设名（唯一标识，用于事件流和日志）
- * @param enableStaticTools 是否挂载静态工具（TdcTools 等 20 个业务工具 Bean）
+ * @param enableStaticTools 是否挂载静态工具（技能/沙箱/文档/用户记忆四件套；业务工具已退役走注册中心动态链路）
  * @param enableDynamicTools 是否挂载按用户权限生成的动态工具
  * @param enableRag         是否启用 RAG 上下文（与 kbIds 共同决定是否检索）
  * @param enableHistory     是否加载历史消息

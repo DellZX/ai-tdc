@@ -6,7 +6,7 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Spec;
 
 /**
- * AI-TDC 命令行工具顶层命令，聚合 {@code chat} 与 {@code query} 子命令。
+ * AI-TDC 命令行工具顶层命令，聚合 {@code chat} 与 {@code eval} 子命令。
  *
  * <p>未指定子命令时打印用法帮助。</p>
  *
@@ -17,7 +17,7 @@ import picocli.CommandLine.Spec;
     name = "ai-tdc",
     mixinStandardHelpOptions = true,
     description = "AI-TDC command line tool",
-    subcommands = {ChatCommand.class, QueryCommand.class, EvalCommand.class}
+    subcommands = {ChatCommand.class, EvalCommand.class}
 )
 @Component
 public class AiTdcCommand implements Runnable {
