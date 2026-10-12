@@ -350,9 +350,11 @@ public class RagService {
     }
 
     /**
-     * 图片转写回填（管线第 3 段）：把正文中的 {@code 【图N】} 占位符替换为 VLM 转写文字。
+     * 图片转写回填（管线第 3 段）：把正文中的 {@code 【图N】} 占位符替换为带起止标注的转写块。
      *
-     * <p>N 为 1 起始全局序号，与 {@code images} 下标一一对应；转写服务关闭或文档无图时原样返回。
+     * <p>替换格式：{@code 【第N张图片内容开始】+ 转写文字 + 【第N张图片内容结束】}，
+     * 明确标出图片内容从哪开始、是第几张，与正文段落区分；N 为 1 起始全局序号，
+     * 与 {@code images} 下标一一对应。转写服务关闭或文档无图时原样返回；
      * 单图转写失败由转写层回填失败占位文本，不阻断上传。</p>
      */
     private String fillImageDescriptions(String content, List<EmbeddedImage> images,
@@ -366,10 +368,13 @@ public class RagService {
         StringBuilder sb = new StringBuilder(content.length());
         while (matcher.find()) {
             int index = Integer.parseInt(matcher.group(1)) - 1;
-            // 序号越界（理论上不会发生）按失败占位处理
+            // 序号越界（理论上不会发生）按失败占位处理；成功则用起止标注包裹转写文字
             String description = index >= 0 && index < descriptions.size()
                     ? descriptions.get(index) : ImageUnderstandingService.FAILED_DESCRIPTION;
-            matcher.appendReplacement(sb, Matcher.quoteReplacement(description));
+            // 前后各补一个换行,保证开始/结束标注独立成行,与正文段落清晰分隔
+            String block = "\n【第" + (index + 1) + "张图片内容开始】\n" + description
+                    + "\n【第" + (index + 1) + "张图片内容结束】\n";
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(block));
         }
         matcher.appendTail(sb);
         return sb.toString();

@@ -15,7 +15,7 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
-import org.springframework.util.MimeType;
+import org.springframework.util.MimeTypeUtils;
 
 import com.aitdc.dto.EmbeddedImage;
 
@@ -69,7 +69,7 @@ public class ImageUnderstandingService {
     private final AtomicInteger threadSeq = new AtomicInteger();
 
     public ImageUnderstandingService(ChatClient.Builder chatClientBuilder,
-                                     @org.springframework.beans.factory.annotation.Value("${ai.tdc.rag.image-understanding.model:qwen-vl-max}") String model,
+                                     @org.springframework.beans.factory.annotation.Value("${ai.tdc.rag.image-understanding.model:qwen3-vl-plus}") String model,
                                      @org.springframework.beans.factory.annotation.Value("${ai.tdc.rag.image-understanding.concurrency:4}") int concurrency) {
         this.chatClient = chatClientBuilder.build();
         this.model = model;
@@ -128,7 +128,9 @@ public class ImageUnderstandingService {
                 String content = chatClient.prompt()
                         .options(options)
                         .user(u -> u.text(TRANSCRIBE_PROMPT)
-                                .media(new MimeType(image.mimeType()), new ByteArrayResource(image.data())))
+                                // 注意:Spring Framework 7 起 MimeType(String) 单参构造器把整串当 type(subtype 固定"*"),
+                                // 传"image/png"会抛 Invalid token character '/',必须用 parseMimeType 解析完整 MIME 串
+                                .media(MimeTypeUtils.parseMimeType(image.mimeType()), new ByteArrayResource(image.data())))
                         .call()
                         .content();
                 if (content == null || content.isBlank()) {

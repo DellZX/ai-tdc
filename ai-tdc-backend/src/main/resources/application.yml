@@ -169,7 +169,9 @@ ai:
         # 图片理解总开关
         enabled: true
         # 视觉模型(与主模型同一把百炼 key,走 OpenAI 兼容端点)
-        model: qwen-vl-max
+        # 2026-10-12 实测:该 key 下 qwen-vl-max/qwen-vl-plus 已下架(Model not exist),
+        # qwen3-vl-max 不存在,qwen-vl-max-latest/qwen2.5-vl-72b 未开通授权,仅 qwen3-vl-plus 可用
+        model: qwen3-vl-plus
         # 并发转写线程数
         concurrency: 4
 
