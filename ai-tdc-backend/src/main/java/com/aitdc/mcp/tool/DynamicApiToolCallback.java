@@ -60,6 +60,8 @@ public class DynamicApiToolCallback implements ToolCallback {
     private final List<String> pathParams;
     /** center-data 反射元数据参数清单；空列表表示无元数据（降级开放 schema） */
     private final List<ApiParamMetadata> paramMetadata;
+    /** 注册中心人工/AI 维护的参数描述（param_desc），search_tools 结果展示用 */
+    private final Map<String, String> paramDesc;
 
     public DynamicApiToolCallback(ToolRegistryEntry entry, HttpMethod httpMethod,
             TdcApiClient tdcApiClient, List<ApiParamMetadata> paramMetadata) {
@@ -77,6 +79,7 @@ public class DynamicApiToolCallback implements ToolCallback {
         this.httpMethod = httpMethod;
         this.tdcApiClient = tdcApiClient;
         this.paramMetadata = paramMetadata == null ? List.of() : paramMetadata;
+        this.paramDesc = paramDesc == null ? Map.of() : paramDesc;
         String toolName = entry.getToolName();
         this.toolName = toolName == null || toolName.isBlank()
             ? generateToolName(path, httpMethod) : toolName;
@@ -519,5 +522,39 @@ public class DynamicApiToolCallback implements ToolCallback {
     /** 获取 HTTP 方法 */
     public HttpMethod getHttpMethod() {
         return httpMethod;
+    }
+
+    /**
+     * 生成扁平参数说明（name → 描述文本），供 search_tools 结果展示：
+     * 注册中心 param_desc（人工/AI 维护）优先，缺失的参数由反射元数据补位
+     * （类型/必填/默认值/位置）。解决动态工具参数说明模型不可见、只能凭空猜参数名的问题。
+     *
+     * @return 参数说明节点；无任何参数信息时为空对象
+     */
+    public ObjectNode buildParamGuide() {
+        ObjectNode guide = OBJECT_MAPPER.createObjectNode();
+
+        // 反射元数据补位：param_desc 未覆盖的参数至少给出类型/必填信息
+        for (ApiParamMetadata param : paramMetadata) {
+            StringBuilder desc = new StringBuilder();
+            if (param.in() != null && !param.in().isEmpty()) {
+                desc.append("[").append(param.in()).append("] ");
+            }
+            desc.append(param.type() == null ? "string" : param.type());
+            if (param.required()) {
+                desc.append("，必填");
+            }
+            if (param.defaultValue() != null && !param.defaultValue().isEmpty()) {
+                desc.append("，默认 ").append(param.defaultValue());
+            }
+            if (param.description() != null && !param.description().isEmpty()) {
+                desc.append("。").append(param.description());
+            }
+            guide.set(param.name(), guide.textNode(desc.toString()));
+        }
+
+        // 注册中心 param_desc 人工优先：覆盖同名补位项，并补充元数据缺失的参数
+        paramDesc.forEach((name, desc) -> guide.put(name, desc));
+        return guide;
     }
 }

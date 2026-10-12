@@ -138,17 +138,21 @@ public class ChatSystemPromptService {
         systemPrompt.append("4. 子 agent 返回的是压缩摘要而非原始数据，你必须交叉校验关键数字，发现矛盾时以自己直查的结果为准或如实说明分歧；\n");
         systemPrompt.append("5. 最终回答由你综合各子 agent 摘要后给出，不要把子 agent 摘要原样拼接给用户。\n\n");
 
-        // ================= 常用平台 ID =================
-        systemPrompt.append("【常用平台 ID（plat_id 参数）】\n");
-        systemPrompt.append("TME(腾讯音乐)=86, 网易云音乐=112, 汽水音乐=508, 华为音乐=341, ");
-        systemPrompt.append("AppleMusic=75, Spotify=98, Youtube=102, 抖音=149, 咪咕音乐=132。\n\n");
+        // ================= 平台/渠道 ID 字典（强制先查字典工具） =================
+        systemPrompt.append("【平台/渠道 ID 规则（强制）】\n");
+        systemPrompt.append("系统有两套平台枚举体系，禁止凭记忆硬编码 ID：\n");
+        systemPrompt.append("- Plat 体系（plat_id / platform_id 参数）：艺人管理、艺人社交、爬虫、新歌营销KPI、平台榜单类接口用；"
+            + "查询前必须调用 getPlatDict 工具查确切 ID（如 抖音=7、微博=6、B站=18、小红书=19）；\n");
+        systemPrompt.append("- DMH 渠道体系（sp_id 参数，歌曲数据工作台类接口的 platform_id 也是这套口径）："
+            + "歌曲播放/上榜数据类接口用；查询前必须调用 getSpChannelDict 工具查确切 ID（如 TME=86、抖音=149）；\n");
+        systemPrompt.append("- 两套体系禁止混用（同是\"抖音\"：Plat=7，渠道=149）；用错会报无效平台或查空。\n\n");
 
         // ================= 歌曲数据查询流程 =================
         systemPrompt.append("【歌曲数据查询流程】\n");
         systemPrompt.append("- 第一步：用 search_tools 搜索 track-mkt-kpi/new/query-data，再用 call_tool 调用，传入 plat_id 和 track_name（歌曲名）参数，获取歌曲列表和 asset_id；\n");
-        systemPrompt.append("  例如：params={\"plat_id\":86, \"track_name\":\"心安之地\"}\n");
+        systemPrompt.append("  例如：params={\"plat_id\":43, \"track_name\":\"心安之地\"}（plat_id 是 Plat 体系，TME(腾讯音乐)=43，不确定先调 getPlatDict）\n");
         systemPrompt.append("- 第二步：从第一步返回结果中获取 asset_id，用 call_tool 调用 track-mkt-kpi/new/get-detail 对应工具，传入 plat_id、asset_id 和 idx（序号，从1开始）参数获取详情；\n");
-        systemPrompt.append("  例如：params={\"plat_id\":86, \"asset_id\":\"xxx\", \"idx\":1}\n");
+        systemPrompt.append("  例如：params={\"plat_id\":43, \"asset_id\":\"xxx\", \"idx\":1}（plat_id 同第一步，Plat 体系）\n");
         systemPrompt.append("- 注意：track-mkt-kpi/new/get-detail 接口必填参数是 asset_id 和 idx，不是 song_name 或 artist_name。\n");
         systemPrompt.append("- 如果 track-mkt-kpi 查不到数据，可以尝试 dmh-track-data/songs-list 接口（参数 keyword=歌曲名）搜索歌曲。\n");
 
@@ -189,8 +193,9 @@ public class ChatSystemPromptService {
             systemPrompt.append("1. 用户明确表达偏好或要求记住某事（如\"记住\"\"以后\"\"我习惯\"\"叫我 XX\"）；\n");
             systemPrompt.append("2. 用户纠正了你的错误认知（如纠正平台口径、参数含义、数据理解）——把纠正后的正确认知记住，避免下次再犯；\n");
             systemPrompt.append("3. 你经过多次工具调用或搜索才得到的关键结论，且对该用户后续有复用价值"
-                + "（如用户常查的歌曲 asset_id、某查询的正确口径），fact_type 用 dynamic；\n");
-            systemPrompt.append("key 用 2-6 字中文键名（如 常用平台/关注艺人/输出偏好）；长期偏好用 stable，近期关注用 dynamic。"
+                + "（如用户常查的歌曲 asset_id、某查询的正确口径），factType 用 dynamic；\n");
+            systemPrompt.append("factKey 用 2-6 字中文键名（如 常用平台/关注艺人/输出偏好）；长期偏好 factType=stable，近期关注 factType=dynamic。"
+                + "调用时参数键名必须用 factKey/factValue/factType（camelCase），禁止 fact_key/key 等变体。"
                 + "用户要求删除记忆时调用 forgetUserFact。\n");
         }
 

@@ -19,6 +19,7 @@ import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.mcp.tool.DbQueryTools;
 import com.aitdc.mcp.tool.DocumentTools;
 import com.aitdc.mcp.tool.TableExploreTools;
+import com.aitdc.mcp.tool.PlatformDictTools;
 import com.aitdc.mcp.tool.SandboxTools;
 import com.aitdc.mcp.tool.SkillTools;
 import com.aitdc.mcp.tool.ToolCallMetaTool;
@@ -46,6 +47,7 @@ public class ChatToolRegistry {
     private final TableExploreTools tableExploreTools;
     private final DocumentTools documentTools;
     private final UserProfileMemoryTools userProfileMemoryTools;
+    private final PlatformDictTools platformDictTools;
     private final DynamicToolService dynamicToolService;
     private final ToolExecutionProperties toolProperties;
     private final ToolRegistryStore toolRegistryStore;
@@ -58,6 +60,7 @@ public class ChatToolRegistry {
                             TableExploreTools tableExploreTools,
                             DocumentTools documentTools,
                             UserProfileMemoryTools userProfileMemoryTools,
+                            PlatformDictTools platformDictTools,
                             DynamicToolService dynamicToolService,
                             ToolExecutionProperties toolProperties,
                             ToolRegistryStore toolRegistryStore,
@@ -69,6 +72,7 @@ public class ChatToolRegistry {
         this.tableExploreTools = tableExploreTools;
         this.documentTools = documentTools;
         this.userProfileMemoryTools = userProfileMemoryTools;
+        this.platformDictTools = platformDictTools;
         this.dynamicToolService = dynamicToolService;
         this.toolProperties = toolProperties;
         this.toolRegistryStore = toolRegistryStore;
@@ -151,11 +155,11 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集静态 AI 能力工具回调（技能/沙箱/文档/用户记忆四件套）；业务工具已全部退役走注册中心动态链路 */
+    /** 收集静态 AI 能力工具回调（技能/沙箱/文档/用户记忆/平台字典）；业务工具已全部退役走注册中心动态链路 */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
-                skillTools, sandboxTools, documentTools, userProfileMemoryTools)) {
+                skillTools, sandboxTools, documentTools, userProfileMemoryTools, platformDictTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
         return callbacks;

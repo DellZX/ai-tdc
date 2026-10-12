@@ -27,8 +27,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * （网络/维度不一致/注册表异常）降级纯词法，检索永不因精排挂掉。</p>
  *
  * <p>返回结果为 JSON 数组，每项含工具名、类型、方法、路径、描述（截断）；
- * 静态工具额外携带 params_schema（参数名与类型），使模型无需看到完整
- * 工具列表即可正确组装 call_tool 的参数。</p>
+ * 所有工具均携带 params_schema：静态工具为完整 input schema，动态工具为
+ * 扁平参数说明（param_desc 人工优先 + 反射元数据补位），使模型无需看到完整
+ * 工具列表即可正确组装 call_tool 的参数（2026-10-12：动态工具此前不带任何
+ * 参数信息，模型只能凭语义猜参数名，导致 artist_name/platform 之类错传）。</p>
  *
  * @author ai-tdc
  * @date 2026-08-31
@@ -81,9 +83,9 @@ public class ToolSearchMetaTool implements ToolCallback {
             public String description() {
                 return "搜索当前用户可用的数据查询工具。注意：本工具返回的结果 ONLY 是候选名单，"
                     + "工具名/参数仅用于组装 call_tool 的入参，禁止在结果之外直接调用任何工具名。"
-                    + "结果中优先选择 type=static 的工具（带 params_schema，参数约束完整）；"
-                    + "type=dynamic 是接口直连兜底工具（无 params_schema，参数参照 description），"
-                    + "仅当结果中没有等价的 static 工具时才使用。"
+                    + "结果中每项均携带 params_schema（参数名→说明），组装 call_tool 的 params 时"
+                    + "必须严格使用 params_schema 里的键名，禁止自造参数名（如把 artist_id 写成 artist_name）。"
+                    + "若需要 ID 类参数（artist_id/plat_id 等）但只有名称，先搜索对应的查询/列表工具拿到 ID 再调用。"
                     + "部分高频工具已直接挂载，可直接调用，优先使用它们；若需求超出已挂载工具范围"
                     + "（如：监控歌曲、侵权、榜单、版权KPI、抖音、演出市场、网易云、TME雷达、市场新闻），"
                     + "先用本工具按业务关键词搜索（支持中文），再从结果中挑选最相关的工具，"
@@ -246,10 +248,22 @@ public class ToolSearchMetaTool implements ToolCallback {
                 item.put("path", entry.path());
             }
 
-            // 动态工具标注兜底语义：引导模型优先选择等价的 static 工具
+            // 动态工具：附扁平参数说明（param_desc 人工优先 + 反射元数据补位），
+            // 让模型看到确切的参数名（如 artist_id/platform_id）而不是凭语义猜
             if ("dynamic".equals(entry.type())) {
-                item.put("note", "接口直连兜底工具，无 params_schema，参数见 description；"
-                    + "结果中存在等价 static 工具时请优先使用 static");
+                if (entry.callback() instanceof DynamicApiToolCallback dynamic) {
+                    ObjectNode paramGuide = dynamic.buildParamGuide();
+                    if (paramGuide.size() > 0) {
+                        item.set("params_schema", paramGuide);
+                        item.put("note", "接口直连工具，call_tool 的 params 按 params_schema 的键名平铺传入");
+                    } else {
+                        item.put("note", "接口直连兜底工具，暂无参数说明，参数见 description；"
+                            + "结果中存在等价 static 工具时请优先使用 static");
+                    }
+                } else {
+                    item.put("note", "接口直连兜底工具，参数见 description；"
+                        + "结果中存在等价 static 工具时请优先使用 static");
+                }
             }
 
             // 静态工具附参数 schema：模型据此组装 call_tool 的 params 键名
