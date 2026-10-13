@@ -157,6 +157,8 @@ public class ChatApplicationService {
 
         Sinks.Many<String> sink = Sinks.many().multicast().onBackpressureBuffer();
         StringBuilder responseBuilder = new StringBuilder();
+        // 时间线记录仪：按 SSE 载荷到达顺序还原"文本/工具/子agent"段落，随消息落库（content.segments）
+        TurnTimelineBuilder timeline = new TurnTimelineBuilder();
 
         try {
             // 阶段2: 选择预设
@@ -189,8 +191,11 @@ public class ChatApplicationService {
             // 阶段5: 订阅 ChatClient 流式输出, 绑定完成/错误/取消回调
             Flux<String> stream = subscribeStream(
                 prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
-                request.model(), Boolean.TRUE.equals(request.thinking()));
-            return prependConversationWarning(stream, sessionId, turnId, userId);
+                request.model(), Boolean.TRUE.equals(request.thinking()), timeline);
+            // 记录仪挂在最终返回的 Flux 上旁路消费：所有下发前端的载荷（正文/tool_call/agent 事件）
+            // 都流经 feed，按到达顺序还原段落；控制帧由记录仪内部过滤
+            return prependConversationWarning(stream, sessionId, turnId, userId)
+                .doOnNext(timeline::feed);
         } catch (RuntimeException error) {
             return Flux.error(error);
         }
@@ -332,13 +337,14 @@ public class ChatApplicationService {
                                          long startedAt,
                                          Sinks.Many<String> sink,
                                          String modelOverride,
-                                         boolean thinking) {
+                                         boolean thinking,
+                                         TurnTimelineBuilder timeline) {
         java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef =
             new java.util.concurrent.atomic.AtomicReference<>();
 
         // 所有模型统一走主客户端(备用客户端仅作失败降级兜底)
         attemptStream(0, false, modelOverride, thinking, prepared, responseBuilder,
-            sessionId, turnId, userId, startedAt, sink, upstreamRef, null);
+            sessionId, turnId, userId, startedAt, sink, upstreamRef, null, timeline);
 
         // 心跳:每 15s 注入一条 [PING] 帧。模型推理/工具执行期间主链路可能长时间静默,
         // 上层负载/网关会按空闲超时切断 SSE(实测:静默期必掐,持续有数据不掐),
@@ -377,7 +383,8 @@ public class ChatApplicationService {
                                long startedAt,
                                Sinks.Many<String> sink,
                                java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef,
-                               String failureHint) {
+                               String failureHint,
+                               TurnTimelineBuilder timeline) {
         ChatClient client = useFallback ? fallbackChatClient : chatClient;
         // 降级重试时在消息尾部附加失败原因提示（SystemMessage），避免备用模型踩同一个坑
         List<org.springframework.ai.chat.messages.Message> requestMessages = prepared.messages();
@@ -417,7 +424,7 @@ public class ChatApplicationService {
             })
             .doOnComplete(() -> handleCompletion(
                 prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
-                effectiveModel, thinking, lastResponse.get()
+                effectiveModel, thinking, lastResponse.get(), timeline
             ))
             .doOnError(error -> {
                 // 首次失败 → 统一降级到备用模型 qwen3.8-flash 重发（用户无感知）
@@ -431,17 +438,18 @@ public class ChatApplicationService {
                     }
                     attemptStream(1, true, FALLBACK_CHAT, thinking, prepared, responseBuilder,
                         sessionId, turnId, userId, startedAt, sink, upstreamRef,
-                        buildFallbackHint(error.getMessage()));
+                        buildFallbackHint(error.getMessage()), timeline);
                     return;
                 }
                 handleError(prepared, responseBuilder, sessionId, turnId, userId, startedAt, error, sink,
-                    effectiveModel, thinking, lastResponse.get());
+                    effectiveModel, thinking, lastResponse.get(), timeline);
             })
             .subscribe();
         upstreamRef.set(upstream);
         // 注册进行中的生成:用户主动停止时按 sessionId 精准终止(降级重试时覆盖为新上游)
         activeGenerations.put(sessionId, new ActiveGeneration(
-            sessionId, turnId, userId, upstream, sink, responseBuilder, prepared, startedAt, effectiveModel));
+            sessionId, turnId, userId, upstream, sink, responseBuilder, prepared, startedAt, effectiveModel,
+            timeline));
     }
 
     /**
@@ -752,7 +760,8 @@ public class ChatApplicationService {
                                   Sinks.Many<String> sink,
                                   String model,
                                   boolean thinking,
-                                  org.springframework.ai.chat.model.ChatResponse lastResponse) {
+                                  org.springframework.ai.chat.model.ChatResponse lastResponse,
+                                  TurnTimelineBuilder timeline) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
@@ -770,7 +779,12 @@ public class ChatApplicationService {
 
         // 结论收敛兜底：发生过工具调用但正文不含结论标记、又像"思考性收尾"时，
         // 追加一段说明，避免"全篇思考、没有结论"就结束（深度思考模式下常见）。
+        // 兜底文案只写 responseBuilder 不走 SSE，这里按长度差同步进时间线，保证落库一致
+        int beforeLen = responseBuilder.length();
         appendConclusionFallback(responseBuilder, toolCalls);
+        if (responseBuilder.length() > beforeLen) {
+            timeline.appendText(responseBuilder.substring(beforeLen));
+        }
 
         if (!responseBuilder.isEmpty() || !toolCalls.isEmpty()) {
             chatHistoryService.saveAssistantMessage(
@@ -780,7 +794,8 @@ public class ChatApplicationService {
                 toolCalls,
                 model,
                 trace.total(),
-                chatRuntimeExecutor.toMetadataJson(metrics)
+                chatRuntimeExecutor.toMetadataJson(metrics),
+                timeline.build()
             );
         }
         sessionEventService.logAssistantMessage(
@@ -807,7 +822,8 @@ public class ChatApplicationService {
                              Sinks.Many<String> sink,
                              String model,
                              boolean thinking,
-                             org.springframework.ai.chat.model.ChatResponse lastResponse) {
+                             org.springframework.ai.chat.model.ChatResponse lastResponse,
+                             TurnTimelineBuilder timeline) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
@@ -829,9 +845,13 @@ public class ChatApplicationService {
             String partialText = responseBuilder.isEmpty()
                 ? ""
                 : responseBuilder + "\n\n> ⚠️ 本次回答生成失败被截断，以上为已生成部分。\n";
+            // 截断提示同样只落库不走 SSE，同步进时间线保持落库一致
+            if (!responseBuilder.isEmpty()) {
+                timeline.appendText("\n\n> ⚠️ 本次回答生成失败被截断，以上为已生成部分。\n");
+            }
             chatHistoryService.saveAssistantMessage(
                 sessionId, userId, partialText, toolCalls, model, trace.total(),
-                chatRuntimeExecutor.toMetadataJson(metrics)
+                chatRuntimeExecutor.toMetadataJson(metrics), timeline.build()
             );
         }
 
@@ -912,11 +932,15 @@ public class ChatApplicationService {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(generation.prepared().wrappedTools());
         String partialText = generation.responseBuilder().toString();
         if (!partialText.isEmpty() || !toolCalls.isEmpty()) {
+            String stopNotice = "\n\n> ⚠️ 已手动停止生成，以上为已生成部分。\n";
             if (!partialText.isEmpty()) {
-                partialText = partialText + "\n\n> ⚠️ 已手动停止生成，以上为已生成部分。\n";
+                partialText = partialText + stopNotice;
+                // 停止提示只落库不走 SSE，同步进时间线保持落库一致
+                generation.timeline().appendText(stopNotice);
             }
             chatHistoryService.saveAssistantMessage(
-                sessionId, generation.userId(), partialText, toolCalls, generation.model(), null, null
+                sessionId, generation.userId(), partialText, toolCalls, generation.model(), null, null,
+                generation.timeline().build()
             );
         }
         sessionEventService.logTurnFinished(

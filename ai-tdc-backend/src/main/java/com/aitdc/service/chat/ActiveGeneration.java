@@ -20,6 +20,7 @@ import com.aitdc.runtime.chat.PreparedChatRuntime;
  * @param prepared        运行时准备产物（提取工具调用记录用）
  * @param startedAt       本轮开始时间戳（毫秒）
  * @param model           实际使用的模型名（半成品落库记录用）
+ * @param timeline        时间线记录仪（半成品落库时提取段落序列）
  */
 record ActiveGeneration(
         String sessionId,
@@ -30,5 +31,6 @@ record ActiveGeneration(
         StringBuilder responseBuilder,
         PreparedChatRuntime prepared,
         long startedAt,
-        String model) {
+        String model,
+        TurnTimelineBuilder timeline) {
 }

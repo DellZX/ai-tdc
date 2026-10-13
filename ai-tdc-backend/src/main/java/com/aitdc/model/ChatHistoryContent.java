@@ -25,6 +25,13 @@ public class ChatHistoryContent {
     /** 工具调用记录（仅 assistant 消息可能有） */
     private List<ToolCallRecord> toolCalls;
 
+    /**
+     * 内容时间线段落（可选，仅发生过工具调用/子 agent 的回复才有）：
+     * 按发生顺序交错记录文本/工具/子agent，前端历史回放据此还原与实时流一致的版式。
+     * 纯文本回复不写该字段；LLM 上下文构建仍以 text/toolCalls 为准。
+     */
+    private List<ContentSegment> segments;
+
     public ChatHistoryContent() {
     }
 
@@ -46,5 +53,13 @@ public class ChatHistoryContent {
 
     public void setToolCalls(List<ToolCallRecord> toolCalls) {
         this.toolCalls = toolCalls;
+    }
+
+    public List<ContentSegment> getSegments() {
+        return segments;
+    }
+
+    public void setSegments(List<ContentSegment> segments) {
+        this.segments = segments;
     }
 }

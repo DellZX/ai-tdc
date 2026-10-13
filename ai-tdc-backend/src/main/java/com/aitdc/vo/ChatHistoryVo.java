@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.ChatHistoryContent;
+import com.aitdc.model.ContentSegment;
 import com.aitdc.model.ToolCallRecord;
 
 /**
@@ -33,6 +34,9 @@ public class ChatHistoryVo {
 
     /** 工具调用记录（从 content.toolCalls 提取） */
     private List<ToolCallRecord> toolCalls;
+
+    /** 内容时间线段落（从 content.segments 提取；老数据无该字段返回 null，前端走旧渲染） */
+    private List<ContentSegment> segments;
 
     /** AI 模型名 */
     private String model;
@@ -64,6 +68,7 @@ public class ChatHistoryVo {
         if (content != null) {
             vo.content = content.getText();
             vo.toolCalls = content.getToolCalls();
+            vo.segments = content.getSegments();
         }
         return vo;
     }
@@ -106,6 +111,14 @@ public class ChatHistoryVo {
 
     public void setToolCalls(List<ToolCallRecord> toolCalls) {
         this.toolCalls = toolCalls;
+    }
+
+    public List<ContentSegment> getSegments() {
+        return segments;
+    }
+
+    public void setSegments(List<ContentSegment> segments) {
+        this.segments = segments;
     }
 
     public String getModel() {

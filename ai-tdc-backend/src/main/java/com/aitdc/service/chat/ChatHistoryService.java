@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import com.aitdc.mapper.ChatHistoryMapper;
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.ChatHistoryContent;
+import com.aitdc.model.ContentSegment;
 import com.aitdc.model.ToolCallRecord;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -65,7 +66,21 @@ public class ChatHistoryService {
     public void saveAssistantMessage(String sessionId, Integer userId, String text,
                                       List<ToolCallRecord> toolCalls, String model, Integer tokens,
                                       String metadata) {
+        saveAssistantMessage(sessionId, userId, text, toolCalls, model, tokens, metadata, null);
+    }
+
+    /**
+     * 保存 AI 助手消息（含工具调用记录、模型信息与内容时间线段落）。
+     *
+     * @param segments 内容时间线段落（可选，纯文本回复传 null 保持旧结构）
+     */
+    public void saveAssistantMessage(String sessionId, Integer userId, String text,
+                                      List<ToolCallRecord> toolCalls, String model, Integer tokens,
+                                      String metadata, List<ContentSegment> segments) {
         ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens, metadata);
+        if (record.getContent() != null && segments != null && !segments.isEmpty()) {
+            record.getContent().setSegments(segments);
+        }
         chatHistoryMapper.insert(record);
     }
 
