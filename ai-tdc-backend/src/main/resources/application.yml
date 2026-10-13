@@ -109,7 +109,10 @@ ai:
       # 仅 thinking=true 的对话会挂载,普通模式不生效。
       # 技能渐进式披露五件套(readSkill/listSkillFiles/readSkillFile/findSkills/installSkill)直挂:
       # AI 需在 systemPrompt 只看索引的前提下主动读取技能正文,触发率依赖直挂,不可再藏一层 search_tools。
-      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill
+      # 记忆三件套(rememberUserFact/forgetUserFact/listMyFacts)直挂:
+      # systemPrompt 明确告知"你拥有"并要求主动沉淀,不直挂时模型原生调用会被判"工具不存在",
+      # 导致模型自认定"记忆工具不可用"直接跳过(2026-10-13 事故)。
+      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts
     # AI 文档生成(Word/Excel/PDF 附件):LLM 产 Markdown/JSON 中间产物,后端渲染后上传 FastDFS。
     document:
       # 附件保留天数:超期附件由定时任务(每天 3:30)先删 FastDFS 文件再逻辑删除记录

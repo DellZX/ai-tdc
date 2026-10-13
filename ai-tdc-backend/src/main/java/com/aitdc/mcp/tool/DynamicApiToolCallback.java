@@ -2,6 +2,7 @@ package com.aitdc.mcp.tool;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -122,10 +123,16 @@ public class DynamicApiToolCallback implements ToolCallback {
                 paramsNode = inputNode;
             }
 
-            Map<String, String> params = new HashMap<>();
+            Map<String, Object> params = new LinkedHashMap<>();
             if (paramsNode.isObject()) {
-                paramsNode.fields().forEachRemaining(entry ->
-                    params.put(entry.getKey(), entry.getValue().asText()));
+                paramsNode.fields().forEachRemaining(entry -> {
+                    JsonNode value = entry.getValue();
+                    // null 值直接丢弃,避免把 query 参数拼成 "key=null"
+                    if (value == null || value.isNull()) {
+                        return;
+                    }
+                    params.put(entry.getKey(), toJavaValue(value));
+                });
             }
 
             // 提取路径参数值：优先从 pathParams 对象取，没有则从扁平 params 取
@@ -134,13 +141,12 @@ public class DynamicApiToolCallback implements ToolCallback {
             for (String name : pathParams) {
                 String value = null;
                 if (pathParamsNode.isObject() && pathParamsNode.has(name)) {
-                    value = pathParamsNode.get(name).asText();
+                    value = flattenQueryValue(toJavaValue(pathParamsNode.get(name)));
                 } else if (params.containsKey(name)) {
-                    value = params.get(name);
                     // 已用作路径参数，不再放到 query/body
-                    params.remove(name);
+                    value = flattenQueryValue(params.remove(name));
                 }
-                if (value != null) {
+                if (value != null && !value.isEmpty()) {
                     pathParamValues.put(name, value);
                 }
             }
@@ -150,18 +156,20 @@ public class DynamicApiToolCallback implements ToolCallback {
 
             String result;
             if (httpMethod == HttpMethod.GET) {
-                result = tdcApiClient.get(renderedPath, params);
+                result = tdcApiClient.get(renderedPath, toQueryParams(params));
             } else if (httpMethod == HttpMethod.POST) {
+                // body 保留 JSON 结构:数组/对象原样传给 center-data,不再拍平成字符串
                 Object body = params.isEmpty() ? Map.of() : params;
                 result = tdcApiClient.post(renderedPath, body);
             } else if (httpMethod == HttpMethod.PUT) {
                 Object body = params.isEmpty() ? Map.of() : params;
                 result = tdcApiClient.put(renderedPath, body);
             } else if (httpMethod == HttpMethod.DELETE) {
-                if (params.isEmpty()) {
+                Map<String, String> queryParams = toQueryParams(params);
+                if (queryParams.isEmpty()) {
                     result = tdcApiClient.delete(renderedPath);
                 } else {
-                    result = tdcApiClient.delete(renderedPath, params);
+                    result = tdcApiClient.delete(renderedPath, queryParams);
                 }
             } else {
                 // 其他方法（HEAD/PATCH/OPTIONS）暂不支持，统一走 POST 兜底
@@ -174,6 +182,64 @@ public class DynamicApiToolCallback implements ToolCallback {
             // 错误归一化由 ToolCallbackEventWrapper 处理，这里抛 RuntimeException 即可
             throw new RuntimeException("调用接口失败: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * 把模型传入的参数节点转为 Java 值:标量统一转文本,数组/对象保留 JSON 结构。
+     *
+     * <p>此前所有值统一 {@code asText()} 拍平,JSON 数组会被静默碾成空串,
+     * 导致 {@code sp_id_arr: [112]} 这类多选参数过滤条件凭空丢失(2026-10-13 事故)。</p>
+     */
+    private Object toJavaValue(JsonNode node) {
+        if (node.isValueNode()) {
+            return node.asText();
+        }
+        // 数组/对象保留结构:POST/PUT body 按原 JSON 传递,query 阶段再拍平
+        return OBJECT_MAPPER.convertValue(node, Object.class);
+    }
+
+    /**
+     * 把参数值拍平成 query string 可用的字符串:
+     * 数组拍成逗号分隔(Spring 的 List/Set 绑定可直接解析 {@code sp_id_arr=112,113}),
+     * 对象转 JSON 字符串兜底,标量按文本输出。
+     */
+    private String flattenQueryValue(Object value) {
+        if (value == null) {
+            return "";
+        }
+        if (value instanceof List<?> list) {
+            StringBuilder joined = new StringBuilder();
+            for (Object element : list) {
+                if (joined.length() > 0) {
+                    joined.append(',');
+                }
+                joined.append(element);
+            }
+            return joined.toString();
+        }
+        if (value instanceof Map) {
+            try {
+                return OBJECT_MAPPER.writeValueAsString(value);
+            } catch (Exception e) {
+                return String.valueOf(value);
+            }
+        }
+        return String.valueOf(value);
+    }
+
+    /**
+     * 组装 query 参数:值为空的键直接跳过
+     * (空数组/空串拼成 {@code key=} 对 Spring 的 List/Set 绑定会 400,且过滤无意义)。
+     */
+    private Map<String, String> toQueryParams(Map<String, Object> params) {
+        Map<String, String> query = new LinkedHashMap<>();
+        params.forEach((key, value) -> {
+            String flattened = flattenQueryValue(value);
+            if (!flattened.isEmpty()) {
+                query.put(key, flattened);
+            }
+        });
+        return query;
     }
 
     /**
