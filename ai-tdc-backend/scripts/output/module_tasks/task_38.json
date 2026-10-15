@@ -1,0 +1,92 @@
+{
+ "module": "showstart-bi-artist",
+ "controllers": [
+  "ShowstartArtistController.java"
+ ],
+ "tools": [
+  {
+   "id": 830,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_artist_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-artist/activities",
+   "description": "按艺人维度拉取秀动平台的演出活动清单，支持按艺人ID或名称、场次类型、演出角色、参演人数、活动类型以及起止日期筛选，并可指定排序字段与分页。常用于回答“某艺人近半年在秀动有哪些演出”“某艺人巡演场次与参演阵容明细”“某场次类型下各艺人的演出排期”等业务问题。",
+   "param_desc": "{\"end_date\": \"结束日期，字符串日期，格式yyyy-MM-dd，示例：2024-06-30\", \"page_num\": \"页码，整数，最小值1，示例：1\", \"artist_id\": \"艺人ID，整数，必填，需为正数，示例：100234\", \"page_size\": \"每页条数，整数，取值1-100，示例：20\", \"time_type\": \"时间类型，字符串，指定按哪个时间维度过滤，示例：activity\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、ticket（票务）、regist_time（注册时间）、fans（粉丝数）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"开始日期，字符串日期，格式yyyy-MM-dd，示例：2024-01-01\", \"artist_name\": \"艺人名称，字符串，长度上限100，示例：薛之谦\", \"session_role\": \"演出角色，整数，如主唱/嘉宾等角色标识，示例：2\", \"session_type\": \"场次类型，整数，示例：1\", \"activity_types\": \"活动类型ID数组，整数数组，元素个数上限100，示例：[1,2]\", \"performer_count\": \"参演人数，整数，示例：5\"}",
+   "match": {
+    "file": "ShowstartArtistController.java",
+    "loc": "backend\\ShowstartArtistController.java#L46"
+   }
+  },
+  {
+   "id": 831,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_artist_activity_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-artist/activity-summary",
+   "description": "想查秀动某位艺人的演出活动摘要时用这个接口，能一次拿到该艺人在指定时间段内的演出场次、参演角色、合作艺人数量与活动类型分布，帮助分析师评估艺人档期排布、演出活跃度与巡演节奏，也便于横向对比不同艺人的商业演出密度。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串（yyyy-MM-dd），示例：2024-12-31\", \"page_num\": \"页码，整型，最小值1，示例：1\", \"artist_id\": \"秀动艺人ID，整型，必填，需为正数，示例：1000234\", \"page_size\": \"每页返回条数，整型，最小值1、最大值100，示例：20\", \"time_type\": \"时间统计口径/维度，字符串，示例：day（亦可用 week、month）\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、ticket（票务）、regist_time（注册时间）、fans（粉丝数）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"统计开始日期，字符串（yyyy-MM-dd），示例：2024-01-01\", \"artist_name\": \"艺人名称，字符串，长度上限100字符，示例：万能青年旅店\", \"session_role\": \"艺人在该场演出中承担的角色，整型，示例：1\", \"session_type\": \"演出场次类型，整型，示例：1\", \"activity_types\": \"演出活动类型，整型数组，最多100个元素，示例：[1,2,3]\", \"performer_count\": \"参演艺人数量，整型，示例：5\"}",
+   "match": {
+    "file": "ShowstartArtistController.java",
+    "loc": "backend\\ShowstartArtistController.java#L66"
+   }
+  },
+  {
+   "id": 829,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_artist_activity_types",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-artist/activity-types",
+   "description": "想弄清楚秀动平台上音乐人相关演出都分哪些类型、各类型的口径怎么统一时，可以调用本接口拉取秀动 BI 的演出类型字典清单，用于艺人演出数据按类型分类统计、类型维度下钻拆解、看板筛选项与报表维度配置，帮助分析师在统计巡演、拼盘、商演等不同活动时保持分类一致。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartArtistController.java",
+    "loc": "backend\\ShowstartArtistController.java#L101"
+   }
+  },
+  {
+   "id": 828,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_artist_context",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-artist/context",
+   "description": "想知道某个秀动 BI 艺人对应的是哪一位 TDC 艺人时用这个能力：输入秀动侧艺人 ID，返回两套艺人体系之间的关联与映射关系，帮助数据分析师把秀动演出、想看人数、票务表现与 TDC 艺人档案打通，实现跨平台艺人维度的统一口径分析与榜单对齐。",
+   "param_desc": "{\"artist_id\": \"秀动BI侧的艺人唯一编号，整数类型，须为正整数，取值示例：1024\"}",
+   "match": {
+    "file": "ShowstartArtistController.java",
+    "loc": "backend\\ShowstartArtistController.java#L86"
+   }
+  },
+  {
+   "id": 832,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_artist_fans",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-artist/fans",
+   "description": "查询秀动平台指定艺人的粉丝数据（粉丝总量、粉丝增长等），用于评估音乐人的受众规模与热度变化，辅助判断巡演票房潜力、艺人商业价值与投放策略。当你想问“某位艺人在秀动的粉丝有多少”“最近粉丝涨了多少”“这个乐队值不值得合作”时，可调用本工具，需提供艺人ID。",
+   "param_desc": "{\"artist_id\": \"秀动艺人唯一标识ID，整数类型，正数，取值示例：123456\"}",
+   "match": {
+    "file": "ShowstartArtistController.java",
+    "loc": "backend\\ShowstartArtistController.java#L91"
+   }
+  },
+  {
+   "id": 827,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_artist_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-artist/list",
+   "description": "用于按艺人维度拉取秀动 BI 艺人列表，可按艺人 ID 或名称、演出活动类型、场次类型、艺人角色、参演人数及时间区间组合筛选，并支持指定排序字段与分页。数据分析师常用它盘点某段时间内参演艺人阵容、追踪艺人场次与票房表现，解决「哪些艺人近期演出最多」「某艺人参演了哪些活动」这类问题。",
+   "param_desc": "{\"end_date\": \"结束日期，字符串，格式 yyyy-MM-dd，筛选时间区间的终点，示例：2024-12-31\", \"page_num\": \"页码，整数，最小值1，从第1页开始，示例：1\", \"artist_id\": \"艺人ID，整数，正数，用于精确匹配某位秀动艺人，示例：100234\", \"page_size\": \"每页条数，整数，取值1-100，示例：20\", \"time_type\": \"时间类型，字符串，指定按哪个时间维度筛选（如演出日期、开票日期），示例：show_date\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、ticket（票务）、regist_time（注册时间）、fans（粉丝数）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"开始日期，字符串，格式 yyyy-MM-dd，筛选时间区间的起点，示例：2024-01-01\", \"artist_name\": \"艺人名称，字符串，最长100字符，按名称模糊或精确匹配，示例：周杰伦\", \"session_role\": \"艺人角色，整数，标识艺人在演出中的身份（如主唱、嘉宾），示例：1\", \"session_type\": \"场次类型，整数，区分演出场次的业务分类编码，示例：1\", \"activity_types\": \"活动类型，整数数组，最多100个元素，如演唱会、音乐节等类型编码，示例：[1,2]\", \"performer_count\": \"参演人数，整数，按该场次参演艺人数量筛选，示例：5\"}",
+   "match": {
+    "file": "ShowstartArtistController.java",
+    "loc": "backend\\ShowstartArtistController.java#L26"
+   }
+  },
+  {
+   "id": 833,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_artist_similar_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-artist/similar-artists",
+   "description": "在秀动BI中查询指定艺人的粉丝相似艺人，回答“这个艺人的粉丝还爱听谁”“哪些艺人粉丝重合度高”这类问题，可用于艺人相似度分析、拼盘演出阵容搭配、联动推荐与粉丝画像交叉验证；传入秀动艺人ID即可获取相似艺人名单及相关指标。",
+   "param_desc": "{\"artist_id\": \"秀动艺人ID，整数类型，必填且为正数，取值示例：100234\"}",
+   "match": {
+    "file": "ShowstartArtistController.java",
+    "loc": "backend\\ShowstartArtistController.java#L96"
+   }
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "module": "plat-chart",
+ "controllers": [
+  "PlatChartController.java"
+ ],
+ "tools": [
+  {
+   "id": 624,
+   "tool_name": "tdc_get_center_data_backend_plat_chart_query_chart",
+   "http_method": "GET",
+   "path": "/center-data/backend/plat-chart/query-chart",
+   "description": "想按平台看有哪些榜单可查、需要拿到榜单 ID 再做后续分析时用这个接口：它返回指定音乐平台下某个榜单分类包含的全部榜单列表，帮你快速定位 TME、抖音等平台的日榜、周榜、飙升榜等榜单名称与标识，便于继续拉取榜单曲目明细或做跨平台榜单对比。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_distinction\": \"榜单分类标识，整数类型，正数，取值示例：1，用于指定平台下的某一榜单分类维度\"}",
+   "match": {
+    "file": "PlatChartController.java",
+    "loc": "backend\\PlatChartController.java#L73"
+   }
+  },
+  {
+   "id": 619,
+   "tool_name": "tdc_get_center_data_backend_plat_chart_query_chart_detail_by_daily",
+   "http_method": "GET",
+   "path": "/center-data/backend/plat-chart/query-chart-detail-by-daily",
+   "description": "想拉取某个音乐平台某一天日榜的完整歌曲明细时用这个接口，输入平台、榜单和日期，就能拿到当天该榜单上榜歌曲的排名、歌曲与歌手等信息，适合做日榜快照留存、连续多天排名变化对比、歌曲上榜天数与走势复盘。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单 ID，字符串，取值示例：\\\"1\\\"（代表该平台的某热歌榜）\", \"chart_date\": \"榜单日期，字符串，时间格式 yyyy-MM-dd，取值示例：\\\"2024-06-01\\\"\"}",
+   "match": {
+    "file": "PlatChartController.java",
+    "loc": "backend\\PlatChartController.java#L32"
+   }
+  },
+  {
+   "id": 620,
+   "tool_name": "tdc_get_center_data_backend_plat_chart_query_chart_detail_by_weekly",
+   "http_method": "GET",
+   "path": "/center-data/backend/plat-chart/query-chart-detail-by-weekly",
+   "description": "当你想知道某个音乐平台（如 TME、抖音）在某一周的周榜里到底有哪些歌曲上榜、名次如何时，用这个接口按平台、榜单和周编号拉取该周榜单的完整歌曲明细列表，适合做周榜走势复盘、跨平台榜单对比、上榜歌曲持续追踪等分析场景。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单 ID，字符串，榜单唯一标识，取值示例：\\\"hot_song_week\\\"，必填\", \"week_num\": \"周编号，字符串，格式为 YYYY-Www，取值示例：\\\"2026-W31\\\"，必填\"}",
+   "match": {
+    "file": "PlatChartController.java",
+    "loc": "backend\\PlatChartController.java#L41"
+   }
+  },
+  {
+   "id": 623,
+   "tool_name": "tdc_get_center_data_backend_plat_chart_query_chart_distinction",
+   "http_method": "GET",
+   "path": "/center-data/backend/plat-chart/query-chart-distinction",
+   "description": "当你想知道某个音乐平台到底提供哪些榜单类型时，可以用这个能力按平台查它支持的榜单分类列表，比如日榜、周榜、月榜、实时榜分别有哪些，从而决定后续按哪个分类去拉取榜单排名与热度趋势，避免拿错榜单口径做对比分析。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "PlatChartController.java",
+    "loc": "backend\\PlatChartController.java#L67"
+   }
+  },
+  {
+   "id": 621,
+   "tool_name": "tdc_get_center_data_backend_plat_chart_query_qq_chart_detail_by_daily",
+   "http_method": "GET",
+   "path": "/center-data/backend/plat-chart/query-qq-chart-detail-by-daily",
+   "description": "想看QQ音乐日榜某一天的完整歌曲明细，例如排名变化、上榜天数、峰值排名，就调这个工具：指定平台、榜单和日期，返回当天榜单歌曲列表及其专属字段，适合盯竞品走势、做榜单回溯对比、判断新歌冲榜势头。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单标识，字符串，指定要查看的具体QQ音乐榜单，取值示例：qq_daily\", \"chart_date\": \"榜单日期，字符串，格式为 yyyy-MM-dd，取值示例：2024-06-01\"}",
+   "match": {
+    "file": "PlatChartController.java",
+    "loc": "backend\\PlatChartController.java#L49"
+   }
+  },
+  {
+   "id": 622,
+   "tool_name": "tdc_get_center_data_backend_plat_chart_query_qq_chart_detail_by_weekly",
+   "http_method": "GET",
+   "path": "/center-data/backend/plat-chart/query-qq-chart-detail-by-weekly",
+   "description": "想看 QQ 音乐某一周某个榜单的歌曲明细时用这个接口，比如拉取 QQ 音乐热歌榜周榜的完整歌曲列表，拿到每首歌的排名、排名升降变化等周榜专属字段，用来做周榜排名波动分析、新歌上榜监测和跨周对比。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单ID，字符串，用于指定要查询的具体榜单，取值示例：\\\"26\\\"（榜单唯一标识，以平台榜单配置为准）\", \"week_num\": \"周次，字符串，指定查询哪一周的周榜数据，取值示例：\\\"2024-30\\\"（表示2024年第30周，格式以平台周次约定为准）\"}",
+   "match": {
+    "file": "PlatChartController.java",
+    "loc": "backend\\PlatChartController.java#L58"
+   }
+  }
+ ]
+}

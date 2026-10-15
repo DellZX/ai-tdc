@@ -1,0 +1,104 @@
+{
+ "module": "api",
+ "controllers": [
+  "BackendApiController.java"
+ ],
+ "tools": [
+  {
+   "id": 469,
+   "tool_name": "tdc_get_center_data_backend_api_get_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/api/get-by-id",
+   "description": "已知某个接口的唯一编号时，用它拉取该接口的完整定义：包括归属模块、请求方式、入参结构和返回字段说明，帮助数据分析师快速核对字段口径、排查接口变更影响，或为 AI 助手补充工具元数据。",
+   "param_desc": "{\"id\": \"接口的唯一编号，整数类型，必填，取值示例：1024\"}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L42"
+   }
+  },
+  {
+   "id": 410,
+   "tool_name": "tdc_get_center_data_backend_api_query",
+   "http_method": "GET",
+   "path": "/center-data/backend/api/query",
+   "description": "盘点 TDC 平台对外开放了哪些后端 API、整理 API 资产目录时用这个能力：按 URL 路径关键字和 GET/POST 请求方法拉取完整服务清单，帮数据分析师核对某个路径下到底藏着哪些服务、梳理上下游调用来源、统计资产分布并维护文档。",
+   "param_desc": "{\"pattern\": \"URL 路径关键字，字符串，支持模糊匹配，示例：/center-data\", \"page_num\": \"页码，整数，从 1 开始，示例：1\", \"page_size\": \"每页返回条数，整数，示例：20\", \"http_method_id\": \"请求方法编号，整数，用于筛选 GET/POST 等请求方式，示例：1\"}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L47"
+   }
+  },
+  {
+   "id": 470,
+   "tool_name": "tdc_get_center_data_backend_api_query_http_method",
+   "http_method": "GET",
+   "path": "/center-data/backend/api/query-http-method",
+   "description": "当埋点日志或 DMH 报表里的 HTTP 请求方式只显示 1、2、3 等数字编码时，用这个工具拉取完整枚举字典，把编码还原成 GET、POST、DELETE 等可读方法名，方便做日志维度映射、字段取值校验与报表口径对齐。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L87"
+   }
+  },
+  {
+   "id": 413,
+   "tool_name": "tdc_get_center_data_backend_api_query_operation_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/api/query-operation-by-id",
+   "description": "排查后台权限问题时，想查某个接口到底绑定了哪些操作权限、哪些角色能访问？这个接口能返回该接口关联的操作权限清单和角色对应关系，帮你快速定位权限缺失与越权风险，适用于权限审计、角色配置核查、新接口上线前的权限确认。",
+   "param_desc": "{\"id\": \"接口主键 ID，整数类型，必填，用于指定要核查的接口，取值示例：1024\"}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L77"
+   }
+  },
+  {
+   "id": 412,
+   "tool_name": "tdc_post_center_data_backend_api_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/api/add",
+   "description": "当你把刚上线的榜单查询、抖音传播、版权信息这类开放能力接入 TDC 时，用这个接口新增一条能力登记记录，填写接口路径、HTTP 方法和能力说明，方便 AI 助手后续检索和调用，主要解决元数据散落各处、无法统一维护的问题，适合做接口登记和元数据治理的同学使用。",
+   "param_desc": "{\"pattern\": \"接口路径或 URL pattern，string 类型，示例：/center-data/backend/api/list、/open/douyin/spread/video；必填\", \"description\": \"该开放能力的用途说明，string 类型，示例：榜单查询能力，支持按榜单类型获取实时排名；非必填\", \"httpMethodId\": \"HTTP 方法 ID，integer 正数，对应后台方法字典，示例：1（GET）、2（POST）；必填\"}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L61"
+   }
+  },
+  {
+   "id": 414,
+   "tool_name": "tdc_post_center_data_backend_api_auth",
+   "http_method": "POST",
+   "path": "/center-data/backend/api/auth",
+   "description": "当数据后台接口权限的可见范围与业务预期不一致，或遇到新接口上线、角色调整、人员变动后需要重新配权限时，用这份全量授权名单做覆盖式授权，一次性替换旧配置并回收历史残留授权，避免越权可见。适合权限管理员处理接口授权重置、权限回收与可见范围排查。",
+   "param_desc": "{\"id\": \"被授权主体的唯一标识 ID，整数类型，必填，取值示例：1001\", \"operation_ids\": \"本次覆盖授权的接口操作权限 ID 集合，整数数组类型，必填，取值示例：[1001,1002,1003]\"}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L82"
+   }
+  },
+  {
+   "id": 687,
+   "tool_name": "tdc_post_center_data_backend_api_edit_by_id",
+   "http_method": "POST",
+   "path": "/center-data/backend/api/edit-by-id",
+   "description": "当接口管理里已有的 API 定义写错或业务调整后需要改配置时，用这个接口按接口 ID 更新后端接口的路径匹配规则（pattern）、请求方式（HTTP 方法）和接口说明文字。适合数据分析师或平台维护人员在整理 TDC 数据平台接口清单、修正路由与请求方法、补充接口备注时使用，避免接口元数据长期不一致导致取数或调用异常。",
+   "param_desc": "{\"id\": \"接口唯一标识 ID，整数类型，必填，取值示例：1024\", \"pattern\": \"接口路径匹配规则/路由表达式，字符串类型，必填，取值示例：/center-data/backend/api/edit-by-id\", \"description\": \"接口说明或备注文字，字符串类型，选填，取值示例：用于编辑接口管理配置\", \"http_method_id\": \"HTTP 请求方式对应的字典 ID，整数类型（正数），必填，取值示例：1（GET）、2（POST），具体以平台字典为准\"}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L67"
+   }
+  },
+  {
+   "id": 411,
+   "tool_name": "tdc_post_center_data_backend_api_remove_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/api/remove-by-ids",
+   "description": "后台数据表里误录的测试脏数据、批量导入的错误条目或过期记录堆积时，想按一批记录 ID 一次性集中清理，而不是逐条点删。本接口支持传入 ID 数组做批量删除，帮助数据分析师与运维同学快速完成数据治理与纠错，减少重复劳动并释放存储空间。",
+   "param_desc": "{\"ids\": \"待批量删除的记录 ID 列表，数组[integer]，必填，可一次传入多条，取值示例：[1001, 1002, 1003]\"}",
+   "match": {
+    "file": "BackendApiController.java",
+    "loc": "backend\\BackendApiController.java#L56"
+   }
+  }
+ ]
+}

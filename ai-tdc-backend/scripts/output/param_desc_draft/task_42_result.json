@@ -1,0 +1,322 @@
+[
+  {
+    "id": 846,
+    "path": "/center-data/backend/showstart-bi-entity/host/activities",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,必填",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 标注必填,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 847,
+    "path": "/center-data/backend/showstart-bi-entity/host/activity-summary",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,必填",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 标注必填,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 845,
+    "path": "/center-data/backend/showstart-bi-entity/host/context",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,必填",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 标注必填,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 849,
+    "path": "/center-data/backend/showstart-bi-entity/host/fans",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,必填",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 标注必填,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 844,
+    "path": "/center-data/backend/showstart-bi-entity/host/list",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,可选,按 ID 精确过滤,不传查全部",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 改为可选精确过滤,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 850,
+    "path": "/center-data/backend/showstart-bi-entity/host/similar",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,必填",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 标注必填,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 848,
+    "path": "/center-data/backend/showstart-bi-entity/host/users",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,必填",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 标注必填,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 851,
+    "path": "/center-data/backend/showstart-bi-entity/host/venues",
+    "param_desc": {
+      "entity_id": "主办方秀动 ID,必填",
+      "entity_name": "主办方名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份(前端「主办方身份」筛选项)。可选值:1(主办)、2(承办),不传查全部",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 host);entity_id 标注必填,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 838,
+    "path": "/center-data/backend/showstart-bi-entity/site/activities",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,必填",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 标注必填,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 839,
+    "path": "/center-data/backend/showstart-bi-entity/site/activity-summary",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,必填",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 标注必填,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 837,
+    "path": "/center-data/backend/showstart-bi-entity/site/context",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,必填",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 标注必填,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 841,
+    "path": "/center-data/backend/showstart-bi-entity/site/fans",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,必填",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 标注必填,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 836,
+    "path": "/center-data/backend/showstart-bi-entity/site/list",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,可选,按 ID 精确过滤,不传查全部",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 改为可选精确过滤,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 842,
+    "path": "/center-data/backend/showstart-bi-entity/site/similar",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,必填",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 标注必填,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 840,
+    "path": "/center-data/backend/showstart-bi-entity/site/users",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,必填",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 标注必填,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  },
+  {
+    "id": 843,
+    "path": "/center-data/backend/showstart-bi-entity/site/venues",
+    "param_desc": {
+      "entity_id": "场地秀动 ID,必填",
+      "entity_name": "场地名称,模糊搜索关键词(不区分大小写,最长 100 字符);仅列表接口生效",
+      "host_type": "主办方身份筛选,可选值:1(主办)、2(承办);仅主办方(host)维度有效,场地(site)工具无需传,传入不生效",
+      "session_type": "阵容性质(前端「阵容性质」筛选项)。可选值:1(单人专场)、2(多人拼盘),不传查全部",
+      "activity_types": "演出类型(前端「演出类型」筛选项),秀动演出类型标签 ID,支持多选,不传查全部",
+      "time_type": "时间类型(前端「时间类型」筛选项)。可选值:no_time(不限时间,默认)、session_time(按演出日期筛选,配合 start_date/end_date 使用,不传日期默认当年年初至今)",
+      "start_date": "演出日期范围起点,格式 yyyy-MM-dd;与 end_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认当年 1 月 1 日",
+      "end_date": "演出日期范围终点,格式 yyyy-MM-dd;与 start_date 组成日期区间筛选演出场次,仅 time_type=session_time 时参与过滤,不传默认今天",
+      "sort_field": "排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "删除 kind(路径已展开为 site);entity_id 标注必填,host_type 标注仅 host 维度有效,其余参数(除 sort_field/sort_order)全量重写为业务口径"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "id": 544,
+    "path": "/center-data/backend/market/news/categories",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，原样保留"
+  },
+  {
+    "id": 545,
+    "path": "/center-data/backend/market/news/data",
+    "param_desc": {
+      "page": "页码，整数，从 0 开始（0 表示第 1 页），默认 0",
+      "size": "每页条数，整数 1~100，默认 20",
+      "keyword": "搜索关键词，对新闻标题或中文摘要做短语匹配，默认空字符串，示例：TME、版权、AI音乐",
+      "category": "新闻分类，可选值：all(全部分类，默认)或具体分类名；具体分类取值动态，可先调 market/news/categories 接口获取全部类目，对应前端\"分类\"下拉，示例：copyright",
+      "focus_area": "关注领域，可选值：all(全部领域，默认)、Music(音乐)，对应前端\"领域\"下拉，其余领域值以库内实际数据为准，示例：Music",
+      "china_related": "是否仅看与中国市场相关的新闻，可选值：true(仅中国相关，默认)、false(全部新闻)；注意传 true 且无结果时后端会自动放宽该条件二次查询"
+    },
+    "changed": true,
+    "notes": "纠正 page 为 0 起（原描述\"从 1 开始\"与实现不符），补齐 size 上限与各参数默认值、category 动态取值来源"
+  }
+]

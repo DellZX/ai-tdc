@@ -1,0 +1,200 @@
+{
+ "module": "showstart-bi-entity",
+ "controllers": [
+  "ShowstartEntityController.java"
+ ],
+ "tools": [
+  {
+   "id": 846,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/activities",
+   "description": "想盘点某家演出主办方在秀动上线过哪些演出、排期如何分布吗？本能力按主办方维度返回秀动 BI 演出列表，包含演出名称、主办方、演出时间与场次等基础信息，可用于梳理主办方演出排期、统计巡演规模、评估厂牌活跃度，并对不同主办方的演出数量与档期分布做对比分析，快速识别头部与长尾主办方。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L54"
+   }
+  },
+  {
+   "id": 847,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_activity_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/activity-summary",
+   "description": "当你想了解秀动平台各主办方的演出经营概况时使用本接口，可一次性拿到主办方演出摘要，包括主办演出场次、剧目与艺人分布、票务销售与热度表现等，帮助分析主办方活跃度、产能与巡演布局，快速定位头部与成长型主办方。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L71"
+   }
+  },
+  {
+   "id": 845,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_context",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/context",
+   "description": "用于查看秀动平台上演出主办方（厂牌、演艺公司）的详情上下文画像，涵盖主办方基础档案、关联演出场次与票房表现等信息，帮助数据分析师快速定位某主办方的整体经营情况，评估其演出运营能力、内容布局与商业价值。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L37"
+   }
+  },
+  {
+   "id": 849,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_fans",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/fans",
+   "description": "当你想评估某主办方在秀动平台上的粉丝体量与运营效果时，可调用该接口获取主办方维度的粉丝数据，用于分析粉丝规模、增长趋势以及不同主办方之间的横向对比，支撑演出招商、厂牌运营与宣传投放等业务决策。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L105"
+   }
+  },
+  {
+   "id": 844,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/list",
+   "description": "查询秀动 BI 主办方列表，获取平台内演出主办方（厂牌、演出公司）的档案信息，用于主办方盘点、厂牌资源梳理、合作方筛选与演出供给分析，适合做秀动主办方排名、主办方维度的演出交叉分析时调用。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，可选，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L20"
+   }
+  },
+  {
+   "id": 850,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_similar",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/similar",
+   "description": "当分析师想找与某个演出主办方风格相近的同行时使用：基于秀动 BI 主办方相似度，返回与目标主办方在演出品类、艺人阵容、受众画像上高度接近的其他主办方，可用于招商对标、竞品分析、异业合作与资源置换。常见问法如“和这个主办方类似的还有谁”“帮我找做民谣演出的相似主办方”。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L122"
+   }
+  },
+  {
+   "id": 848,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/users",
+   "description": "需要评估某演出主办方的受众质量时，可用此接口查询秀动 BI 主办方维度的用户画像，了解主办方名下购票用户的人群特征、地域分布、年龄性别结构与消费偏好，辅助判断合作优先级与投放价值，也能用于横向对比不同主办方的受众差异。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L88"
+   }
+  },
+  {
+   "id": 851,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_host_venues",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/host/venues",
+   "description": "当数据分析师需要了解秀动平台主办方旗下合作或自营场地的分布与明细时，可调用本接口获取秀动 BI 主办方维度的场地实体数据，用于场地资源盘点、城市覆盖分析、主办方场地运营监控等场景，快速定位某主办方在各地场馆的布局情况。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L139"
+   }
+  },
+  {
+   "id": 838,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/activities",
+   "description": "获取秀动 BI 的场地演出列表，帮助数据分析师按场馆维度拉取该场地承接的全部演出活动，包括演出名称、开演时间、场次与状态等信息，用于场馆排期核对、巡演落地城市分析、场地经营活跃度与票房潜力评估，也能支撑演出趋势复盘与竞品场地对比。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L54"
+   }
+  },
+  {
+   "id": 839,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_activity_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/activity-summary",
+   "description": "想知道某个秀动场地的演出经营概况吗？该接口返回场地维度的演出摘要，汇总演出场次、票房和想看人数等核心指标，帮助数据分析师快速评估场地演出热度与排期表现，可用于场地横向对比、招商价值评估和线下演出运营复盘。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L71"
+   }
+  },
+  {
+   "id": 837,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_context",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/context",
+   "description": "当你想了解某个秀动场地（Livehouse、剧院、展演空间等）的经营与排期情况时，可获取该场地的 BI 详情上下文信息，如场馆基础档案、关联演出记录、票务表现概览等，帮助回答「这个场馆最近办了哪些演出」「某场地历史排期与热度如何」「选哪个场地更合适」等业务问题，支撑场地维度的 BI 分析、场地画像与巡演选场决策。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L37"
+   }
+  },
+  {
+   "id": 841,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_fans",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/fans",
+   "description": "想评估秀动平台上各个演出场地的粉丝体量和人气差异时使用，可获取场地维度的粉丝数量与结构明细，用于对比不同 Livehouse／剧院的粉丝规模、追踪重点场地的粉丝增长趋势，为巡演城市选址、场地合作洽谈和投放资源分配提供数据支撑。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L105"
+   }
+  },
+  {
+   "id": 836,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/list",
+   "description": "当需要梳理秀动平台上的演出场地资源时，可调用本接口拉取秀动BI场地列表，一次性获取全部场地的名称、编号等基础档案，便于把演出场次按场馆维度归类，做场馆排期热度、城市分布与场地合作情况分析。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，可选，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L20"
+   }
+  },
+  {
+   "id": 842,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_similar",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/similar",
+   "description": "当你想做秀动演出场地对标、巡演选址或场馆推荐时，可用这个能力拿到秀动 BI 的场地相似度结果，找出与目标 Livehouse、剧院、体育馆等场馆在演出场次、观众画像、票务表现上相近的场地。适合演出场地分析、巡演城市与场馆筛选、相似场馆挖掘、场地招商对标等场景。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L122"
+   }
+  },
+  {
+   "id": 840,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/users",
+   "description": "查看秀动演出场地的用户画像分布，了解各场馆购票人群的性别、年龄、城市与偏好等受众特征，帮数据分析师评估场地受众结构、对比不同场馆人群差异，为演出选址与投放策略提供依据。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L88"
+   }
+  },
+  {
+   "id": 843,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_entity_site_venues",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-entity/site/venues",
+   "description": "需要盘点秀动平台演出场地（场馆）资源时使用，可获取场地名称、所属城市、场馆规模等基础档案信息，帮助分析师核对场馆覆盖范围、按城市或场馆维度统计演出场次分布，支撑巡演选址、场地资源盘点与区域演出活跃度分析。",
+   "param_desc": "{\"kind\": \"string，必填，path\", \"end_date\": \"string(date)，可选，query\", \"page_num\": \"integer，可选，query\", \"entity_id\": \"integer，必填，query\", \"host_type\": \"integer，可选，query\", \"page_size\": \"integer，可选，query\", \"time_type\": \"string，可选，query\", \"sort_field\": \"排序字段。可选值：activity（场次）、gmv（销售额，默认）、service_fee（服务费）、fans_fee（粉丝付费）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"string(date)，可选，query\", \"entity_name\": \"string，可选，query\", \"session_type\": \"integer，可选，query\", \"activity_types\": \"array[integer]，可选，query\"}",
+   "match": {
+    "file": "ShowstartEntityController.java",
+    "loc": "backend\\ShowstartEntityController.java#L139"
+   }
+  }
+ ]
+}

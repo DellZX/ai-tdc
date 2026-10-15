@@ -1,0 +1,430 @@
+[
+  {
+    "id": 694,
+    "path": "/center-data/backend/lab/douyin/distribution/list",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~500，默认 40",
+      "date": "数据日期，格式 YYYY-MM-DD，可选，不传默认当天",
+      "type": "榜单数据类型（前端筛选项「数据类型」），可选值：play（歌曲播放量榜）、play_grow（歌曲播放量飙升榜，默认）、user_cnt（歌曲使用人数榜）、user_cnt_grow（歌曲使用人数飙升榜）",
+      "track_type": "歌曲类型筛选（前端筛选项「歌曲类型」），可选值：all（全部，默认）、pass-pure-melody（排除纯音乐：过滤掉推广黑名单中的曲目）",
+      "track_name": "歌曲名关键词（前端筛选项「歌曲」），模糊匹配，可选",
+      "artist_name": "艺人名关键词（前端筛选项「艺人」），模糊匹配，可选",
+      "album_name": "专辑名关键词（前端筛选项「专辑」），模糊匹配，可选"
+    },
+    "changed": true,
+    "notes": "track_type 可选值由错误示例「原唱」修正为 all/pass-pure-melody，补 page_size 默认 40 与 date 默认当天"
+  },
+  {
+    "id": 691,
+    "path": "/center-data/backend/lab/douyin/exclusion-rules/list",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~500，默认 40",
+      "type": "规则类型筛选（前端筛选项「规则类型」），可选值：all（全部，默认）、1（按歌曲名）、2（按艺人名）"
+    },
+    "changed": true,
+    "notes": "补充 page_size 默认 40 与 type 默认 all"
+  },
+  {
+    "id": 692,
+    "path": "/center-data/backend/lab/douyin/exclusion-rules/create",
+    "param_desc": {
+      "type": "排除规则匹配类型：1=按歌曲名 2=按艺人名",
+      "keyword": "排除关键词，字符串，命中该关键词的歌曲将被自动排除出抖音监控范围，取值示例：\"广告\"、\"品牌推广曲\""
+    },
+    "changed": false,
+    "notes": "原描述已含可选值与业务含义，保留"
+  },
+  {
+    "id": 693,
+    "path": "/center-data/backend/lab/douyin/exclusion-rules/delete",
+    "param_desc": {
+      "id": "排除规则ID，整数类型，取值为正数，示例：1024（必填）"
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 689,
+    "path": "/center-data/backend/lab/douyin/track-mapping/candidates",
+    "param_desc": {
+      "tsid": "TDC/DMH 曲库歌曲唯一标识 TSID（DMH 唯一码），必填，可从抖音曲目映射列表接口返回行的 tsid 字段获取，返回该曲目当前已绑定的抖音歌曲候选列表"
+    },
+    "changed": true,
+    "notes": "修正 tsid 含义（原「歌曲网址对应的 tsid」表述有误），补充取值来源"
+  },
+  {
+    "id": 714,
+    "path": "/center-data/backend/lab/douyin/track-mapping/check",
+    "param_desc": {
+      "url": "抖音歌曲页面网址，必填字符串，形如 https://www.douyin.com/music/7xxxxxxxxxx，系统从 /music/ 段提取抖音歌曲 ID 后核对与曲库的映射关系"
+    },
+    "changed": true,
+    "notes": "修正示例 URL 为 /music/ 形态并说明 ID 提取规则"
+  },
+  {
+    "id": 688,
+    "path": "/center-data/backend/lab/douyin/track-mapping/list",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~500，默认 40",
+      "tsid": "TDC/DMH 曲库歌曲唯一标识（DMH 唯一码），精确匹配，可选",
+      "douyin_id": "抖音侧歌曲 ID，精确匹配，可选",
+      "track": "歌曲名（前端筛选项「歌曲名」），模糊匹配，同时匹配 DMH 曲库歌名与抖音侧歌名，可选",
+      "artist": "艺人名，模糊匹配，同时匹配 DMH 与抖音侧艺人名，可选",
+      "album": "专辑名，模糊匹配，同时匹配 DMH 与抖音侧专辑名，可选",
+      "order": "排序方式，可选值：pub_time（按发行时间降序，默认）、total_play（按历史总播放量降序）",
+      "match": "匹配状态筛选（前端筛选项「匹配结果」），可选值：all（全部，默认）、1（仅有匹配，已绑定抖音歌曲）、0（仅无匹配）"
+    },
+    "changed": true,
+    "notes": "match 由错误的 matched/unmatched 修正为 1/0/all，order 补可选值与默认值"
+  },
+  {
+    "id": 712,
+    "path": "/center-data/backend/lab/douyin/track-mapping/confirm",
+    "param_desc": {
+      "tsid": "TDC/TME 侧曲库歌曲唯一标识 TSID，必填",
+      "douyin_track_id": "抖音侧歌曲唯一标识（抖音音乐 ID），必填；可先用 check 接口核对抖音歌曲网址拿到该 ID，确认后写入匹配白名单，约 2 小时后生效"
+    },
+    "changed": true,
+    "notes": "补充 douyin_track_id 取值来源与生效时间"
+  },
+  {
+    "id": 713,
+    "path": "/center-data/backend/lab/douyin/track-mapping/reject",
+    "param_desc": {
+      "tsid": "TDC/TME 侧曲库歌曲唯一标识 TSID，必填",
+      "douyin_track_id": "抖音侧歌曲唯一标识（抖音音乐 ID），必填，取自当前已匹配关系列表；拒绝后该对应关系进入黑名单，不再参与自动匹配"
+    },
+    "changed": true,
+    "notes": "补充黑名单语义与 ID 来源"
+  },
+  {
+    "id": 541,
+    "path": "/center-data/backend/lab/external/chart-data",
+    "param_desc": {
+      "keyword": "QQ音乐歌曲 mid（平台侧歌曲 ID，取自歌曲页网址 songDetail/ 后段，如 0029B8mN2eOjhw），必填",
+      "startDate": "统计开始日期，格式 YYYY-MM-DD，必填；传空字符串表示从库内最早数据开始（发行至今）",
+      "endDate": "统计结束日期，格式 YYYY-MM-DD，必填；传空字符串表示到库内最晚数据结束",
+      "platform": "平台 ID，可选值：43（TME/QQ音乐，默认）、3（网易云音乐）；当前仅 43 返回走势数据，网易走势请改用 netease-overview 接口"
+    },
+    "changed": true,
+    "notes": "keyword 由「歌曲关键词」修正为 QQ 歌曲 mid，platform 由「TME、DMH」修正为 43/3 并说明仅 43 生效"
+  },
+  {
+    "id": 543,
+    "path": "/center-data/backend/lab/external/export-table-data",
+    "param_desc": {
+      "keyword": "平台侧歌曲 ID，必填：platform=43 时为 QQ 音乐歌曲 mid，platform=3 时为网易云歌曲 ID",
+      "platform": "平台 ID，必填：43（TME，导出 QQ 音乐指数与预估播放量列）、3（网易云，导出网易指数与预估播放量列）",
+      "startDate": "统计开始日期，格式 YYYY-MM-DD，可选；不传按库内最早数据",
+      "endDate": "统计结束日期，格式 YYYY-MM-DD，可选；不传按库内最晚数据"
+    },
+    "changed": true,
+    "notes": "keyword 修正为平台歌曲 ID（原「歌曲名/艺人名模糊匹配」有误），platform 修正为 43/3 并说明导出列差异"
+  },
+  {
+    "id": 782,
+    "path": "/center-data/backend/lab/external/netease-overview",
+    "param_desc": {
+      "keyword": "网易云音乐歌曲 ID（网页版歌曲网址 song?id= 后的数字，如 1000217），必填",
+      "startDate": "统计开始日期，格式 YYYY-MM-DD，可选；不传默认昨天往前推 200 天",
+      "endDate": "统计结束日期，格式 YYYY-MM-DD，可选；不传默认昨天（网易指数数据窗口为最近 200 天且不含今天）"
+    },
+    "changed": true,
+    "notes": "keyword 由「歌曲名或歌手名」修正为网易歌曲 ID，补充 200 天数据窗口语义"
+  },
+  {
+    "id": 539,
+    "path": "/center-data/backend/lab/external/song-info",
+    "param_desc": {
+      "id": "平台侧歌曲 ID，必填：platform=43 时为 QQ 音乐歌曲 mid（歌曲页网址 songDetail/ 后段，如 0029B8mN2eOjhw），platform=3 时为网易云歌曲 ID（网址 song?id= 后的数字，如 1000217）",
+      "platform": "音乐平台 ID，必填：43（TME/QQ音乐）、3（网易云音乐）"
+    },
+    "changed": true,
+    "notes": "id/platform 由模糊示例修正为真实平台 ID 取值 43/3 及对应歌曲 ID 形态"
+  },
+  {
+    "id": 540,
+    "path": "/center-data/backend/lab/external/statistics",
+    "param_desc": {
+      "keyword": "QQ音乐歌曲 mid（平台侧歌曲 ID，取自歌曲页网址 songDetail/ 后段），必填",
+      "startDate": "统计开始日期，格式 YYYY-MM-DD，必填；传空字符串表示从库内最早数据开始（发行至今）",
+      "endDate": "统计结束日期，格式 YYYY-MM-DD，必填；传空字符串表示到库内最晚数据结束",
+      "platform": "平台 ID，默认 43（TME/QQ音乐）；当前仅 43 返回统计汇总，网易统计请改用 netease-overview 接口"
+    },
+    "changed": true,
+    "notes": "keyword 由「歌曲名称、歌手等检索关键词」修正为 QQ 歌曲 mid，platform 修正为默认 43 且仅 43 生效"
+  },
+  {
+    "id": 542,
+    "path": "/center-data/backend/lab/external/table-data",
+    "param_desc": {
+      "keyword": "平台侧歌曲 ID，必填：platform=43 时为 QQ 音乐歌曲 mid，platform=3 时为网易云歌曲 ID",
+      "startDate": "统计开始日期，格式 YYYY-MM-DD，必填",
+      "endDate": "统计结束日期，格式 YYYY-MM-DD，必填",
+      "platform": "平台 ID，必填：43（TME/QQ音乐）、3（网易云音乐）",
+      "current": "页码，整数，从 1 开始，必填",
+      "pageSize": "每页条数，整数，必填"
+    },
+    "changed": true,
+    "notes": "keyword 修正为平台歌曲 ID（原「按歌曲名或歌手名模糊匹配」有误），分页参数补必填语义"
+  },
+  {
+    "id": 586,
+    "path": "/center-data/backend/lab/ssp-data/to-manage/delete-contract",
+    "param_desc": {
+      "cert_no": "版权证书编号（即合同编号），必填；删除操作仅按此编号定位并删除合同记录",
+      "cont_cost": "合同成本金额（元），请求体兼容字段，删除操作不使用",
+      "cont_song_cnt": "合同歌曲数量（首），请求体兼容字段，删除操作不使用",
+      "cp_remark": "CP（版权方）备注，请求体兼容字段，删除操作不使用",
+      "business_director": "商务负责人用户 ID，请求体兼容字段，删除操作不使用"
+    },
+    "changed": true,
+    "notes": "键名由 camelCase（certNo 等）修正为实际请求体 snake_case（cert_no 等），并说明删除仅 cert_no 生效"
+  },
+  {
+    "id": 577,
+    "path": "/center-data/backend/lab/ssp-data/all-user",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空"
+  },
+  {
+    "id": 574,
+    "path": "/center-data/backend/lab/ssp-data/core-track-data",
+    "param_desc": {
+      "pag_num": "页码，整数，从 1 开始，必传（注意参数名为 pag_num 而非 page_num）",
+      "page_size": "每页条数，整数，必传",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，可选",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，可选",
+      "data_source": "数据来源（前端筛选项「数据来源」），可选值：0（全部，默认）、86（TME）、112（网易云）",
+      "business_director": "商务负责人用户 ID，可选；不传默认当前登录用户，传 0 表示查看全部负责人（仅管理员权限生效）",
+      "sort_fields": "排序字段，多个用逗号分隔，白名单：playCount（播放量）、trackName（歌曲名）、dateRange（日期区间），白名单外字段自动忽略，前端默认 playCount",
+      "sort_orders": "排序方向，与排序字段一一对应，多个用逗号分隔：asc（升序）、desc（降序），前端默认 desc",
+      "tab_type": "统计维度页签（前端 Tabs），可选值：song（歌曲维度，默认）、album（专辑维度）、contract（合同维度）、business（商务负责人维度）"
+    },
+    "changed": true,
+    "notes": "tab_type 由错误示例 core 修正为 song/album/contract/business，data_source 补 0/86/112 枚举，business_director 补默认当前用户与 0=全部语义，分页名保持 pag_num 并标注必传"
+  },
+  {
+    "id": 578,
+    "path": "/center-data/backend/lab/ssp-data/core-track-detail",
+    "param_desc": {
+      "param": "查询主体标识，必填；随 tab_type 取值变化：song=歌曲 TSID（默认）、album=专辑 UPC、contract=合同编号、business=商务负责人姓名",
+      "data_source": "数据来源，必填：86（TME）、112（网易云）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填",
+      "tab_type": "明细维度页签，可选值：song（歌曲每日播放，默认）、album（专辑每日播放）、contract（合同每日播放）、business（商务负责人每日播放）"
+    },
+    "changed": true,
+    "notes": "param 与 tab_type 联动语义补全（原 tab_type 示例 play/collect 有误），data_source 补 86/112 枚举"
+  },
+  {
+    "id": 587,
+    "path": "/center-data/backend/lab/ssp-data/core-track-statistics",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，可选；用于限定核心歌曲统计口径的时间窗口",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，可选；非管理员账号自动只统计本人负责的数据"
+    },
+    "changed": true,
+    "notes": "补充可选性与非管理员限定本人数据的语义"
+  },
+  {
+    "id": 588,
+    "path": "/center-data/backend/lab/ssp-data/core-track-today-data",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空"
+  },
+  {
+    "id": 581,
+    "path": "/center-data/backend/lab/ssp-data/export-album-detail",
+    "param_desc": {
+      "upc": "专辑 UPC 编码，必填；按此拉取该专辑的每日播放明细",
+      "data_source": "数据来源，必填：86（TME）、112（网易云）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填",
+      "album_name": "专辑名称，可选；仅作为摘要信息写入导出 Excel 表头，不参与数据筛选",
+      "album_artist_name": "专辑艺人名，可选；仅写入导出 Excel 摘要",
+      "album_cost": "专辑成本（元），可选；仅写入导出 Excel 摘要",
+      "album_track_cnt": "专辑歌曲数量（首），可选；仅写入导出 Excel 摘要",
+      "play_count": "播放量，可选；仅写入导出 Excel 摘要",
+      "play_days": "有播放的天数，可选；仅写入导出 Excel 摘要"
+    },
+    "changed": true,
+    "notes": "修正 name/cost/cnt/play 类字段语义为「仅写入 Excel 摘要不参与筛选」，data_source 补 86/112 枚举"
+  },
+  {
+    "id": 583,
+    "path": "/center-data/backend/lab/ssp-data/export-business-detail",
+    "param_desc": {
+      "business_director": "商务负责人姓名，必填；按该负责人拉取每日播放明细",
+      "data_source": "数据来源，必填：86（TME）、112（网易云）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填",
+      "business_cost": "商务成本（元），可选；仅写入导出 Excel 摘要，不参与筛选",
+      "play_count": "播放量，可选；仅写入导出 Excel 摘要",
+      "play_days": "有播放的天数，可选；仅写入导出 Excel 摘要"
+    },
+    "changed": true,
+    "notes": "data_source 补枚举与必填标注，cost/play 字段修正为 Excel 摘要语义"
+  },
+  {
+    "id": 582,
+    "path": "/center-data/backend/lab/ssp-data/export-contract-detail",
+    "param_desc": {
+      "contract_code": "合同编号，必填；按此拉取该合同的每日播放明细",
+      "data_source": "数据来源，必填：86（TME）、112（网易云）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填",
+      "cp_id": "版权方 CP 的 ID，可选；仅写入导出 Excel 摘要",
+      "cp_name": "版权方名称，可选；仅写入导出 Excel 摘要",
+      "contract_cost": "合同金额（元），可选；仅写入导出 Excel 摘要",
+      "contract_track_num": "合同内歌曲数量（首），可选；仅写入导出 Excel 摘要",
+      "play_count": "播放次数，可选；仅写入导出 Excel 摘要",
+      "play_days": "播放天数，可选；仅写入导出 Excel 摘要"
+    },
+    "changed": true,
+    "notes": "cp/cost/play 字段由「筛选条件」修正为 Excel 摘要语义，data_source 补枚举"
+  },
+  {
+    "id": 579,
+    "path": "/center-data/backend/lab/ssp-data/export-data",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，可选",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，可选",
+      "data_source": "数据来源（前端筛选项「数据来源」），可选值：0（全部，默认）、86（TME）、112（网易云）",
+      "business_director": "商务负责人用户 ID，可选；不传默认当前登录用户，传 0 表示全部（仅管理员生效）",
+      "tab_type": "导出维度页签，可选值：song（歌曲明细，默认）、album（专辑明细）、contract（合同明细）、business（商务负责人明细），决定导出 Excel 的列结构"
+    },
+    "changed": true,
+    "notes": "tab_type 由错误示例 core_song 修正为 song/album/contract/business，data_source 补枚举"
+  },
+  {
+    "id": 580,
+    "path": "/center-data/backend/lab/ssp-data/export-song-detail",
+    "param_desc": {
+      "tsid": "歌曲唯一标识 TSID，必填；按此拉取该歌曲的每日播放明细",
+      "data_source": "数据来源，必填：86（TME）、112（网易云）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填",
+      "song_info": "歌曲展示信息（如《歌名》- 艺人名），可选；仅写入导出 Excel 摘要",
+      "contract_cost": "合同成本（元），可选；仅写入导出 Excel 摘要",
+      "contract_track_num": "合同歌曲数量（首），可选；仅写入导出 Excel 摘要",
+      "play_count": "播放量，可选；仅写入导出 Excel 摘要",
+      "play_days": "有播放的天数，可选；仅写入导出 Excel 摘要"
+    },
+    "changed": true,
+    "notes": "song_info/cost/play 字段修正为 Excel 摘要语义，data_source 补 86/112 枚举"
+  },
+  {
+    "id": 575,
+    "path": "/center-data/backend/lab/ssp-data/to-manage/contract-detail-code",
+    "param_desc": {
+      "cont_code": "合同编号（版权授权协议编号），必填；返回该合同下关联的全部核心歌曲明细列表"
+    },
+    "changed": true,
+    "notes": "补充返回内容语义（合同下关联的歌曲明细）"
+  },
+  {
+    "id": 585,
+    "path": "/center-data/backend/lab/ssp-data/to-manage/import-template",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空"
+  },
+  {
+    "id": 576,
+    "path": "/center-data/backend/lab/ssp-data/to-manage/add-contract-relation",
+    "param_desc": {
+      "cert_no": "版权证书编号（即合同编号），必填；已存在则更新该合同信息，不存在则新增",
+      "cont_cost": "合同成本金额（元），必填",
+      "cont_song_cnt": "合同关联歌曲数量（首），必填",
+      "cp_remark": "CP（版权方）备注，必填，最多 20 字符",
+      "business_director": "商务负责人用户 ID，可选；不传默认当前登录用户，仅管理员可指定其他负责人"
+    },
+    "changed": true,
+    "notes": "键名由 camelCase（certNo 等）修正为实际请求体 snake_case（cert_no 等），补默认当前用户语义"
+  },
+  {
+    "id": 584,
+    "path": "/center-data/backend/lab/ssp-data/to-manage/upload",
+    "param_desc": {
+      "file": "待上传的批量导入文件，必填；支持 .xlsx/.xls/.csv，大小不超过 10MB，按导入模板列（版权证书编号、合同成本、合同歌曲数量、CP备注、商务负责人邮箱）批量导入核心歌曲合同数据"
+    },
+    "changed": true,
+    "notes": "补充文件格式、大小限制与模板列说明"
+  },
+  {
+    "id": 990,
+    "path": "/center-data/backend/lab/ssp/douyin/blacklist/list",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~500，默认 40",
+      "type": "规则类型筛选（前端筛选项「规则类型」），可选值：all（全部，默认）、1（按歌曲名）、2（按子版权 ID）"
+    },
+    "changed": true,
+    "notes": "补充 page_size 默认值 40"
+  },
+  {
+    "id": 991,
+    "path": "/center-data/backend/lab/ssp/douyin/blacklist/create",
+    "param_desc": {
+      "type": "黑名单规则类型，必填整数，可选值：1（按歌曲名屏蔽）、2（按子版权 ID 屏蔽）",
+      "keyword": "屏蔽规则关键词，必填字符串，最长 200 字符；type=1 时为待屏蔽的歌曲名关键词，type=2 时为待屏蔽的子版权 ID"
+    },
+    "changed": true,
+    "notes": "修正 keyword 含义（原「异常账号名或敏感词」有误），补充长度限制与类型联动语义"
+  },
+  {
+    "id": 992,
+    "path": "/center-data/backend/lab/ssp/douyin/blacklist/delete",
+    "param_desc": {
+      "id": "黑名单规则唯一标识ID，整数类型，必填，需为正整数，示例：1024"
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 989,
+    "path": "/center-data/backend/lab/ssp/douyin/chart/list",
+    "param_desc": {
+      "type": "榜单类型，必填，可选值：1day（昨日飙升榜）、7day（7日飙升榜）、30day（30日飙升榜）、latest（最新发行榜）、score（综合排行榜）",
+      "date": "榜单统计日期，格式 YYYY-MM-DD，可选；type=latest 时固定为当天，其余类型不传默认昨天",
+      "genre_id": "曲风分类 ID，正整数，可选；可选值可先调用 ssp/douyin/chart/options 接口获取曲风筛选项列表",
+      "sort": "排序方式，可选值：total（使用量优先，默认）、grow（飙升率优先）；仅 1day/7day/30day 飙升类榜单生效",
+      "min_previous_play": "前日使用量下限（含），非负整数，默认 1000；仅 type=1day 时用于筛选",
+      "min_period_play": "周期总使用量下限（含），非负整数，可选；仅 type=7day/30day 时用于筛选，默认 7day=5000、30day=10000",
+      "min_grow_rate": "飙升率门槛（倍数，需超过），非负数值，可选；仅飙升类榜单生效，默认 1day=9、7day=3、30day=2",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 20"
+    },
+    "changed": true,
+    "notes": "min_grow_rate 由「环比涨幅 0.5」修正为倍数语义并补各榜单默认值，sort 修正为使用量/飙升率优先，type 补中文榜单名，page_size 默认 20"
+  },
+  {
+    "id": 988,
+    "path": "/center-data/backend/lab/ssp/douyin/chart/options",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空"
+  },
+  {
+    "id": 615,
+    "path": "/center-data/backend/lab/track-library-evaluation/stats",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空"
+  },
+  {
+    "id": 616,
+    "path": "/center-data/backend/lab/track-library-evaluation/template",
+    "param_desc": {
+      "type": "评估模板类型，必填整数，可选值：4（指定歌曲评估，模板列：歌曲名/艺人名/专辑名/track_mid/发行时间）、5（曲库歌曲评估，模板列：歌曲名/艺人名/专辑名）、6（艺人歌曲评估，模板列：艺人名/artist_mid）、20（网易歌曲评估，模板列：歌曲名/艺人名/专辑名/netease_track_id/发行时间）"
+    },
+    "changed": true,
+    "notes": "补充各评估类型对应的模板列信息"
+  }
+]

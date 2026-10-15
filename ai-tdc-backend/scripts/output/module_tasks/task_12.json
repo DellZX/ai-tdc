@@ -1,0 +1,32 @@
+{
+ "module": "center-data/wechat",
+ "controllers": [
+  "WechatController.java"
+ ],
+ "tools": [
+  {
+   "id": 12379,
+   "tool_name": "tdc_get_center_data_wechat_articles",
+   "http_method": "GET",
+   "path": "/center-data/wechat/articles",
+   "description": "想了解某个微信公众号近期发了哪些文章、某个关键词在公众号里被谁提起、或某段时间音乐类公众号的发文表现如何时，用这个接口可按公众号、关键词和时间范围拉取文章列表，解决「这个号近30天都发了什么」「某艺人或歌曲关键词被哪些公众号写过」「近期音乐类公众号发文量与热度怎么走」等问题，支撑内容监测、选题拆解与传播趋势追踪。",
+   "param_desc": "{\"end_ts\": \"发文时间范围结束时间戳，整数，单位秒，示例：1706630400\", \"keyword\": \"在文章标题或正文中检索的关键词，字符串，示例：周杰伦\", \"page_num\": \"页码，整数，从1开始计数，示例：1\", \"start_ts\": \"发文时间范围起始时间戳，整数，单位秒，示例：1704038400\", \"page_size\": \"每页返回的文章条数，整数，示例：20\", \"account_id\": \"微信公众号唯一标识ID，字符串，示例：gh_1a2b3c4d5e6f\"}",
+   "match": {
+    "file": "WechatController.java",
+    "loc": "WechatController.java#L26"
+   }
+  },
+  {
+   "id": 12380,
+   "tool_name": "tdc_get_center_data_wechat_articles__article_id_",
+   "http_method": "GET",
+   "path": "/center-data/wechat/articles/{article_id}",
+   "description": "想看某篇微信公众号推文到底跑得怎么样时，只要给出文章 ID，就能调出这篇推文的标题、正文详情，以及阅读量、点赞数、在看数、转发等传播指标，用来做单篇推文效果复盘、爆款文章拆解、公众号内容选题对比和投放效果归因，帮内容运营和分析师快速判断哪类选题更容易起量。",
+   "param_desc": "{\"article_id\": \"微信公众号推文的唯一文章ID，字符串类型，必填路径参数，示例：1000001234\"}",
+   "match": {
+    "file": "WechatController.java",
+    "loc": "WechatController.java#L38"
+   }
+  }
+ ]
+}

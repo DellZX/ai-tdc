@@ -1,0 +1,212 @@
+[
+  {
+    "id": 801,
+    "path": "/center-data/backend/show-center/types",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，保持空对象"
+  },
+  {
+    "id": 802,
+    "path": "/center-data/backend/show-center/regions",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，保持空对象"
+  },
+  {
+    "id": 821,
+    "path": "/center-data/backend/show-center/provinces",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，保持空对象"
+  },
+  {
+    "id": 803,
+    "path": "/center-data/backend/show-center/activities",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，取值 1~10000，默认 1",
+      "page_size": "每页条数，整数，取值 1~100，默认 40",
+      "name": "演出名称关键词，模糊匹配，最长 200 字符，可选，示例：音乐节",
+      "site_name": "场地名称关键词（前端筛选项「场地名称」），最长 200 字符，可选，示例：上海站",
+      "host_name": "主办方名称关键词，最长 200 字符，可选，示例：某某文化传媒",
+      "type_id": "演出类型 ID（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择",
+      "status_ids": "演出购买状态 ID，可多选，最多 7 个：1（预约）、2（候补）、3（售罄）、4（不可购买）、5（可购买）、6（下架）、7（取消）；不传则不限状态",
+      "province_code": "省份行政区划编码，最长 20 字符，可选；合法值先调 GET /center-data/backend/show-center/provinces 获取，示例：310000（上海）",
+      "city_code": "城市行政区划编码，最长 20 字符，可选，通常与 province_code 配合使用，示例：310100",
+      "match_type": "秀动与大麦的比对状态（前端筛选项「比对状态」）：1（秀动独有）、2（大麦独有）、3（共有（秀动推送））、4（共有（大麦自行上架））；不传则不限",
+      "exclusive": "秀动独家类型，字符串数组，最多 2 个：contract（合约独家）、site（场地独家）；不传则不限",
+      "time_type": "时间筛选维度：none（不按时间筛选，默认）、session（按场次时间）、sell（按开售时间）；选 session 或 sell 时 start_date/end_date 才生效",
+      "start_date": "筛选起始日期，格式 yyyy-MM-dd；仅在 time_type 为 session 或 sell 时生效，须与 end_date 成对出现，且不得晚于 end_date",
+      "end_date": "筛选结束日期，格式 yyyy-MM-dd；仅在 time_type 为 session 或 sell 时生效，结束边界为该日期零点，须与 start_date 成对出现",
+      "sort_type": "排序字段：1（演出时间，默认）、2（入库时间）、3（想看数）、4（开售时间）",
+      "sort_order": "排序方向，仅支持 desc（降序，默认）；传其他值（如 asc）会报错"
+    },
+    "changed": true,
+    "notes": "修正 time_type（none/session/sell）、sort_order（仅支持 desc）、exclusive（contract/site）三个错误枚举，补 status_ids/match_type 全量枚举含义、分页默认值与字典参数来源"
+  },
+  {
+    "id": 804,
+    "path": "/center-data/backend/show-center/activities/export",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，取值 1~10000，默认 1",
+      "page_size": "每页条数，整数，取值 1~100，默认 40",
+      "name": "演出名称关键词，模糊匹配，最长 200 字符，可选，示例：周杰伦",
+      "site_name": "场地名称关键词（前端筛选项「场地名称」），最长 200 字符，可选，示例：上海站",
+      "host_name": "主办方名称关键词，最长 200 字符，可选，示例：某某文化传媒",
+      "type_id": "演出类型 ID（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择",
+      "status_ids": "演出购买状态 ID，可多选，最多 7 个：1（预约）、2（候补）、3（售罄）、4（不可购买）、5（可购买）、6（下架）、7（取消）；不传则不限状态",
+      "province_code": "省份行政区划编码，最长 20 字符，可选；合法值先调 GET /center-data/backend/show-center/provinces 获取，示例：310000（上海）",
+      "city_code": "城市行政区划编码，最长 20 字符，可选，通常与 province_code 配合使用，示例：310100",
+      "match_type": "秀动与大麦的比对状态（前端筛选项「比对状态」）：1（秀动独有）、2（大麦独有）、3（共有（秀动推送））、4（共有（大麦自行上架））；不传则不限",
+      "exclusive": "秀动独家类型，字符串数组，最多 2 个：contract（合约独家）、site（场地独家）；不传则不限",
+      "time_type": "时间筛选维度：none（不按时间筛选，默认）、session（按场次时间）、sell（按开售时间）；选 session 或 sell 时 start_date/end_date 才生效",
+      "start_date": "筛选起始日期，格式 yyyy-MM-dd；仅在 time_type 为 session 或 sell 时生效，须与 end_date 成对出现，且不得晚于 end_date",
+      "end_date": "筛选结束日期，格式 yyyy-MM-dd；仅在 time_type 为 session 或 sell 时生效，结束边界为该日期零点，须与 start_date 成对出现",
+      "sort_type": "排序字段：1（演出时间，默认）、2（入库时间）、3（想看数）、4（开售时间）",
+      "sort_order": "排序方向，仅支持 desc（降序，默认）；传其他值（如 asc）会报错"
+    },
+    "changed": true,
+    "notes": "与 /activities 同口径修正：time_type/sort_order/exclusive 枚举错误，补 status_ids/match_type 含义、分页默认值与字典来源"
+  },
+  {
+    "id": 805,
+    "path": "/center-data/backend/show-center/detail",
+    "param_desc": {
+      "id": "演出 ID，最长 80 字符；单独使用时须为演出中心活动主键（纯数字）；与 platform_id 搭配时为该平台的第三方演出 ID（third_id），示例：1234567890",
+      "platform_id": "平台 ID，正整数，可选，与 id 搭配使用（与 plat_id 同为 Plat 枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库「平台ID对照表」",
+      "merge_id": "演出合并 ID（跨平台归并分组主键），正整数，示例：10086；与 id/platform_id 三选一，传 merge_id 可直接定位归并后的同一场演出"
+    },
+    "changed": true,
+    "notes": "补充 id 与 platform_id 搭配时的第三方 ID 语义及三个定位参数三选一关系"
+  },
+  {
+    "id": 806,
+    "path": "/center-data/backend/show-center/platforms",
+    "param_desc": {
+      "merge_id": "演出主体合并 ID，必填，正整数，用于唯一定位一场跨平台归并的演出；取自演出列表/详情返回的 id 字段，示例：100234"
+    },
+    "changed": true,
+    "notes": "补充 merge_id 取值来源（演出列表/详情的 id 字段）"
+  },
+  {
+    "id": 807,
+    "path": "/center-data/backend/show-center/platform-lookup",
+    "param_desc": {
+      "platform_id": "平台 ID，必填，正整数（与 plat_id 同为 Plat 枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库「平台ID对照表」",
+      "third_id": "第三方平台侧的演出 ID，必填，最长 80 字符，示例：12345678，用于定位外部渠道（如秀动、大麦）的具体演出"
+    },
+    "changed": true,
+    "notes": "补充 platform_id 必填性"
+  },
+  {
+    "id": 808,
+    "path": "/center-data/backend/show-center/artists",
+    "param_desc": {
+      "merge_id": "演出合并 ID，必填，正整数，用于定位唯一演出场次；取自演出列表/详情返回的 id 字段；返回该演出下秀动平台的参演艺人与嘉宾，示例：123456"
+    },
+    "changed": true,
+    "notes": "补充 merge_id 取值来源与返回范围（秀动平台艺人/嘉宾）"
+  },
+  {
+    "id": 809,
+    "path": "/center-data/backend/show-center/want-trend",
+    "param_desc": {
+      "activity_id": "演出活动 ID，必填，正整数，为演出中心活动主键（取自演出列表/详情返回的 id 字段）；返回该秀动演出的想看人数时间趋势，示例：1024567"
+    },
+    "changed": true,
+    "notes": "补充 activity_id 的取值来源"
+  },
+  {
+    "id": 810,
+    "path": "/center-data/backend/show-center/match-summary",
+    "param_desc": {
+      "type_id": "演出类型 ID，必填，正整数（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择"
+    },
+    "changed": true,
+    "notes": "补充 type_id 必填性"
+  },
+  {
+    "id": 811,
+    "path": "/center-data/backend/show-center/match-trend",
+    "param_desc": {
+      "type_id": "演出类型 ID，必填，正整数（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择"
+    },
+    "changed": true,
+    "notes": "补充 type_id 必填性"
+  },
+  {
+    "id": 812,
+    "path": "/center-data/backend/show-center/activity-link",
+    "param_desc": {
+      "merge_id": "目标演出合并 ID，必填，正整数（演出中心跨平台归并主键，取自演出列表/详情返回的 id 字段）；指定演出将归并到该主体下，示例：10245",
+      "activity_id": "待关联的秀动演出活动 ID，必填，正整数（演出中心活动主键，须为秀动平台记录，可通过演出平台列表中 platform_id=4 记录的 id 获取）；仅允许关联秀动演出，示例：8801"
+    },
+    "changed": true,
+    "notes": "修正重大错误：activity_id 原误写为「营销活动 ID」，实为秀动演出活动 ID；补两参数取值来源与平台限制"
+  },
+  {
+    "id": 813,
+    "path": "/center-data/backend/show-center/activity-type",
+    "param_desc": {
+      "activity_id": "待改类型的大麦演出活动 ID，必填，正整数（演出中心活动主键，须为大麦平台记录）；仅允许调整大麦演出的类型，示例：100234",
+      "type_id": "目标演出类型 ID，必填，正整数（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择"
+    },
+    "changed": true,
+    "notes": "补充 activity_id 仅限大麦演出的限制与必填性"
+  },
+  {
+    "id": 814,
+    "path": "/center-data/backend/show-center/concert-artists",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd；按大麦演唱会的入库时间过滤，须与 end_date 成对出现；不传时默认最近 7 天",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd；按入库时间过滤，须与 start_date 成对出现；不传时默认今天",
+      "page_num": "页码，整数，从 1 开始，取值 1~10000，默认 1",
+      "page_size": "每页条数，整数，取值 1~100，默认 40",
+      "sort_order": "排序方向：asc（升序）、desc（降序，默认）；按艺人大麦演唱会场次总数排序，不支持自定义排序字段"
+    },
+    "changed": true,
+    "notes": "补充分页默认值、起止日期须成对且默认最近 7 天、排序字段为场次总数"
+  },
+  {
+    "id": 815,
+    "path": "/center-data/backend/show-center/concert-region",
+    "param_desc": {
+      "region": "大区名称，必填，最长 40 字符；合法值先调 GET /center-data/backend/show-center/regions 获取（如华东、华南等大区名，非城市名）",
+      "want_type": "想看数条件：all（不限想看数，默认）、min-20000（想看数 ≥ 20000）、avg-10000（日均想看数 ≥ 10000）",
+      "start_date": "统计起始日期，格式 yyyy-MM-dd；按大麦演唱会的上架日期（入库时间）过滤，须与 end_date 成对出现；不传时默认最近 7 天",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd；按上架日期过滤，须与 start_date 成对出现；不传时默认今天",
+      "page_num": "页码，整数，从 1 开始，取值 1~10000，默认 1",
+      "page_size": "每页条数，整数，取值 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "修正 region 为大区名（原示例误写城市），补 want_type 全量枚举、日期默认最近 7 天与成对必填"
+  },
+  {
+    "id": 816,
+    "path": "/center-data/backend/show-center/concert-associations",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd；按大麦演出的入库时间过滤，须与 end_date 成对出现；不传时默认最近 7 天",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd；按入库时间过滤，须与 start_date 成对出现；不传时默认今天",
+      "page_num": "页码，整数，从 1 开始，取值 1~10000，默认 1",
+      "page_size": "每页条数，整数，取值 1~100，默认 40",
+      "has_artist": "是否只看已关联艺人阵容的演出，布尔值，默认 true（只看已关联艺人阵容）；false 为不限制（返回全部，含未关联艺人阵容的演出）",
+      "sort_order": "排序方向：asc（升序）、desc（降序，默认）；按入库时间排序，不支持自定义排序字段"
+    },
+    "changed": true,
+    "notes": "修正 has_artist=false 语义（原误写「只看未关联」，实为不限制），补默认 true、分页默认值、日期成对必填"
+  },
+  {
+    "id": 817,
+    "path": "/center-data/backend/show-center/concert-associations/export",
+    "param_desc": {
+      "start_date": "导出数据的起始日期，格式 yyyy-MM-dd；按大麦演出的入库时间过滤，须与 end_date 成对出现；不传时默认最近 7 天",
+      "end_date": "导出数据的结束日期，格式 yyyy-MM-dd；按入库时间过滤，须与 start_date 成对出现；不传时默认今天",
+      "page_num": "页码，整数，从 1 开始，取值 1~10000，默认 1",
+      "page_size": "每页条数，整数，取值 1~100，默认 40",
+      "has_artist": "是否只导出已关联艺人阵容的演出，布尔值，默认 true（只看已关联艺人阵容）；false 为不限制（含未关联艺人阵容的演出）",
+      "sort_order": "排序方向：asc（升序）、desc（降序，默认）；按入库时间排序，不支持自定义排序字段"
+    },
+    "changed": true,
+    "notes": "同 816 修正 has_artist=false 语义与分页/日期默认值"
+  }
+]

@@ -1,0 +1,118 @@
+{
+ "module": "sentiment",
+ "controllers": [
+  "SentimentDeptController.java",
+  "SentimentKeywordController.java",
+  "SentimentNoteController.java"
+ ],
+ "tools": [
+  {
+   "id": 873,
+   "tool_name": "tdc_get_center_data_backend_sentiment_dept_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/sentiment/dept/list",
+   "description": "获取舆情监控体系下已接入的部门清单，用于按部门维度定位舆情归属、配置舆情看板或筛选部门级舆情动态。当分析师想了解舆情监测覆盖了哪些部门、某个部门有没有纳入舆情监测范围、或需要拿到部门列表做后续按部门聚合分析时，可调用此接口，快速拿到标准化的部门名称与标识，避免手工维护部门对照表。",
+   "param_desc": "{}",
+   "match": {
+    "file": "SentimentDeptController.java",
+    "loc": "backend\\SentimentDeptController.java#L27"
+   }
+  },
+  {
+   "id": 875,
+   "tool_name": "tdc_post_center_data_backend_sentiment_dept_delete",
+   "http_method": "POST",
+   "path": "/center-data/backend/sentiment/dept/delete",
+   "description": "当舆情监控里的部门配置需要清理时，用它删除指定的舆情部门记录。数据分析师在做舆情看板维护、组织架构调整或部门合并后，常需要把失效的舆情部门从系统中移除，避免旧部门继续出现在舆情声量、情感倾向等统计维度里影响口径。调用前请确认该部门下已无在用的舆情监测任务与账号绑定。",
+   "param_desc": "{\"id\": \"舆情部门ID，整数类型，必须为正数，必填，取值示例：1001\"}",
+   "match": {
+    "file": "SentimentDeptController.java",
+    "loc": "backend\\SentimentDeptController.java#L37"
+   }
+  },
+  {
+   "id": 874,
+   "tool_name": "tdc_post_center_data_backend_sentiment_dept_save",
+   "http_method": "POST",
+   "path": "/center-data/backend/sentiment/dept/save",
+   "description": "用于在舆情监控体系中新增或更新舆情部门信息，将部门名称与飞书群聊 ID 绑定，解决舆情预警消息按部门精准推送、责任归属划分的问题。当分析师需要配置舆情监控的部门组织架构、维护部门与飞书告警群的对应关系时调用。",
+   "param_desc": "{\"id\": \"舆情部门主键 ID，整数，传值时表示更新已有部门，不传则新增，示例：1024\", \"deptName\": \"舆情部门名称，字符串，必填，最长 50 个字符，示例：市场部\", \"feishuChatId\": \"部门绑定的飞书群聊 ID，字符串，必填，最长 100 个字符，示例：oc_9f8a7b6c5d4e3f2a1b0c\"}",
+   "match": {
+    "file": "SentimentDeptController.java",
+    "loc": "backend\\SentimentDeptController.java#L32"
+   }
+  },
+  {
+   "id": 872,
+   "tool_name": "tdc_get_center_data_backend_sentiment_keyword_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/sentiment/keyword/detail",
+   "description": "当你想下钻查看某首歌曲或某位艺人的舆情热度到底由哪些关键词在发酵、讨论量级多大、情感倾向如何时，可调用本接口获取指定舆情关键词的详情信息，帮助定位口碑风险点、追踪负面舆情来源并捕捉营销机会。",
+   "param_desc": "{\"id\": \"舆情关键词唯一标识，整数，正数，取值示例：1001\"}",
+   "match": {
+    "file": "SentimentKeywordController.java",
+    "loc": "backend\\SentimentKeywordController.java#L67"
+   }
+  },
+  {
+   "id": 869,
+   "tool_name": "tdc_get_center_data_backend_sentiment_keyword_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/sentiment/keyword/list",
+   "description": "查询舆情监控关键词列表，用于梳理当前已配置的舆情监测词、情感倾向词与热词追踪口径。分析师可按关键词名称模糊搜索，并按所属范围、启用状态、创建人和创建时间区间筛选，分页拉取全量词表，常用于核对关键词库是否覆盖品牌/艺人/竞品，排查遗漏词或失效词，为舆情趋势分析和负面预警配置提供基础清单。",
+   "param_desc": "{\"scope\": \"关键词所属范围/业务场景，字符串，示例：brand 或 artist\", \"status\": \"关键词启用状态，整数，示例：1（启用）或0（停用）\", \"creator\": \"创建人，字符串，最长100字符，示例：zhangsan\", \"keyword\": \"关键词名称，按名称模糊检索，字符串，最长50字符，示例：演唱会\", \"end_date\": \"创建时间结束日期，格式yyyy-MM-dd，示例：2024-03-31\", \"page_num\": \"页码，整数，从1开始，示例：1\", \"page_size\": \"每页条数，整数，范围1-500，示例：100\", \"start_date\": \"创建时间起始日期，格式yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "SentimentKeywordController.java",
+    "loc": "backend\\SentimentKeywordController.java#L40"
+   }
+  },
+  {
+   "id": 870,
+   "tool_name": "tdc_post_center_data_backend_sentiment_keyword_save",
+   "http_method": "POST",
+   "path": "/center-data/backend/sentiment/keyword/save",
+   "description": "帮运营或分析师把新增的舆情监测关键词写入配置，一次保存关键词文本、生效平台、绑定对象与执行计划，解决舆情词条维护、多平台同步生效、定时监测方案落地的问题，常用于品牌口碑监测、艺人舆情预警和活动关键词上新。",
+   "param_desc": "{\"id\": \"舆情关键词记录ID，integer整数，更新已有词条时传入，取值示例：1024\", \"plans\": \"关键词关联的监测计划列表，array[object]对象数组，必填，定义采集周期与执行规则，取值示例：[{\\\"planId\\\":\\\"daily\\\"}]\", \"keyword\": \"舆情监测关键词文本，string字符串，必填，长度不超过50个字符，取值示例：演唱会退票\", \"platIds\": \"关键词生效的平台ID列表，array[integer]整数数组，必填，取值示例：[1,2,3]\", \"bindings\": \"关键词绑定的监测对象列表，array[object]对象数组，必填，如绑定艺人、品牌等实体，取值示例：[{\\\"type\\\":\\\"artist\\\",\\\"id\\\":88}]\"}",
+   "match": {
+    "file": "SentimentKeywordController.java",
+    "loc": "backend\\SentimentKeywordController.java#L57"
+   }
+  },
+  {
+   "id": 871,
+   "tool_name": "tdc_post_center_data_backend_sentiment_keyword_status",
+   "http_method": "POST",
+   "path": "/center-data/backend/sentiment/keyword/status",
+   "description": "当舆情监控关键词需要临时启用或停用时，用这个接口按关键词 ID 更新其生效状态。例如某关键词误命中、带来大量无关舆情，分析师可先关闭该关键词开关，避免脏数据污染榜单与传播分析结果；确认无误后再重新开启恢复监控。适用于抖音、TME 等平台舆情关键词名单的日常启停维护。",
+   "param_desc": "{\"id\": \"舆情关键词的唯一标识 ID，整数类型，必填，需为正数，取值示例：1024\", \"isActive\": \"关键词是否生效的开关状态，整数类型，必填，1 表示启用生效，0 表示停用失效，取值示例：1\"}",
+   "match": {
+    "file": "SentimentKeywordController.java",
+    "loc": "backend\\SentimentKeywordController.java#L62"
+   }
+  },
+  {
+   "id": 994,
+   "tool_name": "tdc_get_center_data_backend_sentiment_note_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/sentiment/note/list",
+   "description": "当你想翻页查看抖音、小红书等平台的舆情笔记明细时用这个接口：可按平台、情感倾向、关键词组合筛选，分页返回笔记标题、作者、发布时间、互动量与情感标签等字段，帮助分析师抽样核查舆情走势、定位负面内容出处、复盘某首歌或某场演出的口碑发酵过程。适合做舆情监控看板与传播素材溯源。",
+   "param_desc": "{\"search\": \"模糊检索词，字符串，对笔记标题或正文做全文匹配，取值示例：\\\"演唱会\\\"\", \"keywords\": \"内容关键词列表，字符串数组，用于按笔记文本中的关键词过滤，取值示例：[\\\"新歌\\\",\\\"翻唱\\\"]\", \"page_num\": \"页码，整数，从1开始的正整数，取值示例：1\", \"platform\": \"平台标识，字符串，指定要拉取哪个平台的舆情笔记，取值示例：douyin\", \"page_size\": \"每页返回条数，整数，最小1、最大100，取值示例：20\", \"sentiments\": \"情感倾向列表，字符串数组，用于按正负面等情感标签筛选，取值示例：[\\\"negative\\\",\\\"neutral\\\"]\"}",
+   "match": {
+    "file": "SentimentNoteController.java",
+    "loc": "backend\\SentimentNoteController.java#L24"
+   }
+  },
+  {
+   "id": 993,
+   "tool_name": "tdc_get_center_data_backend_sentiment_note_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/sentiment/note/options",
+   "description": "做舆情笔记投放复盘或口碑分析时，先调用该工具拿到舆情笔记的可筛选维度与可选值，如平台、笔记类型、情感倾向、时间范围、关联品牌与达人等，帮助分析师确定后续拉取笔记明细的过滤条件，避免字段口径不一致导致取数偏差。",
+   "param_desc": "{}",
+   "match": {
+    "file": "SentimentNoteController.java",
+    "loc": "backend\\SentimentNoteController.java#L35"
+   }
+  }
+ ]
+}

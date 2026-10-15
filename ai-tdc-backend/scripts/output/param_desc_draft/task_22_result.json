@@ -1,0 +1,370 @@
+[
+  {
+    "id": 931,
+    "path": "/center-data/backend/lab-dmh-data/dmh-track/list",
+    "param_desc": {
+      "track_name": "歌曲名称，取 DMH 曲库标准曲名做精确匹配（须与库内名称完全一致，不支持模糊搜索），最长100字符，示例：晴天；曲名/艺人名/专辑名/ISRC/UPC 五个搜索条件至少传一个，全空会报错",
+      "artist_name": "艺人名称，取 DMH 曲库标准艺人名做精确匹配（须完全一致，不支持模糊搜索），最长100字符，示例：周杰伦；曲名/艺人名/专辑名/ISRC/UPC 五个搜索条件至少传一个",
+      "album_name": "专辑名称，取 DMH 曲库标准专辑名做精确匹配（须完全一致，不支持模糊搜索），最长100字符，示例：叶惠美；曲名/艺人名/专辑名/ISRC/UPC 五个搜索条件至少传一个",
+      "isrc": "国际标准录音编码 ISRC，按编码反查 DMH 版权库中的归属歌曲，最长50字符，示例：CNA010300001；曲名/艺人名/专辑名/ISRC/UPC 五个搜索条件至少传一个",
+      "upc": "国际标准音像制品编码 UPC，按专辑编码反查旗下全部歌曲，最长50字符，示例：0093624900000；曲名/艺人名/专辑名/ISRC/UPC 五个搜索条件至少传一个",
+      "has_distribution": "是否仅看已有分发记录的歌曲：可选值 true（仅看已分发到至少一个渠道的歌曲）；false 与不传等价，均不做分发状态过滤",
+      "sp_id": "分发渠道 ID，限定只返回该渠道的分发记录（注意是歌曲趋势工作台渠道 ID，勿与 plat_id 混用），常用值：86(TME)、112(网易云音乐)、508(汽水音乐)、149(抖音)、98(Spotify)、102(YouTube)、132(咪咕音乐)、75(AppleMusic)、71(千千音乐)、141(喜马拉雅)、341(华为音乐)，不传则返回全渠道分发记录"
+    },
+    "changed": true,
+    "notes": "补充曲名/艺人/专辑为精确匹配的语义与五条件不可全空约束，明确 has_distribution=false 等价不过滤"
+  },
+  {
+    "id": 564,
+    "path": "/center-data/backend/lab-dmh-data/netease/album-fuzzy-name",
+    "param_desc": {
+      "name": "专辑名称关键词，对网易侧收录的专辑名做模糊匹配（完全相等的最优先、前缀匹配次之），返回最多20条专辑名候选，必填，示例：叶惠美、范特西"
+    },
+    "changed": true,
+    "notes": "修正示例（原示例\"晴天\"为歌名非专辑名），补充匹配优先级与20条上限"
+  },
+  {
+    "id": 565,
+    "path": "/center-data/backend/lab-dmh-data/netease/artist-fuzzy-name",
+    "param_desc": {
+      "name": "要模糊匹配的艺人名称关键词，字符串，支持全称、简称或英文名，如「周杰伦」「Jay」，必填"
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 569,
+    "path": "/center-data/backend/lab-dmh-data/netease/check-tsid",
+    "param_desc": {
+      "tsid": "DMH 曲库曲目唯一码（比对页中的\"DMH唯一码\"），必填；校验该唯一码在 DMH 版权库中是否存在且状态有效，返回 true 才可用于后续比对更新操作，示例：6a1b2c3d4e5f6a7b8c9d0e1f"
+    },
+    "changed": true,
+    "notes": "纠正参数含义：校验对象是 DMH 侧唯一码，并非网易侧曲目标识"
+  },
+  {
+    "id": 562,
+    "path": "/center-data/backend/lab-dmh-data/netease/export-track-data",
+    "param_desc": {
+      "start_date": "比对数据起始日期，格式 yyyy-MM-dd，必填（日期条件不可省略），与 end_date 构成闭区间（含起止两日），前端默认为前天，示例：2024-01-01",
+      "end_date": "比对数据结束日期，格式 yyyy-MM-dd，必填，含当日，前端默认为前天，示例：2024-01-31",
+      "track_name": "曲目名称，模糊匹配，示例：晴天",
+      "album_name": "专辑名称，模糊匹配，示例：叶惠美",
+      "artist_name": "艺人名称，模糊匹配，示例：周杰伦",
+      "isrc": "国际标准录音编码 ISRC，模糊匹配，示例：CN-A01-24-00001",
+      "upc": "专辑国际标准编码 UPC，模糊匹配，示例：0196588012345",
+      "netease_track_id": "网易云音乐歌曲 ID，精确匹配（需完整 ID），示例：1901371647",
+      "dmh_code": "DMH 曲目唯一码，模糊匹配，示例：DMH00012345",
+      "is_only_wy_id": "网易歌曲 ID 匹配筛选（前端\"网易ID匹配\"下拉），可选值：2(不限，默认)、1(仅有网易歌曲ID)、0(仅无网易歌曲ID)",
+      "is_only_dmh_code": "DMH 唯一码匹配筛选（前端\"唯一码匹配\"下拉），可选值：2(不限，默认)、1(仅有唯一码)、0(仅无唯一码)",
+      "is_summary": "导出口径（前端\"展示方式\"下拉），可选值：0(按单日单歌曲明细，默认)、1(按歌曲汇总，播放量为区间求和)",
+      "cp_id": "版权方（CP/子系统）ID，取值来源：lab-dmh-data/tme/cp-list 接口，0 或不传表示全部，示例：1001",
+      "sub_cp_id": "子版权方（子CP）ID，取值来源：lab-dmh-data/tme/sub-cp-list 接口；传入时必须同时传 cp_id，否则报错，示例：100012",
+      "track_own": "曲目版权归属类型（前端\"类型\"下拉），可选值：1(自有)、2(共享)、0(代理)，取值以 lab-dmh-data/tme/track-own-list 返回为准，示例：1"
+    },
+    "changed": true,
+    "notes": "补齐 is_only_* 的 2=不限、is_summary/track_own 枚举与默认值，标注日期必填与 sub_cp_id 依赖 cp_id"
+  },
+  {
+    "id": 566,
+    "path": "/center-data/backend/lab-dmh-data/netease/isrc-fuzzy",
+    "param_desc": {
+      "name": "ISRC 编码检索关键词，对网易侧收录的 ISRC 编码本身做模糊匹配（完全相等优先、前缀次之），传入 ISRC 或其片段而非歌名，返回最多20条 ISRC 候选，必填，示例：CNA010300001 或其片段 A0103"
+    },
+    "changed": true,
+    "notes": "纠正匹配对象：SQL 对 ISRC 编码列模糊匹配，原描述\"按歌名搜索\"与实现不符"
+  },
+  {
+    "id": 561,
+    "path": "/center-data/backend/lab-dmh-data/netease/track-data",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，必填（不传会报错），示例：1",
+      "page_size": "每页条数，整数，必填（不传会报错），前端常用 40/100/200，示例：40",
+      "start_date": "比对数据起始日期，格式 yyyy-MM-dd，必填（日期条件不可省略），与 end_date 构成闭区间（含起止两日），前端默认为前天，示例：2024-01-01",
+      "end_date": "比对数据结束日期，格式 yyyy-MM-dd，必填，含当日，前端默认为前天，示例：2024-01-31",
+      "track_name": "曲目名称，模糊匹配，示例：晴天",
+      "album_name": "专辑名称，模糊匹配，示例：叶惠美",
+      "artist_name": "艺人名称，模糊匹配，示例：周杰伦",
+      "isrc": "国际标准录音编码 ISRC，模糊匹配，示例：CNA012400001",
+      "upc": "专辑国际标准编码 UPC，模糊匹配，示例：0196588012345",
+      "netease_track_id": "网易云音乐歌曲 ID，精确匹配（需完整 ID），示例：1901371647",
+      "dmh_code": "DMH 曲目唯一码，模糊匹配，示例：DMH00012345",
+      "is_only_wy_id": "网易歌曲 ID 匹配筛选（前端\"网易ID匹配\"下拉），可选值：2(不限，默认)、1(仅有网易歌曲ID)、0(仅无网易歌曲ID)",
+      "is_only_dmh_code": "DMH 唯一码匹配筛选（前端\"唯一码匹配\"下拉），可选值：2(不限，默认)、1(仅有唯一码)、0(仅无唯一码)",
+      "is_summary": "展示口径（前端\"展示方式\"下拉），可选值：0(按单日单歌曲明细，默认)、1(按歌曲汇总，播放量为区间求和)",
+      "cp_id": "版权方（CP/子系统）ID，取值来源：lab-dmh-data/tme/cp-list 接口，0 或不传表示全部，示例：1001",
+      "sub_cp_id": "子版权方（子CP）ID，取值来源：lab-dmh-data/tme/sub-cp-list 接口；传入时必须同时传 cp_id，否则报错，示例：100012",
+      "track_own": "曲目版权归属类型（前端\"类型\"下拉），可选值：1(自有)、2(共享)、0(代理)，取值以 lab-dmh-data/tme/track-own-list 返回为准，示例：1",
+      "sort_fields": "排序字段，多个用逗号分隔，可选值：playCount(播放量)、trackName(歌曲名)、date(日期)；注意 date 会被内部替换为 dateRange，不要直接传 dateRange",
+      "sort_orders": "排序方向，与 sort_fields 一一对应，多个用逗号分隔，可选值：asc(升序)、desc(降序)，示例：asc,desc"
+    },
+    "changed": true,
+    "notes": "补齐 is_only_* 的 2=不限、is_summary/track_own 枚举与默认值，page_num/page_size/日期标注必填，sub_cp_id 依赖 cp_id"
+  },
+  {
+    "id": 563,
+    "path": "/center-data/backend/lab-dmh-data/netease/track-fuzzy-name",
+    "param_desc": {
+      "name": "曲目名称关键词，字符串，支持模糊匹配，可只输入歌名片段或别名，示例：晴天"
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 567,
+    "path": "/center-data/backend/lab-dmh-data/netease/upc-fuzzy",
+    "param_desc": {
+      "name": "UPC 编码检索关键词，对网易侧收录的 UPC 编码本身做模糊匹配（完全相等优先、前缀次之），传入 UPC 或其片段而非歌名/专辑名，返回最多20条 UPC 候选，必填，示例：0093624900000 或其片段 00936"
+    },
+    "changed": true,
+    "notes": "纠正匹配对象：SQL 对 UPC 编码列模糊匹配，原描述\"按歌名/专辑名搜索\"与实现不符"
+  },
+  {
+    "id": 568,
+    "path": "/center-data/backend/lab-dmh-data/netease/update-track-data",
+    "param_desc": {
+      "third_id": "更新后的网易云音乐歌曲 ID（新映射关系的平台侧 ID），必填，示例：1901371647",
+      "tsid": "更新后的 DMH 曲库曲目唯一码（新映射关系的 DMH 侧唯一码，即\"DMH唯一码\"），必填，可先用 netease/check-tsid 接口校验有效性，示例：6a1b2c3d4e5f6a7b8c9d0e1f",
+      "old_third_id": "被替换的旧网易歌曲 ID，与 old_tsid 构成旧映射，旧映射会被移入黑名单，示例：186016",
+      "old_tsid": "被替换的旧 DMH 唯一码，多个唯一码可用 / 分隔，示例：6a1b2c3d4e5f6a7b8c9d0e1f",
+      "date_range": "本次更新作用的数据日期范围，必填，格式 yyyy-MM-dd~yyyy-MM-dd（区间），单日更新可只传一个日期 yyyy-MM-dd，示例：2024-01-01~2024-01-31",
+      "track_name": "更新后的曲目名称，同步回写网易播放量明细表，示例：晴天",
+      "album_name": "更新后的专辑名称，同步回写网易播放量明细表，示例：叶惠美",
+      "artist_name": "更新后的艺人名称，同步回写网易播放量明细表，示例：周杰伦",
+      "isrc": "更新后的国际标准录音编码 ISRC，示例：TWK970300101",
+      "upc": "更新后的专辑产品编码 UPC，示例：0194397924412"
+    },
+    "changed": true,
+    "notes": "明确新旧映射语义（旧映射移入黑名单）、date_range 必填与~分隔格式、tsid 为 DMH 侧唯一码"
+  },
+  {
+    "id": 876,
+    "path": "/center-data/backend/lab-dmh-data/qishui/album-fuzzy-name",
+    "param_desc": {
+      "name": "专辑名称关键词，对汽水音乐收录的专辑名做模糊匹配（完全相等的最优先、前缀匹配次之），返回最多20条专辑名候选，必填，示例：叶惠美、范特西"
+    },
+    "changed": true,
+    "notes": "修正示例（原示例\"夜曲\"为歌名非专辑名），补充匹配优先级与20条上限"
+  },
+  {
+    "id": 825,
+    "path": "/center-data/backend/lab-dmh-data/qishui/artist-fuzzy-name",
+    "param_desc": {
+      "name": "艺人名称关键词，字符串类型，支持模糊匹配，可传完整姓名或部分文字，如\"周杰伦\"、\"Jay\"、\"五月天\""
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 823,
+    "path": "/center-data/backend/lab-dmh-data/qishui/export-track-data",
+    "param_desc": {
+      "start_date": "比对数据起始日期，格式 yyyy-MM-dd，必填（日期条件不可省略），与 end_date 构成闭区间（含起止两日），前端默认为前天，示例：2024-01-01",
+      "end_date": "比对数据结束日期，格式 yyyy-MM-dd，必填，含当日，前端默认为前天，示例：2024-01-31",
+      "track_name": "曲目名称，模糊匹配，最长100字符，示例：晴天",
+      "artist_name": "艺人名称，模糊匹配（任一艺人名命中即可），最长100字符，示例：周杰伦",
+      "album_name": "专辑名称，模糊匹配，最长100字符，示例：叶惠美",
+      "dmh_code": "DMH 曲目唯一码，精确匹配（需完整唯一码），最长100字符，示例：DMH123456",
+      "qishui_track_id": "汽水音乐曲目 ID，精确匹配（需完整 ID），最长100字符，示例：7123456789",
+      "is_only_qishui_id": "汽水曲目 ID 匹配筛选，可选值：2(不限，默认)、1(仅有汽水曲目ID)、0(仅无汽水曲目ID)",
+      "is_only_dmh_code": "DMH 唯一码匹配筛选，可选值：2(不限，默认)、1(仅有唯一码)、0(仅无唯一码)",
+      "is_summary": "导出口径，可选值：0(按单日单歌曲明细，默认)、1(按歌曲汇总，播放量为区间求和)",
+      "cp_id": "版权方（CP）ID，取值来源：lab-dmh-data/tme/cp-list 接口，0 或不传表示全部，示例：1001",
+      "sub_cp_id": "子版权方（子CP）ID，取值来源：lab-dmh-data/tme/sub-cp-list 接口；传入时必须同时传 cp_id，否则报错，示例：2001",
+      "track_own": "曲目版权归属类型，可选值：1(自有)、2(共享)、0(代理)，取值以 lab-dmh-data/tme/track-own-list 返回为准，示例：1"
+    },
+    "changed": true,
+    "notes": "补齐 is_only_* 的 2=不限、is_summary/track_own 枚举，dmh_code 标注精确匹配，日期必填与 sub_cp_id 依赖 cp_id"
+  },
+  {
+    "id": 822,
+    "path": "/center-data/backend/lab-dmh-data/qishui/track-data",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~500，默认 10",
+      "start_date": "比对数据起始日期，格式 yyyy-MM-dd，必填（日期条件不可省略），与 end_date 构成闭区间（含起止两日），前端默认为前天，示例：2024-06-01",
+      "end_date": "比对数据结束日期，格式 yyyy-MM-dd，必填，含当日，前端默认为前天，示例：2024-06-30",
+      "track_name": "曲目名称，模糊匹配，最长100字符，示例：晴天",
+      "artist_name": "艺人名称，模糊匹配（任一艺人名命中即可），最长100字符，示例：周杰伦",
+      "album_name": "专辑名称，模糊匹配，最长100字符，示例：叶惠美",
+      "dmh_code": "DMH 曲目唯一码，精确匹配（需完整唯一码），最长100字符，示例：DMH123456",
+      "qishui_track_id": "汽水音乐曲目 ID，精确匹配（需完整 ID），最长100字符，示例：7123456789",
+      "is_only_qishui_id": "汽水曲目 ID 匹配筛选（前端\"汽水ID匹配\"下拉），可选值：2(不限，默认)、1(仅有汽水曲目ID)、0(仅无汽水曲目ID)",
+      "is_only_dmh_code": "DMH 唯一码匹配筛选（前端\"唯一码匹配\"下拉），可选值：2(不限，默认)、1(仅有唯一码)、0(仅无唯一码)",
+      "is_summary": "展示口径（前端\"展示方式\"下拉），可选值：0(按单日单歌曲明细，默认)、1(按歌曲汇总，播放量为区间求和)",
+      "cp_id": "版权方（CP）ID，取值来源：lab-dmh-data/tme/cp-list 接口，0 或不传表示全部，示例：1001",
+      "sub_cp_id": "子版权方（子CP）ID，取值来源：lab-dmh-data/tme/sub-cp-list 接口；传入时必须同时传 cp_id，否则报错，示例：2001",
+      "track_own": "曲目版权归属类型（前端\"类型\"下拉），可选值：1(自有)、2(共享)、0(代理)，取值以 lab-dmh-data/tme/track-own-list 返回为准，示例：1",
+      "sort_fields": "排序字段，多个用逗号分隔，可选值：playCount(播放量)、trackName(歌曲名)、date(日期)；注意 date 会被内部替换为 dateRange，不要直接传 dateRange",
+      "sort_orders": "排序方向，与 sort_fields 一一对应，多个用逗号分隔，可选值：asc(升序)、desc(降序)；不传排序时默认按播放量降序，示例：asc,desc"
+    },
+    "changed": true,
+    "notes": "补齐 is_only_* 的 2=不限、track_own 枚举与分页默认值，dmh_code 标注精确匹配，日期必填与 sub_cp_id 依赖 cp_id"
+  },
+  {
+    "id": 824,
+    "path": "/center-data/backend/lab-dmh-data/qishui/track-fuzzy-name",
+    "param_desc": {
+      "name": "待匹配的歌曲名称关键词，字符串，支持模糊匹配，示例：起风了"
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 826,
+    "path": "/center-data/backend/lab-dmh-data/qishui/update-track-data",
+    "param_desc": {
+      "third_id": "更新后的汽水音乐曲目 ID（新映射关系的平台侧 ID），必填，示例：qw_8899123",
+      "tsid": "更新后的 DMH 曲库曲目唯一码（新映射关系的 DMH 侧唯一码，即\"DMH唯一码\"），必填，可先用 netease/check-tsid 接口校验有效性，示例：TS10023456",
+      "old_third_id": "被替换的旧汽水曲目 ID，与 old_tsid 构成旧映射，旧映射会被移入黑名单，示例：qw_8899000",
+      "old_tsid": "被替换的旧 DMH 唯一码，多个唯一码可用 / 分隔，示例：TS10023450",
+      "date_range": "比对数据日期范围，当前汽水侧更新仅维护平台映射黑白名单，该字段不参与实际更新，可不传，格式 yyyy-MM-dd~yyyy-MM-dd，示例：2024-06-01~2024-06-30",
+      "track_name": "曲目名称，当前汽水侧更新不使用该字段（仅维护映射黑白名单），可不传，示例：晴天",
+      "album_name": "专辑名称，当前汽水侧更新不使用该字段，可不传，示例：叶惠美",
+      "artist_name": "艺人名称，当前汽水侧更新不使用该字段，可不传，示例：周杰伦",
+      "isrc": "国际标准录音编码 ISRC，当前汽水侧更新不使用该字段，可不传，示例：TWK970300101",
+      "upc": "专辑产品编码 UPC，当前汽水侧更新不使用该字段，可不传，示例：0196587623112"
+    },
+    "changed": true,
+    "notes": "明确汽水侧仅 third_id/tsid/old_third_id/old_tsid 四个映射字段生效，其余元数据字段与 date_range 当前不参与更新"
+  },
+  {
+    "id": 612,
+    "path": "/center-data/backend/lab-dmh-data/tme/album-fuzzy-name",
+    "param_desc": {
+      "name": "专辑名称关键词，对 TME 曲库专辑名做模糊匹配（完全相等的最优先、前缀匹配次之），返回最多20条专辑名候选，必填，示例：叶惠美、范特西"
+    },
+    "changed": true,
+    "notes": "修正示例（原示例\"起风了、夜曲\"为歌名非专辑名），补充匹配优先级与20条上限"
+  },
+  {
+    "id": 613,
+    "path": "/center-data/backend/lab-dmh-data/tme/artist-fuzzy-name",
+    "param_desc": {
+      "name": "艺人名称关键词，字符串，支持模糊匹配，示例：\"周杰伦\"、\"Jay Chou\"、\"邓紫\"（必填）"
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 608,
+    "path": "/center-data/backend/lab-dmh-data/tme/cp-list",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，原样保留"
+  },
+  {
+    "id": 610,
+    "path": "/center-data/backend/lab-dmh-data/tme/export-track-data",
+    "param_desc": {
+      "pageNum": "页码，整数，从 1 开始，必填（不传会报错），示例：1",
+      "pageSize": "每页条数，整数，必填（不传会报错），示例：50",
+      "startDate": "比对数据起始日期，格式 yyyy-MM-dd，必填（日期条件不可省略），与 endDate 构成闭区间（含起止两日），前端默认为前天，示例：2024-05-01",
+      "endDate": "比对数据结束日期，格式 yyyy-MM-dd，必填，含当日，前端默认为前天，示例：2024-05-31",
+      "trackName": "TME 侧曲目名称，模糊匹配，示例：晴天",
+      "albumName": "TME 侧专辑名称，模糊匹配，示例：叶惠美",
+      "artistName": "TME 侧歌手名称，模糊匹配（任一艺人名命中即可），示例：周杰伦",
+      "dmhCode": "DMH 曲目唯一码，精确匹配（需完整唯一码），示例：DMH123456",
+      "cloudMapId": "云图 ID（TME 曲目在云图侧的映射标识），精确匹配，示例：CM98765",
+      "tmeCenterId": "TME 中心曲目 ID（tme_id），精确匹配（需完整 ID），示例：4000012345",
+      "isOnlyTmeId": "TME ID 匹配筛选（前端\"TME ID匹配\"下拉），可选值：2(不限，默认)、1(仅有TME ID)、0(仅无TME ID)",
+      "isOnlyDmhCode": "DMH 唯一码匹配筛选（前端\"唯一码匹配\"下拉），可选值：2(不限，默认)、1(仅有唯一码)、0(仅无唯一码)",
+      "isSummary": "导出口径（前端\"展示方式\"下拉），可选值：0(按单日单歌曲明细，默认)、1(按歌曲汇总，播放量为区间求和)",
+      "cpId": "版权方（CP/子系统）ID，取值来源：lab-dmh-data/tme/cp-list 接口，0 或不传表示全部，示例：101",
+      "subCpId": "子版权方（子CP）ID，取值来源：lab-dmh-data/tme/sub-cp-list 接口；传入时必须同时传 cpId，否则报错，示例：1001",
+      "subCpName": "子版权方名称，模糊匹配（按子CP名称搜索，与 subCpId 可互补使用），示例：某某音乐",
+      "trackOwn": "曲目版权归属类型（前端\"类型\"下拉），可选值：1(自有)、2(共享)、0(代理)，取值以 lab-dmh-data/tme/track-own-list 返回为准，示例：1",
+      "payMode": "付费模式（前端\"付费模式\"下拉），可选值：0(全部，默认)、1(1.0)、2(2.0)、3(3.0)",
+      "launchStatus": "TME 上线显示状态（前端\"上线状态\"下拉），可选值：2(全部，默认)、1(显示上架)、0(显示隐藏)",
+      "hideReason": "隐藏原因（前端简化分类），可选值：0(全部，默认)、1(质量瑕疵)、2(版权问题)、3(黄色暴力恐怖等)、4(歌曲待上线)、5(其他)；内部会映射为库内真实隐藏原因值",
+      "realHideReason": "库内真实隐藏原因值列表，整数数组，按 IN 过滤；已知值：1(质量瑕疵)、6/8/9/16/17(版权问题)、10/11/19/23/24(黄色暴力恐怖)、12(歌曲待上线)；与 hideReason 同时传时以 hideReason 的映射结果为准，示例：[1,6]",
+      "recordCopyright": "录音版权筛选（前端\"录音版权\"下拉），可选值：2(不限，默认)、1(有录音版权)、0(无录音版权)",
+      "wordCopyright": "词版权筛选（前端\"词版权\"下拉），可选值：2(不限，默认)、1(有词版权)、0(无词版权)",
+      "songCopyright": "曲版权筛选（前端\"曲版权\"下拉），可选值：2(不限，默认)、1(有曲版权)、0(无曲版权)",
+      "isQuery": "TME 后台可查询状态（前端\"是否可查询\"下拉），可选值：2(全部，默认)、1(当前可查询歌曲)、0(当前无法查询歌曲)",
+      "sortFields": "排序字段，多个用逗号分隔，白名单仅允许：playCount(播放量)、date(日期)；其他字段（如 trackName）不在白名单内会被忽略，示例：playCount,date",
+      "sortOrders": "排序方向，与 sortFields 一一对应，多个用逗号分隔，可选值：asc(升序)、desc(降序)，示例：desc",
+      "blackSongIds": "黑名单歌曲 ID 列表，字符串数组；当前版本查询未使用该字段（预留参数），可不传，示例：[\"123\",\"456\"]"
+    },
+    "changed": true,
+    "notes": "补齐 payMode/launchStatus/hideReason/trackOwn/版权三项/isQuery/isOnly_*/isSummary 全部枚举与默认值，纠正 sortFields 白名单（仅 playCount/date），标注 blackSongIds 为预留字段"
+  },
+  {
+    "id": 695,
+    "path": "/center-data/backend/lab-dmh-data/tme/sub-cp-list",
+    "param_desc": {
+      "keyword": "子 CP 名称关键词，按子版权方名称模糊匹配（仅匹配名称，不匹配编码），不传返回全量，最多返回50条，示例：环球音乐"
+    },
+    "changed": true,
+    "notes": "纠正匹配范围：仅按子CP名称模糊匹配（原描述\"或编码\"与 SQL 不符），补充50条返回上限"
+  },
+  {
+    "id": 607,
+    "path": "/center-data/backend/lab-dmh-data/tme/track-data",
+    "param_desc": {
+      "pageNum": "页码，整数，从 1 开始，必填（不传会报错），示例：1",
+      "pageSize": "每页条数，整数，必填（不传会报错），示例：20",
+      "startDate": "比对数据起始日期，格式 yyyy-MM-dd，必填（日期条件不可省略），与 endDate 构成闭区间（含起止两日），前端默认为前天，示例：2024-01-01",
+      "endDate": "比对数据结束日期，格式 yyyy-MM-dd，必填，含当日，前端默认为前天，示例：2024-01-31",
+      "trackName": "TME 侧曲目名称，模糊匹配，示例：晴天",
+      "albumName": "TME 侧专辑名称，模糊匹配，示例：叶惠美",
+      "artistName": "TME 侧歌手名称，模糊匹配（任一艺人名命中即可），示例：周杰伦",
+      "dmhCode": "DMH 曲目唯一码，精确匹配（需完整唯一码），示例：DMH123456",
+      "cloudMapId": "云图 ID（TME 曲目在云图侧的映射标识），精确匹配，示例：CM98765",
+      "tmeCenterId": "TME 中心曲目 ID（tme_id），精确匹配（需完整 ID），示例：4000012345",
+      "isOnlyTmeId": "TME ID 匹配筛选（前端\"TME ID匹配\"下拉），可选值：2(不限，默认)、1(仅有TME ID)、0(仅无TME ID)",
+      "isOnlyDmhCode": "DMH 唯一码匹配筛选（前端\"唯一码匹配\"下拉），可选值：2(不限，默认)、1(仅有唯一码)、0(仅无唯一码)",
+      "isSummary": "展示口径（前端\"展示方式\"下拉），可选值：0(按单日单歌曲明细，默认)、1(按歌曲汇总，播放量为区间求和)",
+      "cpId": "版权方（CP/子系统）ID，取值来源：lab-dmh-data/tme/cp-list 接口，0 或不传表示全部，示例：101",
+      "subCpId": "子版权方（子CP）ID，取值来源：lab-dmh-data/tme/sub-cp-list 接口；传入时必须同时传 cpId，否则报错，示例：1001",
+      "subCpName": "子版权方名称，模糊匹配（按子CP名称搜索，与 subCpId 可互补使用），示例：某音乐厂牌",
+      "trackOwn": "曲目版权归属类型（前端\"类型\"下拉），可选值：1(自有)、2(共享)、0(代理)，取值以 lab-dmh-data/tme/track-own-list 返回为准，示例：1",
+      "payMode": "付费模式（前端\"付费模式\"下拉），可选值：0(全部，默认)、1(1.0)、2(2.0)、3(3.0)",
+      "launchStatus": "TME 上线显示状态（前端\"上线状态\"下拉），可选值：2(全部，默认)、1(显示上架)、0(显示隐藏)",
+      "hideReason": "隐藏原因（前端简化分类），可选值：0(全部，默认)、1(质量瑕疵)、2(版权问题)、3(黄色暴力恐怖等)、4(歌曲待上线)、5(其他)；内部会映射为库内真实隐藏原因值",
+      "realHideReason": "库内真实隐藏原因值列表，整数数组，按 IN 过滤；已知值：1(质量瑕疵)、6/8/9/16/17(版权问题)、10/11/19/23/24(黄色暴力恐怖)、12(歌曲待上线)；与 hideReason 同时传时以 hideReason 的映射结果为准，示例：[1,2]",
+      "recordCopyright": "录音版权筛选（前端\"录音版权\"下拉），可选值：2(不限，默认)、1(有录音版权)、0(无录音版权)",
+      "wordCopyright": "词版权筛选（前端\"词版权\"下拉），可选值：2(不限，默认)、1(有词版权)、0(无词版权)",
+      "songCopyright": "曲版权筛选（前端\"曲版权\"下拉），可选值：2(不限，默认)、1(有曲版权)、0(无曲版权)",
+      "isQuery": "TME 后台可查询状态（前端\"是否可查询\"下拉），可选值：2(全部，默认)、1(当前可查询歌曲)、0(当前无法查询歌曲)",
+      "sortFields": "排序字段，多个用逗号分隔，白名单仅允许：playCount(播放量)、date(日期)；其他字段（如 trackName）不在白名单内会被忽略，示例：playCount,date",
+      "sortOrders": "排序方向，与 sortFields 一一对应，多个用逗号分隔，可选值：asc(升序)、desc(降序)，示例：desc,asc",
+      "blackSongIds": "黑名单歌曲 ID 列表，字符串数组；当前版本查询未使用该字段（预留参数），可不传，示例：[\"123\",\"456\"]"
+    },
+    "changed": true,
+    "notes": "补齐全部枚举筛选值与默认值，纠正 sortFields 白名单（仅 playCount/date），pageNum/pageSize/日期标注必填"
+  },
+  {
+    "id": 611,
+    "path": "/center-data/backend/lab-dmh-data/tme/track-fuzzy-name",
+    "param_desc": {
+      "name": "曲目名称关键词，字符串，必填，支持模糊匹配（可输入残缺、简称或部分拼写的歌名），示例：晴天"
+    },
+    "changed": false,
+    "notes": "原描述已完整，保留"
+  },
+  {
+    "id": 609,
+    "path": "/center-data/backend/lab-dmh-data/tme/track-own-list",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，原样保留"
+  },
+  {
+    "id": 614,
+    "path": "/center-data/backend/lab-dmh-data/tme/update-track-data",
+    "param_desc": {
+      "third_id": "更新后的 TME 中心曲目 ID（tmeCenterId，新映射关系的平台侧 ID），必填，示例：4000012345",
+      "tsid": "更新后的 DMH 曲库曲目唯一码（新映射关系的 DMH 侧唯一码，即\"DMH唯一码\"），必填，可先用 netease/check-tsid 接口校验有效性，示例：6a1b2c3d4e5f6a7b8c9d0e1f",
+      "old_third_id": "被替换的旧 TME 中心曲目 ID，与 old_tsid 构成旧映射，旧映射会被移入黑名单，示例：4000012345",
+      "old_tsid": "被替换的旧 DMH 唯一码，多个唯一码可用 / 分隔，示例：6a1b2c3d4e5f6a7b8c9d0e1f",
+      "date_range": "比对数据日期范围，当前 TME 侧更新仅维护平台映射黑白名单，该字段不参与实际更新，可不传，格式 yyyy-MM-dd~yyyy-MM-dd，示例：2024-01-01~2024-01-31",
+      "track_name": "曲目名称，当前 TME 侧更新不使用该字段（仅维护映射黑白名单），可不传，示例：晴天",
+      "album_name": "专辑名称，当前 TME 侧更新不使用该字段，可不传，示例：某某专辑",
+      "artist_name": "艺人名称，当前 TME 侧更新不使用该字段，可不传，示例：某某歌手",
+      "isrc": "国际标准录音编码 ISRC，当前 TME 侧更新不使用该字段，可不传，示例：CN-A01-24-00001",
+      "upc": "通用产品编码 UPC，当前 TME 侧更新不使用该字段，可不传，示例：0194398000001"
+    },
+    "changed": true,
+    "notes": "明确 TME 侧仅 third_id/tsid/old_third_id/old_tsid 四个映射字段生效（third_id 即 TME 中心 ID），其余字段与 date_range 当前不参与更新"
+  }
+]

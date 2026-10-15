@@ -1,0 +1,236 @@
+{
+ "module": "dmh-track-data",
+ "controllers": [
+  "DmhTrackDataController.java"
+ ],
+ "tools": [
+  {
+   "id": 742,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_alert_config",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/alert-config",
+   "description": "当分析师需要核查某首歌曲在 DMH 侧的数据采集是否正常、预警阈值配得对不对时，可通过 tsid 拉取这首曲目的歌曲数据获取预警配置，确认监控是否开启、触发条件与通知方式，从而定位数据断更或播放量异常波动却没有及时告警的原因，也方便批量核对多首曲目的监控覆盖情况。",
+   "param_desc": "{\"tsid\": \"曲目唯一标识，字符串，必填，长度上限 64 位，示例：3f8a1c2b9d0e4f56\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L255"
+   }
+  },
+  {
+   "id": 744,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_customize_config",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/customize-config",
+   "description": "查询 DMH 歌曲数据模块的个性化配置，返回当前账号在歌曲取数时可选的指标、维度、筛选条件与展示字段，解决做自定义歌曲表现看板时不了解有哪些可用字段、指标口径和分组维度的问题，帮数据分析师快速搭建抖音音乐歌曲播放、收藏、分享等自定义报表。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L268"
+   }
+  },
+  {
+   "id": 739,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_platform_plays",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/platform-plays",
+   "description": "查询指定歌曲（tsid）在 DMH 各渠道的播放量数据，可按单日 data_date 或 start_date/end_date 日期区间取数，并可用 sp_id_arr 限定渠道，帮助数据分析师回答“某首歌每天在各平台播了多少、渠道播放量走势如何、哪家渠道贡献最大”等业务问题，支撑歌曲宣发效果复盘与渠道对比分析。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 TSID，字符串，必填，最大长度 64，示例：\\\"8643217890123\\\"\", \"end_date\": \"日期区间截止日，日期字符串，格式 yyyy-MM-dd，示例：\\\"2024-06-30\\\"\", \"data_date\": \"指定查询的单日日期，日期字符串，格式 yyyy-MM-dd，示例：\\\"2024-06-01\\\"\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"日期区间起始日，日期字符串，格式 yyyy-MM-dd，示例：\\\"2024-06-01\\\"\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L192"
+   }
+  },
+  {
+   "id": 732,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_platform_stats",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/platform-stats",
+   "description": "当我想分析歌曲在 DMH 各渠道/平台的分布情况时，可按起止日期和渠道 ID 筛选，查看歌曲数据渠道分布与平台统计结果，对比不同渠道的占比、表现和趋势，辅助判断投放或传播效果。适合歌曲渠道分布分析、DMH 平台统计、渠道对比等场景。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-31\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L75"
+   }
+  },
+  {
+   "id": 734,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_soaring_songs",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/soaring-songs",
+   "description": "当你想知道某段时间内哪些歌曲在 歌曲数据工作台 热度飙升最快时，可用本接口拉取飙升歌曲榜单，支持按起止日期、歌曲 sp_id、指标类型、飙升幅度阈值筛选并限制条数，帮助快速定位近期爆发的潜力爆款与热点歌曲，用于选品、投放和版权采买决策。",
+   "param_desc": "{\"limit\": \"返回结果条数上限，正整数，示例：20\", \"metric\": \"飙升指标。可选值：1（日播变化量）、2（日播变化率）；仅单日查询生效，多天查询固定使用 3（周期变化率）。传其他值按 1 处理\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-30\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-01\", \"change_rate_threshold\": \"飙升幅度（涨幅）阈值，数值型，示例：0.5 表示涨幅超过 50%\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L96"
+   }
+  },
+  {
+   "id": 755,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_song_chart",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/song-chart",
+   "description": "想查看某首歌曲在 DMH 榜单里的上榜表现时用这个能力：按歌曲 TSID 拉取其在指定平台、指定榜单、指定日期范围内的上榜记录，支持分页浏览上榜日期、排名变化等明细，帮助分析师判断一首歌的打榜成绩、在榜天数与热度走势，也便于对比不同榜单的上榜情况。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 TSID，字符串，必填，长度上限64，示例：\\\"TSID20240101001\\\"\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单 ID，字符串，指定要查看的榜单，示例：\\\"dmh_hot_song\\\"\", \"end_date\": \"上榜统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：\\\"2024-01-31\\\"\", \"page_num\": \"页码，正整数，从1开始，示例：1\", \"page_size\": \"每页返回条数，正整数，示例：20\", \"start_date\": \"上榜统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：\\\"2024-01-01\\\"\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L213"
+   }
+  },
+  {
+   "id": 756,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_song_douyin_usage",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/song-douyin-usage",
+   "description": "想了解某首歌曲在抖音上的使用人数表现时，用这个接口按歌曲 TSID 查询抖音使用人数，并可指定开始与结束日期，观察一段时间内的用量走势。适合分析歌曲在短视频平台的传播热度、二创与达人投稿规模，评估宣发投放效果，为版权运营和推广决策提供数据支撑。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 TSID，字符串，必填，长度上限 64 位，示例：TSID1234567890\", \"end_date\": \"统计结束日期，字符串日期（yyyy-MM-dd），示例：2024-01-31\", \"start_date\": \"统计开始日期，字符串日期（yyyy-MM-dd），示例：2024-01-01\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L233"
+   }
+  },
+  {
+   "id": 736,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_songs_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/songs-list",
+   "description": "当你想在歌曲数据列表页按发行日期、日播放量、涨幅或变化率以及排序等维度筛选 DMH 曲目数据、查看歌曲列表并做榜单排名分析时使用；支持按版权方部门、是否自有曲目、关注状态、歌手名、平台等条件过滤，可按指定字段升降序排序并分页返回，帮分析师快速定位高增长或下滑的歌曲。",
+   "param_desc": "{\"dept_id\": \"版权方/部门ID，整数，最小0，示例：1024\", \"keyword\": \"搜索关键词，字符串，长度上限100，示例：起风了\", \"end_date\": \"数据统计结束日期，字符串，格式yyyy-MM-dd，示例：2024-01-31\", \"page_num\": \"页码，整数，从1开始，示例：1\", \"page_size\": \"每页返回条数，整数，取值1-200，示例：50\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"track_own\": \"是否仅看自有曲目标识，整数，最小0，示例：1\", \"sort_field\": \"排序字段。注意取值是驼峰：dailyPlay（日播放量）、dailyChange（日变化量）、changeRate（变化率）、releaseDate（发行日期）\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序）\", \"start_date\": \"数据统计起始日期，字符串，格式yyyy-MM-dd，示例：2024-01-01\", \"artist_name\": \"歌手名，字符串，示例：周杰伦\", \"search_type\": \"搜索匹配类型，字符串，示例：song_name\", \"follow_filter\": \"关注状态筛选，字符串，示例：followed\", \"daily_play_min\": \"日播放量下限，整数，单位：次，示例：10000\", \"change_rate_max\": \"变化率上限，小数，示例：2.5\", \"change_rate_min\": \"变化率下限，小数，示例：0.1\", \"daily_change_max\": \"日播放量变化量上限，整数，单位：次，示例：5000\", \"daily_change_min\": \"日播放量变化量下限，整数，单位：次，示例：-5000\", \"release_end_date\": \"歌曲发行日期结束，字符串，格式yyyy-MM-dd，示例：2023-12-31\", \"release_start_date\": \"歌曲发行日期起始，字符串，格式yyyy-MM-dd，示例：2023-01-01\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L122"
+   }
+  },
+  {
+   "id": 735,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_top_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/top-artists",
+   "description": "想了解某时间段内 DMH 歌曲数据里哪些艺人最头部、排名与表现如何时，可用该能力按开始日期、结束日期、平台范围和返回条数获取头部艺人榜单，支撑艺人热度追踪、跨平台对比与音乐营销选人分析。",
+   "param_desc": "{\"limit\": \"返回头部艺人数量上限，正整数，示例 10\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例 2024-01-31\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例 2024-01-01\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L109"
+   }
+  },
+  {
+   "id": 733,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_top_songs",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/top-songs",
+   "description": "想知道抖音音乐（DMH）上哪些歌最能打、头部曲目是谁，就用这个接口：按起止日期和平台（sp_id）拉取指定周期内的歌曲数据头部榜单，返回热度靠前的歌曲及排名，并可用 limit 控制取前多少首。分析师可借此快速定位爆款歌曲、对比不同平台与时间段的头部曲目变化，为选歌、宣推投放和版权采购提供数据支撑。",
+   "param_desc": "{\"limit\": \"返回条数上限，整数（正数），示例：50，表示只取热度最高的前 50 首歌曲\", \"end_date\": \"统计结束日期，字符串（yyyy-MM-dd），示例：2024-06-30，用于限定榜单统计周期的结束时间\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"统计起始日期，字符串（yyyy-MM-dd），示例：2024-06-01，用于限定榜单统计周期的开始时间\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L85"
+   }
+  },
+  {
+   "id": 737,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_track_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/track-detail",
+   "description": "当你想查看某首歌曲在 DMH（抖音音乐）的详细数据时使用，例如分析单曲的播放量、收藏量、使用量、热度走势，或核对歌名、歌手、发行时间、版权方等基础信息，输入歌曲唯一标识 tsid 即可返回该曲目的完整详情，适合做单曲深度诊断、榜单复盘与版权归属核查。",
+   "param_desc": "{\"tsid\": \"DMH 歌曲唯一标识，字符串类型，长度上限 64 位，取值示例：'7123456789012345678'（可从歌曲链接或榜单结果中获取）\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L175"
+   }
+  },
+  {
+   "id": 738,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/trend",
+   "description": "查询 DMH 歌曲数据趋势，可按 TSID 与起止时间拉取单首歌曲在抖音音乐侧核心指标的走势曲线，并支持用平台来源 ID 拆分对比不同渠道表现，帮助数据分析师快速判断歌曲热度是上涨还是回落，用于歌曲表现监控、爆款追踪、投放效果复盘与运营策略调整。",
+   "param_desc": "{\"tsid\": \"DMH 歌曲唯一标识（TSID），字符串，必填，长度上限 64，示例：\\\"6a1b2c3d4e5f6789\\\"\", \"end_date\": \"趋势结束日期，字符串（yyyy-MM-dd），示例：\\\"2024-06-30\\\"\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"趋势起始日期，字符串（yyyy-MM-dd），示例：\\\"2024-06-01\\\"\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L181"
+   }
+  },
+  {
+   "id": 754,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_workbench_date_meta",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/workbench-date-meta",
+   "description": "查看 DMH 歌曲数据工作台当前可用数据的最新日期（数据截止日），帮助数据分析师在拉取歌曲播放、收藏、分享、抖音传播等指标前先确认数据水位，避免因数据尚未更新导致口径偏差、对比失真或取到空结果。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L60"
+   }
+  },
+  {
+   "id": 731,
+   "tool_name": "tdc_get_center_data_backend_dmh_track_data_workbench_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-track-data/workbench-summary",
+   "description": "面向数据分析师，查询 DMH 歌曲数据工作台的汇总概览，可按起止日期和版权方（sp_id）筛选，一次性拿到歌曲在抖音等渠道的整体播放、互动等核心指标，用于日常表现监控、周期复盘与汇报取数。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-30\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-01\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L65"
+   }
+  },
+  {
+   "id": 743,
+   "tool_name": "tdc_post_center_data_backend_dmh_track_data_alert_config",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-track-data/alert-config",
+   "description": "为指定歌曲（DMH 曲目 tsid）配置每日播放数据波动的预警规则，可分别开启「绝对值变化」和「变化率」两类监控并设置阈值，当日增播放量或涨幅突破阈值时触发提醒。适用于数据分析师给在榜歌曲、新歌或重点推广曲目做异常波动监控，及时发现播放量骤增骤降、疑似刷量或推广效果爆量等情况。",
+   "param_desc": "{\"tsid\": \"DMH 歌曲唯一标识 tsid，字符串类型，长度上限 64 个字符，取值示例：'1a2b3c4d5e6f'\", \"daily_change_enabled\": \"是否开启每日播放量绝对值变化预警，布尔类型，取值 true 开启 / false 关闭，示例：true\", \"daily_change_threshold\": \"每日播放量绝对值变化预警阈值，整数类型，单位：次（播放量），示例：10000 表示日增变化超过 10000 次即触发\", \"daily_change_rate_enabled\": \"是否开启每日播放量变化率预警，布尔类型，取值 true 开启 / false 关闭，示例：true\", \"daily_change_rate_threshold\": \"每日播放量变化率预警阈值，number 类型，单位：小数比率，示例：0.3 表示涨跌幅超过 30% 即触发\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L261"
+   }
+  },
+  {
+   "id": 745,
+   "tool_name": "tdc_post_center_data_backend_dmh_track_data_customize_config",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-track-data/customize-config",
+   "description": "当数据分析师在 DMH 歌曲看板里调好核心指标、平台范围或榜单模块后，用这个接口把个性化配置一键保存下来，下次打开看板自动还原成自己习惯的样子。可以指定概览指标、选中平台、头部歌曲、飙升歌曲、头部艺人等模块以及数字展示格式，解决每次登录都要重复勾选、看板千人一面的问题。",
+   "param_desc": "{\"top_songs\": \"头部歌曲模块配置对象，如 {\\\"limit\\\":10,\\\"sort\\\":\\\"play\\\"}，控制展示数量与排序方式\", \"top_artists\": \"头部艺人模块配置对象，如 {\\\"limit\\\":10,\\\"sort\\\":\\\"fans\\\"}，控制头部艺人榜单的条数与排序维度\", \"number_format\": \"数字展示格式，整型枚举，如 0=原始数值、1=万、2=亿\", \"soaring_songs\": \"飙升歌曲模块配置对象，如 {\\\"limit\\\":10,\\\"period\\\":\\\"7d\\\"}，控制飙升榜的展示条数与统计周期\", \"summary_metrics\": \"概览指标 ID 列表，整型数组，如 [1,2,3]，用于指定看板顶部要展示哪些核心指标\", \"selected_platforms\": \"选中平台 ID 列表，整型数组，如 [1,5]，用于限定该配置生效的音乐平台\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L273"
+   }
+  },
+  {
+   "id": 740,
+   "tool_name": "tdc_post_center_data_backend_dmh_track_data_follow",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-track-data/follow",
+   "description": "当你想持续追踪某首歌曲在 DMH 曲库中的表现时，可以把这个歌曲加入自己的关注列表，之后在关注歌单里随时查看它的播放、传播等变化；只需传入歌曲唯一标识 tsid 即可完成关注，常用于重点单曲盯盘、竞品歌曲监控和选题歌单管理。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 tsid，字符串类型，必填，长度上限 64 个字符，取值示例：\\\"6a1b2c3d4e5f6789\\\"\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L245"
+   }
+  },
+  {
+   "id": 746,
+   "tool_name": "tdc_post_center_data_backend_dmh_track_data_trend_download",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-track-data/trend-download",
+   "description": "当你想看某首歌曲在 DMH（抖音音乐）上被下载使用的热度走势时，可用 TSID 发起异步下载任务，拉取指定日期区间、指定服务商（SP）范围的逐日下载趋势数据，用于分析歌曲传播热度、版本使用分布与投放效果。适合做歌曲下载趋势查询、DMH 下载量监控、按 SP 拆分下载来源、生成趋势报表等分析场景，任务结果以文件形式下载。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 TSID，字符串，必填，长度上限 64，取值示例：7123456789012345678\", \"end_date\": \"统计结束日期，字符串（date，格式 YYYY-MM-DD），取值示例：2024-06-30\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"start_date\": \"统计起始日期，字符串（date，格式 YYYY-MM-DD），取值示例：2024-06-01\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L280"
+   }
+  },
+  {
+   "id": 741,
+   "tool_name": "tdc_post_center_data_backend_dmh_track_data_unfollow",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-track-data/unfollow",
+   "description": "当你在 DMH 抖音音乐榜单监控中不再需要持续跟踪某首歌时，可用该能力取消关注指定歌曲数据，将曲目从「我的关注」列表中移除，避免冗余推送与无效监控，适合定期精简关注对象、维护重点曲目看板的场景。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 TSID，字符串类型，最长 64 个字符，取值示例：\\\"TSID1234567890\\\"\"}",
+   "match": {
+    "file": "DmhTrackDataController.java",
+    "loc": "backend\\DmhTrackDataController.java#L250"
+   }
+  }
+ ]
+}

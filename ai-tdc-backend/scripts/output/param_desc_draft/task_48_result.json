@@ -1,0 +1,54 @@
+[
+  {
+    "id": 603,
+    "path": "/center-data/backend/task-center/download",
+    "param_desc": {
+      "task_id": "任务中心里的任务编号，必填，整数，取值来自任务列表接口（GET /center-data/backend/task-center/query-by-page）返回的 taskId 字段，示例：1024",
+      "file_type": "要下载的文件类型，必填，整数，可选值：0=原始上传文件、1=结果文件（任务完成后可下载）、2=失败明细文件（任务完成且有失败记录时可下载）；传其他值会报错；任务完成超过保留期（默认 30 天）后文件过期不可下载"
+    },
+    "changed": true,
+    "notes": "修正 file_type 枚举（原“1=Excel、2=CSV”错误，实际 0=原始文件、1=结果文件、2=失败文件），补 task_id 取值来源与 30 天文件保留期"
+  },
+  {
+    "id": 602,
+    "path": "/center-data/backend/task-center/query-by-page",
+    "param_desc": {
+      "page_num": "页码，正整数，从 1 开始，默认 1",
+      "page_size": "每页条数，正整数，默认 20",
+      "biz_type": "任务类型编号，可选，可选值（与 GET /task-types 接口返回一致，TaskType 枚举）：1=歌曲上榜提醒、2=歌曲飙升提醒、3=抖音视频达标提醒、4=根据歌曲mid评估播放量、5=根据歌曲三要素评估播放量、6=根据艺人评估播放量、7=评估三年播放量、8=版权KPI业务明细、9=曲库唯一码未匹配、10=网易版权歌曲比对导出、11=TME版权歌曲比对导出、12=新歌上榜提醒、13=太合歌曲上榜截图导出、14=老歌上榜提醒、15=大石侵权歌曲导出、16=歌曲趋势数据导出、17=版权营销歌曲上榜监控(小时级)、18=版权营销歌曲上榜监控(当日汇总)、19=大石侵权歌曲链接状态更新、20=根据网易歌曲ID评估播放量、21=重点新歌平台匹配、22=汽水版权歌曲比对导出、23=TME曲库导出",
+      "status_code": "任务状态码，可选，可选值：0=未开始（待执行）、1=进行中、2=已完成、3=失败",
+      "task_name": "任务名称关键词，可选，模糊匹配任务名称或失败原因信息，示例：每日跑批",
+      "start_date": "任务触发时间（创建时间）下界，可选，格式 yyyy-MM-dd HH:mm:ss，含边界，示例：2024-01-01 00:00:00",
+      "end_date": "任务触发时间（创建时间）上界，可选，格式 yyyy-MM-dd HH:mm:ss，含边界，示例：2024-01-31 23:59:59"
+    },
+    "changed": true,
+    "notes": "补 biz_type 1~23 全量权威枚举（TaskType）、status_code 0~3 枚举、start_date/end_date 含边界语义与 task_name 模糊匹配范围、分页默认值"
+  },
+  {
+    "id": 605,
+    "path": "/center-data/backend/task-center/stats",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持为空"
+  },
+  {
+    "id": 604,
+    "path": "/center-data/backend/task-center/task-types",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持为空"
+  },
+  {
+    "id": 606,
+    "path": "/center-data/backend/task-center/add",
+    "param_desc": {
+      "type": "任务类型，必填，任务类型编号的数字字符串（TaskType 枚举，同 GET /task-types 接口）：1=歌曲上榜提醒、2=歌曲飙升提醒、3=抖音视频达标提醒、4=根据歌曲mid评估播放量、5=根据歌曲三要素评估播放量、6=根据艺人评估播放量、7=评估三年播放量、8=版权KPI业务明细、9=曲库唯一码未匹配、10=网易版权歌曲比对导出、11=TME版权歌曲比对导出、12=新歌上榜提醒、13=太合歌曲上榜截图导出、14=老歌上榜提醒、15=大石侵权歌曲导出、16=歌曲趋势数据导出、17=版权营销歌曲上榜监控(小时级)、18=版权营销歌曲上榜监控(当日汇总)、19=大石侵权歌曲链接状态更新、20=根据网易歌曲ID评估播放量、21=重点新歌平台匹配、22=汽水版权歌曲比对导出、23=TME曲库导出；传非枚举值会报错，示例：\"7\"",
+      "taskName": "任务名称，可选，字符串，用于任务列表展示与检索，示例：2024Q1榜单分析任务",
+      "file": "任务附件文件，Excel（xlsx/xls）格式；除 type=7（评估三年播放量）外必传；type=7 不传文件时必须传 parentTaskId，示例：task_template.xlsx",
+      "yearDecline": "年度播放量衰减口径，可选，仅 type=7（评估三年播放量）时生效，可选值：ost=OST 曲目衰减曲线，不传或其他值按普通衰减曲线计算",
+      "parentTaskId": "父任务 ID，可选，正整数，仅 type=7（评估三年播放量）时生效，用于挂载三年预估子任务并回填任务名；type=7 且未上传文件时必传，示例：1024"
+    },
+    "changed": true,
+    "notes": "补 type 1~23 权威枚举（原描述缺 9~11、14、17~19、21~23）、file/yearDecline/parentTaskId 的 type=7 生效条件、yearDecline 可选值 ost（普通/OST 衰减曲线）"
+  }
+]

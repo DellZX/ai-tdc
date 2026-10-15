@@ -1,0 +1,116 @@
+{
+ "module": "qishui",
+ "controllers": [
+  "QishuiStatisticsController.java"
+ ],
+ "tools": [
+  {
+   "id": 953,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_overview",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/overview",
+   "description": "查询汽水音乐平台概览的8项核心指标，用于快速掌握平台整体大盘表现。支持按统计周期档位筛选，帮助数据分析师对比不同时间范围的平台数据变化，评估平台播放、用户活跃等维度的整体趋势，适合做平台级监控、周报月报复盘与竞品对标分析时调用。",
+   "param_desc": "{\"period\": \"统计周期档位：1=近1天 2=近7天（默认） 3=近30天 4=近90天\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L48"
+   }
+  },
+  {
+   "id": 978,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_queue_status",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/queue-status",
+   "description": "当你想确认汽水数据中心的爬虫任务是否卡住、还要排队多久时，可以用这个接口查看抓取队列的实时状态，包括排队中、执行中、已完成的条数，以及今日用户额度和全局请求额度的消耗情况。适合排查数据延迟、评估采集进度、判断是否触发限流，前端请求期间也会按轮询方式反复拉取该状态。",
+   "param_desc": "{}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L40"
+   }
+  },
+  {
+   "id": 956,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_search_songs",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/search-songs",
+   "description": "在汽水音乐数据中心按歌名、歌手等关键词模糊搜索曲目，快速定位目标歌曲并拿到歌曲ID等基础信息，解决分析师做汽水播放量、收藏量、传播趋势等歌曲级统计前找不到对应曲目、需要先做曲库匹配的问题。当你想查某首歌在汽水音乐上的表现、核对歌曲ID或批量匹配歌单曲目时使用。",
+   "param_desc": "{\"page\": \"分页页码，整数，从1开始的正整数，示例：1\", \"keyword\": \"歌曲搜索关键词，字符串，支持歌名/歌手/专辑等模糊匹配，长度上限100字符，示例：起风了\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L83"
+   }
+  },
+  {
+   "id": 959,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_song_audience",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/song-audience",
+   "description": "想快速摸清某首歌曲在汽水音乐听众和抖音观众中的人群构成时，可用该接口拉取歌曲观众画像，同时返回汽水听众与抖音观众两端人群特征（结果缓存30天），帮助数据分析师判断歌曲受众的年龄性别地域偏好、评估歌曲在音乐平台与短视频平台之间的跨端传播效果，为选歌、宣发投放和内容运营提供人群依据。",
+   "param_desc": "{\"song_id\": \"歌曲唯一标识，字符串，取值示例：6901234567890（可从榜单或曲库接口获取）\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L117"
+   }
+  },
+  {
+   "id": 960,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_song_detailinfo",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/song-detailinfo",
+   "description": "查询汽水音乐平台上单首歌曲的档案详情，返回歌曲封面、歌名、歌手、所属专辑与发行公司等基础信息。当数据分析师需要核对歌曲归属、确认发行方、补齐曲目元数据或做版权归属排查时使用，例如「帮我查一下这首歌的发行公司是哪家」「这个 song_id 对应的歌手和专辑是什么」。",
+   "param_desc": "{\"song_id\": \"汽水音乐歌曲唯一标识，字符串类型，必填，取值示例：7123456789\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L126"
+   }
+  },
+  {
+   "id": 955,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_song_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/song-list",
+   "description": "想看汽水音乐（汽水数据中心）上歌曲的表现排行，比如按播放量、收藏量等指标排序，再按歌曲类型、演唱形式筛选，并分页拉取完整歌曲列表做横向对比分析时使用。适合做汽水音乐歌曲榜单监控、爆款歌曲挖掘、曲库整体表现盘点以及周期性排名变化追踪。",
+   "param_desc": "{\"page_num\": \"页码，正整数，从 1 开始，配合分页返回歌曲列表，示例 1\", \"song_form\": \"歌曲演唱形式筛选枚举，整数，取值 1-2（如 1=独唱、2=合唱），示例 1\", \"song_type\": \"歌曲类型筛选枚举，整数，取值 1-4（如 1=原创/2=翻唱等平台定义类型），示例 1\", \"sort_field\": \"排序字段编号。可选值：0（不排序，默认）、1（汽水累计播放量）、2（汽水昨日环比）、3（汽水7日环比）、4（抖音投稿量）、5（抖音投稿昨日环比）、6（抖音投稿7日环比）、7（汽水热度指数）、8（抖音热度指数）\", \"sort_direct\": \"排序方向。可选值：0（不排序）、1（正序）、2（倒序）；须与 sort_field 成对传入\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L69"
+   }
+  },
+  {
+   "id": 957,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_song_overview",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/song-overview",
+   "description": "查询汽水音乐（汽水数据中心）单曲的歌曲概览八大核心指标，用于评估某首歌在汽水平台的播放、收藏、分享等整体表现。适合分析单曲传播效果、对比不同统计周期下的数据走势、定位潜力爆款时使用，调用时需给出歌曲 ID 并选择统计周期。",
+   "param_desc": "{\"period\": \"统计周期档位：1=近1天 2=近7天（默认） 3=近30天 4=近90天\", \"song_id\": \"歌曲唯一标识ID，字符串类型，取值示例：\\\"1234567890\\\"\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L94"
+   }
+  },
+  {
+   "id": 958,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_song_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/song-trend",
+   "description": "想看某首汽水音乐歌曲的热度走势时用这个接口：输入歌曲ID，按指定统计周期和指标类型拉取该曲的热度趋势序列，用于判断一首歌是在爬升、见顶还是回落，支撑选歌、宣发效果复盘和爆款预判。分析师常问“这首歌最近热度涨了没”“汽水上的热度曲线长什么样”“这首歌该不该加投”，都可以由此接口取数后作图对比。",
+   "param_desc": "{\"period\": \"统计周期档位：1=近1天 2=近7天（默认） 3=近30天 4=近90天\", \"song_id\": \"歌曲唯一标识，字符串，取自汽水音乐曲库ID，示例：\\\"7123456789\\\"\", \"metric_type\": \"热度指标类型枚举值，整数，取值范围1-8，对应不同热度口径（播放、收藏、分享等，具体以平台指标字典为准），示例：1\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L105"
+   }
+  },
+  {
+   "id": 954,
+   "tool_name": "tdc_get_center_data_backend_qishui_statistics_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui/statistics/trend",
+   "description": "当你想看汽水音乐上某首歌、某位歌手或某张专辑的平台热度指数怎么走时，用这个能力拉取指定统计周期、指定指标维度的热度趋势变化，用来对比不同时间段的传播表现、判断热度是在爬升还是回落，为选歌定档、宣发复盘和投放节奏调整提供依据。",
+   "param_desc": "{\"period\": \"统计周期档位，整型枚举值，最小 1、最大 4，不同取值对应不同的时间跨度或统计粒度，示例：1、4\", \"metric_type\": \"热度指标类型，整型枚举值，最小 1、最大 8，不同取值对应平台定义的不同热度指标维度，示例：1、8\"}",
+   "match": {
+    "file": "QishuiStatisticsController.java",
+    "loc": "backend\\QishuiStatisticsController.java#L58"
+   }
+  }
+ ]
+}

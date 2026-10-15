@@ -1,0 +1,188 @@
+{
+ "module": "user",
+ "controllers": [
+  "BackendUserController.java"
+ ],
+ "tools": [
+  {
+   "id": 12382,
+   "tool_name": "tdc_get_center_data_backend_user_email_captcha",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/email-captcha",
+   "description": "当你在 TDC 数据平台登录时收不到验证码，或忘记密码需要重置账号密码时，可调用本接口向指定邮箱发送邮箱验证码完成身份校验，帮助数据分析师和运营人员快速恢复账号访问，继续做榜单与抖音传播分析。",
+   "param_desc": "{\"email\": \"接收验证码的目标邮箱地址，字符串类型，需为合法邮箱格式，示例：analyst@example.com\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L62"
+   }
+  },
+  {
+   "id": 371,
+   "tool_name": "tdc_get_center_data_backend_user_get",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/get",
+   "description": "当 TME 榜单取数、抖音传播监测或版权收益结算任务突然报权限不足、登录态失效、token 过期时，想知道这次请求到底是以哪个账号身份发出的，可用本工具查出当前登录用户的用户名、邮箱、手机号和 access token，快速定位账号归属错误、子账号越权、调用身份与预期不一致等问题。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L68"
+   }
+  },
+  {
+   "id": 381,
+   "tool_name": "tdc_get_center_data_backend_user_has_role",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/has-role",
+   "description": "我当前登录的账号能不能看版权内容、导出榜单报表、或者打开某个受限功能？用这个接口核验账号是否具备指定角色，直接返回是否拥有该角色，帮你在调用敏感功能前先做权限校验、避免越权访问，适用于角色确认、账号权限验证和功能访问控制。",
+   "param_desc": "{\"name\": \"要核验的角色名称，string 类型，必填，取值示例：admin、copyright_viewer、report_exporter\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L165"
+   }
+  },
+  {
+   "id": 372,
+   "tool_name": "tdc_get_center_data_backend_user_query",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/query",
+   "description": "盘点 TDC 数据平台后台账号时用这个能力：想知道后台一共开通了多少账号、某位同事或某个用户名是否开通、账号归谁管理、角色权限配得对不对、有没有权限异常，都能分页拉取后台用户列表，返回账号信息、角色与状态，方便核对账号归属、排查权限问题、评估后台账号规模。",
+   "param_desc": "{\"page_num\": \"页码，整数，从 1 开始计数，示例：1\", \"username\": \"后台用户名或登录账号，字符串，支持按用户名过滤，示例：zhangsan\", \"page_size\": \"每页返回的账号条数，整数，单位为条，示例：20\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L105"
+   }
+  },
+  {
+   "id": 376,
+   "tool_name": "tdc_get_center_data_backend_user_query_direct_group_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/query-direct-group-by-id",
+   "description": "当需要核对某个 TDC 账号直接挂在哪些用户组、确认它的权限来源，或排查组织架构与成员归属是否对得上时，只要提供该账号的用户 ID，就能拉取它直接所属的用户组列表，适用于账号管理、用户组维护、人员分组核对与成员归属审计，帮数据分析师快速定位异常分组与权限来源。",
+   "param_desc": "{\"id\": \"TDC 账号的用户 ID，整数类型，必填，示例：1024\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L138"
+   }
+  },
+  {
+   "id": 378,
+   "tool_name": "tdc_get_center_data_backend_user_query_direct_menu_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/query-direct-menu-by-id",
+   "description": "当分析师或运营账号登录 TDC 后台后看不到该有的功能入口，想核对菜单权限是否配全、是否存在越权访问时，用该工具按账号 ID 拉取该账号绑定的直连菜单列表，快速定位菜单缺失、账号可见范围异常等后台权限配置问题。",
+   "param_desc": "{\"id\": \"后台账号的用户 ID，integer 整数类型，无单位，取值示例：10086\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L148"
+   }
+  },
+  {
+   "id": 379,
+   "tool_name": "tdc_get_center_data_backend_user_query_direct_operation_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/query-direct-operation-by-id",
+   "description": "想排查某个 TDC 用户账号被直接授予了哪些操作权限、这些权限到底从哪来，可以按用户 ID 拉取该账号直接关联的操作权限清单，快速定位授权来源，识别越权或多头授权，支撑账号权限审计与异常授权排查。",
+   "param_desc": "{\"id\": \"TDC 用户账号的唯一标识 ID，整数类型，取值示例：1024\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L153"
+   }
+  },
+  {
+   "id": 377,
+   "tool_name": "tdc_get_center_data_backend_user_query_direct_role_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/user/query-direct-role-by-id",
+   "description": "当出现越权访问、权限缺失、离职账号残留授权等异常时，想快速排查某个账号在系统里直接挂载了哪些角色，用这个接口按用户 ID 拉取直接角色清单，定位角色配置错误与异常授权，完成账号权限审计和权限归属排查。",
+   "param_desc": "{\"id\": \"用户 ID，整数类型，唯一标识待查询的账号，例如 10086\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L143"
+   }
+  },
+  {
+   "id": 12385,
+   "tool_name": "tdc_post_center_data_backend_user_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/user/add",
+   "description": "需要给新入职的数据分析师、运营等成员开通 TDC 数据平台后台账号时，用这个能力新增一个后端用户，指定登录用户名与初始密码，并决定该账号是否立即启用，帮助统一管理团队成员的后台访问权限，避免多人共用账号造成的权限混乱和审计风险。",
+   "param_desc": "{\"enabled\": \"账号是否立即启用，布尔值，必填，true 为启用、false 为停用，示例：true\", \"password\": \"账号初始登录密码，字符串，选填，示例：Abc@123456\", \"username\": \"登录用户名，字符串，必填，示例：analyst_zhang\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L133"
+   }
+  },
+  {
+   "id": 380,
+   "tool_name": "tdc_post_center_data_backend_user_auth",
+   "http_method": "POST",
+   "path": "/center-data/backend/user/auth",
+   "description": "要给运营、版权或分析师同事批量开通、调整 TDC 数据平台账号权限时，这个接口能一次性分配用户组、角色、菜单和操作按钮权限，并按岗位设置榜单查看范围与抖音传播范围；也支持全量覆盖旧配置、快速回收离职人员权限，解决授权慢和权限范围混乱的问题。",
+   "param_desc": "{\"id\": \"用户ID，整数类型，必填，取值示例：1024\", \"menu_ids\": \"菜单ID列表，整数数组，取值示例：[101, 102]\", \"role_ids\": \"角色ID列表，整数数组，取值示例：[11, 12]\", \"group_ids\": \"用户组ID列表，整数数组，取值示例：[1, 2, 3]\", \"operation_ids\": \"操作按钮权限ID列表，整数数组，取值示例：[201, 202]\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L159"
+   }
+  },
+  {
+   "id": 374,
+   "tool_name": "tdc_post_center_data_backend_user_disabled_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/user/disabled-by-ids",
+   "description": "怎么批量禁用后台账号、把这几个用户一次性停用？输入一批用户 ID 即可批量回收离职员工或违规账号的后台权限，完成登录封停与账号下架，免去逐个手动操作，适合权限回收、账号安全治理等场景。",
+   "param_desc": "{\"ids\": \"需要停用的后台用户 ID 数组，类型 array[integer]，支持一次传入多个用户 ID，取值示例：[1001, 1002, 1003]；该参数为必填\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L117"
+   }
+  },
+  {
+   "id": 373,
+   "tool_name": "tdc_post_center_data_backend_user_enabled_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/user/enabled-by-ids",
+   "description": "当同事离职返聘、团队成员回流或需要重新开通看数权限时，帮我一键批量恢复被停用的 TDC 数据平台后台账号：只要给出用户 ID 列表，就能一次性找回登录与数据查看权限，免去逐个手工启用，方便运营、数据分析师和数据负责人快速恢复团队后台访问。",
+   "param_desc": "{\"ids\": \"需要恢复启用的用户 ID 列表，数组[整数]，必填，支持一次提交多个 ID，示例：[1001,1002,1003]\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L112"
+   }
+  },
+  {
+   "id": 375,
+   "tool_name": "tdc_post_center_data_backend_user_remove_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/user/remove-by-ids",
+   "description": "当需要批量回收后台账号时用得上：传入一批用户 ID 就能一次性删除后台用户，解决离职员工账号回收、测试账号下线、重复导入的运营账号去重等账号治理问题，帮运营快速确认哪些后台账号该下线、怎么批量回收账号权限。",
+   "param_desc": "{\"ids\": \"待批量删除的后台用户 ID 列表，数组[integer]，必填，支持一次传入多个 ID，示例：[1001,1002,1003]\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L122"
+   }
+  },
+  {
+   "id": 12383,
+   "tool_name": "tdc_post_center_data_backend_user_reset_pwd",
+   "http_method": "POST",
+   "path": "/center-data/backend/user/reset-pwd",
+   "description": "当我在 TDC 数据平台已登录、想更换本人账号密码或怀疑密码泄露需要重置时，提交新密码即可完成当前登录用户的密码重置，无需管理员介入，快速恢复账号访问并保障账号安全，避免因无法登录而中断榜单与数据看板的日常分析工作。适用于个人密码修改、账号安全加固、忘记旧密码后自助恢复登录等场景。",
+   "param_desc": "{\"password\": \"当前登录用户要设置的新密码，字符串类型，无固定单位，取值示例：Abc@123456（建议为包含字母、数字与符号的 8-20 位字符）\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L98"
+   }
+  },
+  {
+   "id": 12384,
+   "tool_name": "tdc_post_center_data_backend_user_reset_pwd_by_id",
+   "http_method": "POST",
+   "path": "/center-data/backend/user/reset-pwd-by-id",
+   "description": "当 TDC 数据平台后台账号忘记密码、密码泄露或账号被锁导致登录不上时，可按用户 ID 为指定账号重置登录密码，帮助运维与管理员快速恢复账号访问、完成账号安全处置。适合处理「忘记密码」「密码需要重置」「账号被锁」「用户登录不上」等后台账号运维问题。",
+   "param_desc": "{\"id\": \"后台账号的用户唯一标识 ID，整数类型，取值示例：1024\", \"password\": \"为该账号设置的新登录密码，字符串类型，取值示例：Abc@123456\"}",
+   "match": {
+    "file": "BackendUserController.java",
+    "loc": "backend\\BackendUserController.java#L127"
+   }
+  }
+ ]
+}

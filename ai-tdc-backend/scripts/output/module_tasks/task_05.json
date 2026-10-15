@@ -1,0 +1,392 @@
+{
+ "module": "artist-manager",
+ "controllers": [
+  "ArtistManagerController.java"
+ ],
+ "tools": [
+  {
+   "id": 696,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/artists",
+   "description": "盘点或筛选平台艺人资源：想核查某位艺人是否已经入库、按艺人名称关键词或艺人 ID 精准定位、只看已收藏或未收藏的艺人，或按综合评分区间、周热度分区间过滤，再指定字段升降序分页拉取艺人档案，用于榜单对比与热度分析。",
+   "param_desc": "{\"keyword\": \"艺人名称关键词，字符串，用于模糊匹配定位艺人，最大长度 64，示例：\\\"周杰伦\\\"\", \"sort_by\": \"排序字段。可选值：overall_score（综合评分，默认）、weekly_heat_score（周热度分）。传其他值会报错\", \"page_num\": \"页码，整数，最小值 1，示例：1\", \"artist_id\": \"艺人唯一 ID，整数，取值为正数，通常来自平台艺人列表/档案接口，示例：12345\", \"page_size\": \"每页返回条数，整数，最小值 1、最大值 200，示例：50\", \"fav_filter\": \"艺人收藏状态筛选标识，字符串；合法取值先调用对应字典/列表接口获取，不要自行假设取值含义\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"overall_score_max\": \"综合评分上限，数值型（分），示例：100\", \"overall_score_min\": \"综合评分下限，数值型（分），示例：80\", \"weekly_heat_score_max\": \"周热度分上限，数值型（分），示例：5000\", \"weekly_heat_score_min\": \"周热度分下限，数值型（分），示例：1000\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L89"
+   }
+  },
+  {
+   "id": 711,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_all_links",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/all-links",
+   "description": "查询指定艺人在全网各平台的官方主页与账号链接，包括音乐平台、短视频平台和社交媒体等渠道，用于艺人档案补全、跨平台账号归集和渠道覆盖度分析。当分析师想知道某个艺人在哪些平台有官方账号、官方主页链接分别是什么、或需要批量整理艺人社交矩阵时，可调用此接口按艺人 ID 获取全部链接明细。",
+   "param_desc": "{\"artist_id\": \"艺人唯一标识ID，整数（integer），必填且须为正数，取值示例：12345\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L367"
+   }
+  },
+  {
+   "id": 715,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_chart_ranking_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/chart-ranking-summary",
+   "description": "查询某位艺人的歌曲在各大音乐榜单的上榜概况汇总，可按平台和日期区间筛选，返回 Top N 上榜歌曲摘要、在榜天数与最高排名等关键指标，用于评估艺人作品打榜表现与宣发效果。分析师常在复盘艺人新歌上线后的榜单走势、对比不同平台（如 TME、DMH）打榜差异时使用。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-01-31\", \"artist_id\": \"艺人唯一标识 ID，整数类型，必填，取值为正数，示例：12345\", \"page_size\": \"返回的上榜歌曲摘要条数（Top N），整数类型，取值范围 1-200，示例：20\", \"start_date\": \"统计起始日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-01-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L183"
+   }
+  },
+  {
+   "id": 701,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_chart_rankings",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/chart-rankings",
+   "description": "想查某个艺人（歌手）的歌曲在各大音乐平台榜单上的上榜情况？这个接口按艺人维度拉取歌曲上榜记录，可以看清哪些歌进过榜、最高排名多少、排名随时间怎么变化。做艺人热度盘点、打榜效果复盘、榜单排名走势分析、竞品歌手对比时都能用，支持指定时间范围、按平台筛选，并可按排名等字段排序分页取数。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-31\", \"page_num\": \"页码，整数，最小值为1，示例：1\", \"artist_id\": \"艺人ID，整数，正数，用于指定要查询上榜记录的歌手，示例：10086\", \"page_size\": \"每页返回条数，整数，最小1最大200，示例：20\", \"sort_field\": \"排序字段。可选值：inlist_count（在榜次数）、rank（排名）\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序）\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L168"
+   }
+  },
+  {
+   "id": 698,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_context",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/context",
+   "description": "查询艺人管理中单个艺人的详情上下文信息，输入艺人 ID 即可拿到该艺人的基础档案、关联作品与榜单/传播表现等聚合数据，帮助数据分析师快速定位某位艺人的完整画像，用于艺人热度追踪、作品归因和版权归属核对等场景。",
+   "param_desc": "{\"artist_id\": \"艺人的唯一标识ID，整数（integer），须为正整数，取值示例：10086\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L123"
+   }
+  },
+  {
+   "id": 704,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_fan_analysis",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/fan-analysis",
+   "description": "查询某位艺人在指定平台的粉丝画像分析，涵盖粉丝性别与年龄构成、地域分布、活跃度及粉丝量增长趋势，帮数据分析师评估艺人在抖音、TME 等渠道的粉丝结构与运营效果。",
+   "param_desc": "{\"artist_id\": \"艺人唯一标识 ID，整数类型，必填，取值为正数，示例：12345\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L224"
+   }
+  },
+  {
+   "id": 716,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_hot_search",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/hot-search",
+   "description": "想了解某位艺人在抖音、TME 等平台的热搜上榜表现？该接口按艺人维度分页返回热搜记录，支持按平台和起止日期筛选，帮助分析师追踪艺人热搜走势、对比各平台曝光量级、定位热搜高峰日期，为宣发节奏安排与投放效果复盘提供依据。",
+   "param_desc": "{\"end_date\": \"热搜记录结束日期，字符串，格式 yyyy-MM-dd，示例：2024-01-31\", \"page_num\": \"页码，整数，最小值为1，示例：1\", \"artist_id\": \"艺人ID，整数且为正数，必填，示例：10086\", \"page_size\": \"每页返回条数，整数，取值范围 1-200，示例：20\", \"start_date\": \"热搜记录起始日期，字符串，格式 yyyy-MM-dd，示例：2024-01-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L156"
+   }
+  },
+  {
+   "id": 707,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_indices",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/indices",
+   "description": "查询某位艺人在指定时间区间内的艺人指数走势，涵盖热度、影响力等核心指标，帮助数据分析师评估艺人商业价值、传播表现与档期波动，支持自定义开始与结束日期做同比环比对比，常用于艺人管理后台的日常监控与效果复盘。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串类型，格式为yyyy-MM-dd，取值示例：2024-01-31\", \"artist_id\": \"艺人唯一标识ID，整数类型，需为正数，取值示例：100086\", \"start_date\": \"统计开始日期，字符串类型，格式为yyyy-MM-dd，取值示例：2024-01-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L323"
+   }
+  },
+  {
+   "id": 699,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_latest",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/latest",
+   "description": "当你想查看某位签约艺人的最新经营概况时，用这个接口按艺人 ID 拉取艺人管理后台的最新详情快照，涵盖粉丝规模、歌曲热度、商业表现等核心指标，帮助分析师快速掌握艺人当前状态，用于榜单复盘、资源投放与艺人运营决策。",
+   "param_desc": "{\"artist_id\": \"艺人唯一标识ID，整数（integer），必填，取值为正整数，示例：10086\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L129"
+   }
+  },
+  {
+   "id": 767,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_latest_release",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/latest/release",
+   "description": "想知道重点艺人最近发了什么新歌、新专辑，以及发行后的热度表现如何时，可以用这个能力获取重点艺人的最新发行与最新动态信息，帮助数据分析师快速掌握头部艺人的发歌节奏、上新时间与近期热度走势。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L135"
+   }
+  },
+  {
+   "id": 762,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_latest_scorecard",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/latest/scorecard",
+   "description": "查询指定艺人在当前周的最新评分卡明细，用于评估艺人本周综合表现：可查看各维度得分与总评分，并支持按指定发行版本口径统计。适合做艺人周度表现监控、评分趋势对比与异常波动排查，快速定位艺人热度、商业价值及口碑变化，为运营与投放决策提供依据。",
+   "param_desc": "{\"artist_id\": \"艺人唯一标识ID，整数类型，必填，需为正整数，取值示例：12345\", \"as_of_release_id\": \"指定统计口径对应的发行版本ID，字符串类型，长度上限64位，取值示例：rel_20240601，不传则默认取最新版本\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L140"
+   }
+  },
+  {
+   "id": 783,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_music_work_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/music-work-trend",
+   "description": "查询重点艺人在指定日期区间内的专辑（音乐作品）趋势详情，可按专辑 key 精准定位单张专辑，返回其在区间内的热度与播放走势，帮助数据分析师监控重点艺人作品的表现变化、评估新专辑发行后的传播效果并定位异常波动。",
+   "param_desc": "{\"end_date\": \"趋势统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-31\", \"album_key\": \"专辑唯一标识 key，字符串，长度上限 512，示例：album_20240101_abc\", \"artist_id\": \"艺人唯一标识 ID，整数，取正数，示例：10086\", \"start_date\": \"趋势统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L258"
+   }
+  },
+  {
+   "id": 706,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_music_works",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/music-works",
+   "description": "用于查询某位艺人已上架的音乐作品明细与热度表现，可按发行时间区间、平台筛选，并支持排序与分页。数据分析师常用来回答这类问题：这位艺人一共有哪些歌、每个作品在 TME 等各平台的播放和热度怎么样、哪首歌表现最好、某段时间内新发了哪些作品，从而支撑艺人作品盘点、版权曲库核对与传播效果对比。",
+   "param_desc": "{\"end_date\": \"发行/统计结束日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-30\", \"page_num\": \"页码，整数，最小值为1，取值示例：1\", \"artist_id\": \"艺人唯一标识，整数，正数，取值示例：10086\", \"page_size\": \"每页条数，整数，最小1、最大200，取值示例：50\", \"sort_field\": \"排序字段。可选值：release_date（发行日期）、track_num（曲目序号）、netease_comment_count（网易评论数）、netease_share_count（网易分享数）、netease_subscription_count（网易收藏数，默认）、netease_track_comment_total（网易评论总量）、qq_like_count（QQ点赞数）、qq_comment_count（QQ评论数）\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序）\", \"start_date\": \"发行/统计起始日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-01-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L241"
+   }
+  },
+  {
+   "id": 764,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_performances",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/performances",
+   "description": "想查看某位重点艺人的演出明细时，可按艺人ID拉取该艺人名下的演出列表，并支持用演出名称关键词、演出类型、演出平台（如秀动、TME）以及开始与结束日期区间做筛选，还能指定排序方向与分页参数，方便数据分析师统计艺人演出场次、档期分布与平台覆盖情况。",
+   "param_desc": "{\"keyword\": \"演出名称检索关键词，字符串类型，长度上限100字符，取值示例：音乐节\", \"end_date\": \"演出日期筛选截止日，字符串日期类型，格式yyyy-MM-dd，取值示例：2024-12-31\", \"page_num\": \"分页页码，整数类型，最小值为1，取值示例：1\", \"artist_id\": \"重点艺人ID，整数类型，正数，取值示例：100236\", \"page_size\": \"每页返回条数，整数类型，最小1、最大100，取值示例：20\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）。该接口不支持自定义排序字段\", \"start_date\": \"演出日期筛选起始日，字符串日期类型，格式yyyy-MM-dd，取值示例：2024-01-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\", \"performance_type_id\": \"演出类型ID（动态字典，禁止猜测数值）：0或不传=全部类型；合法值先调 GET /center-data/backend/show-center/types 获取 [{id,name}] 再选择\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L296"
+   }
+  },
+  {
+   "id": 700,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_platform_fans",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/platform-fans",
+   "description": "按艺人查看其在各音乐平台（TME、网易云、抖音等）的粉丝规模与平台关系详情，解答“某艺人各平台粉丝量对比”“近一个月粉丝增长趋势”“平台账号开通与绑定情况”等分析问题，支持指定统计起止日期，适合做艺人热度归因、跨平台粉丝运营复盘与投放效果评估。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-05-31\", \"artist_id\": \"艺人ID，整数，必填，取值为正数，示例：12345\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-05-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L148"
+   }
+  },
+  {
+   "id": 705,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_platform_playlists",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/platform-playlists",
+   "description": "想知道某个艺人的歌曲被哪些平台歌单收录、歌单曝光资源如何分布时，可用该接口按艺人拉取各大音乐平台的歌单列表，支持分页与按平台筛选，帮助数据分析师评估艺人在 TME 等平台的歌单推荐位覆盖情况与运营资源投放效果。",
+   "param_desc": "{\"page_num\": \"页码，整数，最小值 1，示例：1\", \"artist_id\": \"艺人 ID，整数，必填，正数，示例：10086\", \"page_size\": \"每页返回条数，整数，最小值 1、最大值 200，示例：50\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L231"
+   }
+  },
+  {
+   "id": 710,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_qq_song_index",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/qq-song-index",
+   "description": "查询指定艺人在 QQ 音乐平台的歌曲指数表现，支持按时间区间筛选、排序与分页，帮助数据分析师追踪艺人单曲热度走势、对比不同歌曲的传播效果、定位高潜力曲目，常用于艺人运营与音乐宣发效果复盘。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串（格式 yyyy-MM-dd），如 2024-01-31\", \"page_num\": \"页码，整数，最小值为 1，如 1\", \"artist_id\": \"艺人唯一标识 ID，整数，必填，需为正数，如 12345\", \"page_size\": \"每页返回条数，整数，取值范围 1-200，如 50\", \"sort_field\": \"排序字段。可选值：max_score_history（历史最高分）、max_score_range（分数区间）\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序）\", \"start_date\": \"统计起始日期，字符串（格式 yyyy-MM-dd），如 2024-01-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L345"
+   }
+  },
+  {
+   "id": 747,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_qq_song_index_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/qq-song-index/trend",
+   "description": "想看某首歌在 QQ 音乐上的歌曲指数走势时用这个接口，按曲目 ID 拉取艺人详情里的指数趋势，配合起止日期看日维度涨跌，帮分析师判断单曲热度爬升、回落或持续高位的时间点，适合做宣发复盘、打歌效果追踪和竞品单曲对标。",
+   "param_desc": "{\"end_date\": \"指数趋势结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-30\", \"track_id\": \"QQ音乐曲目唯一标识ID，字符串，必填，长度上限128，示例：001Qu4I30NvC2c\", \"start_date\": \"指数趋势起始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L359"
+   }
+  },
+  {
+   "id": 702,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_social_feed",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/social-feed",
+   "description": "查询指定艺人在某个社交平台上的社交内容（帖子/动态）明细，支持分页，用于分析艺人社媒账号的发文节奏、内容类型与互动表现，例如查看某位歌手在抖音、微博近期的发帖情况及传播效果。",
+   "param_desc": "{\"page_num\": \"页码，整数，从 1 开始，最小值 1，默认 1，例如 1\", \"artist_id\": \"艺人 ID，整数，必填，正数，例如 10086（只有艺人名时先用艺人管理列表/搜索接口查 ID）\", \"page_size\": \"每页返回条数，整数，最小值 1，最大值 200，例如 20\", \"platform_id\": \"平台ID（Plat 体系），本接口仅支持社交平台：6=微博 7=抖音 18=B站 19=小红书；不确定时先调用 getPlatDict 工具查询\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L194"
+   }
+  },
+  {
+   "id": 721,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_social_feed_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/social-feed-trend",
+   "description": "想了解某位艺人在指定平台上的社交内容（动态、帖子、短视频）热度随时间怎么变化时，用这个工具按平台和内容ID拉取指定时间区间内的社交内容趋势，查看互动量、曝光等指标逐日走势，帮助判断内容运营效果、定位爆款与掉量节点。适合做艺人社媒表现复盘、跨平台对比和投放节奏分析。",
+   "param_desc": "{\"item_id\": \"社交内容/作品唯一标识ID，字符串类型，长度上限255，示例：\\\"7123456789\\\"\", \"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-06-30\", \"start_date\": \"统计开始日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-06-01\", \"platform_id\": \"平台ID（Plat 体系），本接口仅支持社交平台：6=微博 7=抖音 18=B站 19=小红书；不确定时先调用 getPlatDict 工具查询\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L204"
+   }
+  },
+  {
+   "id": 709,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_style_analysis",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/style-analysis",
+   "description": "想快速摸清某位艺人到底走什么曲风、各风格标签占比如何时，调用该接口即可拿到艺人维度的风格分析结果，包括流派构成、风格标签分布与倾向性画像，帮助数据分析师判断艺人定位、追踪风格演变、评估市场适配度，常用于艺人档案盘点、A&R 选品参考与风格标签体系校验。只需传入艺人 ID 就能返回对应风格分析明细。",
+   "param_desc": "{\"artist_id\": \"艺人唯一标识 ID，整数类型，正数，例如 10086；必填，指定要分析风格的目标艺人\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L339"
+   }
+  },
+  {
+   "id": 708,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_timeline",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/timeline",
+   "description": "查询某位艺人在指定时间范围内的活跃时间线，帮助数据分析师掌握艺人账号发文、涨粉、作品发布等关键节点，判断艺人热度走势与运营节奏，常用于艺人活跃度监控与宣发效果复盘。需提供艺人 ID，可选起止日期缩小范围。",
+   "param_desc": "{\"end_date\": \"时间线截止日期，字符串日期，格式 yyyy-MM-dd，示例：2024-03-31\", \"artist_id\": \"艺人唯一标识，整数（正数），示例：1000231\", \"start_date\": \"时间线起始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L331"
+   }
+  },
+  {
+   "id": 784,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_track_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/track-trend",
+   "description": "当你想追踪重点艺人某首单曲的热度走势时，可按艺人 ID 加歌曲 track_key 指定日期区间，拉取该歌曲的逐日趋势详情，用于评估宣发效果、判断爆款窗口期、对比上榜前后流量变化，回答“某重点艺人某首歌最近一周的热度趋势如何”这类问题。",
+   "param_desc": "{\"end_date\": \"趋势结束日期，字符串类型（date），格式 yyyy-MM-dd，示例：2024-06-07\", \"artist_id\": \"艺人 ID，整数类型，正数，取值来源：先调用艺人搜索/列表接口获取合法 artist_id\", \"track_key\": \"歌曲唯一标识，字符串类型，最大长度 512 字符，取值来源：先调用歌曲搜索/列表接口获取合法 track_key\", \"start_date\": \"趋势起始日期，字符串类型（date），格式 yyyy-MM-dd，示例：2024-06-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L285"
+   }
+  },
+  {
+   "id": 766,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_tracks",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/tracks",
+   "description": "想盘点某位重点艺人在指定时间范围内有哪些歌曲、并按播放量等指标排序做对比时，用这个接口拉取艺人歌曲明细：先用艺人 ID 定位对象，配合起止日期筛选时间窗口，指定排序字段与排序方向，再通过页码和每页条数分页取回歌曲列表，适合做 Top 歌曲拆解、歌曲表现横向对比和艺人歌曲盘点。",
+   "param_desc": "{\"end_date\": \"统计截止日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-03-31\", \"page_num\": \"页码，整数类型，最小值为 1，示例：1\", \"artist_id\": \"艺人唯一标识，整数类型，取值为正数，示例：10086\", \"page_size\": \"每页条数，整数类型，最小值为 1，最大值为 200，示例：50\", \"sort_field\": \"排序字段。基础可选值：release_date（发行日期）、track_name（歌曲名）、album_name（专辑名）、label_name（厂牌）；另支持动态指标键 p{plat}_{metric}（如 p1_daily_play），完整可排序键以接口响应中 metricDefinitions[].key 为准\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序）\", \"start_date\": \"统计起始日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L269"
+   }
+  },
+  {
+   "id": 703,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_detail_weibo_sentiment",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/detail/weibo-sentiment",
+   "description": "查询指定艺人在微博平台的舆情明细，包括情感倾向、正负面声量、讨论热点与评论内容，帮助数据分析师评估艺人微博口碑走势、定位负面舆情来源、追踪话题发酵过程，并按页拉取明细记录做逐条复盘。",
+   "param_desc": "{\"page_num\": \"页码，整数类型，从1开始，示例：1\", \"artist_id\": \"艺人唯一标识ID，整数类型，需为正整数，示例：100234\", \"page_size\": \"每页返回条数，整数类型，取值范围1-200，示例：20\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L215"
+   }
+  },
+  {
+   "id": 753,
+   "tool_name": "tdc_get_center_data_backend_artist_manager_profile",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-manager/profile",
+   "description": "查询单个音乐人的档案信息及其在各平台的关联关系，比如 TME、DMH 等平台账号绑定与授权状态，用于艺人管理页的资料展示、编辑前数据回填，以及排查某位音乐人档案缺失或平台未绑定的问题。当你想了解某位艺人的基础资料、所属平台归属、或需要核对艺人 ID 对应的档案详情时使用。",
+   "param_desc": "{\"artist_id\": \"音乐人的唯一标识 ID，字符串类型，长度上限 32 位，示例：A123456789\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L373"
+   }
+  },
+  {
+   "id": 697,
+   "tool_name": "tdc_post_center_data_backend_artist_manager_favorite",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-manager/favorite",
+   "description": "帮数据分析师一键收藏或取消收藏某位艺人，用于搭建重点艺人监控清单——收藏后即可在 TDC/DMH 艺人管理中持续追踪该歌手的榜单表现、抖音传播和版权动态。当你想收藏某位歌手、关注/取关某位明星、管理自己的艺人收藏夹时调用。",
+   "param_desc": "{\"action\": \"收藏操作类型，字符串，取值为收藏/取消收藏对应动作，示例：add（收藏）、cancel（取消收藏）\", \"artist_id\": \"被收藏或取消收藏的艺人唯一编号，整数，正整数，示例：12345\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L118"
+   }
+  },
+  {
+   "id": 752,
+   "tool_name": "tdc_post_center_data_backend_artist_manager_platform_lock",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-manager/platform/lock",
+   "description": "用于锁定或解锁艺人与某个平台之间的绑定关系，常见于艺人管理后台：当某艺人的平台账号（如 TME、抖音、秀动等）关系需要保护、避免被后续批量同步或人工操作误改时，可将其锁定；需要重新编辑或下线时再解锁。数据分析师若发现榜单取数、平台映射或发行归属异常，可用它确认并临时冻结该艺人的平台关系，防止问题扩散。",
+   "param_desc": "{\"locked\": \"锁定状态，布尔值，true 表示锁定、false 表示解锁，示例：true\", \"artist_id\": \"艺人ID，整数，正数，指定要锁定或解锁的艺人，示例：100234\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L399"
+   }
+  },
+  {
+   "id": 748,
+   "tool_name": "tdc_post_center_data_backend_artist_manager_platform_verify",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-manager/platform/verify",
+   "description": "当数据分析师需要核对某位艺人是否已与指定音乐平台账号建立绑定关系、验证候选平台关系是否真实有效时使用。可用于排查艺人平台账号归属冲突、校验第三方账号 ID 与平台 ID 是否匹配，常见于 TME、DMH 等平台的艺人数据治理与账号认领场景，返回校验通过与否的结论。",
+   "param_desc": "{\"url\": \"待校验的平台账号主页链接，字符串，示例：https://www.douyin.com/user/xxxxx\", \"third_id\": \"平台侧的第三方账号 ID，字符串，示例：\\\"1234567890\\\"\", \"artist_id\": \"艺人 ID，整数，示例：10086\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\", \"platform_id_alias\": \"平台别名 ID，用于区分同一平台的不同别名体系，整数，示例：2\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L379"
+   }
+  },
+  {
+   "id": 749,
+   "tool_name": "tdc_post_center_data_backend_artist_manager_profile_import_check",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-manager/profile/import-check",
+   "description": "在批量导入音乐人档案前，校验导入源是否可用：检查来源链接的格式、可访问性以及是否与库内已有艺人重复，帮助数据分析师提前排查导入失败原因，避免整批艺人资料写入报错，适用于艺人管理后台的资料批量入库前置检查场景。",
+   "param_desc": "{\"source_url\": \"音乐人档案导入源地址，字符串（URL 链接），取值示例：https://example.com/artist_list.csv\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L384"
+   }
+  },
+  {
+   "id": 750,
+   "tool_name": "tdc_post_center_data_backend_artist_manager_profile_import_fetch",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-manager/profile/import-fetch",
+   "description": "在艺人管理（Artist Manager）中做艺人账号或作品数据导入时，根据平台 ID 和第三方 ID 拉取该对象在各关联平台上的关系记录，用于确认艺人在不同平台间的账号绑定与归属关系是否正确，解决导入前平台关系缺失、账号对不上、跨平台身份无法关联的问题，是导入校验环节的前置查询。",
+   "param_desc": "{\"third_id\": \"该平台下的第三方对象 ID（艺人或账号在平台侧的原始 ID），字符串类型，例如 \\\"A123456789\\\"\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L389"
+   }
+  },
+  {
+   "id": 751,
+   "tool_name": "tdc_post_center_data_backend_artist_manager_profile_save",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-manager/profile/save",
+   "description": "新增或更新艺人档案，并维护艺人与各平台（如 TME、DMH、秀动等）的关联关系。当需要批量补全艺人资料、修正艺人平台关联链接、清理失效关联，或锁定部分关联不被本次变更改动时使用。支持传入艺人基础信息、新增关联链接、待删除关联 ID 以及需锁定的关联项，适合艺人资料治理与平台关系维护场景。",
+   "param_desc": "{\"artist_id\": \"艺人唯一标识ID，整数类型，取值示例：100234\", \"added_links\": \"本次新增的平台关联链接对象数组，每项含平台标识与链接地址等信息，数组类型，元素上限100，取值示例：[{\\\"platform\\\":\\\"TME\\\",\\\"url\\\":\\\"https://example.com/x\\\"}]\", \"deleted_ids\": \"本次需要删除的关联记录ID列表，整数数组类型，元素上限100，取值示例：[1001,1002]\", \"lock_changes\": \"本次需锁定、不参与变更的关联对象数组，数组类型，元素上限100，取值示例：[{\\\"id\\\":1003}]\", \"artist_header\": \"艺人基础信息对象，包含艺名、头像、简介等字段，对象类型，取值示例：{\\\"name\\\":\\\"张三\\\",\\\"avatar\\\":\\\"https://example.com/a.jpg\\\"}\"}",
+   "match": {
+    "file": "ArtistManagerController.java",
+    "loc": "backend\\ArtistManagerController.java#L394"
+   }
+  }
+ ]
+}

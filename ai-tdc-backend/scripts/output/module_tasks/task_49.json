@@ -1,0 +1,56 @@
+{
+ "module": "track-data-daily-audit",
+ "controllers": [
+  "TrackDataDailyAuditController.java"
+ ],
+ "tools": [
+  {
+   "id": 760,
+   "tool_name": "tdc_get_center_data_backend_track_data_daily_audit_get_all_max_use_date",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-data-daily-audit/get-all-max-use-date",
+   "description": "想确认全量歌曲数据审计表的数据更新到哪一天时，用这个接口查询全量表歌曲数据每日审计的最大使用日期，直接拿到最新可用的数据日期，帮助判断数据是否延迟、是否需要补数或重跑，适合做日更数据新鲜度巡检和上下游同步进度的核对。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TrackDataDailyAuditController.java",
+    "loc": "backend\\TrackDataDailyAuditController.java#L44"
+   }
+  },
+  {
+   "id": 759,
+   "tool_name": "tdc_get_center_data_backend_track_data_daily_audit_get_final_max_use_date",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-data-daily-audit/get-final-max-use-date",
+   "description": "想确认清洗后的歌曲精准表到底更新到哪一天时，这个接口返回曲目每日审核数据的最大使用日期，也就是最新可用的业务日期，用来判断数据新鲜度、核查跑批是否已完成、确定下游报表与分析的取数截止日。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TrackDataDailyAuditController.java",
+    "loc": "backend\\TrackDataDailyAuditController.java#L39"
+   }
+  },
+  {
+   "id": 757,
+   "tool_name": "tdc_get_center_data_backend_track_data_daily_audit_query_track_data_audit",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-data-daily-audit/query-track-data-audit",
+   "description": "想按天核对曲目的审核结果时用这个能力：给定一个使用日期（yyyy-MM-dd），拉取当天歌曲数据日审核信息，快速确认哪些曲目已审、待审或存在异常，用于曲库内容日常审核跟进、上线前把关与问题排查。",
+   "param_desc": "{\"use_date\": \"使用日期（字符串，日期格式 yyyy-MM-dd，如 2024-06-01；必填）\"}",
+   "match": {
+    "file": "TrackDataDailyAuditController.java",
+    "loc": "backend\\TrackDataDailyAuditController.java#L33"
+   }
+  },
+  {
+   "id": 758,
+   "tool_name": "tdc_post_center_data_backend_track_data_daily_audit_audit",
+   "http_method": "POST",
+   "path": "/center-data/backend/track-data-daily-audit/audit",
+   "description": "当需要按使用日期对歌曲数据的日审核结果进行提交确认、推进曲目数据结算与对账流程时，可调用本接口，依据使用日期与审核类型发起歌曲数据日审核，适用于 DMH、TME 曲目数据日审核、审核状态流转与曲目数据核对等业务场景。",
+   "param_desc": "{\"useDate\": \"审核对应的使用日期，字符串（yyyy-MM-dd 格式），取值示例：2024-06-01\", \"auditType\": \"审核类型，整数（正整数），取值示例：1，具体枚举含义以业务定义为准\"}",
+   "match": {
+    "file": "TrackDataDailyAuditController.java",
+    "loc": "backend\\TrackDataDailyAuditController.java#L49"
+   }
+  }
+ ]
+}

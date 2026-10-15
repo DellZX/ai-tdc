@@ -1,0 +1,58 @@
+[
+  {
+    "id": 636,
+    "path": "/center-data/tdc-short-url",
+    "param_desc": {
+      "user_id": "短链归属账号（创建人），必填，须为合法邮箱格式（后端 @Email 校验），示例：zhangsan@taihe.com",
+      "short_path": "短链路径（短码），必填，含 /L/ 前缀，格式如 /L/aB3xY9，取值可从按用户查短链接口（GET /center-data/tdc-short-url/query-by-user-id）返回的 short_path 字段获取"
+    },
+    "changed": true,
+    "notes": "修正 user_id 须为邮箱格式（原纯数字示例无法通过 @Email 校验），明确 short_path 为 /L/ 前缀格式及取值来源"
+  },
+  {
+    "id": 634,
+    "path": "/center-data/tdc-short-url/query-by-user-id",
+    "param_desc": {
+      "user_id": "短链归属账号（创建人），必填，须为合法邮箱格式（后端 @Email 校验），返回该账号名下全部有效短链，示例：zhangsan@taihe.com"
+    },
+    "changed": true,
+    "notes": "修正 user_id 须为邮箱格式（原示例 \"123456\"/\"uid_abc123\" 无法通过校验），补返回范围说明"
+  },
+  {
+    "id": 635,
+    "path": "/center-data/tdc-short-url/stat",
+    "param_desc": {
+      "user_id": "短链归属账号（创建人），必填，须为合法邮箱格式（后端 @Email 校验），示例：zhangsan@taihe.com",
+      "short_path": "短链路径（短码），必填，含 /L/ 前缀，格式如 /L/aB3xY9",
+      "min_request_ts": "请求时间下界，可选，Unix 毫秒时间戳（非负整数，按 new Date(ts) 毫秒语义解析），与访问日志请求日期比较且含边界，不传不限，示例：1704067200000",
+      "max_request_ts": "请求时间上界，可选，Unix 毫秒时间戳（非负整数），含边界，不传不限，示例：1706659200000"
+    },
+    "changed": true,
+    "notes": "修正时间戳单位为毫秒（原写秒，实际按毫秒解析）、user_id 邮箱格式、short_path 为 /L/ 前缀格式"
+  },
+  {
+    "id": 638,
+    "path": "/center-data/tdc-short-url",
+    "param_desc": {
+      "user_id": "创建短链的账号（创建人），必填，须为合法邮箱格式（后端 @Email 校验），示例：zhangsan@taihe.com",
+      "long_url": "需要转换的原始长链接，必填，须为合法 URL（http/https），最长 2083 个字符，示例：https://www.example.com/song/123?from=douyin",
+      "remark": "短链备注说明，可选，最长 255 个字符，示例：春节活动抖音投放链接",
+      "tag_list": "短链标签列表，字符串数组，可选，用于按渠道、项目或活动分类管理，示例：[\"抖音\",\"春节活动\"]"
+    },
+    "changed": true,
+    "notes": "修正 user_id 示例为邮箱格式（原 \"u_10086\" 无法通过 @Email 校验），补 long_url 合法 URL 校验说明"
+  },
+  {
+    "id": 637,
+    "path": "/center-data/tdc-short-url",
+    "param_desc": {
+      "user_id": "短链归属账号（创建人），必填，须为合法邮箱格式（后端 @Email 校验），仅创建人可修改自己名下有效短链，示例：zhangsan@taihe.com",
+      "short_path": "要修改的短链路径（短码），必填，含 /L/ 前缀，格式如 /L/aB3xY9",
+      "long_url": "修改后的跳转目标长链接，可选，传入时须为合法 URL（http/https）且最长 2083 个字符，与原值不同时旧记录置为历史失效并生成新记录；long_url、remark、tag_list 至少传一个，否则报错，示例：https://www.example.com/act",
+      "remark": "修改后的备注说明，可选，最长 255 个字符；long_url、remark、tag_list 至少传一个，否则报错，示例：618大促主会场",
+      "tag_list": "修改后的标签列表，字符串数组，可选，传入后整体替换原标签；long_url、remark、tag_list 至少传一个，否则报错，示例：[\"618\",\"抖音\"]"
+    },
+    "changed": true,
+    "notes": "修正 user_id 邮箱格式与 short_path 为 /L/ 前缀格式，补“至少传一项”约束与换链（旧记录失效）语义"
+  }
+]

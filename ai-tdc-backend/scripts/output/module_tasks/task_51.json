@@ -1,0 +1,218 @@
+{
+ "module": "track-tools",
+ "controllers": [
+  "BifaChartController.java",
+  "ChartMappingController.java",
+  "CompanyChartController.java",
+  "PlatformChartController.java",
+  "PlaylistExploreController.java",
+  "TaiheToolTrendController.java",
+  "TmeCatalogController.java"
+ ],
+ "tools": [
+  {
+   "id": 969,
+   "tool_name": "tdc_get_center_data_backend_track_tools_bifa_chart_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/bifa-chart/list",
+   "description": "按日期区间查询 TME 云图（比发榜）榜单排行表现，支持指定榜单类型与排序方式，可分页拉取明细。数据分析师做周榜/月榜复盘、对比不同榜单维度下的歌曲排名变化、追踪某首歌曲在云图榜单的位次走势时使用。",
+   "param_desc": "{\"sort\": \"排序指标。可选值：score（分数，默认）、ratio（比值）；当 type=hot 时该参数不生效\", \"type\": \"榜单类型：hot=最热（默认） trend=飙升\", \"end_date\": \"统计结束日期，字符串格式 yyyy-MM-dd，必填，示例：2024-06-30\", \"page_num\": \"页码，整数，最小值1，最大值100000，示例：1\", \"page_size\": \"每页条数，整数，最小值1，最大值200，示例：50\", \"start_date\": \"统计开始日期，字符串格式 yyyy-MM-dd，必填，示例：2024-06-01\"}",
+   "match": {
+    "file": "BifaChartController.java",
+    "loc": "backend\\BifaChartController.java#L23"
+   }
+  },
+  {
+   "id": 968,
+   "tool_name": "tdc_get_center_data_backend_track_tools_chart_mapping_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/chart-mapping/export",
+   "description": "导出指定时间段内歌曲在各大音乐榜单的上榜映射明细，用于分析歌曲打榜表现、榜单覆盖率与上榜周期。可按歌曲名、艺人、榜单类型（如 TME、DMH 等）筛选，自定义起止日期，结果可直接用于榜单数据核对、上榜趋势复盘与艺人打榜效果汇报。",
+   "param_desc": "{\"track\": \"歌曲名称筛选关键词，字符串，长度上限255字符，示例：晴天\", \"artist\": \"艺人名称筛选关键词，字符串，长度上限255字符，示例：周杰伦\", \"end_date\": \"榜单统计结束日期，字符串日期类型，格式 yyyy-MM-dd，必填，示例：2024-01-31\", \"chart_type\": \"榜单类型筛选，字符串，长度上限16字符，示例：TME\", \"start_date\": \"榜单统计起始日期，字符串日期类型，格式 yyyy-MM-dd，必填，示例：2024-01-01\"}",
+   "match": {
+    "file": "ChartMappingController.java",
+    "loc": "backend\\ChartMappingController.java#L37"
+   }
+  },
+  {
+   "id": 967,
+   "tool_name": "tdc_get_center_data_backend_track_tools_chart_mapping_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/chart-mapping/list",
+   "description": "查询歌曲在各大音乐榜单的上榜记录与榜单映射关系，可按时间区间、歌曲名、歌手、榜单类型组合筛选，帮数据分析师快速定位某首歌曲在统计周期内上过哪些榜单、对应哪些榜单映射条目，用于上榜情况追踪、打榜效果复盘与榜单覆盖度分析。",
+   "param_desc": "{\"track\": \"歌曲名称关键词，字符串，最长255字符，示例 起风了\", \"artist\": \"歌手名称关键词，字符串，最长255字符，示例 周杰伦\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例 2024-01-31，必填\", \"page_num\": \"页码，整数，最小1、最大100000，示例 1\", \"page_size\": \"每页返回条数，整数，最小1、最大500，示例 50\", \"chart_type\": \"榜单类型标识，字符串，最长16字符，示例 DMH\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例 2024-01-01，必填\"}",
+   "match": {
+    "file": "ChartMappingController.java",
+    "loc": "backend\\ChartMappingController.java#L24"
+   }
+  },
+  {
+   "id": 966,
+   "tool_name": "tdc_get_center_data_backend_track_tools_company_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/company/export",
+   "description": "导出指定时间段内某音乐平台的唱片公司/厂牌榜单数据，支持按公司名称、榜单ID或关键词筛选，并可只看太合相关厂牌。适合数据分析师做厂牌排行的横向对比、月度榜单趋势复盘与榜单报表下载后二次分析，例如“导出QQ音乐公司榜8月数据”“看各厂牌榜单排名变化”“拉一份太合系厂牌榜单明细”。",
+   "param_desc": "{\"company\": \"公司/厂牌名称，字符串类型，长度上限 255 字符，取值示例：太合音乐\", \"keyword\": \"检索关键词，字符串类型，长度上限 255 字符，取值示例：华语，用于按公司或榜单名称模糊匹配\", \"chart_id\": \"榜单 ID，字符串类型，长度上限 100 字符，取值示例：chart_1001，不传则导出该平台下全部榜单\", \"end_date\": \"榜单统计结束日期，字符串类型，日期格式 yyyy-MM-dd，取值示例：2025-08-31\", \"start_date\": \"榜单统计起始日期，字符串类型，日期格式 yyyy-MM-dd，取值示例：2025-08-01\", \"taihe_only\": \"是否仅导出太合相关厂牌的数据，布尔类型，取值示例：true 表示只看太合系，false 表示不限\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "CompanyChartController.java",
+    "loc": "backend\\CompanyChartController.java#L61"
+   }
+  },
+  {
+   "id": 963,
+   "tool_name": "tdc_get_center_data_backend_track_tools_company_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/company/list",
+   "description": "按时间区间、平台和榜单维度查询公司（厂牌/版权公司）在榜单中的表现数据，支持公司名称关键词模糊匹配与太合专属筛选，分页返回结果。适合数据分析师做厂牌榜单排名追踪、跨平台公司表现对比、版权方上榜份额分析等业务问题。",
+   "param_desc": "{\"keyword\": \"公司名称关键词，字符串，长度上限255，按厂牌/版权公司名称模糊匹配，示例：太合音乐\", \"chart_id\": \"榜单ID，字符串，长度上限100，用于筛选某个具体榜单，示例：chart_001\", \"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-06-30，必填\", \"page_num\": \"页码，整数，最小值1，最大值100000，示例：1\", \"page_size\": \"每页返回条数，整数，最小值1，最大值500，示例：50\", \"start_date\": \"统计开始日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-06-01，必填\", \"taihe_only\": \"是否仅返回太合相关公司，布尔值，true 为只看太合，false 为不限，示例：true\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "CompanyChartController.java",
+    "loc": "backend\\CompanyChartController.java#L25"
+   }
+  },
+  {
+   "id": 965,
+   "tool_name": "tdc_get_center_data_backend_track_tools_company_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/company/options",
+   "description": "按指定时间区间查询公司（唱片公司/厂牌/版权方）维度的榜单数据，返回各家公司在榜歌曲的排名与表现情况，帮助数据分析师快速对比不同公司的上榜实力、排查某厂牌近期榜单走势，或为版权采买与宣发复盘提供依据。常被问成：某公司这周榜单表现怎么样、厂牌排名对比、公司榜单有哪些歌。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-06-30\", \"start_date\": \"统计开始日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-06-01\"}",
+   "match": {
+    "file": "CompanyChartController.java",
+    "loc": "backend\\CompanyChartController.java#L52"
+   }
+  },
+  {
+   "id": 964,
+   "tool_name": "tdc_get_center_data_backend_track_tools_company_tracks",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/company/tracks",
+   "description": "查询某家唱片公司（厂牌）在指定音乐平台榜单上的入榜曲目明细，可按起止日期、平台与榜单维度筛选，并分页返回歌曲排名等表现数据。适合分析师做公司榜位对比、厂牌曲目上榜追踪、版权方歌曲排行分析等业务问题，例如「看看某厂牌上周在 TME 榜单里的入榜歌曲和名次」。",
+   "param_desc": "{\"company\": \"唱片公司/厂牌名称，字符串，必填，长度上限 255 字符，示例：\\\"某某音乐\\\"\", \"chart_id\": \"榜单 ID，字符串，长度上限 100 字符，示例：\\\"hot_song\\\"，不传则默认全部榜单\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-30\", \"page_num\": \"页码，整数，最小值 1，最大值 100000，示例：1\", \"page_size\": \"每页返回条数，整数，最小值 1，最大值 500，示例：50\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "CompanyChartController.java",
+    "loc": "backend\\CompanyChartController.java#L39"
+   }
+  },
+  {
+   "id": 975,
+   "tool_name": "tdc_get_center_data_backend_track_tools_platform_charts_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/platform-charts/export",
+   "description": "想按时间段把平台榜单明细导出来做二次分析时用这个接口，比如拉取 TME、抖音、秀动等渠道的热歌榜、飙升榜在指定日期范围内的上榜记录，可再按榜单名称、榜单类型、平台 ID 过滤，并支持只保留太合版权曲目，方便做上榜趋势、版权占比与竞品榜单对比。",
+   "param_desc": "{\"chart\": \"榜单名称或榜单唯一标识，字符串，必填，最长100个字符，示例：TME热歌榜\", \"end_date\": \"榜单统计结束日期，字符串日期（yyyy-MM-dd），必填，示例：2024-06-30\", \"chart_type\": \"榜单类型标识，字符串，最长16个字符，示例：hot（热歌榜）\", \"start_date\": \"榜单统计开始日期，字符串日期（yyyy-MM-dd），必填，示例：2024-06-01\", \"taihe_only\": \"是否仅返回太合版权曲目，布尔值（true/false），示例：true\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "PlatformChartController.java",
+    "loc": "backend\\PlatformChartController.java#L61"
+   }
+  },
+  {
+   "id": 972,
+   "tool_name": "tdc_get_center_data_backend_track_tools_platform_charts_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/platform-charts/list",
+   "description": "查询各音乐平台（如 TME/QQ音乐、酷狗、网易云、抖音）榜单在指定日期区间内上榜的曲目明细与排名，可按榜单名称、榜单类型、平台筛选，并支持只看太合曲库歌曲。适合做歌曲在榜排名趋势、在榜天数、多平台表现对比，辅助宣发复盘与推荐位投放决策。",
+   "param_desc": "{\"chart\": \"榜单名称或榜单标识，字符串，必填，长度上限100，示例：热歌榜\", \"end_date\": \"榜单统计结束日期，字符串日期（yyyy-MM-dd），示例：2024-06-30\", \"page_num\": \"页码，整数，取值1-100000，示例：1\", \"page_size\": \"每页返回条数，整数，取值1-500，示例：50\", \"chart_type\": \"榜单类型标识，字符串，长度上限16，示例：日榜/daily\", \"start_date\": \"榜单统计起始日期，字符串日期（yyyy-MM-dd），示例：2024-06-01\", \"taihe_only\": \"是否仅返回太合曲库内歌曲，布尔值，示例：true\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "PlatformChartController.java",
+    "loc": "backend\\PlatformChartController.java#L26"
+   }
+  },
+  {
+   "id": 973,
+   "tool_name": "tdc_get_center_data_backend_track_tools_platform_charts_platforms",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/platform-charts/platforms",
+   "description": "我在做音乐榜单分析时，常需要按指定时间段拉取各平台（如 TME、DMH、秀动）的榜单配置与平台列表，用来对比不同平台的榜单覆盖情况、核对榜单类型口径，并为后续按平台拉榜做准备。这个接口支持传入起止日期和榜单类型，返回该区间内可用的平台榜单信息，帮助分析师快速定位平台维度的数据来源。",
+   "param_desc": "{\"end_date\": \"榜单统计的结束日期，字符串类型，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"chart_type\": \"榜单类型标识，字符串类型，最大长度16个字符，取值示例：hot_song、new_song\", \"start_date\": \"榜单统计的起始日期，字符串类型，格式 yyyy-MM-dd，取值示例：2024-01-01\"}",
+   "match": {
+    "file": "PlatformChartController.java",
+    "loc": "backend\\PlatformChartController.java#L40"
+   }
+  },
+  {
+   "id": 974,
+   "tool_name": "tdc_get_center_data_backend_track_tools_platform_charts_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/platform-charts/trend",
+   "description": "查询某首歌曲在指定平台榜单（如 TME、DMH 等音乐平台榜单）上的排名与热度走势，可按起止日期、榜单类型、平台和曲目维度筛选，帮助数据分析师判断歌曲打榜表现、上榜周期与排名涨跌趋势，评估推广投放或宣发动作对榜单成绩的影响。",
+   "param_desc": "{\"chart\": \"榜单名称或榜单标识，字符串类型，必填，长度上限100个字符，示例：热歌榜\", \"end_date\": \"查询结束日期，字符串类型，格式 yyyy-MM-dd，示例：2024-06-30\", \"track_id\": \"曲目 ID，字符串类型，必填，长度上限100个字符，示例：TRK2024001\", \"chart_type\": \"榜单类型，字符串类型，长度上限16个字符，示例：daily\", \"start_date\": \"查询起始日期，字符串类型，格式 yyyy-MM-dd，示例：2024-06-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "PlatformChartController.java",
+    "loc": "backend\\PlatformChartController.java#L49"
+   }
+  },
+  {
+   "id": 971,
+   "tool_name": "tdc_get_center_data_backend_track_tools_playlist_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/playlist/artists",
+   "description": "想分析 QQ 音乐歌单里的艺人构成时，可按语种、曲风、主题、情绪、场景等标签筛选歌单，查看各歌单收录的艺人及其分布情况，支持分页翻看，帮助数据分析师洞察不同风格歌单偏好的歌手、艺人重合度与热门艺人走向，用于歌单运营与选品参考。",
+   "param_desc": "{\"mood\": \"歌单情绪筛选条件，字符串，取值示例：开心、伤感、治愈\", \"genre\": \"歌单曲风筛选条件，字符串，取值示例：流行、摇滚、民谣\", \"place\": \"歌单地域或场景筛选条件，字符串，取值示例：北京、咖啡馆、车载\", \"theme\": \"歌单主题筛选条件，字符串，取值示例：影视原声、运动、旅行\", \"language\": \"歌单语种筛选条件，字符串，取值示例：国语、粤语、英语\", \"page_num\": \"页码，整数，从1开始，范围1-100000，取值示例：1\", \"page_size\": \"每页返回条数，整数，范围1-100，取值示例：20\"}",
+   "match": {
+    "file": "PlaylistExploreController.java",
+    "loc": "backend\\PlaylistExploreController.java#L35"
+   }
+  },
+  {
+   "id": 970,
+   "tool_name": "tdc_get_center_data_backend_track_tools_playlist_tracks",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/playlist/tracks",
+   "description": "当你想了解 QQ 音乐歌单里都收了哪些歌、按语种/曲风/主题/情绪/场景等标签筛选歌单曲目时，调用本接口可获取歌单曲目明细列表，支持按歌手过滤、自定义排序与分页翻页。适合做歌单内容结构分析、曲风与情绪分布洞察、歌手入单情况追踪，为选歌、歌单投放与推荐策略提供歌单侧数据支撑。",
+   "param_desc": "{\"mood\": \"情绪标签筛选，字符串，取值示例：开心、伤感、治愈、燃，上限50字符\", \"sort\": \"排序方式。可选值：tag_count_desc（标签数降序，默认）、public_desc（公开时间降序）\", \"genre\": \"曲风筛选，字符串，取值示例：流行、摇滚、民谣、说唱、电子，上限50字符\", \"place\": \"场景/地域标签筛选，字符串，取值示例：驾车、睡前、咖啡馆、酒吧，上限50字符\", \"theme\": \"主题标签筛选，字符串，取值示例：怀旧、旅行、学习、运动，上限50字符\", \"artist\": \"歌手名称筛选，字符串，取值示例：周杰伦，上限255字符\", \"language\": \"语种筛选，字符串，取值示例：国语、粤语、英语、日语，上限50字符\", \"page_num\": \"页码，整数，单位：页，从1开始，最大值100000，示例：1\", \"page_size\": \"每页返回条数，整数，单位：条，范围1-100，示例：20\"}",
+   "match": {
+    "file": "PlaylistExploreController.java",
+    "loc": "backend\\PlaylistExploreController.java#L21"
+   }
+  },
+  {
+   "id": 961,
+   "tool_name": "tdc_get_center_data_backend_track_tools_tme_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/tme-trend",
+   "description": "查询 TME（腾讯音乐）平台上指定曲目的趋势数据，用于追踪歌曲在 QQ 音乐、酷狗、酷我等腾讯音乐系产品的热度走势与指标变化。分析师可用它监控曲目播放量、收藏量等指标的年度趋势，评估歌曲传播效果、榜单表现与版权价值，辅助选歌、宣发复盘和版权采买决策。",
+   "param_desc": "{\"year\": \"查询年份，整数，最小值 2023，取值示例 2024\", \"metric\": \"需要查询的趋势指标名称，字符串，长度上限 32 字符，取值示例 play_cnt\"}",
+   "match": {
+    "file": "TaiheToolTrendController.java",
+    "loc": "backend\\TaiheToolTrendController.java#L21"
+   }
+  },
+  {
+   "id": 962,
+   "tool_name": "tdc_get_center_data_backend_track_tools_wy_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-tools/wy-trend",
+   "description": "查询网易云音乐平台上曲目的历史趋势表现，可按年份拉取单曲在网易侧的热度指标变化走势，帮助数据分析师追踪歌曲发行后的热度增长曲线、对比不同年份的播放与收藏表现，用于宣发效果复盘、版权价值评估和爆款潜力预判。",
+   "param_desc": "{\"year\": \"统计年份，整数，最小取值2023，取值示例：2024\", \"metric\": \"趋势指标名称，字符串，长度上限32个字符，取值示例：play_count（播放量）\"}",
+   "match": {
+    "file": "TaiheToolTrendController.java",
+    "loc": "backend\\TaiheToolTrendController.java#L28"
+   }
+  },
+  {
+   "id": 977,
+   "tool_name": "tdc_post_center_data_backend_track_tools_tme_catalog_export",
+   "http_method": "POST",
+   "path": "/center-data/backend/track-tools/tme-catalog/export",
+   "description": "按版权方、付费模式、上架状态、可见性及词曲版权等条件批量导出 TME 曲库歌曲明细清单，帮助数据分析师完成曲库规模盘点、版权归属核对、付费模式分布统计与下架原因复盘，支持用 tsid、TME 歌曲 ID、统一 ID、歌曲名、歌手、专辑等维度精准定位目标曲目后导出。",
+   "param_desc": "{\"tsid\": \"TDC 平台歌曲唯一标识，字符串，示例：TS12345678\", \"album\": \"专辑名称，字符串，最长 255 字符，示例：十一月的萧邦\", \"cp_id\": \"版权方 CP 编号，必填，字符串，示例：CP001\", \"track\": \"歌曲名称，字符串，最长 255 字符，示例：夜曲\", \"artist\": \"歌手/艺人名称，字符串，最长 255 字符，示例：周杰伦\", \"online\": \"上架状态，必填，字符串，示例：online（已上架）/offline（已下架）\", \"tme_id\": \"TME 腾讯音乐侧歌曲 ID，字符串，示例：1234567\", \"uni_id\": \"统一歌曲标识 uni_id，字符串，示例：UNI_88990011\", \"visible\": \"可见状态，必填，字符串，示例：1（可见）/0（不可见）\", \"page_num\": \"页码，整数，范围 1-100000，示例：1\", \"pay_mode\": \"付费模式，必填，字符串，示例：free（免费）/paid（付费）\", \"copyright\": \"整体版权状态，必填，字符串，示例：1（有版权）/0（无版权）\", \"page_size\": \"每页返回条数，整数，范围 1-100，示例：100\", \"hide_reason\": \"隐藏/下架原因编码，整数，取值范围 -1 至 4，示例：0\", \"word_copyright\": \"词版权状态，必填，字符串，示例：1（有词版权）/0（无词版权）\", \"music_copyright\": \"曲版权状态，必填，字符串，示例：1（有曲版权）/0（无曲版权）\"}",
+   "match": {
+    "file": "TmeCatalogController.java",
+    "loc": "backend\\TmeCatalogController.java#L28"
+   }
+  },
+  {
+   "id": 976,
+   "tool_name": "tdc_post_center_data_backend_track_tools_tme_catalog_search",
+   "http_method": "POST",
+   "path": "/center-data/backend/track-tools/tme-catalog/search",
+   "description": "想查一首歌在 TME 曲库里到底收没收、能不能听、归哪个版权方？这个接口按 tsid、tme_id、歌名、艺人和专辑定位歌曲，再用版权方 CP、付费模式、上下架状态、可见性、整体版权及词曲版权等条件筛出目标曲目，还能查看隐藏原因，分页返回结果，适合做曲库覆盖核对、版权归属排查和上架异常定位。",
+   "param_desc": "{\"tsid\": \"歌曲在 TDC 体系内的唯一标识 TSID，字符串，长度上限 100，示例：\\\"TSID123456\\\"\", \"album\": \"专辑名称，字符串，长度上限 255，示例：\\\"叶惠美\\\"\", \"cp_id\": \"版权方 CP 标识，必填，字符串，示例：\\\"CP001\\\"\", \"track\": \"歌曲名称，字符串，长度上限 255，示例：\\\"晴天\\\"\", \"artist\": \"艺人/歌手名称，字符串，长度上限 255，示例：\\\"周杰伦\\\"\", \"online\": \"歌曲上下架状态，必填，字符串，示例：\\\"1\\\"（上架）、\\\"0\\\"（下架）\", \"tme_id\": \"TME 侧的歌曲 ID，字符串，长度上限 100，示例：\\\"888888\\\"\", \"uni_id\": \"跨平台统一歌曲 ID，字符串，长度上限 100，示例：\\\"666666\\\"\", \"visible\": \"歌曲是否可见，必填，字符串，示例：\\\"1\\\"（可见）、\\\"0\\\"（不可见）\", \"page_num\": \"页码，整数，最小值 1，最大值 100000，示例：1\", \"pay_mode\": \"付费模式，必填，字符串，示例：\\\"free\\\"、\\\"vip\\\"、\\\"single\\\"\", \"copyright\": \"整体版权状态，必填，字符串，示例：\\\"1\\\"（有版权）、\\\"0\\\"（无版权）\", \"page_size\": \"每页返回条数，整数，最小值 1，最大值 100，示例：20\", \"hide_reason\": \"歌曲被隐藏或下架的原因码，整数，取值范围 -1 至 4，示例：0\", \"word_copyright\": \"词版权状态，必填，字符串，示例：\\\"1\\\"、\\\"0\\\"\", \"music_copyright\": \"曲版权状态，必填，字符串，示例：\\\"1\\\"、\\\"0\\\"\"}",
+   "match": {
+    "file": "TmeCatalogController.java",
+    "loc": "backend\\TmeCatalogController.java#L34"
+   }
+  }
+ ]
+}

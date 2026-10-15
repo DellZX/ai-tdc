@@ -1,0 +1,13 @@
+[
+  {
+    "id": 12386,
+    "path": "/center-data/dmh-victor-whitelist",
+    "param_desc": {
+      "asset_id": "DMH 曲目资产唯一标识(TSID),字符串,必填,为空或空白会校验失败",
+      "third_code": "第三方平台曲目编码(如平台侧歌曲 ID),字符串,必填,为空或空白会校验失败",
+      "plat_id": "第三方平台 ID,正整数,必填(0 或负数校验失败)。常用值:1(QQ音乐)、3(网易云音乐)、7(抖音)、8(酷我)、9(酷狗)、12(大麦)、42(汽水音乐)、43(TME);完整 43 项枚举见 Plat 枚举类"
+    },
+    "changed": true,
+    "notes": "补上缺失的必填 body 键 third_code(SaveParam @NotBlank);plat_id 用 Plat 枚举真实值替换'见企业知识库'的说法;原 asset_id 示例 ASSET_20240 无源码依据,改为 TSID 口径"
+  }
+]

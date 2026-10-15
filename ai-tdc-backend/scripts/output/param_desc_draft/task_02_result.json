@@ -1,0 +1,81 @@
+[
+  {
+    "id": 469,
+    "path": "/center-data/backend/api/get-by-id",
+    "param_desc": {
+      "id": "接口注册记录的唯一 ID，整数，必填；可先调用接口查询工具（/center-data/backend/api/query）分页获取 id"
+    },
+    "changed": true,
+    "notes": "补充 id 取值来源"
+  },
+  {
+    "id": 410,
+    "path": "/center-data/backend/api/query",
+    "param_desc": {
+      "pattern": "接口路径关键字，字符串，模糊匹配（包含即命中），示例：backend/api；为空则不按路径筛选，默认空",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 10",
+      "http_method_id": "HTTP 请求方式编号，整数，可选值：1(GET)、2(HEAD)、3(POST)、4(PUT)、5(PATCH)、6(DELETE)、7(OPTIONS)，0 表示不筛选（默认）；完整编号字典可通过 query-http-method 接口获取"
+    },
+    "changed": true,
+    "notes": "补齐 http_method_id 枚举（1~7 及 0 不筛选）、pattern 模糊匹配语义与分页默认值"
+  },
+  {
+    "id": 470,
+    "path": "/center-data/backend/api/query-http-method",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空对象"
+  },
+  {
+    "id": 413,
+    "path": "/center-data/backend/api/query-operation-by-id",
+    "param_desc": {
+      "id": "接口注册记录的唯一 ID，整数，必填；可先调用接口查询工具（/center-data/backend/api/query）分页获取 id"
+    },
+    "changed": true,
+    "notes": "补充 id 取值来源"
+  },
+  {
+    "id": 412,
+    "path": "/center-data/backend/api/add",
+    "param_desc": {
+      "pattern": "接口路径匹配规则，字符串，必填，示例：/center-data/backend/api/list；与 http_method_id 组合唯一，重复登记会冲突",
+      "http_method_id": "HTTP 请求方式编号，整数，必填，可选值：1(GET)、2(HEAD)、3(POST)、4(PUT)、5(PATCH)、6(DELETE)、7(OPTIONS)；编号字典可通过 query-http-method 接口获取",
+      "description": "接口用途说明，字符串，选填，建议不超过 200 字，示例：按榜单类型获取实时排名的查询能力"
+    },
+    "changed": true,
+    "notes": "键 httpMethodId 修正为 http_method_id（与前端实际请求体一致）；修正 HTTP 方法编号枚举（POST=3 而非 2）"
+  },
+  {
+    "id": 414,
+    "path": "/center-data/backend/api/auth",
+    "param_desc": {
+      "id": "接口注册记录的唯一 ID，整数，必填；可先调用接口查询工具（/center-data/backend/api/query）分页获取 id",
+      "operation_ids": "操作权限 ID 集合，整数数组，必填，示例：[1001,1002]；本接口为覆盖式授权，传入集合会整体替换该接口已绑定的操作权限（不在集合内的旧绑定被移除）；操作权限 ID 可通过操作权限树工具（/center-data/backend/operation/query-tree）获取"
+    },
+    "changed": true,
+    "notes": "补充覆盖式授权语义与 operation_ids 取值来源"
+  },
+  {
+    "id": 687,
+    "path": "/center-data/backend/api/edit-by-id",
+    "param_desc": {
+      "id": "接口注册记录的唯一 ID，整数，必填；可先调用接口查询工具（/center-data/backend/api/query）分页获取 id",
+      "pattern": "接口路径匹配规则，字符串，必填，示例：/center-data/backend/api/edit-by-id",
+      "http_method_id": "HTTP 请求方式编号，整数，必填，可选值：1(GET)、2(HEAD)、3(POST)、4(PUT)、5(PATCH)、6(DELETE)、7(OPTIONS)；编号字典可通过 query-http-method 接口获取",
+      "description": "接口用途说明，字符串，选填，建议不超过 200 字"
+    },
+    "changed": true,
+    "notes": "修正 HTTP 方法编号枚举（POST=3 而非 2），补充 id 取值来源"
+  },
+  {
+    "id": 411,
+    "path": "/center-data/backend/api/remove-by-ids",
+    "param_desc": {
+      "ids": "待删除的接口注册记录 ID 集合，整数数组，必填，可一次传多条，示例：[1001,1002]；ID 可通过接口查询工具（/center-data/backend/api/query）分页获取"
+    },
+    "changed": true,
+    "notes": "补充 ids 取值来源"
+  }
+]

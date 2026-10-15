@@ -1,0 +1,81 @@
+[
+  {
+    "id": 885,
+    "path": "/center-data/backend/showstart-bi-search/demographics",
+    "param_desc": {
+      "keyword": "目标搜索词,精确匹配,须传用户实际搜索的完整关键词(可先用本模块 keywords 接口查候选词);不支持模糊匹配,不传或与实际搜索词不一致时查询结果为空;最长 200 字符",
+      "city": "限定统计人群的城市,传城市编码而非城市名(编码可通过 showstart-bi-discovery 的 options 接口以 kind=cities 按城市名查到,传城市名会报「未找到城市」);传入后仅统计该城市的搜索用户;可选,不传则统计全部城市",
+      "start_date": "统计起始日期,格式 yyyy-MM-dd,与 end_date 构成闭区间(含起止当天);可选,不传默认为 end_date 往前推 7 天;不得晚于 end_date,否则报「开始日期不能晚于结束日期」",
+      "end_date": "统计结束日期,格式 yyyy-MM-dd,与 start_date 构成闭区间(含起止当天);可选,不传默认为北京时间当天",
+      "page_num": "页码,整数,从 1 开始,默认 1;本接口一次性返回性别与年龄两个维度的全部分布数据,该参数实际不生效",
+      "page_size": "每页条数,整数 1~100,默认 40;本接口一次性返回性别与年龄两个维度的全部分布数据,该参数实际不生效"
+    },
+    "changed": true,
+    "notes": "keyword 实为精确等值匹配且必传(不传则空结果);city 修正为城市编码而非城市名;补 page_size 默认 40 与日期默认口径;分页参数在该接口不生效"
+  },
+  {
+    "id": 884,
+    "path": "/center-data/backend/showstart-bi-search/geography",
+    "param_desc": {
+      "keyword": "目标搜索词,精确匹配,须传用户实际搜索的完整关键词(可先用本模块 keywords 接口查候选词);不支持模糊匹配,不传或与实际搜索词不一致时查询结果为空;最长 200 字符",
+      "city": "限定统计范围的城市,传城市编码而非城市名(编码可通过 showstart-bi-discovery 的 options 接口以 kind=cities 按城市名查到,传城市名会报「未找到城市」);传入后地域分布仅剩该城市;可选,不传则统计全部城市",
+      "start_date": "统计起始日期,格式 yyyy-MM-dd,与 end_date 构成闭区间(含起止当天);可选,不传默认为 end_date 往前推 7 天;不得晚于 end_date,否则报「开始日期不能晚于结束日期」",
+      "end_date": "统计结束日期,格式 yyyy-MM-dd,与 start_date 构成闭区间(含起止当天);可选,不传默认为北京时间当天",
+      "page_num": "页码,整数,从 1 开始,默认 1;本接口一次性返回省份与城市两个维度的全部分布数据,该参数实际不生效",
+      "page_size": "每页条数,整数 1~100,默认 40;本接口一次性返回省份与城市两个维度的全部分布数据,该参数实际不生效"
+    },
+    "changed": true,
+    "notes": "geography 的 keyword 为精确等值匹配且必传(不传则空结果);city 修正为城市编码;分页参数在该接口不生效"
+  },
+  {
+    "id": 886,
+    "path": "/center-data/backend/showstart-bi-search/hot-keys",
+    "param_desc": {
+      "keywords": "待查询的搜索热词列表,字符串数组;必填,1~100 个元素,单个热词最长 200 字符;按完整词精确匹配(不支持模糊),应传用户实际搜索的完整关键词,通常取本模块 keywords 接口返回的 keyword;返回每个词的演出联想词数、艺人联想词数与搜索结果演出数,热词库中不存在的词不会出现在结果里"
+    },
+    "changed": true,
+    "notes": "补必填与 1~100 个元素约束、完整词精确匹配语义、返回指标与词不存在时的行为"
+  },
+  {
+    "id": 883,
+    "path": "/center-data/backend/showstart-bi-search/keyword-trends",
+    "param_desc": {
+      "keyword": "关键词筛选,用于圈定参与趋势统计的候选搜索词,模糊匹配(包含即命中,如传「音乐节」可命中「草莓音乐节」);最长 200 字符;可选,不传则在全部搜索词中按搜索量降序取前 N 个",
+      "city": "筛选候选关键词的城市,传城市编码而非城市名(编码可通过 showstart-bi-discovery 的 options 接口以 kind=cities 按城市名查到,传城市名会报「未找到城市」);仅影响按哪个城市的搜索量选词,返回的逐日搜索次数为全国口径;可选",
+      "start_date": "统计起始日期,格式 yyyy-MM-dd,与 end_date 构成闭区间(含起止当天);可选,不传默认为 end_date 往前推 7 天;不得晚于 end_date,否则报「开始日期不能晚于结束日期」",
+      "end_date": "统计结束日期,格式 yyyy-MM-dd,与 start_date 构成闭区间(含起止当天);可选,不传默认为北京时间当天",
+      "page_num": "候选关键词的翻页页码,整数,从 1 开始,默认 1;本接口先按搜索量降序筛选关键词、再输出各词逐日趋势,页码用于跳过排名靠前的词",
+      "page_size": "参与趋势统计的关键词数量上限,按搜索量降序取前 N 个,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "page_size 在此接口语义为按搜索量取前 N 个关键词(非分页);city 仅影响选词,趋势数值为全国口径(与前端「本页关键词趋势(全国)」面板一致)"
+  },
+  {
+    "id": 881,
+    "path": "/center-data/backend/showstart-bi-search/keywords",
+    "param_desc": {
+      "keyword": "搜索关键词筛选,对用户搜索词做模糊匹配(包含即命中,如传「音乐节」可命中「草莓音乐节」);最长 200 字符;可选,不传则统计全部搜索词,结果按搜索次数降序返回",
+      "city": "限定统计范围的城市,传城市编码而非城市名(编码可通过 showstart-bi-discovery 的 options 接口以 kind=cities 按城市名查到,传城市名会报「未找到城市」);传入后仅统计该城市的搜索数据;可选,不传则统计全部城市",
+      "start_date": "统计起始日期,格式 yyyy-MM-dd,与 end_date 构成闭区间(含起止当天);可选,不传默认为 end_date 往前推 7 天;不得晚于 end_date,否则报「开始日期不能晚于结束日期」",
+      "end_date": "统计结束日期,格式 yyyy-MM-dd,与 start_date 构成闭区间(含起止当天);可选,不传默认为北京时间当天",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "补 page_size 默认 40 与日期默认口径(最近 7 天含当天);city 修正为城市编码而非城市名;keyword 明确为模糊匹配"
+  },
+  {
+    "id": 882,
+    "path": "/center-data/backend/showstart-bi-search/trend",
+    "param_desc": {
+      "keyword": "搜索关键词,对用户搜索词做模糊匹配(包含即命中,如传「音乐节」可命中「草莓音乐节」),聚合所有命中关键词的搜索次数生成逐日趋势;最长 200 字符;可选,不传则统计全部搜索词",
+      "city": "限定趋势统计范围的城市,传城市编码而非城市名(编码可通过 showstart-bi-discovery 的 options 接口以 kind=cities 按城市名查到,传城市名会报「未找到城市」);可选,不传则统计全部城市",
+      "start_date": "统计起始日期,格式 yyyy-MM-dd,与 end_date 构成闭区间(含起止当天);可选,不传默认为 end_date 往前推 7 天;不得晚于 end_date,否则报「开始日期不能晚于结束日期」",
+      "end_date": "统计结束日期,格式 yyyy-MM-dd,与 start_date 构成闭区间(含起止当天);可选,不传默认为北京时间当天",
+      "page_num": "页码,整数,从 1 开始,默认 1;本接口一次性返回整个日期区间的逐日数据(无数据的日期补 0),该参数实际不生效",
+      "page_size": "每页条数,整数 1~100,默认 40;本接口一次性返回整个日期区间的逐日数据,该参数实际不生效"
+    },
+    "changed": true,
+    "notes": "说明 trend 返回全区间逐日数据(缺日补 0)且分页参数不生效;city 修正为城市编码;keyword 明确为模糊匹配并按日聚合"
+  }
+]

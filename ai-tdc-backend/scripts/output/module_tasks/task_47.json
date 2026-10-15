@@ -1,0 +1,80 @@
+{
+ "module": "sub-cp-play-data",
+ "controllers": [
+  "SubCpPlayDataController.java"
+ ],
+ "tools": [
+  {
+   "id": 424,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_play_data_export_cp_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-play-data/export-cp-detail",
+   "description": "想按 CP 维度核对引入歌曲的播放表现时，可以导出引入CP播放数据的CP明细表，支持按来源 src、CP、子CP、SP 以及播放月份区间、引入月份区间筛选，直接生成 Excel 便于做 CP 分账对账、渠道播放量排位和版权引入效果复盘。适合需要离线复核引入CP播放明细、排查某个子CP播放异常的场景。",
+   "param_desc": "{\"src\": \"数据来源标识，整数正数（必填），示例：1\", \"cp_id\": \"CP 主账号 ID，整数正数（必填），示例：10086\", \"page_num\": \"页码，整数，从1开始的正数，示例：1\", \"page_size\": \"每页返回条数，整数正数，示例：100\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"max_year_mth\": \"数据年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_year_mth\": \"数据年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\", \"sub_cp_id_arr\": \"子CP ID 列表，整数数组，可多选，示例：[1001,1002]\", \"max_import_year_mth\": \"引入年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_import_year_mth\": \"引入年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\"}",
+   "match": {
+    "file": "SubCpPlayDataController.java",
+    "loc": "backend\\SubCpPlayDataController.java#L88"
+   }
+  },
+  {
+   "id": 425,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_play_data_export_track_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-play-data/export-track-detail",
+   "description": "想按引入 CP 维度导出歌曲播放明细时用这个接口：可指定数据来源 src、CP、子 CP 与 SP 平台，并按播放月份、引入月份区间筛选，生成歌曲维度 Excel 明细，方便做版权引入效果复盘、CP 分成对账、播放量排行与长尾歌曲排查。",
+   "param_desc": "{\"src\": \"数据来源标识，整数，必填，正数，示例：1\", \"cp_id\": \"CP 主编号，整数，必填，正数，示例：1001\", \"page_num\": \"页码，整数，从1开始的正数，示例：1\", \"page_size\": \"每页条数，整数，正数，示例：100\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"max_year_mth\": \"数据年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_year_mth\": \"数据年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\", \"sub_cp_id_arr\": \"子 CP 编号数组，整数数组，示例：[101,102]，不传表示不限\", \"max_import_year_mth\": \"引入年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_import_year_mth\": \"引入年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\"}",
+   "match": {
+    "file": "SubCpPlayDataController.java",
+    "loc": "backend\\SubCpPlayDataController.java#L112"
+   }
+  },
+  {
+   "id": 422,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_play_data_query_cp_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-play-data/query-cp-detail",
+   "description": "当需要核对某个内容方（CP）引入歌曲的播放表现时，可按数据来源和 CP 分页拉取 CP 维度的播放明细，并支持按子 CP、SP 渠道、播放年月区间、引入年月区间进一步筛选，用于渠道播放量对账、CP 结算核算与引入效果复盘。",
+   "param_desc": "{\"src\": \"数据来源标识（必填），整数，示例：1\", \"cp_id\": \"CP 内容方/版权方 ID（必填），整数，示例：1001\", \"page_num\": \"页码，整数，从1开始递增，示例：1\", \"page_size\": \"每页返回条数，整数，示例：20\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"max_year_mth\": \"数据年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_year_mth\": \"数据年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\", \"sub_cp_id_arr\": \"子 CP ID 列表，整数数组，示例：[1001,1002]\", \"max_import_year_mth\": \"引入年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_import_year_mth\": \"引入年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\"}",
+   "match": {
+    "file": "SubCpPlayDataController.java",
+    "loc": "backend\\SubCpPlayDataController.java#L53"
+   }
+  },
+  {
+   "id": 421,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_play_data_query_mth_play_cnt",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-play-data/query-mth-play-cnt",
+   "description": "按月汇总子CP的播放量表现，帮助分析师评估各渠道、各子CP的月度播放趋势，支持按子CP、SP、月份区间和引入月份区间筛选，适合做内容引入后的播放量对比、渠道贡献拆分与月度榜单复盘。",
+   "param_desc": "{\"src\": \"来源渠道标识，整数，正整数，取值示例：1（必填）\", \"cp_id\": \"CP 唯一标识，整数，正整数，取值示例：1001（必填）\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"max_year_mth\": \"数据年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_year_mth\": \"数据年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\", \"sub_cp_id_arr\": \"子CP ID 数组，整数数组，取值示例：[101,102]，不传则统计该 CP 下全部子CP\", \"max_import_year_mth\": \"引入年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_import_year_mth\": \"引入年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\"}",
+   "match": {
+    "file": "SubCpPlayDataController.java",
+    "loc": "backend\\SubCpPlayDataController.java#L40"
+   }
+  },
+  {
+   "id": 420,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_play_data_query_sp_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-play-data/query-sp-id",
+   "description": "当你需要按 SP 渠道拆分 CP 播放量、制作分渠道播放量对比报表或做渠道维度分析时，可先调用本工具一次性拉取平台当前全部可用的 SP 渠道 ID 列表，用于枚举渠道名单、核查渠道覆盖度，避免手工维护名单导致漏渠道。它是分 SP 播放量统计与渠道拆分分析的前置步骤，适合渠道维度报表搭建前先确认有哪些渠道可用。",
+   "param_desc": "{}",
+   "match": {
+    "file": "SubCpPlayDataController.java",
+    "loc": "backend\\SubCpPlayDataController.java#L35"
+   }
+  },
+  {
+   "id": 423,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_play_data_query_track_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-play-data/query-track-detail",
+   "description": "想按歌曲维度拆解某个版权方（CP）引入内容的播放表现时，用这个接口分页拉取每首歌的播放明细：指定 src 和 cp_id 后，还能按子 CP、音乐平台（sp_id）、数据年月区间、引入年月区间组合筛选，帮助定位头部歌曲、排查播放量异常波动、核对结算口径。",
+   "param_desc": "{\"src\": \"数据来源标识（必填），正整数，用于区分不同引入渠道，示例：1\", \"cp_id\": \"版权方 CP ID（必填），正整数，示例：10086\", \"page_num\": \"页码，正整数，从 1 开始，示例：1\", \"page_size\": \"每页返回条数，正整数，示例：50\", \"sp_id_arr\": \"歌曲趋势工作台渠道ID多选数组（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"max_year_mth\": \"数据年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_year_mth\": \"数据年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\", \"sub_cp_id_arr\": \"子版权方 ID 数组，可多选筛选，示例：[101, 102]\", \"max_import_year_mth\": \"引入年月上界（含），字符串，格式 yyyy-MM，示例：2024-12\", \"min_import_year_mth\": \"引入年月下界（含），字符串，格式 yyyy-MM，示例：2024-01\"}",
+   "match": {
+    "file": "SubCpPlayDataController.java",
+    "loc": "backend\\SubCpPlayDataController.java#L70"
+   }
+  }
+ ]
+}

@@ -1,0 +1,379 @@
+[
+  {
+    "id": 696,
+    "path": "/center-data/backend/artist-manager/artists",
+    "param_desc": {
+      "keyword": "艺人名称搜索关键词（艺人列表页搜索框），用于模糊匹配艺人名称，字符串，最长 64 字符，可选，示例：\"周杰伦\"",
+      "artist_id": "艺人唯一 ID，正整数，可选；用于精准定位某位艺人，取值来自艺人列表/搜索接口返回的 artist_id，示例：12345",
+      "fav_filter": "收藏状态筛选（前端筛选项\"显示关注艺人\"）。可选值：all（全部艺人，默认）、my_fav（仅看已收藏/关注的艺人）；传其他值会报错",
+      "overall_score_min": "综合评分（总指数）下限，数值，可选；须不大于 overall_score_max，且不能为负，示例：80",
+      "overall_score_max": "综合评分（总指数）上限，数值，可选，示例：100",
+      "weekly_heat_score_min": "周热度分（周指数）下限，数值，可选；须不大于 weekly_heat_score_max，且不能为负，示例：1000",
+      "weekly_heat_score_max": "周热度分（周指数）上限，数值，可选，示例：5000",
+      "sort_by": "排序字段。可选值：overall_score（综合评分，默认）、weekly_heat_score（周热度分）；传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "fav_filter 由字典引用改为明确枚举 all/my_fav，分页补默认值（1/40），补区间校验语义"
+  },
+  {
+    "id": 711,
+    "path": "/center-data/backend/artist-manager/detail/all-links",
+    "param_desc": {
+      "artist_id": "艺人唯一标识ID，整数（integer），必填且须为正数，取值示例：12345"
+    },
+    "changed": false,
+    "notes": "原描述已含必填性与取值说明，保留"
+  },
+  {
+    "id": 715,
+    "path": "/center-data/backend/artist-manager/detail/chart-ranking-summary",
+    "param_desc": {
+      "artist_id": "艺人唯一标识 ID，整数类型，必填，取值为正数，示例：12345",
+      "start_date": "统计起始日期，字符串日期类型，格式 yyyy-MM-dd，可选；start_date/end_date 都不传默认取昨日往前 7 天，只传其一则以该日为锚定取 7 天区间，示例：2024-01-01",
+      "end_date": "统计结束日期，字符串日期类型，格式 yyyy-MM-dd，可选；不能晚于昨日，与 start_date 区间不能超过 366 天，示例：2024-01-31",
+      "platform_id": "平台ID（与plat_id同为Plat枚举体系）：仅支持该艺人已绑定的音乐平台，常用：1=QQ音乐 3=网易云音乐 43=TME；完整对照见企业知识库\"平台ID对照表\"；不传则汇总全部已绑定平台",
+      "page_size": "返回的上榜歌曲摘要条数（Top N），整数类型，取值范围 1~200，默认 5，示例：20"
+    },
+    "changed": true,
+    "notes": "page_size 补默认 5，日期补默认区间（近7天至昨日）与366天上限，platform_id 补已绑定平台语义"
+  },
+  {
+    "id": 701,
+    "path": "/center-data/backend/artist-manager/detail/chart-rankings",
+    "param_desc": {
+      "artist_id": "艺人ID，整数，必填且为正数，用于指定要查询上榜记录的歌手，示例：10086",
+      "start_date": "统计开始日期，字符串日期，格式 yyyy-MM-dd，可选；start_date/end_date 都不传默认取昨日往前 7 天，只传其一则以该日为锚定取 7 天区间，示例：2024-01-01",
+      "end_date": "统计结束日期，字符串日期，格式 yyyy-MM-dd，可选；不能晚于昨日，与 start_date 区间不能超过 366 天，示例：2024-01-31",
+      "platform_id": "平台ID（与plat_id同为Plat枚举体系）：仅支持该艺人已绑定的音乐平台，常用：1=QQ音乐 3=网易云音乐 43=TME；完整对照见企业知识库\"平台ID对照表\"；不传则查全部已绑定平台",
+      "sort_field": "排序字段。可选值：inlist_count（在榜次数，默认）、rank（最高排名）；传其他值回退为 inlist_count",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）；传其他值回退为 desc",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页返回条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "sort_field/sort_order 补默认值与回退行为，日期补默认区间与366天上限，分页补默认值"
+  },
+  {
+    "id": 698,
+    "path": "/center-data/backend/artist-manager/detail/context",
+    "param_desc": {
+      "artist_id": "艺人的唯一标识ID，整数（integer），须为正整数，取值示例：10086"
+    },
+    "changed": false,
+    "notes": "原描述已含必填性与取值说明，保留"
+  },
+  {
+    "id": 704,
+    "path": "/center-data/backend/artist-manager/detail/fan-analysis",
+    "param_desc": {
+      "artist_id": "艺人唯一标识 ID，整数类型，必填，取值为正数，示例：12345",
+      "platform_id": "粉丝画像平台筛选。可选值：3（网易云音乐）、6（新浪微博）、4（秀动订单用户）；不传则按 网易云音乐→新浪微博→秀动 顺序返回全部平台画像；传其他平台返回空结果"
+    },
+    "changed": true,
+    "notes": "platform_id 由全量Plat枚举改为 Service 白名单 3/6/4，补不传时的全部返回语义"
+  },
+  {
+    "id": 716,
+    "path": "/center-data/backend/artist-manager/detail/hot-search",
+    "param_desc": {
+      "artist_id": "艺人ID，整数且为正数，必填，示例：10086",
+      "start_date": "热搜记录起始日期，字符串，格式 yyyy-MM-dd，可选；start_date/end_date 都不传默认取当天往前 7 天，示例：2024-01-01",
+      "end_date": "热搜记录结束日期，字符串，格式 yyyy-MM-dd，可选；不传默认当天，不能早于 start_date，示例：2024-01-31",
+      "platform_id": "热搜平台筛选，正整数，可选；可选值以接口返回的 platform_options 为准（有热搜榜的平台如抖音、TME 等），不传则返回全部平台热搜",
+      "page_num": "页码，整数，从 1 开始，默认 1；注意 start_date/end_date/platform_id 均不传时接口走全量模式（最多返回 1000 条，分页参数不生效）",
+      "page_size": "每页返回条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "日期补默认区间（近7天至当天），platform_id 改为动态 platform_options 来源，补全量模式与分页默认值"
+  },
+  {
+    "id": 707,
+    "path": "/center-data/backend/artist-manager/detail/indices",
+    "param_desc": {
+      "artist_id": "艺人唯一标识ID，整数类型，必填，需为正数，取值示例：100086",
+      "start_date": "统计开始日期，字符串类型，格式为yyyy-MM-dd，可选；不传默认 30 天前，取值示例：2024-01-01",
+      "end_date": "统计结束日期，字符串类型，格式为yyyy-MM-dd，可选；不传默认当天，取值示例：2024-01-31"
+    },
+    "changed": true,
+    "notes": "补日期默认区间（近31天，至当天）"
+  },
+  {
+    "id": 699,
+    "path": "/center-data/backend/artist-manager/detail/latest",
+    "param_desc": {
+      "artist_id": "艺人唯一标识ID，整数（integer），必填，取值为正整数，示例：10086"
+    },
+    "changed": false,
+    "notes": "原描述已含必填性与取值说明，保留"
+  },
+  {
+    "id": 767,
+    "path": "/center-data/backend/artist-manager/detail/latest/release",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持空对象"
+  },
+  {
+    "id": 762,
+    "path": "/center-data/backend/artist-manager/detail/latest/scorecard",
+    "param_desc": {
+      "artist_id": "艺人唯一标识ID，整数类型，必填，需为正整数，取值示例：12345",
+      "as_of_release_id": "评分卡所属的绝对指数发布版本 ID，字符串，格式为 32 位十六进制，取值来源：GET detail/latest/release 接口返回的 release_id；可选，不传则默认取最新发布版本"
+    },
+    "changed": true,
+    "notes": "修正 as_of_release_id 示例（原 rel_20240601 不符合 32 位十六进制校验）并补取值来源"
+  },
+  {
+    "id": 783,
+    "path": "/center-data/backend/artist-manager/detail/music-work-trend",
+    "param_desc": {
+      "artist_id": "艺人唯一标识 ID，整数，正数，必填，示例：10086",
+      "album_key": "专辑唯一标识 key，字符串，必填，最长 512 字符；取值来源：music-works（音乐作品）接口返回的 album_key，示例：\"1:123456|3:654321\"",
+      "start_date": "趋势统计开始日期，字符串日期，格式 yyyy-MM-dd，必填；与 end_date 区间不能超过 366 天，示例：2024-01-01",
+      "end_date": "趋势统计结束日期，字符串日期，格式 yyyy-MM-dd，必填；不能早于 start_date，示例：2024-01-31"
+    },
+    "changed": true,
+    "notes": "补 start_date/end_date 必填性、366 天区间限制及 album_key 取值来源"
+  },
+  {
+    "id": 706,
+    "path": "/center-data/backend/artist-manager/detail/music-works",
+    "param_desc": {
+      "artist_id": "艺人唯一标识，整数，正数，必填，取值示例：10086",
+      "start_date": "统计起始日期，字符串日期，格式 yyyy-MM-dd，可选；start_date/end_date 都不传默认取昨日往前 7 天，只传其一则以该日为锚定取 7 天区间，示例：2024-01-01",
+      "end_date": "统计结束日期，字符串日期，格式 yyyy-MM-dd，可选；不能晚于昨日，与 start_date 区间不能超过 366 天，取值示例：2024-06-30",
+      "platform_id": "专辑平台筛选，正整数，可选；常用：1=QQ音乐 3=网易云音乐 43=TME（与plat_id同为Plat枚举体系，完整对照见企业知识库\"平台ID对照表\"）；不传则返回全部平台专辑",
+      "sort_field": "排序字段。可选值：release_date（发行日期）、track_num（曲目数）、netease_comment_count（网易评论数）、netease_share_count（网易分享数）、netease_subscription_count（网易收藏数，默认）、netease_track_comment_total（网易评论总量）、qq_like_count（QQ点赞数）、qq_comment_count（QQ评论数）；传其他值回退为 netease_subscription_count",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "sort_field 补默认与回退语义，日期补默认区间与366天上限，分页补默认值"
+  },
+  {
+    "id": 764,
+    "path": "/center-data/backend/artist-manager/detail/performances",
+    "param_desc": {
+      "artist_id": "重点艺人ID，整数类型，正数，必填，取值示例：100236",
+      "keyword": "演出名称检索关键词，字符串类型，长度上限 100 字符，可选，取值示例：\"音乐节\"",
+      "performance_type_id": "演出类型筛选，正整数，可选；不传=全部类型（注意 0 会被校验拒绝）；合法值为动态字典，先调 GET /center-data/backend/show-center/types 或本接口响应 performance_type_options 获取 [{id,name}] 再选择，禁止猜测数值",
+      "start_date": "演出日期筛选起始日，字符串日期类型，格式 yyyy-MM-dd，可选，取值示例：2024-01-01",
+      "end_date": "演出日期筛选截止日，字符串日期类型，格式 yyyy-MM-dd，可选；不能早于 start_date，取值示例：2024-12-31",
+      "platform_id": "演出平台筛选。可选值：4（秀动）、12（大麦）；不传=全部平台；传其他值会报错\"演出平台仅支持秀动或大麦\"",
+      "sort_order": "排序方向（按演出时间排序，不支持自定义排序字段）。可选值：asc（升序）、desc（降序，默认）；传其他值回退为 desc",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页返回条数，整数 1~100，默认 20"
+    },
+    "changed": true,
+    "notes": "platform_id 改为白名单 4=秀动/12=大麦，修正 performance_type_id 的\"0=全部\"错误（@Positive 不允许0），分页补默认 1/20"
+  },
+  {
+    "id": 700,
+    "path": "/center-data/backend/artist-manager/detail/platform-fans",
+    "param_desc": {
+      "artist_id": "艺人ID，整数，必填，取值为正数，示例：12345",
+      "start_date": "统计开始日期，字符串日期，格式 yyyy-MM-dd，可选；不传默认 30 天前，示例：2024-05-01",
+      "end_date": "统计结束日期，字符串日期，格式 yyyy-MM-dd，可选；不传默认昨天，示例：2024-05-31"
+    },
+    "changed": true,
+    "notes": "补日期默认区间（近31天，至昨日）"
+  },
+  {
+    "id": 705,
+    "path": "/center-data/backend/artist-manager/detail/platform-playlists",
+    "param_desc": {
+      "artist_id": "艺人 ID，整数，必填，正数，示例：10086",
+      "platform_id": "歌单平台筛选。可选值：1（QQ音乐）、3（网易云音乐）；不传则两个平台的歌单合并返回；传其他平台返回空结果",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "platform_id 由全量Plat枚举改为 Service 白名单 1/3，分页补默认值"
+  },
+  {
+    "id": 710,
+    "path": "/center-data/backend/artist-manager/detail/qq-song-index",
+    "param_desc": {
+      "artist_id": "艺人唯一标识 ID，整数，必填，需为正数，如 12345",
+      "start_date": "统计起始日期，字符串（格式 yyyy-MM-dd），可选；start_date/end_date 都不传默认取昨日往前 7 天，只传其一则以该日为锚定取 7 天区间，如 2024-01-01",
+      "end_date": "统计结束日期，字符串（格式 yyyy-MM-dd），可选；不能晚于昨日，与 start_date 区间不能超过 366 天，如 2024-01-31",
+      "sort_field": "排序字段。可选值：max_score_history（历史最高分）、max_score_range（区间最高分，默认）；传其他值回退为 max_score_range",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页返回条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "sort_field 补默认 max_score_range，日期补默认区间与366天上限，分页补默认值"
+  },
+  {
+    "id": 747,
+    "path": "/center-data/backend/artist-manager/detail/qq-song-index/trend",
+    "param_desc": {
+      "track_id": "QQ 音乐曲目第三方 ID，字符串，必填，长度上限 128；取值来源：qq-song-index 接口返回的 track_third_id，示例：\"001Qu4I30NvC2c\"",
+      "start_date": "指数趋势起始日期，字符串日期，格式 yyyy-MM-dd，可选；start_date/end_date 都不传默认取昨日往前 7 天，只传其一则以该日为锚定取 7 天区间，示例：2024-06-01",
+      "end_date": "指数趋势结束日期，字符串日期，格式 yyyy-MM-dd，可选；不能晚于昨日，与 start_date 区间不能超过 366 天，示例：2024-06-30"
+    },
+    "changed": true,
+    "notes": "track_id 补取值来源（track_third_id），日期补默认区间与上限"
+  },
+  {
+    "id": 702,
+    "path": "/center-data/backend/artist-manager/detail/social-feed",
+    "param_desc": {
+      "artist_id": "艺人 ID，整数，必填，正数，例如 10086（只有艺人名时先用艺人管理列表/搜索接口查 ID）",
+      "platform_id": "社交平台 ID，必填。可选值：6（微博）、7（抖音）、18（B站）、19（小红书）；传其他值会报错\"无效的平台\"",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页返回条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "platform_id 补必填说明，page_size 补默认 40"
+  },
+  {
+    "id": 721,
+    "path": "/center-data/backend/artist-manager/detail/social-feed-trend",
+    "param_desc": {
+      "platform_id": "社交平台 ID，必填。可选值：6（微博）、7（抖音）、18（B站）、19（小红书）；传其他值会报错\"无效的平台\"",
+      "item_id": "社交内容唯一标识 ID（微博帖子/抖音视频/B站视频/小红书笔记的平台侧 ID），字符串，必填，长度上限 255；取值来源：social-feed 接口返回的内容 id，示例：\"7123456789\"",
+      "start_date": "统计开始日期，字符串日期类型，格式 yyyy-MM-dd，可选；不能晚于 end_date，示例：2024-06-01",
+      "end_date": "统计结束日期，字符串日期类型，格式 yyyy-MM-dd，可选，示例：2024-06-30"
+    },
+    "changed": true,
+    "notes": "platform_id/item_id 补必填与取值来源，去掉 getPlatDict 引用（枚举已全列）"
+  },
+  {
+    "id": 709,
+    "path": "/center-data/backend/artist-manager/detail/style-analysis",
+    "param_desc": {
+      "artist_id": "艺人唯一标识 ID，整数类型，正数，例如 10086；必填，指定要分析风格的目标艺人"
+    },
+    "changed": false,
+    "notes": "原描述已完整（必填、正数、用途说明），保留"
+  },
+  {
+    "id": 708,
+    "path": "/center-data/backend/artist-manager/detail/timeline",
+    "param_desc": {
+      "artist_id": "艺人唯一标识，整数（正数），必填，示例：1000231",
+      "start_date": "时间线起始日期，字符串日期，格式 yyyy-MM-dd，可选；不传默认 30 天前，示例：2024-01-01",
+      "end_date": "时间线截止日期，字符串日期，格式 yyyy-MM-dd，可选；不传默认当天，示例：2024-03-31"
+    },
+    "changed": true,
+    "notes": "补日期默认区间（近31天，至当天）与 artist_id 必填说明"
+  },
+  {
+    "id": 784,
+    "path": "/center-data/backend/artist-manager/detail/track-trend",
+    "param_desc": {
+      "artist_id": "艺人 ID，整数类型，正数，必填；取值来源：艺人列表/搜索接口返回的 artist_id，示例：10086",
+      "track_key": "歌曲唯一标识 key，字符串类型，必填，最大长度 512 字符；取值来源：tracks（歌曲列表）接口返回的 track_key，示例：\"1:001Qu4I30NvC2c\"",
+      "start_date": "趋势起始日期，字符串类型，格式 yyyy-MM-dd，必填；与 end_date 区间不能超过 366 天，示例：2024-06-01",
+      "end_date": "趋势结束日期，字符串类型，格式 yyyy-MM-dd，必填；不能早于 start_date，示例：2024-06-07"
+    },
+    "changed": true,
+    "notes": "补 start_date/end_date 必填性与 366 天区间限制，track_key 补取值来源"
+  },
+  {
+    "id": 766,
+    "path": "/center-data/backend/artist-manager/detail/tracks",
+    "param_desc": {
+      "artist_id": "艺人唯一标识，整数类型，正数，必填，示例：10086",
+      "start_date": "统计起始日期，字符串日期类型，格式 yyyy-MM-dd，可选；start_date/end_date 都不传默认取昨日往前 7 天，只传其一则以该日为锚定取 7 天区间，示例：2024-01-01",
+      "end_date": "统计截止日期，字符串日期类型，格式 yyyy-MM-dd，可选；不能晚于昨日，与 start_date 区间不能超过 366 天，示例：2024-03-31",
+      "sort_field": "排序字段。基础可选值：release_date（发行日期，默认）、track_name（歌曲名）、album_name（专辑名）、label_name（厂牌）；另支持动态指标键 p{plat}_{metric}（如 p1_daily_play），完整可排序键以接口响应中 metricDefinitions[].key 为准；传无效值回退为 release_date",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~200，默认 20"
+    },
+    "changed": true,
+    "notes": "sort_field 补默认 release_date，日期补默认区间与366天上限，page_size 补默认 20"
+  },
+  {
+    "id": 703,
+    "path": "/center-data/backend/artist-manager/detail/weibo-sentiment",
+    "param_desc": {
+      "artist_id": "艺人唯一标识ID，整数类型，必填，需为正整数，示例：100234",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页返回条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "分页补默认值（1/40，原描述缺失）"
+  },
+  {
+    "id": 753,
+    "path": "/center-data/backend/artist-manager/profile",
+    "param_desc": {
+      "artist_id": "艺人唯一标识，字符串类型，必填，长度上限 32 位；取值：已有艺人的数字 ID 字符串（如 \"10086\"），或传 \"new\" 表示新建艺人场景（此时仅返回可支持的平台列表 supported_platforms，不返回艺人资料）"
+    },
+    "changed": true,
+    "notes": "修正示例（原 A123456789 会因非数字报错），补 \"new\" 新建语义（Service 特殊分支）"
+  },
+  {
+    "id": 697,
+    "path": "/center-data/backend/artist-manager/favorite",
+    "param_desc": {
+      "artist_id": "被收藏或取消收藏的艺人唯一编号，整数，必填，正整数，示例：12345",
+      "action": "收藏操作类型，字符串，必填。可选值：add（收藏/关注）、remove（取消收藏/取关）；传其他值会报错\"无效的收藏操作\""
+    },
+    "changed": true,
+    "notes": "修正 action 枚举：cancel 为错误取值，Service 白名单实为 add/remove"
+  },
+  {
+    "id": 752,
+    "path": "/center-data/backend/artist-manager/platform/lock",
+    "param_desc": {
+      "artist_id": "艺人ID，整数，正数，必填，指定要锁定或解锁的艺人，示例：100234",
+      "platform_id": "平台ID，必填，正整数；常用：1=QQ音乐 3=网易云音乐 4=秀动 6=微博 7=抖音 43=TME（完整列表见 profile 接口返回的 supported_platforms）",
+      "is_locked": "锁定状态，布尔值，必填；true 表示锁定该艺人的平台绑定关系（保存/同步时不会被改动），false 表示解锁；同义键 locked 亦接受，不传默认 false"
+    },
+    "changed": true,
+    "notes": "键 locked 改为 is_locked（与前端实际传参一致），补必填与默认 false 说明"
+  },
+  {
+    "id": 748,
+    "path": "/center-data/backend/artist-manager/platform/verify",
+    "param_desc": {
+      "url": "待校验的平台艺人主页链接，字符串，如 https://music.163.com/#/artist?id=12345；非 TME 平台必填（系统从链接识别平台与第三方 ID），与 plat_id+third_id 组合二选一",
+      "plat_id": "平台ID，正整数；TME（43）等仅支持 ID 的平台时必填（此时须同时传 third_id，无需传 url）；也可用别名键 platform_id 传入，两键同传时值必须一致否则报错；常用：1=QQ音乐 3=网易云音乐 4=秀动 6=微博 7=抖音 43=TME",
+      "third_id": "平台侧的第三方艺人 ID，字符串，如 \"1234567890\"；当 plat_id 为 TME 等仅 ID 平台时必填",
+      "artist_id": "艺人 ID，整数，可选；传入后校验平台绑定冲突时会排除该艺人自身，示例：10086"
+    },
+    "changed": true,
+    "notes": "删除不存在的键 platform_id_alias，补 plat_id 主键（含与 platform_id 别名一致性校验），明确 url 与 plat_id+third_id 二选一的传参模式"
+  },
+  {
+    "id": 749,
+    "path": "/center-data/backend/artist-manager/profile/import-check",
+    "param_desc": {
+      "source_url": "待导入校验的艺人平台主页链接，字符串，必填（不是文件/CSV 地址）；系统从链接识别所属平台与第三方艺人 ID，并校验该艺人是否已在库中，取值示例：https://music.163.com/#/artist?id=12345"
+    },
+    "changed": true,
+    "notes": "修正 source_url 语义：非 CSV 文件地址，而是可识别平台的艺人主页链接"
+  },
+  {
+    "id": 750,
+    "path": "/center-data/backend/artist-manager/profile/import-fetch",
+    "param_desc": {
+      "platform_id": "平台ID，整数，必填（与 plat_id 键等价，任传其一即可）；常用：1=QQ音乐 3=网易云音乐 4=秀动 43=TME，示例：3",
+      "third_id": "该平台下的第三方对象 ID（艺人在平台侧的原始 ID），字符串，必填，例如 \"A123456789\""
+    },
+    "changed": true,
+    "notes": "补两字段必填性与 plat_id 别名键说明"
+  },
+  {
+    "id": 751,
+    "path": "/center-data/backend/artist-manager/profile/save",
+    "param_desc": {
+      "artist_id": "艺人唯一标识ID，整数；更新已有艺人时必传其 ID；新建艺人传 -1 或不传（新建时 artist_header.name 必填），取值示例：100234",
+      "artist_header": "艺人基础信息对象，字段：name（艺人名称，新建时必填，更新时传了则改名且重名会报错）、image（头像图片地址，可选），取值示例：{\"name\":\"张三\",\"image\":\"https://example.com/a.jpg\"}",
+      "added_links": "本次新增的平台关联链接数组，最多 100 项；每项字段：plat_id（平台ID，必填，正整数）、third_id（平台侧第三方 ID，必填，最长 255）、third_mid、third_snsid、platform_url（平台主页链接）、name（平台侧昵称）、image（平台侧头像）；取值示例：[{\"plat_id\":7,\"third_id\":\"MS4wLjABAAAA\",\"platform_url\":\"https://www.douyin.com/user/xxx\"}]",
+      "deleted_ids": "本次要删除的\"艺人-平台关联记录\"ID 列表，整数数组，最多 100 项；取值来源：profile 接口 platform_links 中的 artist_platform_id，取值示例：[1001,1002]",
+      "lock_changes": "本次要锁定/解锁的关联项数组，最多 100 项；每项字段：platform_id（平台ID，必填，正整数）、is_locked（布尔，必填；true=锁定防改动，false=解锁），取值示例：[{\"platform_id\":7,\"is_locked\":true}]"
+    },
+    "changed": true,
+    "notes": "修正三处错误结构：added_links 每项实为 plat_id/third_id 等字段（原示例 platform/url 不存在）、lock_changes 实为 platform_id+is_locked（原示例 {\"id\":1003} 错误）、artist_header 仅 name/image 字段；补新建艺人（-1/缺省）语义"
+  }
+]

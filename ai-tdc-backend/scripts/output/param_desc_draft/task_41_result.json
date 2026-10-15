@@ -1,0 +1,43 @@
+[
+  {
+    "id": 880,
+    "path": "/center-data/backend/showstart-bi-discovery/bpm",
+    "param_desc": {
+      "artist_id": "秀动艺人 ID，必填，正整数，候选可通过 showstart-bi-discovery/options 接口（kind=artists）按艺人名或 ID 搜索；返回该艺人曲目的 BPM 节奏分布（按 10 取整分桶，指标为各 BPM 档位的关联曲目数）"
+    },
+    "changed": true,
+    "notes": "补返回语义（BPM 按 10 取整分桶、指标为关联曲目数）与候选值来源"
+  },
+  {
+    "id": 877,
+    "path": "/center-data/backend/showstart-bi-discovery/first-stage",
+    "param_desc": {
+      "start_date": "首次登台日期区间的开始日期，格式 yyyy-MM-dd，不得晚于 end_date；默认 end_date 前 7 天（即缺省统计最近 7 天）",
+      "end_date": "首次登台日期区间的结束日期，格式 yyyy-MM-dd；默认当天",
+      "sort_order": "首次登台时间的排序方向。可选值：asc（升序，最早登台在前）、desc（降序，默认，最新登台在前）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "sort_order 由错误的\"exposure_desc 示例\"改为 asc/desc 枚举并补排序对象（首次登台时间），日期补默认最近 7 天"
+  },
+  {
+    "id": 878,
+    "path": "/center-data/backend/showstart-bi-discovery/options",
+    "param_desc": {
+      "kind": "筛选项类别，必填。可选值：artists（艺人，可按艺人名或 ID 搜索）、activities（演出活动，可按演出名或 ID 搜索）、cities（城市，可按城市名搜索）；返回对应维度的候选值列表（value/label/extra），用于各 BI 页面的演出、艺人、城市筛选",
+      "keyword": "搜索关键词，按名称或 ID 模糊匹配候选值，字符串，最长 100 字符，默认空（返回全部候选）"
+    },
+    "changed": true,
+    "notes": "kind 由错误的 city/venue/tag 改为真实枚举 artists/activities/cities，keyword 补默认空"
+  },
+  {
+    "id": 879,
+    "path": "/center-data/backend/showstart-bi-discovery/style",
+    "param_desc": {
+      "artist_id": "秀动艺人 ID，必填，正整数，候选可通过 showstart-bi-discovery/options 接口（kind=artists）按艺人名或 ID 搜索；返回该艺人的风格与情绪标签分布（标签类型 2=风格如流行/摇滚/电子等、3=情绪如快乐/悲伤等，权重为专辑收藏量，含各标签占比百分比）及艺人基础信息"
+    },
+    "changed": true,
+    "notes": "补返回语义（风格/情绪双类标签、专辑收藏量权重、占比）与候选值来源"
+  }
+]

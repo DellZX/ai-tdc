@@ -1,0 +1,128 @@
+{
+ "module": "qr",
+ "controllers": [
+  "QrController.java"
+ ],
+ "tools": [
+  {
+   "id": 797,
+   "tool_name": "tdc_delete_center_data_backend_qr_links__id__shares",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/qr/links/{id}/shares",
+   "description": "当分析师需要撤销某个快链已分享给特定用户的访问权限时，可调用本接口按快链 ID 与用户邮箱取消分享，常用于分享权限回收、投放链接安全管理和异常账号清理。",
+   "param_desc": "{\"id\": \"快链的唯一标识 ID，整数类型，需为正数，取值示例：1001\", \"user_email\": \"被取消分享的用户邮箱，字符串类型，长度不超过 255 个字符，取值示例：user@example.com\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L116"
+   }
+  },
+  {
+   "id": 790,
+   "tool_name": "tdc_get_center_data_backend_qr_dashboard",
+   "http_method": "GET",
+   "path": "/center-data/backend/qr/dashboard",
+   "description": "想快速总览快链（QR 短链）整体运营情况时，可调用本接口拉取快链仪表盘的核心汇总指标，例如扫码量、点击量、转化表现与趋势概览，帮助数据分析师在日报、周报中快速掌握快链推广效果、定位异常波动渠道，不必逐条翻明细即可完成大盘监控与向上汇报。",
+   "param_desc": "{}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L59"
+   }
+  },
+  {
+   "id": 791,
+   "tool_name": "tdc_get_center_data_backend_qr_links",
+   "http_method": "GET",
+   "path": "/center-data/backend/qr/links",
+   "description": "当你想查看平台内所有快链（二维码链接）的清单，并按备注、标签、状态、角色等条件筛选，或按指定字段排序、分页浏览时，就用这个接口。常用于运营快速定位某条活动快链、核对快链启用状态与归属角色，或导出某一标签下的快链明细做投放分析。",
+   "param_desc": "{\"tag\": \"快链标签，字符串，用于按标签筛选，示例：\\\"营销活动\\\"\", \"role\": \"归属角色，字符串，用于按角色维度筛选快链，示例：\\\"admin\\\"\", \"remark\": \"备注关键词，字符串，用于按快链备注进行匹配检索，示例：\\\"618大促\\\"\", \"status\": \"链接状态：\\\"1\\\"=有效（默认） \\\"2\\\"=历史失效 \\\"all\\\"=全部\", \"page_num\": \"页码，整数，从1开始，示例：1\", \"page_size\": \"每页返回条数，整数，取值范围1-100，示例：20\", \"sort_field\": \"排序字段。可选值：create_time（创建时间，默认）、total_request（累计请求数）、total_request_7day（近7天请求数）、total_request_30day（近30天请求数）。传其他值会报错；按非 create_time 排序时最多返回前 10000 条\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L69"
+   }
+  },
+  {
+   "id": 794,
+   "tool_name": "tdc_get_center_data_backend_qr_links__id_",
+   "http_method": "GET",
+   "path": "/center-data/backend/qr/links/{id}",
+   "description": "当需要查看某一条快链（二维码链接）的具体内容时调用本接口，返回该快链的名称、跳转地址、渠道归属、创建时间、扫码点击表现等明细字段，帮助数据分析师定位单条推广链接的投放效果、核对渠道来源或排查链接跳转异常，适合在复盘抖音、TME 等渠道投放时逐条核查快链配置与传播情况。",
+   "param_desc": "{\"id\": \"快链的唯一标识ID，整数类型，正整数，取值示例：1024\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L98"
+   }
+  },
+  {
+   "id": 799,
+   "tool_name": "tdc_get_center_data_backend_qr_links__id__analytics",
+   "http_method": "GET",
+   "path": "/center-data/backend/qr/links/{id}/analytics",
+   "description": "查询某个快链（二维码短链）的访问分析表现，返回该链接的扫码量、访问人次、访问趋势等指标，用于评估分发渠道投放效果与二维码物料转化情况。当分析师想知道某条快链/二维码被扫了多少次、访问趋势如何、哪个渠道效果好时，可通过快链 ID 获取对应访问分析结果。",
+   "param_desc": "{\"id\": \"快链的唯一标识 ID，整数类型，需为正数，取值示例：1001\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L130"
+   }
+  },
+  {
+   "id": 793,
+   "tool_name": "tdc_get_center_data_backend_qr_shared_links",
+   "http_method": "GET",
+   "path": "/center-data/backend/qr/shared-links",
+   "description": "想盘点账号或团队名下创建的快链（二维码分享链接）都有哪些、分别由谁分享、最近新增了多少？这个接口支持按用户过滤、指定字段排序并分页返回快链分享记录列表，帮助数据分析师梳理分享链接的归属与增长趋势，评估各推广渠道的链接分发效率。",
+   "param_desc": "{\"user\": \"用户标识或用户名，用于筛选该用户分享的快链，字符串类型，最长255字符，示例：\\\"zhangsan\\\"\", \"page_num\": \"页码，整数类型，从1开始计数，最小值1，示例：1\", \"page_size\": \"每页返回条数，整数类型，取值范围1-100，示例：20\", \"sort_field\": \"排序字段。仅支持 create_time（创建时间，默认）\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L86"
+   }
+  },
+  {
+   "id": 798,
+   "tool_name": "tdc_get_center_data_backend_qr_tags",
+   "http_method": "GET",
+   "path": "/center-data/backend/qr/tags",
+   "description": "需要梳理快链（QR）用户标签体系时，可调用该接口拉取全部用户标签列表，用于标签筛选、人群圈选和标签口径对齐。适合回答快链用户画像有哪些标签、标签配置是否齐全、可用的标签维度有哪些等业务问题。",
+   "param_desc": "{}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L123"
+   }
+  },
+  {
+   "id": 792,
+   "tool_name": "tdc_post_center_data_backend_qr_links",
+   "http_method": "POST",
+   "path": "/center-data/backend/qr/links",
+   "description": "当需要把演出详情页、榜单活动页、版权申报入口等长链接转成便于投放的短链时，可以调用该接口新建一条快链：传入原始长链接即可生成可对外分发的短链，方便在抖音、微信等渠道做推广并统计点击与转化效果。",
+   "param_desc": "{\"long_url\": \"需要转换的原始长链接地址，字符串类型，最大长度1000个字符，例如 https://www.showstart.com/event/123456\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L64"
+   }
+  },
+  {
+   "id": 796,
+   "tool_name": "tdc_post_center_data_backend_qr_links__id__shares",
+   "http_method": "POST",
+   "path": "/center-data/backend/qr/links/{id}/shares",
+   "description": "给指定快链（二维码/短链）新增一条分享用户记录，用于统计该快链的分享人数与推广拉新效果。当分析师想了解某条快链被哪些用户分享、分享量随时间如何变化、渠道推广带来多少新增用户时，可调用本接口写入分享用户邮箱，支撑分享链路转化与投放效果分析。",
+   "param_desc": "{\"id\": \"快链ID，路径参数，整数，正整数，取值示例：1024\", \"userEmail\": \"分享用户邮箱，字符串，必填，长度上限255个字符，取值示例：user@example.com\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L109"
+   }
+  },
+  {
+   "id": 795,
+   "tool_name": "tdc_put_center_data_backend_qr_links__id_",
+   "http_method": "PUT",
+   "path": "/center-data/backend/qr/links/{id}",
+   "description": "修改已创建的快链（短链）配置，支持更新跳转目标长链接、备注说明与标签，用于运营二维码/投放链接的落地页替换、备注补充和标签重打。当分析师需要修正某条渠道短链的跳转地址、标注活动归属或整理追踪标签时，可先定位快链 ID 再提交变更，常用于抖音等投放渠道链接的日常维护与复盘。",
+   "param_desc": "{\"id\": \"快链记录的唯一标识，整数，正数，作为路径参数传入，示例：1024\", \"tags\": \"快链的标签列表，字符串数组，元素个数上限20个，示例：[\\\"双十一\\\",\\\"抖音\\\"]\", \"remark\": \"快链的备注说明，字符串，长度上限255字符，示例：双十一主会场入口\", \"longUrl\": \"修改后的跳转目标长链接地址，字符串，长度上限1000字符，示例：https://www.example.com/activity/2024\"}",
+   "match": {
+    "file": "QrController.java",
+    "loc": "backend\\QrController.java#L103"
+   }
+  }
+ ]
+}

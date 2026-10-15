@@ -1,0 +1,68 @@
+{
+ "module": "operation",
+ "controllers": [
+  "BackendOperationController.java"
+ ],
+ "tools": [
+  {
+   "id": 405,
+   "tool_name": "tdc_get_center_data_backend_operation_get_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/operation/get-by-id",
+   "description": "按权限 ID 拉取某条后台操作权限的完整配置详情，看清它归属哪个模块、能改动哪些对象、关联了哪些角色以及生效范围，用于权限审计、授权变更追溯和配置异常排查。当你要核对某条后台操作权限究竟能改什么、追查是谁动了授权、梳理后台配置时会用到它。",
+   "param_desc": "{\"id\": \"后台操作权限的唯一标识 ID，整数类型，必填，取值示例：1024\"}",
+   "match": {
+    "file": "BackendOperationController.java",
+    "loc": "backend\\BackendOperationController.java#L28"
+   }
+  },
+  {
+   "id": 406,
+   "tool_name": "tdc_get_center_data_backend_operation_query_tree",
+   "http_method": "GET",
+   "path": "/center-data/backend/operation/query-tree",
+   "description": "需要盘点运营后台权限体系、梳理角色授权范围或核对菜单层级时调用，可一次性拉取全量权限节点树，返回菜单分组、节点标识、节点ID与父子层级关系，帮数据分析师快速定位某个权限节点挂在哪个菜单分组下、上下级归属是否异常，解决权限归属看不全、节点ID对不上、授权范围核对不彻底的问题。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendOperationController.java",
+    "loc": "backend\\BackendOperationController.java#L33"
+   }
+  },
+  {
+   "id": 408,
+   "tool_name": "tdc_post_center_data_backend_operation_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/operation/add",
+   "description": "在 TDC 后台权限树中新增操作权限点，为某个菜单或按钮补登权限名称与上级节点，解决后台功能授权项缺项、角色无法勾选授权的配置问题。运营与数据分析同学可用它配置后台操作权限、菜单子权限、功能授权项，例如给「曲库管理」菜单补一个「导出报表」按钮权限，或为曲库、榜单、版权等模块补齐可授权操作项。",
+   "param_desc": "{\"name\": \"操作权限名称，字符串，即要新增的按钮/操作授权项名称，示例：导出报表\", \"parent_id\": \"上级权限节点 ID，整数，表示该操作权限挂在哪个菜单或父节点下，示例：1001（曲库管理菜单 ID）\", \"description\": \"权限点说明，字符串，用于备注该操作权限的用途或范围，示例：曲库管理菜单下的报表导出按钮权限\"}",
+   "match": {
+    "file": "BackendOperationController.java",
+    "loc": "backend\\BackendOperationController.java#L43"
+   }
+  },
+  {
+   "id": 409,
+   "tool_name": "tdc_post_center_data_backend_operation_edit_by_id",
+   "http_method": "POST",
+   "path": "/center-data/backend/operation/edit-by-id",
+   "description": "当运营岗、版权岗或数据分析师遇到岗位变动、离职、转岗时，我需要按操作 ID 修改抖音数据后台某个操作项对角色开放的可执行范围，收紧旧权限、放开新权限，避免权限错配与越权风险，并在审计前核对 TME、DMH 后台的操作授权是否正确。",
+   "param_desc": "{\"id\": \"后台操作项的唯一标识，整数，必填，示例：1024\", \"name\": \"操作项名称，字符串，必填，示例：抖音数据导出\", \"parent_id\": \"该操作项所属父级菜单或父操作项的 ID，整数，必填，示例：200\", \"description\": \"操作项说明或备注，字符串，可选，示例：仅版权岗可用的导出权限\"}",
+   "match": {
+    "file": "BackendOperationController.java",
+    "loc": "backend\\BackendOperationController.java#L52"
+   }
+  },
+  {
+   "id": 407,
+   "tool_name": "tdc_post_center_data_backend_operation_remove_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/operation/remove-by-ids",
+   "description": "当后台权限治理需要清理堆积的冗余或已下线操作项时，可按操作 ID 数组批量移除操作权限记录，并同步解绑其与权限分组、角色的关联，帮你解决权限树整理、权限瘦身场景下逐条删除易漏删误删的问题，适合“怎么一次性清掉下线的操作权限”“批量解绑角色权限关联”这类提问。",
+   "param_desc": "{\"ids\": \"待批量移除的操作项 ID 数组，类型为 integer 数组，取值示例：[1001, 1002, 1003]，每个元素对应后台一条操作权限记录的唯一标识，必填\"}",
+   "match": {
+    "file": "BackendOperationController.java",
+    "loc": "backend\\BackendOperationController.java#L38"
+   }
+  }
+ ]
+}

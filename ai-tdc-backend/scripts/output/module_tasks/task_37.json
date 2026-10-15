@@ -1,0 +1,212 @@
+{
+ "module": "showstart-bi-activity-detail",
+ "controllers": [
+  "ShowstartBiActivityController.java"
+ ],
+ "tools": [
+  {
+   "id": 854,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/artists",
+   "description": "查询秀动某场演出的参演艺人阵容信息，传入活动ID即可拿到该演出的艺人名单，再配合场次ID可精确定位具体场次由哪些艺人登台，帮数据分析师核对演出阵容、统计艺人参演场次与巡演排期分布。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数，正数，可选，示例：8901234\", \"activity_id\": \"秀动活动ID，整数，正数，必填，示例：1234567\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L46"
+   }
+  },
+  {
+   "id": 853,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_context",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/context",
+   "description": "查询秀动 BI 演出详情上下文数据，可获取指定演出的活动基础信息、票务表现及关联业务指标，帮助数据分析师定位单个演出（如音乐节、Livehouse 专场）的完整经营画像，支撑演出复盘、票房归因与竞品对比分析，也便于追踪同一场次在不同监测会话下的上下文差异，为秀动平台演出运营决策提供明细依据。",
+   "param_desc": "{\"session_id\": \"监测会话 ID，整数类型，需为正数，用于区分同一演出在不同会话下的上下文，取值示例：98765\", \"activity_id\": \"秀动演出活动 ID，整数类型，需为正数，取值示例：12345678\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L40"
+   }
+  },
+  {
+   "id": 858,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_heat",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/heat",
+   "description": "面向数据分析师，按秀动演出活动或具体场次查询其热度表现，用于评估演出宣发效果、追踪热度走势、对比同艺人不同场次或不同城市演出的人气高低，辅助排期与投放决策。适合提问「这场秀动演出现在热度多少」「某活动各场次热度对比」「演出热度趋势怎么样」等场景。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数，正数，可选，用于定位活动下的某一场具体场次，不传则返回活动整体热度，取值示例：987654\", \"activity_id\": \"秀动演出活动ID，整数，正数，必填，标识要查询的那场演出，取值示例：1234567\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L70"
+   }
+  },
+  {
+   "id": 852,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/list",
+   "description": "查询秀动（ShowStart）BI 演出明细列表，支持按演出ID、场次、标题、艺人、场馆、演出类型、售卖状态、独家标识、起止日期等条件筛选，并可指定排序字段与方向分页返回，帮助数据分析师盘点演出项目、监控开票与售卖状态、拉取演出维度明细做票房与转化分析。",
+   "param_desc": "{\"title\": \"演出标题关键词，字符串类型，长度上限200字符，示例：「周杰伦嘉年华」\", \"end_date\": \"结束日期，字符串类型，格式yyyy-MM-dd，示例：2024-12-31\", \"page_num\": \"页码，整数类型，最小值1，示例：1\", \"statuses\": \"售卖状态ID列表，整数数组，元素上限6个，示例：[1,3]\", \"exclusive\": \"是否独家标识，整数类型，取值范围0-1，示例：1\", \"page_size\": \"每页返回条数，整数类型，取值范围1-100，示例：20\", \"performer\": \"艺人/演出者名称，字符串类型，长度上限100字符，示例：「周杰伦」\", \"site_name\": \"场馆/场地名称，字符串类型，长度上限100字符，示例：「上海梅赛德斯奔驰文化中心」\", \"time_type\": \"日期筛选所依据的时间维度类型，字符串类型，示例：「activity_start」\", \"session_id\": \"演出场次ID，整数类型，取正数，示例：889900\", \"sort_field\": \"排序字段。可选值：create_time（创建时间，默认）、show_time（演出时间）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"起始日期，字符串类型，格式yyyy-MM-dd，示例：2024-01-01\", \"activity_id\": \"演出ID，整数类型，取正数，示例：123456\", \"sell_identity\": \"售票身份：1=独家售票 2=非独家售票\", \"activity_types\": \"演出类型ID列表，整数数组，元素上限100个，示例：[1,2]\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L20"
+   }
+  },
+  {
+   "id": 861,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_purchase_history",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history",
+   "description": "查询秀动（ShowStart）指定演出的用户购买历史记录，可按场次进一步下钻，帮助数据分析师还原购票用户画像、复购频次与各场次实际出票情况，回答“这场演出都有谁买了票”“某个场次卖了多少张、由哪些用户购买”等业务问题。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数，选填，须为正数，不传则返回该演出全部场次的购买历史，取值示例：7890\", \"activity_id\": \"演出活动ID，整数，必填，须为正数，取值示例：123456\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L88"
+   }
+  },
+  {
+   "id": 868,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_purchase_history_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/artists",
+   "description": "按演出活动维度查询秀动BI的历史购买艺人分页列表，用于分析某场演出或某个场次过往购票用户都买过哪些艺人，支撑艺人受众重合度、粉丝画像与选品投放决策。可按活动ID、场次ID筛选，支持分页返回购买艺人明细，适合演出运营与数据分析师做购票历史追溯和艺人热度交叉分析。",
+   "param_desc": "{\"page_num\": \"页码，整数，最小值为1，示例：1\", \"page_size\": \"每页返回条数，整数，范围1-100，示例：20\", \"session_id\": \"演出场次ID，整数，正数，可选，示例：7890\", \"activity_id\": \"演出活动ID，整数，正数，必填，示例：123456\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L107"
+   }
+  },
+  {
+   "id": 867,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_purchase_history_artists_top",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/artists/top",
+   "description": "查询某场秀动演出的历史购票用户最常购买的艺人 Top100 榜单，帮数据分析师摸清购票人群的音乐偏好、艺人带货能力与跨场次联动，回答\"这场演出的观众还买了哪些艺人的票\"\"参演阵容里谁最能拉动复购\"\"不同场次粉丝画像差异多大\"等问题，常用于票务复盘与艺人选品排期。",
+   "param_desc": "{\"limit\": \"返回榜单条数上限，整数，取值范围1-100，取值示例：50，默认100\", \"session_id\": \"演出场次ID，整数，正数，取值示例：87654321，不传则统计该演出全部场次\", \"activity_id\": \"秀动演出活动ID，整数，正数，取值示例：12345678（必填）\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L100"
+   }
+  },
+  {
+   "id": 866,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_purchase_history_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/summary",
+   "description": "当你想复盘秀动某场演出的售票表现、看购票历史汇总指标时用这个接口，比如查某个活动的整体购买订单量、购票人数与复购情况，也可以下钻到具体场次看该场的购买历史汇总，适合做演出票房复盘、多场次横向对比和购票行为趋势分析。",
+   "param_desc": "{\"session_id\": \"演出场次ID，选填，整数正数，不传时汇总该活动全部场次，示例 8901234\", \"activity_id\": \"秀动演出活动ID，必填，整数正数，示例 1234567\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L94"
+   }
+  },
+  {
+   "id": 855,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_sales",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/sales",
+   "description": "查询秀动某场演出的票务销售表现，返回各票档销量、销售额、售罄进度等票房指标，帮助票房分析师评估演出销售热度、追踪开票后的销量走势并做场次对比；既可按演出 ID 查看整体销售，也可传场次 ID 下钻到具体场次看单场票房。",
+   "param_desc": "{\"session_id\": \"秀动场次ID，整数类型，选填，取值为正数，用于下钻到该演出的具体场次，示例：87654321\", \"activity_id\": \"秀动演出ID，整数类型，必填，取值为正数，示例：12345678\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L52"
+   }
+  },
+  {
+   "id": 865,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_ticket_check",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/ticket-check",
+   "description": "查询秀动某场演出的验票核销情况：按演出 ID（可再指定场次 ID）拉取票务验票明细与汇总，帮助票务运营和数据分析师掌握各场次实际入场人数、核销率与上座表现，快速定位验票异常或冷门场次，为巡演排期和票务策略调整提供依据。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数/正数，非必填，示例：890123；不传则返回该演出全部场次的验票汇总\", \"activity_id\": \"秀动演出活动ID，整数/正数，必填，示例：1234567\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L133"
+   }
+  },
+  {
+   "id": 857,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_ticket_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/ticket-trend",
+   "description": "想知道一场秀动演出的票卖得怎么样、卖得快不快，可以用这个接口拉取售票进度趋势：指定演出 activity_id 看整体售票量随时间的变化曲线，也可以再带上 session_id 只看某个场次的售卖节奏。适合做票房实时监控、开票日爬坡速度分析、巡演多场次售卖对比，以及余票风险与加场决策预警。",
+   "param_desc": "{\"session_id\": \"演出场次 ID，整数、正数，选填，用于只看该具体场次的售票进度，示例：87654321\", \"activity_id\": \"秀动演出活动 ID，整数、正数，必填，用于指定要查看售票进度的演出，示例：12345678\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L64"
+   }
+  },
+  {
+   "id": 856,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_tickets",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/tickets",
+   "description": "查询秀动BI演出详情页的售票面板，按演出ID获取该演出的票档设置、各票档售价与销量、售票进度及总票房等明细，帮助票务运营和数据分析师监控重点演出的实时卖票情况，对比不同票档的转化差异，评估演出票房表现；需要看单场时还可传入场次ID下钻到具体场次的售票明细。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数，可选，用于下钻查看具体场次的售票明细，取值示例：987654（正整数）\", \"activity_id\": \"秀动演出唯一标识ID，整数，必填，取值示例：12345678（正整数）\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L58"
+   }
+  },
+  {
+   "id": 859,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/users",
+   "description": "想知道某场秀动演出的购票用户都是谁吗？本接口返回秀动BI演出订单的用户画像，按活动ID（可进一步按场次ID）筛选，帮你了解购票人群的性别、年龄、城市等属性分布，用于评估艺人受众结构、优化巡演城市排期与投放策略，也可对比同一活动不同场次的用户差异。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整型，正整数，可选，用于定位同一活动下的具体场次，示例：87654321\", \"activity_id\": \"秀动演出活动ID，整型，正整数，必填，示例：12345678\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L76"
+   }
+  },
+  {
+   "id": 860,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_viewers",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/viewers",
+   "description": "查询秀动某场演出的观演人画像数据，可按场次下钻，返回观演人群的性别、年龄、地域、消费偏好等画像特征，帮助分析师判断演出受众结构、对比不同场次人群差异，支撑巡演城市选择、宣传投放人群定向与招商方案。适合回答“这场演出的观众都是谁”“某漫展受众画像”“同一演出不同场次人群有何区别”等业务问题。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数，正数，如 87654321（可选，不传则返回该演出的整体观演人画像）\", \"activity_id\": \"秀动演出活动ID，整数，正数，如 12345678（必填）\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L82"
+   }
+  },
+  {
+   "id": 863,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_visit_sources",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/visit-sources",
+   "description": "当你想知道某场秀动演出的详情页流量到底从哪儿来、各渠道占比如何时，可用这个接口查看该演出详情页的访问来源分布，按渠道拆解来源构成，帮助判断投放渠道效果、自然流量占比与用户进入路径。传入秀动演出 ID 即可获取来源明细，还可结合场次 ID 下钻到具体场次的来源表现。",
+   "param_desc": "{\"session_id\": \"场次ID，整数，正数，选填，用于下钻到该演出下的具体场次，示例：890123\", \"activity_id\": \"秀动演出ID，整数，正数，必填，用于指定要查询的演出，示例：1234567\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L121"
+   }
+  },
+  {
+   "id": 864,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_visit_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/visit-trend",
+   "description": "查询秀动演出详情页的访问量趋势，帮你判断某场演出的热度走势与宣发效果。输入演出ID即可拿到该详情页按时间维度拆分的浏览量变化曲线，可结合场次ID进一步观察不同场次的流量差异，常用于评估投放节奏、流量峰值时段与转化潜力。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数，用于区分同一演出下的不同场次，示例：98765（可选）\", \"activity_id\": \"秀动演出唯一标识ID，整数，单位：个，示例：12345678（必填）\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L127"
+   }
+  },
+  {
+   "id": 862,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_detail_visits",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity-detail/visits",
+   "description": "想查看某场秀动演出的详情页访问量、评估演出曝光与运营效果时使用。可按演出活动 ID 拉取详情页浏览数据，并支持下钻到具体场次，帮助分析师做流量趋势监控、场次间热度对比、宣传投放前后访问量变化归因，是演出运营与推广复盘的常用数据来源。",
+   "param_desc": "{\"session_id\": \"演出场次ID，整数类型，非必填，取值示例：7890，用于下钻查看某一具体场次的详情页访问情况，不传则返回该演出下的整体数据\", \"activity_id\": \"秀动演出活动ID，整数类型，必填，取值示例：123456，用于指定要查看访问数据的演出\"}",
+   "match": {
+    "file": "ShowstartBiActivityController.java",
+    "loc": "backend\\ShowstartBiActivityController.java#L115"
+   }
+  }
+ ]
+}

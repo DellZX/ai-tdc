@@ -1,0 +1,44 @@
+{
+ "module": "center-data/tdc-ar",
+ "controllers": [
+  "TdcArController.java"
+ ],
+ "tools": [
+  {
+   "id": 12387,
+   "tool_name": "tdc_post_center_data_tdc_ar_add_tdc_ar_artist_fans",
+   "http_method": "POST",
+   "path": "/center-data/tdc-ar/add-tdc-ar-artist-fans",
+   "description": "当需要把艺人在抖音、TME 等各渠道的粉丝明细回流到 TDC-AR 时使用，可按平台、艺人 ID 类型和第三方艺人 ID 归集粉丝用户明细与上报时间，常用于粉丝量回流、粉丝增长归因和艺人粉丝资产沉淀分析，帮助分析师核对某艺人的粉丝明细是否成功入库。",
+   "param_desc": "{\"platId\": \"平台标识 ID，整数，正数，例如 1 代表抖音、3 代表 TME 等渠道\", \"createTs\": \"本条粉丝明细的上报时间戳，整数，正数，例如 1718000000\", \"artistIdType\": \"艺人 ID 类型标识，整数，非负数，例如 0 表示第三方艺人 ID、1 表示 TDC 内部艺人 ID\", \"artistThirdId\": \"第三方渠道的艺人唯一 ID，字符串，例如抖音号或音乐人 ID\", \"userDetailArr\": \"需要回流的粉丝用户明细数组，数组[对象]，可批量传入多条粉丝记录\"}",
+   "match": {
+    "file": "TdcArController.java",
+    "loc": "TdcArController.java#L53"
+   }
+  },
+  {
+   "id": 12388,
+   "tool_name": "tdc_post_center_data_tdc_ar_error_user",
+   "http_method": "POST",
+   "path": "/center-data/tdc-ar/error-user",
+   "description": "当你在 TDC-AR 数据分析中发现疑似作弊、刷量或行为异常的账号时，可用本接口按平台维度上报异常用户名单，把可疑账号标记沉淀下来，用于风险用户识别、黑名单管理和异常流量溯源，解决违规账号留痕与风控名单维护的问题。",
+   "param_desc": "{\"platId\": \"平台标识 ID，整数，必填，取值示例：1（对应某一平台或渠道）\", \"userId\": \"需要上报的异常用户 ID，字符串，必填，取值示例：\\\"123456789\\\"\"}",
+   "match": {
+    "file": "TdcArController.java",
+    "loc": "TdcArController.java#L48"
+   }
+  },
+  {
+   "id": 12389,
+   "tool_name": "tdc_post_center_data_tdc_ar_tdc_ar_msg_log",
+   "http_method": "POST",
+   "path": "/center-data/tdc-ar/tdc-ar-msg-log",
+   "description": "把 TDC-AR 艺人私信消息日志上报入库，解决私信互动触达与活跃分析问题：可排查某位艺人的私信消息是否完整回传、统计粉丝私信发送量、按平台或时间维度核对消息时间戳、复盘私信触达效果。传入平台编号、艺人第三方 ID、粉丝第三方 ID 和发送时间戳即可记录一条私信消息日志。",
+   "param_desc": "{\"platId\": \"平台编号，整数（integer），正数，取值示例：1（不同平台对应不同编号）\", \"sendTs\": \"私信发送时间戳，整数（integer），正数，Unix 时间戳，取值示例：1710000000\", \"fansThirdId\": \"粉丝第三方 ID，字符串（string），取值示例：\\\"fans_67890\\\"\", \"artistThirdId\": \"艺人第三方 ID，字符串（string），取值示例：\\\"artist_12345\\\"\"}",
+   "match": {
+    "file": "TdcArController.java",
+    "loc": "TdcArController.java#L40"
+   }
+  }
+ ]
+}

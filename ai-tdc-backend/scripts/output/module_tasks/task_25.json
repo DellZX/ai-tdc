@@ -1,0 +1,310 @@
+{
+ "module": "music",
+ "controllers": [
+  "DashiTrackController.java",
+  "TaiheChartDashboardController.java",
+  "TaiheChartDetailController.java"
+ ],
+ "tools": [
+  {
+   "id": 667,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/export",
+   "description": "当需要导出大石监控中疑似侵权的歌曲清单以核对版权侵权线索、统计侵权趋势或跟进维权时，可按监控日期区间、发行月份、唱片公司、平台、授权有效性、链接有效性、关键词、热歌筛选和侵权类型等条件筛选，生成大石侵权监控列表导出文件。",
+   "param_desc": "{\"keyword\": \"模糊匹配关键词，字符串，长度上限 100 字符，用于按歌曲名、歌手名等信息检索，示例：某歌曲名\", \"plat_id\": \"平台 ID，整数，仅支持正数；具体平台与 plat_id 的对应关系需先调用平台字典/列表接口获取\", \"auth_valid\": \"授权有效性筛选，布尔值，true 表示授权有效，false 表示授权无效\", \"link_valid\": \"链接有效性筛选，布尔值，true 表示链接有效，false 表示链接失效\", \"query_date_end\": \"监控日期区间的结束时间，字符串（date-time），格式 yyyy-MM-dd HH:mm:ss，示例：2024-01-31 23:59:59\", \"record_company\": \"唱片公司名称，字符串，长度上限 100 字符，示例：XX唱片有限公司\", \"dashi_track_ids\": \"指定导出的大石监控曲目 ID 数组，数组[整数]，示例：[1001,1002]；具体曲目 ID 取值先调用大石曲目列表接口获取\", \"hot_song_filter\": \"热歌筛选条件，字符串，长度上限 50 字符；具体可选条件以业务侧定义为准，完整取值见企业知识库对照表\", \"query_date_start\": \"监控日期区间的开始时间，字符串（date-time），格式 yyyy-MM-dd HH:mm:ss，示例：2024-01-01 00:00:00\", \"infringement_type\": \"侵权类型，字符串，长度上限 20 字符；完整取值见企业知识库对照表\", \"publish_month_end\": \"发行月份区间的结束时间，字符串（date-time），格式 yyyy-MM-dd HH:mm:ss，示例：2023-12-31 23:59:59\", \"publish_month_start\": \"发行月份区间的开始时间，字符串（date-time），格式 yyyy-MM-dd HH:mm:ss，示例：2023-01-01 00:00:00\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L282"
+   }
+  },
+  {
+   "id": 717,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_link_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/link-detail",
+   "description": "查询大石版权监测中某条曲目的侵权链接详情，按 TME、抖音、快手、DMH 四平台分块展示监控歌曲、歌手、版权公司与发行时间等信息，帮助分析师定位盗版链接来源、核对发行时间口径并评估各平台侵权规模。",
+   "param_desc": "{\"public_time\": \"发行/公开时间，字符串日期时间，格式 yyyy-MM-dd HH:mm:ss，示例：2024-05-01 12:00:00\", \"company_name\": \"版权公司名称，字符串，长度上限200，示例：某某音乐文化有限公司\", \"dashi_track_id\": \"大石曲目ID，整数，正数，必填，示例：123456\", \"monitor_artist\": \"监控歌手名称，字符串，长度上限200，示例：张三\", \"monitor_song_name\": \"监控歌曲名称，字符串，长度上限200，示例：某某的歌\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L225"
+   }
+  },
+  {
+   "id": 781,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_link_valid_template",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/link-valid-template",
+   "description": "音乐版权侵权监测场景下，需要批量回填侵权链接的处理状态（如已下架、待处理、申诉中）时，下载官方标准的状态更新模板文件，填写后再上传完成状态同步。适合版权维权、内容治理方向的分析师在整理盗版音乐链接处置台账、定期向平台汇报下线进展时使用，可避免手工建表字段错位。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L341"
+   }
+  },
+  {
+   "id": 665,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/list",
+   "description": "当你想排查某段时间内大石监控系统发现的疑似侵权歌曲时，可按监控时间、发布月份、唱片公司、所属平台、授权有效性、链接有效性、侵权类型等条件筛选并分页拉取侵权列表，快速定位未授权上架、链接失效或高热翻唱等风险曲目，为版权维权、内容下架与授权补签提供数据支撑。",
+   "param_desc": "{\"keyword\": \"关键词模糊检索，字符串，最长100字符，示例：\\\"歌手名\\\"\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"page_num\": \"页码，整数，从1开始，示例：1\", \"page_size\": \"每页返回条数，整数，取值范围1-500，示例：100\", \"auth_valid\": \"授权是否有效，布尔值，示例：true\", \"link_valid\": \"链接是否有效，布尔值，示例：false\", \"sort_field\": \"排序字段。注意取值是驼峰：qqCommentCount（QQ评论数）、qqFavoriteCount（QQ收藏数）。须与 sort_order 成对传入，否则整体回落默认排序\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序）；须与 sort_field 成对传入\", \"public_time\": \"公开发布日期，字符串，格式 yyyy-MM-dd，示例：\\\"2024-05-01\\\"\", \"monitor_artist\": \"监控歌手名称，字符串，最长100字符，示例：\\\"某某\\\"\", \"query_date_end\": \"监控查询结束时间，字符串，格式 yyyy-MM-dd HH:mm:ss，示例：\\\"2024-01-31 23:59:59\\\"\", \"record_company\": \"唱片公司名称，字符串，最长100字符，示例：\\\"某某音乐文化\\\"\", \"dashi_track_ids\": \"大石曲目ID列表，整数数组，示例：[123456, 234567]\", \"hot_song_filter\": \"热门歌曲过滤条件，字符串，最长50字符，示例：\\\"hot\\\"\", \"query_date_start\": \"监控查询起始时间，字符串，格式 yyyy-MM-dd HH:mm:ss，示例：\\\"2024-01-01 00:00:00\\\"\", \"infringement_type\": \"侵权类型，字符串，最长20字符，示例：\\\"翻唱\\\"\", \"monitor_song_name\": \"监控歌曲名称，字符串，最长100字符，示例：\\\"某某之歌\\\"\", \"publish_month_end\": \"发布月份结束时间，字符串，格式 yyyy-MM-dd HH:mm:ss，示例：\\\"2024-05-31 23:59:59\\\"\", \"publish_month_start\": \"发布月份起始时间，字符串，格式 yyyy-MM-dd HH:mm:ss，示例：\\\"2024-05-01 00:00:00\\\"\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L135"
+   }
+  },
+  {
+   "id": 673,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_monitor_songs",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/monitor-songs",
+   "description": "当你在版权侵权监控场景下需要指定某首被监控歌曲时，这个接口能返回侵权页监控歌曲的下拉候选列表，支持按歌名、歌手等关键词模糊筛选。适合做侵权投诉归因、监控曲目范围确认、按单曲维度统计侵权情况前的选项准备。输入歌名或艺人名等关键词，即可快速定位目标监控歌曲。",
+   "param_desc": "{\"keyword\": \"搜索关键词，字符串类型，用于按歌名/歌手等模糊匹配监控歌曲，长度上限100，示例：\\\"起风了\\\"\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L360"
+   }
+  },
+  {
+   "id": 674,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_platforms",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/platforms",
+   "description": "想知道大石侵权监控体系目前覆盖了哪些音乐平台、被监测歌曲分布在哪些渠道时使用本接口。它返回大石监控中已接入的歌曲平台名称清单，帮助版权与数据分析人员核对各平台的监控范围、排查漏检渠道，为侵权监测报表、维权优先级排序和平台覆盖度分析提供基础维度。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L369"
+   }
+  },
+  {
+   "id": 718,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_qq_metrics_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/qq-metrics-trend",
+   "description": "当需要评估某首疑似侵权曲目在 QQ 音乐上的传播热度时，可调用本接口查询大石版权监测体系下该歌曲的收藏量与评论数随时间变化的趋势数据，用于判断侵权影响范围、对比侵权前后热度波动、评估维权取证价值与索赔金额。适合做侵权曲目热度追踪、多平台侵权数据比对与趋势可视化分析。",
+   "param_desc": "{\"third_id\": \"第三方曲目唯一标识，即大石/QQ音乐侧的歌曲ID，字符串类型，取值示例：\\\"1234567890\\\"\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L244"
+   }
+  },
+  {
+   "id": 668,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_record_companies",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/record-companies",
+   "description": "当数据分析师需要在大石侵权监控体系中按唱片公司维度筛选或定位监测对象时，可调用本接口获取大石监控列表下的唱片公司下拉选项，快速拿到可用厂牌名称清单，用于侵权记录归属核对、厂牌维度聚合统计与筛选条件配置，支持按关键词模糊匹配目标公司。",
+   "param_desc": "{\"keyword\": \"按公司名称模糊搜索的关键词，字符串，长度上限100个字符，示例：环球\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L351"
+   }
+  },
+  {
+   "id": 672,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_infringing_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/infringing/summary",
+   "description": "用于查看大石侵权监控页顶部的汇总统计卡，快速掌握当前侵权监控的总量与分布，例如'现在监控到多少首侵权歌曲''授权有效、链接有效各占多少''某唱片公司的侵权情况有多严重''近一个月新增侵权曲目有多少'。支持按查询日期、发行月份、曲目 ID、平台、唱片公司、侵权类型等维度筛选，适合做版权风险概览、侵权趋势复盘与重点厂牌排查。",
+   "param_desc": "{\"keyword\": \"关键词模糊搜索，字符串（最长 100 字符），示例：晚风\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"auth_valid\": \"授权是否有效，布尔值，示例：true\", \"link_valid\": \"侵权链接是否有效，布尔值，示例：false\", \"query_date_end\": \"监控查询结束时间，字符串（格式 yyyy-MM-dd HH:mm:ss，单位到秒），示例：2024-01-31 23:59:59\", \"record_company\": \"唱片公司名称，字符串（最长 100 字符），示例：环球音乐\", \"dashi_track_ids\": \"大石曲目 ID 列表，整数数组，示例：[1001,1002]\", \"hot_song_filter\": \"热歌筛选条件，字符串（最长 50 字符），示例：top100\", \"query_date_start\": \"监控查询起始时间，字符串（格式 yyyy-MM-dd HH:mm:ss，单位到秒），示例：2024-01-01 00:00:00\", \"infringement_type\": \"侵权类型，字符串（最长 20 字符），示例：翻唱\", \"publish_month_end\": \"歌曲发行月份结束时间，字符串（格式 yyyy-MM-dd HH:mm:ss），示例：2023-12-31 23:59:59\", \"publish_month_start\": \"歌曲发行月份起始时间，字符串（格式 yyyy-MM-dd HH:mm:ss），示例：2023-01-01 00:00:00\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L182"
+   }
+  },
+  {
+   "id": 664,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_monitor_import_template",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/monitor/import-template",
+   "description": "下载大石监控管理列表的批量导入模板，用于按标准字段格式整理待监控的歌曲或专辑清单。当数据分析师需要批量新增、更新大石（Dashi）监控任务时，可先获取该模板，避免字段缺失或格式错误导致导入失败，适用于 TME/DMH 曲库监控的日常维护与批量配置场景。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L125"
+   }
+  },
+  {
+   "id": 661,
+   "tool_name": "tdc_get_center_data_backend_music_dashi_monitor_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/dashi/monitor/list",
+   "description": "分页拉取大石监控管理列表，可按监控状态和关键词筛选，帮助数据分析师批量查看当前正在监控的曲目/内容清单，快速定位已开启或已暂停的监控项，用于监控任务盘点、异常排查与运营跟进。适合提问如“大石监控里现在有哪些监控中的曲目”“某首歌有没有被加入大石监控”“监控列表第二页明细”。",
+   "param_desc": "{\"keyword\": \"检索关键词，字符串，按曲目名/监控对象名等模糊匹配，示例：晴天\", \"page_num\": \"页码，正整数，从1开始，示例：1\", \"page_size\": \"每页返回条数，整数，取值范围1-500，示例：50\", \"monitor_status\": \"监控状态，布尔值，true 表示监控中/生效中，false 表示已暂停/关闭，示例：true\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L81"
+   }
+  },
+  {
+   "id": 720,
+   "tool_name": "tdc_post_center_data_backend_music_dashi_infringing_batch_auto_collect",
+   "http_method": "POST",
+   "path": "/center-data/backend/music/dashi/infringing/batch-auto-collect",
+   "description": "需要为大师侵权监控页批量开启或关闭 QQ 平台歌曲的定期自动采集时使用本接口，一次提交即可更新所选曲目的采集开关，免去逐首手动操作。可按大师曲目 ID、曲目 ID 列表、发行公司、授权与链接有效性、发布时间区间、侵权类型、监控歌曲名与艺人圈定处理范围，并配合热歌过滤、排序字段与 topN 控制批次，适合侵权监测任务的批量维护与采集节奏管理。。本接口专用于大师侵权页批量定期采集开关更新batch-auto-collect，控制QQ平台歌曲自动采集",
+   "param_desc": "{\"topN\": \"取排名靠前的 N 条记录，整数，必须为正数，最大值 500，示例：100\", \"offset\": \"分页偏移量，整数，从 0 开始，示例：0\", \"keyword\": \"模糊检索关键词，字符串，长度上限 100 字符，示例：夜曲\", \"pageNum\": \"页码，整数，从 1 开始计数，示例：1\", \"pageSize\": \"每页返回条数，整数，示例：20\", \"authValid\": \"授权是否有效，布尔值，true 表示有效、false 表示无效，示例：true\", \"linkValid\": \"链接是否有效，布尔值，true 表示有效、false 表示无效，示例：true\", \"sortField\": \"排序字段名，字符串，长度上限 50 字符，取值来源于返回结果字段或对应字典接口，示例：publicTime\", \"sortOrder\": \"排序方向，字符串，长度上限 10 字符；合法取值先调用对应字典接口或参考企业知识库对照表获取\", \"platIdList\": \"平台 ID 列表，整数数组，用于限定音乐平台范围；合法取值先调用对应字典/列表接口获取，勿自行推测数字含义，示例：[1,2]\", \"publicTime\": \"曲目公开发布日期，字符串（date），格式 YYYY-MM-DD，示例：2024-01-01\", \"dashiTrackId\": \"大师曲目唯一标识 ID，整数，取值来源于大师曲目列表接口，示例：100234\", \"queryDateEnd\": \"查询结束时间，字符串（date-time），示例：2024-01-31T23:59:59\", \"hotSongFilter\": \"热歌过滤条件，字符串，长度上限 50 字符；合法取值先调用对应字典接口或参考企业知识库对照表获取\", \"monitorArtist\": \"监控艺人（歌手）名称，字符串，长度上限 100 字符，示例：周杰伦\", \"recordCompany\": \"发行/唱片公司名称，字符串，长度上限 100 字符，示例：某某音乐有限公司\", \"queryDateStart\": \"查询起始时间，字符串（date-time），示例：2024-01-01T00:00:00\", \"monitorSongName\": \"监控歌曲名称，字符串，长度上限 100 字符，示例：夜曲\", \"publishMonthEnd\": \"发行月份结束，字符串（date-time），示例：2024-12-31T23:59:59\", \"dashiTrackIdList\": \"大师曲目 ID 列表，整数数组，用于批量指定待更新采集开关的曲目，取值来源于大师曲目列表接口，示例：[100234,100235]\", \"infringementType\": \"侵权类型，字符串，长度上限 20 字符；合法取值先调用对应字典接口获取，勿自行推测数字含义\", \"publishMonthStart\": \"发行月份起始，字符串（date-time），示例：2024-01-01T00:00:00\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L270"
+   }
+  },
+  {
+   "id": 666,
+   "tool_name": "tdc_post_center_data_backend_music_dashi_infringing_update_auth_valid",
+   "http_method": "POST",
+   "path": "/center-data/backend/music/dashi/infringing/update-auth-valid",
+   "description": "当版权监测或法务核对发现大师侵权页里的授权状态需要修正时，用这个接口按大师曲目ID等分组键批量更新侵权记录的授权有效标记（isLicenseValid），把某首监测歌曲标记为授权有效或已失效，解决下架、续约、补授权之后侵权清单与版权方实际授权不一致的问题。。本接口专用于大师侵权页授权有效状态更新update-auth-valid，按分组键批量更新侵权记录的授权有效标记",
+   "param_desc": "{\"publicTime\": \"作品公开发布时间，字符串（date-time，ISO 8601 格式），例如：2024-05-01T10:00:00\", \"companyName\": \"版权方或唱片公司名称，字符串，最长200字符，例如：某某文化传媒有限公司\", \"dashiTrackId\": \"大师曲目ID，整数类型，必填，用于定位要更新授权有效标记的侵权记录；合法取值先调用对应大师侵权列表/曲目字典接口获取\", \"monitorArtist\": \"监测歌曲的演唱/表演艺人，字符串，最长200字符，例如：某某歌手\", \"isLicenseValid\": \"授权是否有效的标记，布尔值，true 表示授权有效、false 表示授权失效，例如：true\", \"monitorSongName\": \"监测歌曲名称，字符串，最长200字符，用于辅助定位侵权记录，例如：示例歌曲名\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L215"
+   }
+  },
+  {
+   "id": 780,
+   "tool_name": "tdc_post_center_data_backend_music_dashi_infringing_update_link_valid",
+   "http_method": "POST",
+   "path": "/center-data/backend/music/dashi/infringing/update-link-valid",
+   "description": "当需要批量核查侵权监测中歌曲或音频链接是否仍然有效、是否已失效下架时，可上传一份整理好的 Excel 清单，系统以异步任务方式逐条刷新每个链接的有效状态，用于版权侵权排查与下架结果复核。适合侵权链接批量校验、链接失效复查、监测结果二次确认等场景，上传后返回任务受理结果，稍后可查看刷新后的链接状态。",
+   "param_desc": "{\"file\": \"待刷新的侵权链接清单文件，类型为 file（multipart/form-data 表单上传），支持 Excel 格式，示例：infringing_links_20250101.xlsx\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L326"
+   }
+  },
+  {
+   "id": 663,
+   "tool_name": "tdc_post_center_data_backend_music_dashi_monitor_import",
+   "http_method": "POST",
+   "path": "/center-data/backend/music/dashi/monitor/import",
+   "description": "当你需要把线下整理好的大石监控曲目清单批量录入平台时，上传一个 Excel/CSV 文件即可一次性导入大石监控管理列表，免去逐条手工新建，方便后续持续跟踪这批歌曲的榜单排名与传播表现。适合做歌曲监控名单维护、批量新增大石监控对象的数据分析师使用。",
+   "param_desc": "{\"file\": \"待导入的大石监控管理列表文件，file 类型（Excel/CSV），必填，示例：dashi_monitor_list.xlsx\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L116"
+   }
+  },
+  {
+   "id": 662,
+   "tool_name": "tdc_post_center_data_backend_music_dashi_monitor_update_status",
+   "http_method": "POST",
+   "path": "/center-data/backend/music/dashi/monitor/update-status",
+   "description": "需要把大石监控管理列表里某条音乐监控任务的开关打开或关掉时用，例如临时停用某首歌/某个榜单的监控、或恢复已关闭的监控。只需传入监控记录ID和是否监控标记，即可完成大石监控状态更新，解决人工在后台逐条切换监控状态的问题。",
+   "param_desc": "{\"id\": \"大石监控记录的唯一标识ID，整数类型，取值示例：1024\", \"isMonitor\": \"是否开启监控的布尔标记，true 表示开启监控，false 表示关闭监控，取值示例：true\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L98"
+   }
+  },
+  {
+   "id": 719,
+   "tool_name": "tdc_put_center_data_backend_music_dashi_infringing_auto_collect",
+   "http_method": "PUT",
+   "path": "/center-data/backend/music/dashi/infringing/auto-collect",
+   "description": "当你想按单曲粒度控制大石（DMH）侵权监控的定期采集时，用这个接口开启或关闭某首歌的自动采集开关，比如排查某首歌为何没有持续抓取侵权线索、临时停掉版权风险已解决歌曲的监控、或为刚上线的新歌重新打开长期采集。传入歌曲第三方ID与开关状态即可完成设置。",
+   "param_desc": "{\"third_id\": \"歌曲在大石（DMH）系统中的第三方歌曲ID，字符串类型，用于指定要设置采集开关的目标单曲，示例：\\\"202401010001\\\"\", \"is_monitor_stats\": \"是否开启该歌曲的定期采集监控开关，布尔类型，true=开启定期采集、false=关闭定期采集，示例：true\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L255"
+   }
+  },
+  {
+   "id": 730,
+   "tool_name": "tdc_put_center_data_backend_music_dashi_monitor_update",
+   "http_method": "PUT",
+   "path": "/center-data/backend/music/dashi/monitor/update",
+   "description": "当大石监控曲库里的单条歌曲信息有误、缺失或需要补充时，用它修改该监控歌曲的歌曲名、原唱歌手、作词、作曲、分类、占比和歌词等字段，帮助数据分析师校正监控曲目基础信息，保证后续大石榜单排名与传播趋势分析的口径准确。",
+   "param_desc": "{\"id\": \"监控歌曲的唯一标识ID，整数，必填，取值示例：1024\", \"lyric\": \"歌曲歌词内容，字符串，取值示例：都是勇敢的\", \"ratio\": \"歌曲占比，字符串，最长50字符，取值示例：35%\", \"category\": \"歌曲分类标签，字符串，最长100字符，取值示例：流行\", \"composer\": \"作曲人姓名，字符串，取值示例：钱雷\", \"lyricist\": \"作词人姓名，字符串，取值示例：唐恬\", \"songName\": \"歌曲名称，字符串，最长255字符，取值示例：孤勇者\", \"originalSinger\": \"原唱歌手名称，字符串，最长255字符，取值示例：陈奕迅\"}",
+   "match": {
+    "file": "DashiTrackController.java",
+    "loc": "backend\\DashiTrackController.java#L106"
+   }
+  },
+  {
+   "id": 596,
+   "tool_name": "tdc_get_center_data_backend_music_charts_taihe_dashboard_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/charts/taihe/dashboard/summary",
+   "description": "查看太合榜单 Dashboard 的汇总概览，一次性拿到榜单整体的热度、播放、传播等核心指标的周期表现，用于回答「太合榜单这周整体表现怎么样」「Dashboard 汇总指标有没有涨」「榜单大盘趋势如何」这类问题，帮助分析师快速判断大盘走势与异常波动。",
+   "param_desc": "{\"period\": \"统计周期，字符串类型，用于指定汇总数据的时间范围或粒度，取值示例：'daily'、'weekly'、'2024-06'、'2024-06-01~2024-06-30'\"}",
+   "match": {
+    "file": "TaiheChartDashboardController.java",
+    "loc": "backend\\TaiheChartDashboardController.java#L32"
+   }
+  },
+  {
+   "id": 597,
+   "tool_name": "tdc_get_center_data_backend_music_charts_taihe_dashboard_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/charts/taihe/dashboard/trend",
+   "description": "想知道太合榜单里某个平台某张榜的排名或热度走势时用这个接口，按时间区间拉取趋势数据，比如查看 QQ 音乐飙升榜近 7 天排名变化、网易云新歌榜得分曲线，支持指定横轴粒度按天或按小时聚合，方便做榜单日常监控、周期复盘和异动归因。",
+   "param_desc": "{\"end\": \"趋势统计结束时间，字符串，日期格式 yyyy-MM-dd，需晚于或等于 start，取值示例：\\\"2024-06-07\\\"\", \"start\": \"趋势统计开始时间，字符串，日期格式 yyyy-MM-dd，取值示例：\\\"2024-06-01\\\"\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单唯一标识，字符串，指定要查询的具体榜单，取值示例：\\\"soaring\\\"（飙升榜）、\\\"new_song\\\"（新歌榜）\", \"xaxis_type\": \"横轴聚合粒度，字符串，决定趋势点按天还是按小时展开，取值示例：\\\"day\\\"、\\\"hour\\\"\"}",
+   "match": {
+    "file": "TaiheChartDashboardController.java",
+    "loc": "backend\\TaiheChartDashboardController.java#L39"
+   }
+  },
+  {
+   "id": 671,
+   "tool_name": "tdc_get_center_data_backend_music_charts_taihe_detail_export_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/charts/taihe/detail/export-track-data",
+   "description": "查询太合音乐歌曲在各大音乐榜单的上榜明细，并导出包含歌曲数据与榜单截图的记录，支持按平台、榜单、歌曲归属、歌曲名、第三方ID及时间范围筛选，帮助数据分析师核对上榜证据、复盘打榜表现与排名变化。",
+   "param_desc": "{\"end\": \"结束日期，字符串，格式 YYYY-MM-DD，取值示例：\\\"2024-01-31\\\"，必填\", \"start\": \"开始日期，字符串，格式 YYYY-MM-DD，取值示例：\\\"2024-01-01\\\"，必填\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单ID，字符串，取值示例：\\\"1001\\\"\", \"third_id\": \"第三方歌曲ID，字符串，取值示例：\\\"SS123456\\\"\", \"track_own\": \"歌曲归属方ID数组，整数数组，取值示例：[1,2]\", \"track_name\": \"歌曲名称，字符串，取值示例：\\\"孤勇者\\\"\", \"export_plat_id\": \"导出平台ID，整数，取值示例：1\"}",
+   "match": {
+    "file": "TaiheChartDetailController.java",
+    "loc": "backend\\TaiheChartDetailController.java#L118"
+   }
+  },
+  {
+   "id": 599,
+   "tool_name": "tdc_get_center_data_backend_music_charts_taihe_detail_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/charts/taihe/detail/list",
+   "description": "想看太合音乐榜某段时间都有哪些歌曲上榜、排名和播放表现时用它：按平台、榜单、日期区间拉取太合榜单详情的歌曲明细列表，支持按歌曲名模糊找歌、按是否自有版权（track_own）筛选，适合做上榜歌曲盘点、自家版权歌曲上榜监控和竞品榜单对比。",
+   "param_desc": "{\"end\": \"统计结束日期（含），string，格式 YYYY-MM-DD，必填，取值示例 \\\"2024-01-31\\\"\", \"page\": \"页码，integer，从 1 开始，取值示例 1\", \"limit\": \"每页返回条数，integer，默认 20，取值示例 20\", \"start\": \"统计开始日期（含），string，格式 YYYY-MM-DD，必填，取值示例 \\\"2024-01-01\\\"\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单 ID，string，取值示例 \\\"1001\\\"，不传则返回该平台下全部榜单\", \"track_own\": \"歌曲版权归属筛选，array[integer]，取值示例 [1]（1 表示自有/自持版权歌曲，0 表示非自持）\", \"track_name\": \"歌曲名称，string，支持模糊匹配，取值示例 \\\"漠河舞厅\\\"\"}",
+   "match": {
+    "file": "TaiheChartDetailController.java",
+    "loc": "backend\\TaiheChartDetailController.java#L79"
+   }
+  },
+  {
+   "id": 669,
+   "tool_name": "tdc_get_center_data_backend_music_charts_taihe_detail_screenshot_by_point",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/charts/taihe/detail/screenshot-by-point",
+   "description": "当你想查看某首歌曲在太合音乐榜单上的上榜明细截图时用这个接口：输入平台、歌曲、榜单和日期，即可返回该日期的上榜明细图片，方便核对排名变化、在榜天数和榜单留存证据，适用于日常榜单监控、周报复盘与异常数据复核。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单标识ID，字符串，取值示例：\\\"taike_hot\\\"，必填\", \"third_id\": \"第三方歌曲唯一标识（歌曲ID），字符串，取值示例：\\\"123456789\\\"，必填\", \"chart_date\": \"榜单日期，字符串，格式为 YYYY-MM-DD，取值示例：\\\"2024-06-01\\\"，必填\"}",
+   "match": {
+    "file": "TaiheChartDetailController.java",
+    "loc": "backend\\TaiheChartDetailController.java#L106"
+   }
+  },
+  {
+   "id": 598,
+   "tool_name": "tdc_get_center_data_backend_music_charts_taihe_detail_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/charts/taihe/detail/summary",
+   "description": "想了解太合榜单上某首歌或某个榜单在指定时间段内的汇总表现时用这个能力，比如「看下这首歌最近一周在太合榜的排名和播放量走势」「对比自持歌曲和非自持歌曲的上榜汇总」，支持按平台、榜单、版权归属、歌名筛选，返回区间内的上榜汇总指标，方便做榜单表现复盘与歌曲对比。",
+   "param_desc": "{\"end\": \"统计结束日期，字符串，格式 yyyy-MM-dd，必填，取值示例：\\\"2024-01-31\\\"\", \"start\": \"统计开始日期，字符串，格式 yyyy-MM-dd，必填，取值示例：\\\"2024-01-01\\\"\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"chart_id\": \"榜单ID，字符串，取值示例：\\\"1024\\\"\", \"track_own\": \"歌曲版权归属筛选，整数数组，1 表示自持/自有歌曲，0 表示非自持，取值示例：[1,0]\", \"track_name\": \"歌曲名称，字符串，支持模糊匹配，取值示例：\\\"夜曲\\\"\"}",
+   "match": {
+    "file": "TaiheChartDetailController.java",
+    "loc": "backend\\TaiheChartDetailController.java#L54"
+   }
+  },
+  {
+   "id": 601,
+   "tool_name": "tdc_get_center_data_backend_music_charts_taihe_detail_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/music/charts/taihe/detail/trend",
+   "description": "想看某首歌或某张专辑在太合榜单上的排名走势、打榜效果和名次波动时用这个接口：传入平台、榜单条目 ID 和起止日期，即可拉取太合榜单详情的逐日趋势数据（排名变化、在榜情况等），方便做竞品对比、宣发效果复盘与榜单爬升分析。",
+   "param_desc": "{\"id\": \"榜单条目对应的歌曲或专辑 ID，字符串类型，取值示例：\\\"1234567\\\"\", \"end\": \"趋势统计结束日期，字符串类型，格式 YYYY-MM-DD，取值示例：\\\"2024-01-31\\\"\", \"chart\": \"具体榜单标识或榜单名称，字符串类型，取值示例：\\\"taihe_hot\\\"\", \"start\": \"趋势统计起始日期，字符串类型，格式 YYYY-MM-DD，取值示例：\\\"2024-01-01\\\"\", \"platform\": \"所属音乐平台标识，整数类型，用于区分不同平台（如 TME、网易云等）的太合榜单，取值示例：1\", \"chart_type\": \"榜单类型，字符串类型，用于区分日榜/周榜/实时榜等，取值示例：\\\"day\\\"\"}",
+   "match": {
+    "file": "TaiheChartDetailController.java",
+    "loc": "backend\\TaiheChartDetailController.java#L94"
+   }
+  }
+ ]
+}

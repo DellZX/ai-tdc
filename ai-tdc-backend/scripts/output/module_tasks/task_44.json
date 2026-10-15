@@ -1,0 +1,400 @@
+{
+ "module": "showstart-operation",
+ "controllers": [
+  "ShowstartOperationAnnualController.java",
+  "ShowstartOperationConsignController.java",
+  "ShowstartOperationController.java",
+  "ShowstartOperationExposureController.java",
+  "ShowstartOperationFeeController.java",
+  "ShowstartOperationPreOrderController.java",
+  "ShowstartOperationStandbyController.java",
+  "ShowstartOperationVenueMapController.java",
+  "ShowstartOperationWatchTogetherController.java"
+ ],
+ "tools": [
+  {
+   "id": 918,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_annual_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/annual/data",
+   "description": "我想看秀动演出运营的年度大盘表现，比如按年份或月份对比演出场次、想看人数、票房等核心指标，并支持按活动类型、城市、音乐风格、站点、艺人维度拆分筛选。适合做年度复盘、城市下沉、风格与艺人贡献度等对比分析，帮助团队快速定位增长或下滑的业务板块。",
+   "param_desc": "{\"yearly\": \"是否按年度聚合，布尔值，true 表示按年汇总、false 表示按 time_type 指定粒度，示例：true\", \"city_ids\": \"城市 ID 筛选列表，字符串数组，最多 100 个元素，示例：[\\\"1\\\",\\\"2\\\"]\", \"site_ids\": \"站点/场馆 ID 筛选列表，字符串数组，最多 100 个元素，示例：[\\\"1001\\\"]\", \"style_ids\": \"音乐风格 ID 筛选列表，字符串数组，最多 100 个元素，示例：[\\\"10\\\",\\\"23\\\"]\", \"time_type\": \"时间统计粒度/维度，字符串，常见取值 year、month、quarter，示例：\\\"year\\\"\", \"artist_ids\": \"艺人 ID 筛选列表，字符串数组，最多 100 个元素，示例：[\\\"2001\\\",\\\"2002\\\"]\", \"activity_types\": \"活动类型筛选，字符串数组，最多 100 个元素，示例：[\\\"演唱会\\\",\\\"音乐节\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationAnnualController.java",
+    "loc": "backend\\ShowstartOperationAnnualController.java#L15"
+   }
+  },
+  {
+   "id": 919,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_annual_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/annual/options",
+   "description": "做秀动演出年度运营复盘时，需要先拿到可用的筛选维度选项（项目、艺人、城市、渠道等）才能下钻分析。本接口按 kind 返回对应的年度筛选下拉选项列表，并支持用关键词模糊搜索候选值，帮助分析师快速定位筛选条件、搭建年度榜单与同比对比口径。",
+   "param_desc": "{\"kind\": \"选项维度类型，字符串，必填，决定返回哪一类年度筛选选项（如项目、艺人、城市、渠道等，取值以平台字典为准），示例：project\", \"keyword\": \"名称模糊搜索关键词，字符串，选填，最长100个字符，用于在选项结果中按关键字过滤，示例：周杰伦\"}",
+   "match": {
+    "file": "ShowstartOperationAnnualController.java",
+    "loc": "backend\\ShowstartOperationAnnualController.java#L21"
+   }
+  },
+  {
+   "id": 901,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_consign_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/consign/activities",
+   "description": "当你想盘点秀动（ShowStart）平台上的运营委托活动、按活动 ID 或时间区间拉取某段时间内上线的委托活动明细时使用；支持传入单个或批量活动 ID、按版本号过滤，并用分页参数控制返回条数，适合做演出活动清单核对、档期分布统计与运营投放复盘。",
+   "param_desc": "{\"version\": \"版本号，字符串，长度上限30，用于筛选指定版本的委托活动，取值示例：v2\", \"end_date\": \"结束日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-30\", \"page_num\": \"页码，整数，最小值为1，取值示例：1\", \"page_size\": \"每页返回条数，整数，最小1、最大100，取值示例：20\", \"start_date\": \"起始日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-01\", \"activity_id\": \"单个秀动活动ID，整数类型，为正数，取值示例：12345678\", \"activity_ids\": \"批量秀动活动ID列表，字符串数组，最多100个元素，取值示例：[\\\"12345678\\\",\\\"87654321\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationConsignController.java",
+    "loc": "backend\\ShowstartOperationConsignController.java#L21"
+   }
+  },
+  {
+   "id": 904,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_consign_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/consign/export",
+   "description": "导出秀动（ShowStart）演出运营代销（consign）明细数据，可按单个活动 ID、批量活动 ID、数据版本及起止日期筛选，用于统计各场演出的代销票房、订单量与渠道分成，支撑演出运营复盘、渠道对账和月度经营报表。当需要批量下载秀动代销原始数据、核对活动维度销售明细时调用该接口。",
+   "param_desc": "{\"version\": \"数据版本号，字符串类型，长度上限 30 个字符，取值示例：v1\", \"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"start_date\": \"统计起始日期，字符串日期类型，格式 yyyy-MM-dd，取值示例：2024-01-01\", \"activity_id\": \"单个秀动活动 ID，整数类型，须为正数，取值示例：12345678\", \"activity_ids\": \"批量秀动活动 ID 列表，字符串数组类型，单次最多 100 个元素，取值示例：[\\\"12345678\\\",\\\"12345679\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationConsignController.java",
+    "loc": "backend\\ShowstartOperationConsignController.java#L47"
+   }
+  },
+  {
+   "id": 902,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_consign_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/consign/summary",
+   "description": "查询秀动（ShowStart）运营代销（consign）业务的汇总表现，可按单个活动 ID、多个活动 ID 批量、数据版本以及起止日期进行筛选，帮助数据分析师快速对比不同演出项目的代销票量、销售额与渠道贡献，定位异常活动或版本差异，用于巡演复盘、渠道结算核对与运营日报取数。",
+   "param_desc": "{\"version\": \"数据版本标识，字符串，最长 30 个字符，示例：\\\"v1\\\"\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：\\\"2024-01-31\\\"\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：\\\"2024-01-01\\\"\", \"activity_id\": \"单个秀动活动 ID，整数，须为正数，示例：123456\", \"activity_ids\": \"批量秀动活动 ID 列表，字符串数组，最多 100 个元素，示例：[\\\"123456\\\",\\\"234567\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationConsignController.java",
+    "loc": "backend\\ShowstartOperationConsignController.java#L31"
+   }
+  },
+  {
+   "id": 903,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_consign_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/consign/trend",
+   "description": "当你想看秀动演出在运营侧的委托代销（consign）走势时用这个接口：可按单个或多个演出活动 ID、指定起止日期，拉取逐日的委托量/代销趋势曲线，帮助数据分析师定位某场演出或某批巡演的代销节奏变化、对比不同活动之间的差异，并用于排期复盘、渠道效果评估与异常波动预警。",
+   "param_desc": "{\"version\": \"数据版本标识，字符串，最长30个字符，用于指定取数的口径或版本，示例：v1\", \"end_date\": \"趋势统计结束日期，字符串，日期格式 yyyy-MM-dd，示例：2024-01-31\", \"start_date\": \"趋势统计开始日期，字符串，日期格式 yyyy-MM-dd，示例：2024-01-01\", \"activity_id\": \"演出活动ID，整数，正数，用于查询单个演出的代销趋势，示例：123456789\", \"activity_ids\": \"演出活动ID列表，字符串数组，最多100个元素，用于批量查询多场演出做横向对比，示例：[\\\"123456789\\\",\\\"987654321\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationConsignController.java",
+    "loc": "backend\\ShowstartOperationConsignController.java#L39"
+   }
+  },
+  {
+   "id": 590,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_line_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/line-data",
+   "description": "想按时间维度看秀动演出运营的折线走势时用这个接口：传入起止日期和指标类型，就能拉出逐日的运营趋势折线，用来分析想看人数、票房、开票量等指标的变化，支撑运营复盘、活动效果对比和投放节奏判断。",
+   "param_desc": "{\"type\": \"运营指标：addUser=新增用户 activeUser=活跃用户 coreUser=核心用户 validOrder=有效订单 orderConvertRate=订单转化率\", \"end_date\": \"统计结束日期，字符串日期格式 yyyy-MM-dd，取值示例：2024-05-31，与 start_date 搭配划定折线区间\", \"start_date\": \"统计起始日期，字符串日期格式 yyyy-MM-dd，取值示例：2024-05-01\"}",
+   "match": {
+    "file": "ShowstartOperationController.java",
+    "loc": "backend\\ShowstartOperationController.java#L37"
+   }
+  },
+  {
+   "id": 589,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_summary_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/summary-data",
+   "description": "想知道秀动运营整体做得怎么样时，用这个接口拉取指定日期区间的秀动运营汇总总览，包含演出场次、票房规模、想看人数、上架与售罄表现等核心指标，适合做运营日报周报、活动复盘、同期对比与趋势判断，帮助分析师快速掌握秀动平台的运营大盘。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，示例 2024-06-30\", \"start_date\": \"统计开始日期，字符串日期类型，格式 yyyy-MM-dd，示例 2024-06-01\"}",
+   "match": {
+    "file": "ShowstartOperationController.java",
+    "loc": "backend\\ShowstartOperationController.java#L26"
+   }
+  },
+  {
+   "id": 921,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_exposure_details",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/exposure/details",
+   "description": "查询秀动运营活动的曝光明细数据，支持按起止日期、用户类型、活动类型筛选，用于回答某场演出或某类活动的曝光量是多少、不同用户群体的曝光表现有何差异、某时间段内曝光走势如何等分析问题，帮助运营与分析师定位投放效果与流量来源。",
+   "param_desc": "{\"end_date\": \"曝光数据的结束日期，字符串类型，格式为 yyyy-MM-dd，例如 2024-06-30\", \"user_type\": \"用户类型，字符串类型，用于筛选特定人群的曝光明细，例如 新用户、老用户\", \"start_date\": \"曝光数据的起始日期，字符串类型，格式为 yyyy-MM-dd，例如 2024-06-01\", \"activity_type\": \"活动类型，整数类型，最小值为 1，用于筛选指定类型的运营活动，例如 1\"}",
+   "match": {
+    "file": "ShowstartOperationExposureController.java",
+    "loc": "backend\\ShowstartOperationExposureController.java#L24"
+   }
+  },
+  {
+   "id": 920,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_exposure_investment",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/exposure/investment",
+   "description": "查询秀动运营活动的曝光投入情况，可按起止日期、用户类型、活动类型筛选，帮助数据分析师评估各活动的曝光量级与投入产出，排查投放异常、对比不同人群或活动类型的曝光效果，支撑运营复盘与预算分配。",
+   "param_desc": "{\"end_date\": \"统计结束日期，string(date)，格式 yyyy-MM-dd，取值示例：2024-06-30\", \"user_type\": \"用户类型筛选条件，string，取值由业务字典定义，取值示例：new、old\", \"start_date\": \"统计开始日期，string(date)，格式 yyyy-MM-dd，取值示例：2024-06-01\", \"activity_type\": \"活动类型筛选条件，integer，最小值为 1，取值示例：1\"}",
+   "match": {
+    "file": "ShowstartOperationExposureController.java",
+    "loc": "backend\\ShowstartOperationExposureController.java#L17"
+   }
+  },
+  {
+   "id": 923,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_exposure_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/exposure/options",
+   "description": "当分析师需要为秀动演出运营的曝光数据筛选器准备候选项时，调用本接口可获取曝光指标可选维度的枚举清单，例如按项目、场馆、城市、时间等口径的候选值，用于快速搭建看板筛选条件或校验运营报表参数，避免手工整理选项导致口径不一致。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartOperationExposureController.java",
+    "loc": "backend\\ShowstartOperationExposureController.java#L45"
+   }
+  },
+  {
+   "id": 926,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_exposure_order_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/exposure/order-trend",
+   "description": "查询秀动演出的每日销售下单趋势，可按起止日期、用户类型、活动类型筛选，用于分析秀动运营曝光带来的下单量走势与转化节奏，帮助数据分析师定位销量波动、评估不同用户类型与活动类型的每日销售贡献，常用于演出票务日报与运营复盘场景。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期格式，示例：2024-06-30\", \"user_type\": \"用户类型筛选，字符串，例如区分新老用户或不同渠道用户\", \"start_date\": \"统计起始日期，字符串日期格式，示例：2024-06-01\", \"activity_type\": \"活动类型筛选，整数，最小值为1，示例：1\"}",
+   "match": {
+    "file": "ShowstartOperationExposureController.java",
+    "loc": "backend\\ShowstartOperationExposureController.java#L38"
+   }
+  },
+  {
+   "id": 922,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_exposure_orders",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/exposure/orders",
+   "description": "想看秀动演出运营的曝光带来了多少订单、不同活动或人群的曝光成单效率如何时，用这个接口按日期区间拉取秀动运营曝光订单明细，并可按用户类型和活动类型下钻拆分，快速回答「某场活动曝光转化了多少单」「大促期间曝光订单量的日趋势」「新老用户曝光成单差异」等问题，支撑运营投放复盘与效果归因。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期格式 yyyy-MM-dd，示例：2024-06-30\", \"user_type\": \"用户类型筛选条件，字符串类型，示例：new_user\", \"start_date\": \"统计起始日期，字符串日期格式 yyyy-MM-dd，示例：2024-06-01\", \"activity_type\": \"活动类型筛选条件，整数类型，最小值 1，示例：1\"}",
+   "match": {
+    "file": "ShowstartOperationExposureController.java",
+    "loc": "backend\\ShowstartOperationExposureController.java#L31"
+   }
+  },
+  {
+   "id": 916,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_service_fee_details",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/service-fee/details",
+   "description": "想核对或分析秀动演出项目的服务费收取情况时，可按日期区间、演出项目ID或名称、演出类型、项目经理、演出城市等条件筛选，拉取逐条服务费明细，并支持按指定周期与维度聚合、分页浏览，方便核算各项目服务费金额、对比不同城市与经理的服务费变化，定位异常收费。",
+   "param_desc": "{\"period\": \"服务费统计周期粒度，字符串，示例：day/week/month\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-05-31\", \"page_num\": \"页码，整数，最小值为1，示例：1\", \"dimension\": \"服务费统计维度，字符串，示例：activity/city/manager\", \"page_size\": \"每页返回条数，整数，取值1-100，示例：20\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-05-01\", \"activity_ids\": \"演出项目ID列表，字符串数组，最多100个元素，示例：[\\\"123456\\\",\\\"789012\\\"]\", \"activity_title\": \"演出项目名称，字符串，最长100字符，示例：某某巡演北京站\", \"activity_types\": \"演出类型列表，字符串数组，最多100个元素，示例：[\\\"演唱会\\\",\\\"音乐节\\\"]\", \"activity_cities\": \"演出城市列表，字符串数组，最多100个元素，示例：[\\\"北京\\\",\\\"上海\\\"]\", \"activity_managers\": \"项目经理列表，字符串数组，最多100个元素，示例：[\\\"张三\\\",\\\"李四\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationFeeController.java",
+    "loc": "backend\\ShowstartOperationFeeController.java#L42"
+   }
+  },
+  {
+   "id": 917,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_service_fee_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/service-fee/options",
+   "description": "用于查询秀动演出运营侧服务费相关配置的可选项枚举，当需要配置服务费费率、核对收费规则或在前端下拉框中展示候选值时，可按业务类型（kind）拉取对应的服务费选项列表，解决运营配置和分析服务费时选项取值不明确、枚举值缺失的业务问题。",
+   "param_desc": "{\"kind\": \"服务费选项所属的业务类型标识，字符串，必填，需按业务枚举传值，示例：演出票务类型编码\"}",
+   "match": {
+    "file": "ShowstartOperationFeeController.java",
+    "loc": "backend\\ShowstartOperationFeeController.java#L54"
+   }
+  },
+  {
+   "id": 914,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_service_fee_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/service-fee/summary",
+   "description": "查询秀动演出项目的服务费汇总，支持按时间区间、活动名称/ID、活动类型、城市、负责人等条件筛选，并按统计周期与维度拆分服务费金额。适合运营和财务核对各演出、各城市的佣金与手续费收入，排查服务费结算差异，观察服务费随时间的趋势变化。",
+   "param_desc": "{\"period\": \"服务费统计周期粒度，字符串，示例：day（按天）、week（按周）、month（按月）\", \"end_date\": \"统计结束日期，字符串（yyyy-MM-dd），示例：2024-01-31\", \"page_num\": \"页码，整数，最小 1，示例：1\", \"dimension\": \"服务费统计拆分维度，字符串，示例：activity（按活动）、city（按城市）、manager（按负责人）\", \"page_size\": \"每页返回条数，整数，取值 1-100，示例：20\", \"start_date\": \"统计起始日期，字符串（yyyy-MM-dd），示例：2024-01-01\", \"activity_ids\": \"活动 ID 列表，字符串数组，最多 100 个，示例：[\\\"123456\\\"]\", \"activity_title\": \"活动名称关键词，字符串，最长 100 字符，示例：\\\"张三演唱会\\\"\", \"activity_types\": \"活动类型列表，字符串数组，最多 100 个，示例：[\\\"演唱会\\\",\\\"音乐节\\\"]\", \"activity_cities\": \"活动城市列表，字符串数组，最多 100 个，示例：[\\\"上海\\\",\\\"北京\\\"]\", \"activity_managers\": \"活动负责人列表，字符串数组，最多 100 个，示例：[\\\"李四\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationFeeController.java",
+    "loc": "backend\\ShowstartOperationFeeController.java#L18"
+   }
+  },
+  {
+   "id": 915,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_service_fee_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/service-fee/trend",
+   "description": "按日期区间查询秀动演出的服务费收入趋势，支持按活动ID、活动名称、演出类型、运营负责人、城市等条件筛选，并可指定统计周期与聚合维度、分页返回明细。帮助数据分析师定位服务费波动原因、对比不同演出与城市的费率表现，常用于秀动运营营收复盘、异常排查与活动效果评估。",
+   "param_desc": "{\"period\": \"统计周期/时间粒度，字符串，示例 day、week、month\", \"end_date\": \"统计结束日期，字符串，日期格式 yyyy-MM-dd，示例 2024-06-30\", \"page_num\": \"页码，整数，最小值1，示例 1\", \"dimension\": \"结果聚合维度，字符串，示例 activity、city、manager\", \"page_size\": \"每页返回条数，整数，取值1-100，示例 20\", \"start_date\": \"统计开始日期，字符串，日期格式 yyyy-MM-dd，示例 2024-06-01\", \"activity_ids\": \"活动/演出场次ID列表，字符串数组，单次最多100个元素，示例 [\\\"act_123456\\\"]\", \"activity_title\": \"活动名称关键词，字符串，最长100字符，用于模糊匹配，示例 \\\"草莓音乐节\\\"\", \"activity_types\": \"演出类型列表，字符串数组，最多100个元素，示例 [\\\"演唱会\\\",\\\"音乐节\\\"]\", \"activity_cities\": \"演出城市列表，字符串数组，最多100个元素，示例 [\\\"上海\\\",\\\"北京\\\"]\", \"activity_managers\": \"运营负责人列表，字符串数组，最多100个元素，示例 [\\\"张三\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationFeeController.java",
+    "loc": "backend\\ShowstartOperationFeeController.java#L30"
+   }
+  },
+  {
+   "id": 905,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_pre_order_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/pre-order/activities",
+   "description": "当你想了解秀动平台上演出预售活动的运营表现时，可调用本接口按活动ID、版本和日期区间分页拉取 pre-order activities 明细，用于分析各场演出预售活动的预订情况、活动周期与投放节奏，支撑演出营销复盘、排期优化与效果对比。常见提问如\"查一下秀动预售活动的列表\"\"某场演出预售活动表现如何\"\"按日期区间导出售票前的预售活动数据\"等场景均可使用。",
+   "param_desc": "{\"version\": \"版本标识，字符串（string），长度上限30字符，示例：v1\", \"end_date\": \"统计结束日期，字符串（string，格式 yyyy-MM-dd），示例：2024-01-31\", \"page_num\": \"页码，整数（integer），最小值为1，示例：1\", \"page_size\": \"每页返回条数，整数（integer），取值1-100，示例：20\", \"start_date\": \"统计开始日期，字符串（string，格式 yyyy-MM-dd），示例：2024-01-01\", \"activity_id\": \"预售活动ID，整数（integer），取正数，示例：100234\"}",
+   "match": {
+    "file": "ShowstartOperationPreOrderController.java",
+    "loc": "backend\\ShowstartOperationPreOrderController.java#L20"
+   }
+  },
+  {
+   "id": 908,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_pre_order_funnel",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/pre-order/funnel",
+   "description": "想分析秀动某场演出的预售转化情况时，可查询该活动的预售漏斗数据，查看从曝光、想看、下单到支付的各环节人数与转化率，支持按活动ID和日期区间筛选，帮助定位预售流程中的流失环节、评估演出运营效果。",
+   "param_desc": "{\"version\": \"数据版本标识，字符串类型，长度上限30字符，示例：v1\", \"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-01-31\", \"start_date\": \"统计开始日期，字符串日期类型，格式 yyyy-MM-dd，示例：2024-01-01\", \"activity_id\": \"秀动演出活动ID，整数类型，取值为正整数，示例：123456\"}",
+   "match": {
+    "file": "ShowstartOperationPreOrderController.java",
+    "loc": "backend\\ShowstartOperationPreOrderController.java#L43"
+   }
+  },
+  {
+   "id": 907,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_pre_order_points",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/pre-order/points",
+   "description": "当需要复盘秀动演出预售活动的运营表现时，可按活动维度查询指定时间范围内的 pre-order points（预售积分/热度点数）走势，帮助数据分析师定位预售期热度峰值、对比不同活动或版本的拉新与转化差异，为演出排期、宣发节奏和推广资源分配提供数据支撑。",
+   "param_desc": "{\"version\": \"版本标识，字符串类型，长度上限30个字符，用于区分不同版本或口径，示例：v1\", \"end_date\": \"统计结束日期，字符串类型，格式 yyyy-MM-dd，示例：2024-06-30\", \"start_date\": \"统计开始日期，字符串类型，格式 yyyy-MM-dd，示例：2024-06-01\", \"activity_id\": \"秀动活动ID，整数类型，正数，用于指定要查询的演出活动，示例：123456789\"}",
+   "match": {
+    "file": "ShowstartOperationPreOrderController.java",
+    "loc": "backend\\ShowstartOperationPreOrderController.java#L36"
+   }
+  },
+  {
+   "id": 906,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_pre_order_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/pre-order/summary",
+   "description": "查询秀动演出的预售（pre-order）运营汇总指标，支持按演出活动 ID、版本维度和日期区间筛选，帮助数据分析师评估某场演出的预售开启表现、分版本对比转化效果、定位预售异常，为演出预热投放策略和运营复盘提供依据。",
+   "param_desc": "{\"version\": \"版本标识，字符串，长度上限30个字符，取值示例：v1、2024A，用于按版本维度筛选或对比预售汇总数据\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-30，与开始日期配合圈定预售数据的时间范围\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-01，与结束日期配合圈定预售数据的时间范围\", \"activity_id\": \"秀动演出活动ID，整数且为正数，取值示例：123456，用于指定要统计预售汇总的目标演出\"}",
+   "match": {
+    "file": "ShowstartOperationPreOrderController.java",
+    "loc": "backend\\ShowstartOperationPreOrderController.java#L29"
+   }
+  },
+  {
+   "id": 897,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_standby_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/standby/activities",
+   "description": "想分析秀动平台运营待定（standby）活动的表现时用这个接口，比如查看某场演出候补/待定活动的报名与运营情况，或按日期区间对比多个活动的热度变化。支持用单个活动 ID 或活动 ID 列表批量筛选，配合起止日期和分页参数拉取活动维度运营明细，帮助评估活动热度、排期节奏与运营策略效果。",
+   "param_desc": "{\"version\": \"数据版本号，字符串类型，最长 30 个字符，用于指定或过滤特定版本的数据，示例：v1\", \"end_date\": \"结束日期，字符串类型，格式 yyyy-MM-dd，用于限定数据时间范围终点，示例：2024-06-30\", \"page_num\": \"页码，整数类型，最小值 1，示例：1\", \"page_size\": \"每页返回条数，整数类型，取值范围 1-100，示例：20\", \"start_date\": \"开始日期，字符串类型，格式 yyyy-MM-dd，用于限定数据时间范围起点，示例：2024-06-01\", \"activity_id\": \"单个活动 ID，整数类型，取正整数，用于精确定位某场待定活动，示例：10231\", \"activity_ids\": \"活动 ID 列表，字符串数组类型，用于批量筛选多个活动，元素上限 100 个，示例：[\\\"10231\\\",\\\"10232\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationStandbyController.java",
+    "loc": "backend\\ShowstartOperationStandbyController.java#L21"
+   }
+  },
+  {
+   "id": 900,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_standby_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/standby/export",
+   "description": "想导出秀动演出的候补（standby）排队明细与运营数据时用这个接口：可按单个活动 ID 或最多 100 个活动 ID 批量、指定日期区间与版本号，拉取候补运营明细用于下载复盘，解决候补转化率、场次热度与运营效果分析的问题，适合做秀动演出候补情况的批量导出。",
+   "param_desc": "{\"version\": \"数据版本号，字符串，最长 30 个字符，示例 \\\"v1\\\"\", \"end_date\": \"统计截止日期，字符串日期，格式 yyyy-MM-dd，示例 2024-01-31\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，示例 2024-01-01\", \"activity_id\": \"单个秀动活动 ID，整数且为正数，示例 123456\", \"activity_ids\": \"秀动活动 ID 列表，字符串数组，最多 100 个元素，示例 [\\\"123456\\\",\\\"234567\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationStandbyController.java",
+    "loc": "backend\\ShowstartOperationStandbyController.java#L47"
+   }
+  },
+  {
+   "id": 898,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_standby_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/standby/summary",
+   "description": "当需要查看秀动演出在运营 standby（待命/备用）状态下的整体表现时使用：可按单个或多个演出活动ID、运营版本号以及起止日期进行筛选，返回该时间段内待命场次的汇总指标，帮助数据分析师快速核对秀动演出运营概况、对比不同活动或版本之间的汇总差异，支撑日常运营复盘、异常排查与效果监控。",
+   "param_desc": "{\"version\": \"运营版本号，字符串，长度上限30字符，用于筛选指定版本的数据，示例：v1.0\", \"end_date\": \"结束日期，字符串，格式为 yyyy-MM-dd，示例：2024-01-31\", \"start_date\": \"开始日期，字符串，格式为 yyyy-MM-dd，示例：2024-01-01\", \"activity_id\": \"演出活动ID，整数（正整数），用于筛选单个秀动演出，示例：1000123\", \"activity_ids\": \"演出活动ID数组，字符串数组，元素上限100个，用于批量筛选多个演出，示例：[\\\"1000123\\\",\\\"1000456\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationStandbyController.java",
+    "loc": "backend\\ShowstartOperationStandbyController.java#L31"
+   }
+  },
+  {
+   "id": 899,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_standby_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/standby/trend",
+   "description": "查询秀动演出的运营 standby（待开演/想看）趋势数据，可按活动 ID、版本与日期区间拉取每日走势。适合分析某场演出想看人数的增长曲线、对比多个活动的热度变化、排查开票前后运营效果，输出可用于画趋势图与复盘归因。",
+   "param_desc": "{\"version\": \"数据版本标识，字符串，最大长度30，示例：\\\"v2\\\"\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：\\\"2024-06-30\\\"\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，示例：\\\"2024-06-01\\\"\", \"activity_id\": \"秀动活动ID，整数类型，正数，示例：1234567\", \"activity_ids\": \"秀动活动ID列表，字符串数组，最多100个元素，示例：[\\\"1234567\\\",\\\"2345678\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationStandbyController.java",
+    "loc": "backend\\ShowstartOperationStandbyController.java#L39"
+   }
+  },
+  {
+   "id": 924,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_venue_map_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/venue-map/data",
+   "description": "查询秀动演出的场馆地图分布数据，可按日期、统计周期、省份、活动类型、艺人等维度查看各城市演出场次与热度分布。适合分析巡演城市覆盖广度、区域市场冷热差异、艺人下沉效果与场馆资源集中度，常用于巡演排期选点、区域运营复盘和城市票房潜力评估。",
+   "param_desc": "{\"date\": \"统计日期，字符串格式 yyyy-MM-dd，示例：2024-06-01\", \"layer\": \"地图聚合层级，字符串，示例：province/city\", \"limit\": \"返回条数上限，整数，取值范围1-1000，示例：100\", \"period\": \"统计周期粒度，字符串，示例：day/week/month\", \"province\": \"省份名称筛选，字符串，单值长度上限50，示例：四川省\", \"artist_id\": \"单个艺人ID，整数，最小值1，示例：12345\", \"artist_ids\": \"艺人ID列表，整数数组，元素上限100，示例：[12345,67890]\", \"sort_field\": \"排序字段。可选值：ticket（票量，默认）、amount（金额）\", \"activity_type\": \"活动类型筛选，字符串，长度上限100，示例：livehouse/音乐节\", \"artist_source\": \"艺人来源渠道标识，字符串，示例：showstart\"}",
+   "match": {
+    "file": "ShowstartOperationVenueMapController.java",
+    "loc": "backend\\ShowstartOperationVenueMapController.java#L18"
+   }
+  },
+  {
+   "id": 925,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_venue_map_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/venue-map/options",
+   "description": "查询秀动运营场馆地图配置中可选的下拉选项，比如场馆、城市、区域、场地等枚举值，并支持按关键词模糊匹配名称。适合在做演出场馆分布分析、城市巡演排期、场馆地图筛选和运营看板配置时，快速拉取可选维度与场地清单，确认某个场馆或城市是否已被收录。",
+   "param_desc": "{\"kind\": \"选项类型（必填），决定返回哪一类下拉枚举值，字符串，如 venue（场馆）、city（城市）\", \"keyword\": \"模糊搜索关键词，按名称过滤选项结果，字符串，长度上限100字符，如 MAO\"}",
+   "match": {
+    "file": "ShowstartOperationVenueMapController.java",
+    "loc": "backend\\ShowstartOperationVenueMapController.java#L32"
+   }
+  },
+  {
+   "id": 909,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_watch_together_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/watch-together/activities",
+   "description": "如果你想了解秀动（ShowStart）平台「一起看」运营活动的开展情况，比如某段时间内上线了哪些活动、单个活动的参与热度与明细，就可以调用本接口。它支持按活动 ID、活动 ID 批量列表、版本号以及起止日期筛选，并分页返回活动列表数据，适合做运营活动复盘、活动排期拉取和传播效果分析。",
+   "param_desc": "{\"version\": \"数据版本标识，字符串，最长 30 个字符，取值示例：v1.0\", \"end_date\": \"结束日期，字符串，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"page_num\": \"页码，整数，最小值为 1，取值示例：1\", \"page_size\": \"每页返回条数，整数，取值范围 1-100，取值示例：20\", \"start_date\": \"开始日期，字符串，格式 yyyy-MM-dd，取值示例：2024-01-01\", \"activity_id\": \"单个活动 ID，正整数，取值示例：123456\", \"activity_ids\": \"活动 ID 批量列表，字符串数组，最多 100 个元素，取值示例：[\\\"123456\\\",\\\"123457\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationWatchTogetherController.java",
+    "loc": "backend\\ShowstartOperationWatchTogetherController.java#L21"
+   }
+  },
+  {
+   "id": 911,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_watch_together_behavior_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/watch-together/behavior-summary",
+   "description": "查询秀动「一起看」（watch-together）活动的用户观看行为汇总，用于分析共同观看场景下的参与人数、观看时长、互动等行为指标随日期的变化趋势。数据分析师可按单个活动或多个活动、指定日期区间做对比复盘，评估运营活动效果与用户陪伴观看习惯，为后续排期和资源投放提供依据。关键词：秀动一起看、共同观看行为汇总、观看时长、活动复盘、日期趋势。",
+   "param_desc": "{\"version\": \"数据版本号，字符串，长度上限 30，示例：\\\"20240101\\\"\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-30\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-01\", \"activity_id\": \"活动 ID，整数，正数，示例：1024（单个活动时使用）\", \"activity_ids\": \"活动 ID 列表，字符串数组，元素上限 100，示例：[\\\"1024\\\",\\\"1025\\\"]（批量查询多个活动）\"}",
+   "match": {
+    "file": "ShowstartOperationWatchTogetherController.java",
+    "loc": "backend\\ShowstartOperationWatchTogetherController.java#L47"
+   }
+  },
+  {
+   "id": 910,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_watch_together_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/watch-together/summary",
+   "description": "当你想看秀动「一起看」（同步观影）活动的整体运营表现时，用这个汇总接口按单个或多个活动、版本和日期区间拉取参与人数、场次等核心指标，快速判断线上一起看活动的热度走势与投放效果，支撑秀动运营复盘、活动复盘与排期决策。",
+   "param_desc": "{\"version\": \"活动或渠道版本标识，字符串，长度上限 30 字符，示例：v1.2.0\", \"end_date\": \"统计结束日期，日期字符串，格式 yyyy-MM-dd，示例：2024-06-30\", \"start_date\": \"统计起始日期，日期字符串，格式 yyyy-MM-dd，示例：2024-06-01\", \"activity_id\": \"单个秀动「一起看」活动 ID，整数且为正数，示例：100123\", \"activity_ids\": \"多个「一起看」活动 ID 列表，字符串数组，元素上限 100 个，示例：[\\\"100123\\\",\\\"100124\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationWatchTogetherController.java",
+    "loc": "backend\\ShowstartOperationWatchTogetherController.java#L31"
+   }
+  },
+  {
+   "id": 912,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_watch_together_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/watch-together/trend",
+   "description": "查询秀动（ShowStart）运营活动中「一起看/共看」（watch-together）相关指标的趋势走势，可指定单场或多场活动 ID、版本号与日期区间，返回按天的时间序列。适合数据分析师评估共看活动的热度变化、对比多场活动的表现差异，用于运营复盘、活动排期与效果归因。",
+   "param_desc": "{\"version\": \"版本标识，字符串，长度上限30，取值示例 v1.0 或 20240101，用于区分不同版本口径\", \"end_date\": \"结束日期，字符串，格式 yyyy-MM-dd，取值示例 2024-01-31\", \"start_date\": \"起始日期，字符串，格式 yyyy-MM-dd，取值示例 2024-01-01\", \"activity_id\": \"单个活动ID，整数（正数），取值示例 12345，用于查询某一场共看活动的趋势\", \"activity_ids\": \"活动ID列表，字符串数组，元素上限100个，取值示例 [\\\"12345\\\",\\\"67890\\\"]，用于批量对比多场活动\"}",
+   "match": {
+    "file": "ShowstartOperationWatchTogetherController.java",
+    "loc": "backend\\ShowstartOperationWatchTogetherController.java#L39"
+   }
+  },
+  {
+   "id": 913,
+   "tool_name": "tdc_get_center_data_backend_showstart_operation_watch_together_versions",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-operation/watch-together/versions",
+   "description": "查询秀动「一起看」活动的版本清单与版本分布情况，支持按单个活动ID、多个活动ID、版本号以及起止日期区间筛选，用于分析一起看功能的版本迭代节奏、各版本上线时间与覆盖活动范围，帮助定位版本差异对活动观看表现的影响。",
+   "param_desc": "{\"version\": \"一起看版本号，字符串，最长30个字符，取值示例：\\\"1.2.3\\\"\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，取值示例：\\\"2024-01-31\\\"\", \"start_date\": \"统计起始日期，字符串，格式 yyyy-MM-dd，取值示例：\\\"2024-01-01\\\"\", \"activity_id\": \"秀动一起看活动ID，整数（正整数），取值示例：123456\", \"activity_ids\": \"秀动一起看活动ID列表，字符串数组，单次最多100个元素，取值示例：[\\\"123456\\\",\\\"234567\\\"]\"}",
+   "match": {
+    "file": "ShowstartOperationWatchTogetherController.java",
+    "loc": "backend\\ShowstartOperationWatchTogetherController.java#L55"
+   }
+  }
+ ]
+}

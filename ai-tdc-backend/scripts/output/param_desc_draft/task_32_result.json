@@ -1,0 +1,104 @@
+[
+  {
+    "id": 797,
+    "path": "/center-data/backend/qr/links/{id}/shares",
+    "param_desc": {
+      "id": "快链的唯一标识 ID，正整数，可从快链列表接口（GET /center-data/backend/qr/links）返回的 id 字段获取，示例：1001",
+      "user_email": "要取消分享的用户邮箱，必填，须为合法邮箱格式，最长 255 个字符，示例：user@example.com；仅快链创建人可操作，取消后该用户不再可见此快链"
+    },
+    "changed": true,
+    "notes": "补充 id 取值来源、user_email 必填与邮箱格式校验及仅创建人可操作的生效条件"
+  },
+  {
+    "id": 790,
+    "path": "/center-data/backend/qr/dashboard",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持为空"
+  },
+  {
+    "id": 791,
+    "path": "/center-data/backend/qr/links",
+    "param_desc": {
+      "remark": "备注关键词，按快链备注前缀匹配检索（前端筛选项“备注”），最长 255 个字符，不传不过滤，示例：618大促",
+      "tag": "快链标签，精确匹配单个标签（前端筛选项“标签”），可选值可通过快链标签列表接口（GET /center-data/backend/qr/tags）获取，最长 50 个字符，不传不过滤，示例：营销活动",
+      "status": "链接状态（前端筛选项“状态”），可选值：1=有效（默认）、2=历史失效、all=全部状态",
+      "role": "快链范围（前端筛选项“快链范围”），可选值：1=只看我的快链（当前用户创建）、2=只看分享给我的快链、3=只看我分享中的快链（我创建且已分享出去）、all=全部快链（默认）",
+      "sort_field": "排序字段，可选值：create_time=创建时间（默认）、total_request=累计请求数、total_request_7day=近7天请求数、total_request_30day=近30天请求数；传其他值会报错；按访问量排序（非 create_time）时页码×每页条数不能超过 10000",
+      "sort_order": "排序方向，可选值：asc=升序、desc=降序（默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值范围 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "修正 role 可选值（原示例 admin 错误，实际为 1/2/3/all 对应前端快链范围筛选项），补 remark 前缀匹配与 tag 精确匹配语义及取值来源，补分页默认值 40"
+  },
+  {
+    "id": 794,
+    "path": "/center-data/backend/qr/links/{id}",
+    "param_desc": {
+      "id": "快链的唯一标识 ID，正整数，可从快链列表接口（GET /center-data/backend/qr/links）返回的 id 字段获取，示例：1024"
+    },
+    "changed": true,
+    "notes": "补充 id 取值来源（快链列表接口）"
+  },
+  {
+    "id": 799,
+    "path": "/center-data/backend/qr/links/{id}/analytics",
+    "param_desc": {
+      "id": "快链的唯一标识 ID，正整数，可从快链列表接口（GET /center-data/backend/qr/links）返回的 id 字段获取，示例：1001"
+    },
+    "changed": true,
+    "notes": "补充 id 取值来源（快链列表接口）"
+  },
+  {
+    "id": 793,
+    "path": "/center-data/backend/qr/shared-links",
+    "param_desc": {
+      "user": "分享到用户筛选（前端筛选项“分享到用户”），按被分享用户邮箱前缀匹配，最长 255 个字符，不传返回全部分享记录，示例：zhangsan@taihe.com",
+      "sort_field": "排序字段，仅支持 create_time=创建时间（默认）",
+      "sort_order": "排序方向，可选值：asc=升序、desc=降序（默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值范围 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "修正 user 参数语义（按被分享用户邮箱前缀匹配），补分页默认值 40"
+  },
+  {
+    "id": 798,
+    "path": "/center-data/backend/qr/tags",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持为空"
+  },
+  {
+    "id": 792,
+    "path": "/center-data/backend/qr/links",
+    "param_desc": {
+      "long_url": "需要转换的原始长链接地址，必填，须以 http:// 或 https:// 开头，最长 1000 个字符，示例：https://www.showstart.com/event/123456"
+    },
+    "changed": true,
+    "notes": "补充必填性与 http/https 前缀校验（@Pattern）"
+  },
+  {
+    "id": 796,
+    "path": "/center-data/backend/qr/links/{id}/shares",
+    "param_desc": {
+      "id": "快链的唯一标识 ID，正整数，可从快链列表接口（GET /center-data/backend/qr/links）返回的 id 字段获取，示例：1024",
+      "user_email": "要分享到的用户邮箱，必填，须为合法邮箱格式，最长 255 个字符，不能与快链创建人相同，仅快链创建人可操作，示例：user@example.com"
+    },
+    "changed": true,
+    "notes": "修正 body 键名 userEmail→user_email（QrShareParam @JsonProperty 指定下划线），去掉“路径参数”表述，补必填与不能分享给自己等约束"
+  },
+  {
+    "id": 795,
+    "path": "/center-data/backend/qr/links/{id}",
+    "param_desc": {
+      "id": "快链的唯一标识 ID，正整数，可从快链列表接口（GET /center-data/backend/qr/links）返回的 id 字段获取；仅快链创建人可修改名下状态有效的快链，示例：1024",
+      "long_url": "修改后的跳转目标长链接，可选，传入时须以 http:// 或 https:// 开头且最长 1000 个字符，与原值不同时旧记录置为历史失效并生成新记录；long_url、remark、tags 至少传一个，否则报错，示例：https://www.example.com/activity/2024",
+      "remark": "修改后的备注说明，可选，最长 255 个字符；long_url、remark、tags 至少传一个，否则报错，示例：双十一主会场入口",
+      "tags": "修改后的标签列表，字符串数组，可选，最多 20 个标签且每个 1~50 个字符，传入后整体替换原标签；long_url、remark、tags 至少传一个，否则报错，示例：[\"双十一\",\"抖音\"]"
+    },
+    "changed": true,
+    "notes": "修正 body 键名 longUrl→long_url（@JsonProperty 指定下划线），补各字段校验上限、整体替换语义与“至少传一项”约束"
+  }
+]

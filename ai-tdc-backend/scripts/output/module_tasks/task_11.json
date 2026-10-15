@@ -1,0 +1,68 @@
+{
+ "module": "center-data/tdc-short-url",
+ "controllers": [
+  "TdcShortUrlController.java"
+ ],
+ "tools": [
+  {
+   "id": 636,
+   "tool_name": "tdc_get_center_data_tdc_short_url",
+   "http_method": "GET",
+   "path": "/center-data/tdc-short-url",
+   "description": "想查看某条短链指向的落地页、归属账号和分享明细时，可按用户与短链路径获取短链详情，帮助排查抖音投放短链跳转异常、核对短链归属、定位某条短码到底跳去哪个页面。",
+   "param_desc": "{\"user_id\": \"用户ID，字符串，标识短链归属账号，示例：100234567\", \"short_path\": \"短链路径/短码，字符串，为短链的唯一标识，示例：aB3xY9 或 /s/aB3xY9\"}",
+   "match": {
+    "file": "TdcShortUrlController.java",
+    "loc": "TdcShortUrlController.java#L40"
+   }
+  },
+  {
+   "id": 634,
+   "tool_name": "tdc_get_center_data_tdc_short_url_query_by_user_id",
+   "http_method": "GET",
+   "path": "/center-data/tdc-short-url/query-by-user-id",
+   "description": "当我要排查某个用户或账号在 TDC 短链服务里创建、绑定过哪些短链时，可以用这个接口按用户 ID 拉取他名下的短链列表，方便核对推广分享链接的归属、数量与投放来源，支撑短链传播效果分析和账号链接资产盘点。",
+   "param_desc": "{\"user_id\": \"用户ID，字符串类型，用于定位该用户名下关联的短链列表，示例：\\\"123456\\\" 或 \\\"uid_abc123\\\"\"}",
+   "match": {
+    "file": "TdcShortUrlController.java",
+    "loc": "TdcShortUrlController.java#L34"
+   }
+  },
+  {
+   "id": 635,
+   "tool_name": "tdc_get_center_data_tdc_short_url_stat",
+   "http_method": "GET",
+   "path": "/center-data/tdc-short-url/stat",
+   "description": "想知道某条推广短链在指定时间段内被点击、请求了多少次时用这个工具：传入所属账号 user_id 和短链路径 short_path，可选起止请求时间戳做时间范围筛选，返回该短链的请求/点击统计结果，用于投放效果复盘、渠道归因和短链流量趋势分析。",
+   "param_desc": "{\"user_id\": \"短链所属用户/账号 ID，字符串，必填，示例：\\\"1000123\\\"\", \"short_path\": \"短链路径标识（短链码），字符串，必填，示例：\\\"abc123\\\"\", \"max_request_ts\": \"请求时间上限（结束时间），整数型 Unix 时间戳，单位秒，非负数，示例：1706659200\", \"min_request_ts\": \"请求时间下限（起始时间），整数型 Unix 时间戳，单位秒，非负数，示例：1704067200\"}",
+   "match": {
+    "file": "TdcShortUrlController.java",
+    "loc": "TdcShortUrlController.java#L55"
+   }
+  },
+  {
+   "id": 638,
+   "tool_name": "tdc_post_center_data_tdc_short_url",
+   "http_method": "POST",
+   "path": "/center-data/tdc-short-url",
+   "description": "当我想把活动页、歌曲播放页或 DMH 报表的长链接发到抖音、微信群做投放时，需要先生成一个短链，方便分享和后续统计点击传播效果。这个接口输入原始长链接即可生成对应短链，并支持填写备注和标签，按渠道、项目或活动分类管理，适合市场推广、内容分发和运营投放场景使用。",
+   "param_desc": "{\"remark\": \"短链备注说明，字符串，可选，最长255字符，示例\\\"春节活动抖音投放链接\\\"\", \"user_id\": \"创建短链的用户ID，字符串，必填，示例\\\"u_10086\\\"\", \"long_url\": \"需要转换的原始长链接，字符串，必填，最长2083字符，示例\\\"https://www.example.com/song/123?from=douyin\\\"\", \"tag_list\": \"短链标签列表，字符串数组，可选，用于按渠道或项目分类，示例[\\\"抖音\\\",\\\"春节活动\\\"]\"}",
+   "match": {
+    "file": "TdcShortUrlController.java",
+    "loc": "TdcShortUrlController.java#L66"
+   }
+  },
+  {
+   "id": 637,
+   "tool_name": "tdc_put_center_data_tdc_short_url",
+   "http_method": "PUT",
+   "path": "/center-data/tdc-short-url",
+   "description": "当已投放的短链需要换链或维护时使用：按 user_id 和 short_path 修改短链的跳转长链接、备注与标签，解决营销活动换落地页、渠道归因修正、短链资产打标难追溯的问题，常用于抖音/DMH 投放短链的日常运营调整。",
+   "param_desc": "{\"remark\": \"短链备注说明，字符串，长度上限255字符，示例：618大促主会场\", \"user_id\": \"用户ID，字符串，短链归属账号标识，示例：u_10086\", \"long_url\": \"跳转目标长链接，字符串，长度上限2083字符，示例：https://www.example.com/act\", \"tag_list\": \"短链标签列表，字符串数组，示例：[\\\"618\\\",\\\"抖音\\\"]\", \"short_path\": \"短链路径（短码），字符串，唯一标识要修改的短链，示例：abc123\"}",
+   "match": {
+    "file": "TdcShortUrlController.java",
+    "loc": "TdcShortUrlController.java#L72"
+   }
+  }
+ ]
+}

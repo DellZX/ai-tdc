@@ -1,0 +1,27 @@
+[
+  {
+    "id": 468,
+    "path": "/center-data/backend/auth/query",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参（返回当前登录账号权限编码集合），保持为空"
+  },
+  {
+    "id": 618,
+    "path": "/center-data/backend/auth/query-api",
+    "param_desc": {
+      "name": "操作权限名称，可选，须精确匹配且为当前登录账号已拥有的权限名称，返回该权限（含其下级叶子权限）绑定的后端接口清单（HTTP 方法、路径、描述）；不传时返回当前账号全部权限绑定的接口，示例：歌曲下架"
+    },
+    "changed": true,
+    "notes": "修正匹配语义为精确匹配（原“精确或模糊匹配”中模糊匹配错误，SQL 为 name 等值比较），补不传时的行为与“须为当前账号拥有的权限”这一生效条件"
+  },
+  {
+    "id": 617,
+    "path": "/center-data/backend/auth/query-children",
+    "param_desc": {
+      "name": "父级权限名称，可选，精确匹配；返回该权限下所有叶子（按钮/操作级）权限名称列表，且仅返回当前登录账号拥有的权限；不传时返回当前账号全部叶子权限名称，示例：曲库管理"
+    },
+    "changed": true,
+    "notes": "保留精确匹配描述，补不传时的默认行为（返回当前账号全部叶子权限）与返回范围说明"
+  }
+]

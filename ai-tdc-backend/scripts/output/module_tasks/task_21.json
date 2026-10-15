@@ -1,0 +1,459 @@
+{
+ "module": "lab",
+ "controllers": [
+  "DouyinDistributionController.java",
+  "DouyinExclusionRuleController.java",
+  "DouyinTrackMappingController.java",
+  "ExternalTrackDataController.java",
+  "ShowstartCoreTrackController.java",
+  "SspDouyinBlacklistController.java",
+  "SspDouyinChartController.java",
+  "TrackLibraryEvaluationController.java"
+ ],
+ "tools": [
+  {
+   "id": 694,
+   "tool_name": "tdc_get_center_data_backend_lab_douyin_distribution_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/douyin/distribution/list",
+   "description": "想了解太合音乐在抖音的分发歌曲表现时，用这个接口拉取歌曲维度的抖音分发数据列表，可按日期、分发类型、曲目类型、歌曲名、艺人名、专辑名筛选，快速定位某首歌、某位艺人在抖音的分发情况与传播效果，适用于日常榜单监控、投放复盘与选歌决策。",
+   "param_desc": "{\"date\": \"数据日期，字符串，格式 YYYY-MM-DD，取值示例：2024-06-01\", \"type\": \"榜单类型：play=歌曲播放量 play_grow=播放量飙升（默认） user_cnt=歌曲使用人数 user_cnt_grow=使用人数飙升\", \"page_num\": \"页码，整数，从1开始的正整数，取值示例：1\", \"page_size\": \"每页返回条数，整数，最小值1、最大值500，取值示例：50\", \"album_name\": \"专辑名称，字符串，取值示例：我们》\", \"track_name\": \"歌曲名称，字符串，支持按名称筛选，取值示例：孤勇者\", \"track_type\": \"曲目类型，字符串，取值示例：原唱\", \"artist_name\": \"艺人名称，字符串，取值示例：太一\"}",
+   "match": {
+    "file": "DouyinDistributionController.java",
+    "loc": "backend\\DouyinDistributionController.java#L24"
+   }
+  },
+  {
+   "id": 691,
+   "tool_name": "tdc_get_center_data_backend_lab_douyin_exclusion_rules_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/douyin/exclusion-rules/list",
+   "description": "当你想核对抖音数据监控里哪些歌曲被排除在统计范围之外时用这个接口：按分页拉取抖音（Douyin）歌曲排除规则列表，可看到每条规则的名称、类型与生效范围，用来排查某首歌为何没出现在抖音监控数据或榜单里、确认排除名单是否被误加或过期，并及时清理冲突规则。",
+   "param_desc": "{\"type\": \"按规则类型筛选：all=全部（默认） \\\"1\\\"=歌曲名 \\\"2\\\"=艺人名\", \"page_num\": \"页码，整数（正整数），从 1 开始，如 1 表示第一页\", \"page_size\": \"每页返回条数，整数（条），取值范围 1-500，如 100\"}",
+   "match": {
+    "file": "DouyinExclusionRuleController.java",
+    "loc": "backend\\DouyinExclusionRuleController.java#L27"
+   }
+  },
+  {
+   "id": 692,
+   "tool_name": "tdc_post_center_data_backend_lab_douyin_exclusion_rules_create",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/douyin/exclusion-rules/create",
+   "description": "当抖音数据监控里混进了不需要跟踪的歌曲（比如品牌广告曲、无关翻唱、同名误抓曲目），想给抖音监控配置一条排除规则时用这个接口。按排除类型和关键词新增规则，命中后该歌曲不再进入抖音传播监控范围，避免脏数据干扰歌曲热度、传播趋势和榜单分析结果。常用于抖音歌曲监控、曲目管理与榜单数据清洗场景。",
+   "param_desc": "{\"type\": \"排除规则匹配类型：1=按歌曲名 2=按艺人名\", \"keyword\": \"排除关键词，字符串，命中该关键词的歌曲将被自动排除出抖音监控范围，取值示例：\\\"广告\\\"、\\\"品牌推广曲\\\"\"}",
+   "match": {
+    "file": "DouyinExclusionRuleController.java",
+    "loc": "backend\\DouyinExclusionRuleController.java#L35"
+   }
+  },
+  {
+   "id": 693,
+   "tool_name": "tdc_post_center_data_backend_lab_douyin_exclusion_rules_delete",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/douyin/exclusion-rules/delete",
+   "description": "当你需要把某首歌曲从抖音数据监控的排除名单中移除、让它重新纳入抖音传播数据统计时，可以调用这个接口。按排除规则 ID 删除抖音数据监控的排除规则，适用于调整监控范围、清理误加的歌曲、修正异常的监控配置等场景，删除后该歌曲的抖音热度、播放与传播指标将恢复监控与汇总。",
+   "param_desc": "{\"id\": \"排除规则ID，整数类型，取值为正数，示例：1024（必填）\"}",
+   "match": {
+    "file": "DouyinExclusionRuleController.java",
+    "loc": "backend\\DouyinExclusionRuleController.java#L42"
+   }
+  },
+  {
+   "id": 689,
+   "tool_name": "tdc_get_center_data_backend_lab_douyin_track_mapping_candidates",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/douyin/track-mapping/candidates",
+   "description": "当抖音视频里出现某首歌、需要反查它对应哪条曲目时，传入歌曲链接或 tsid，返回可匹配的候选曲目列表，帮数据分析师快速确认抖音传播内容与曲库歌曲的对应关系，解决歌曲识别与映射归属问题。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识或歌曲网址对应的 tsid，字符串，例如 1234567890\"}",
+   "match": {
+    "file": "DouyinTrackMappingController.java",
+    "loc": "backend\\DouyinTrackMappingController.java#L43"
+   }
+  },
+  {
+   "id": 714,
+   "tool_name": "tdc_get_center_data_backend_lab_douyin_track_mapping_check",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/douyin/track-mapping/check",
+   "description": "当抖音上某首歌的热度表现与曲库记录对不上、怀疑 DMH 中歌曲与抖音曲目绑定错误时，可用该接口检查抖音歌曲与曲库的映射关系，快速定位绑定缺失、错配或失效的曲目，保障后续抖音热度分析、榜单归因与版权结算的准确性。适用于排查歌曲映射异常、核对曲目归属与授权链路的场景。",
+   "param_desc": "{\"url\": \"待检查的抖音歌曲链接或曲目页面地址（string，必填，取值示例：https://www.douyin.com/video/7xxxxxxxxxx）\"}",
+   "match": {
+    "file": "DouyinTrackMappingController.java",
+    "loc": "backend\\DouyinTrackMappingController.java#L49"
+   }
+  },
+  {
+   "id": 688,
+   "tool_name": "tdc_get_center_data_backend_lab_douyin_track_mapping_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/douyin/track-mapping/list",
+   "description": "查询抖音平台的歌曲映射列表，帮助数据分析师核对抖音侧音频与 TDC 曲库的对应关系。可按 TSID、抖音 ID、歌曲名、歌手、专辑逐项检索，并支持排序及匹配状态过滤，常用于排查未匹配曲目、核对上架歌曲归属、统计抖音曲库覆盖率等场景，结果分页返回。",
+   "param_desc": "{\"tsid\": \"TDC 曲目唯一标识 TSID，字符串，示例：TS12345678\", \"album\": \"专辑名称，字符串，支持模糊匹配，示例：深不可测\", \"match\": \"映射匹配状态筛选，字符串，示例：matched（已匹配）/ unmatched（未匹配）\", \"order\": \"排序字段及方向，字符串，示例：update_time desc\", \"track\": \"歌曲名称，字符串，支持模糊匹配，示例：起风了\", \"artist\": \"歌手名称，字符串，支持模糊匹配，示例：周深\", \"page_num\": \"页码，整数，从1开始计数，示例：1\", \"douyin_id\": \"抖音侧音频/歌曲 ID，字符串，示例：7123456789012345678\", \"page_size\": \"每页返回条数，整数，取值范围1-500，示例：100\"}",
+   "match": {
+    "file": "DouyinTrackMappingController.java",
+    "loc": "backend\\DouyinTrackMappingController.java#L29"
+   }
+  },
+  {
+   "id": 712,
+   "tool_name": "tdc_post_center_data_backend_lab_douyin_track_mapping_confirm",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/douyin/track-mapping/confirm",
+   "description": "当抖音曲目与 TME 曲目的人工匹配结果核对无误后，用该接口把这条映射关系写入白名单，防止后续匹配流程重复识别或误判。适合数据分析师在核对抖音传播数据与曲目版权归属时，固化已确认的 tsid 与 douyin_track_id 对应关系，保证播放、投稿等指标能准确归属到正确曲目。",
+   "param_desc": "{\"tsid\": \"TME 侧曲目唯一标识，字符串，示例：TSID20240101001\", \"douyin_track_id\": \"抖音侧曲目唯一标识，字符串，示例：7321567890123456789\"}",
+   "match": {
+    "file": "DouyinTrackMappingController.java",
+    "loc": "backend\\DouyinTrackMappingController.java#L55"
+   }
+  },
+  {
+   "id": 713,
+   "tool_name": "tdc_post_center_data_backend_lab_douyin_track_mapping_reject",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/douyin/track-mapping/reject",
+   "description": "当抖音曲目与 TME 曲目匹配有误时，可调用本接口拒绝该次匹配并把对应关系加入黑名单，避免错误关联继续影响播放量、榜单排名与版权归属统计，适合抖音传播数据分析中的人工校正和匹配质量排查场景。",
+   "param_desc": "{\"tsid\": \"TME 侧曲目标识（TSID），字符串，取值示例：T100123456\", \"douyin_track_id\": \"抖音侧曲目标识，字符串，取值示例：7234567890123456789\"}",
+   "match": {
+    "file": "DouyinTrackMappingController.java",
+    "loc": "backend\\DouyinTrackMappingController.java#L62"
+   }
+  },
+  {
+   "id": 541,
+   "tool_name": "tdc_get_center_data_backend_lab_external_chart_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/external/chart-data",
+   "description": "想查某首外发歌曲在各大音乐平台榜单上的热度与排名走势时用这个接口：传入歌曲关键词和起止日期，即可拉取对应的榜单图表数据，还能按平台筛选对比，适合分析师评估外发歌曲的榜单表现、传播效果和上线后的热度变化。",
+   "param_desc": "{\"endDate\": \"统计结束日期，字符串，格式 YYYY-MM-DD，必填，示例：2024-01-31\", \"keyword\": \"歌曲名称或搜索关键词，字符串，必填，示例：\\\"起风了\\\"\", \"platform\": \"平台标识，字符串，选填，示例：TME、DMH，不传则返回全部平台\", \"startDate\": \"统计开始日期，字符串，格式 YYYY-MM-DD，必填，示例：2024-01-01\"}",
+   "match": {
+    "file": "ExternalTrackDataController.java",
+    "loc": "backend\\ExternalTrackDataController.java#L51"
+   }
+  },
+  {
+   "id": 543,
+   "tool_name": "tdc_get_center_data_backend_lab_external_export_table_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/external/export-table-data",
+   "description": "想按歌曲关键词和平台导出「外发歌曲」明细表格时用这个能力：拿到可直接落地成 Excel 的表格数据，并按起止日期限定统计区间，方便做发行渠道对账、版权授权核对、外发歌曲在各平台的播放与结算表现复盘，省去人工在后台逐条翻页整理。",
+   "param_desc": "{\"endDate\": \"统计结束日期，字符串，格式 YYYY-MM-DD，示例：2024-06-30\", \"keyword\": \"歌曲关键词，字符串，支持歌曲名/艺人名模糊匹配，示例：\\\"起风了\\\"\", \"platform\": \"平台标识，字符串，指定要导出的渠道，示例：TME、DMH、抖音\", \"startDate\": \"统计开始日期，字符串，格式 YYYY-MM-DD，示例：2024-06-01\"}",
+   "match": {
+    "file": "ExternalTrackDataController.java",
+    "loc": "backend\\ExternalTrackDataController.java#L80"
+   }
+  },
+  {
+   "id": 782,
+   "tool_name": "tdc_get_center_data_backend_lab_external_netease_overview",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/external/netease-overview",
+   "description": "想知道某首歌在网易云音乐的外部播放预估表现、结合网易指数判断歌曲传播热度时，用这个接口就能按关键词和时间区间拉取概览。适合做歌曲热度监控、外部播放量趋势对比、投放与宣发效果复盘，帮分析师快速判断曲目在网易侧的真实声量。",
+   "param_desc": "{\"endDate\": \"统计结束日期，字符串，日期格式 YYYY-MM-DD，示例：2024-01-31\", \"keyword\": \"检索关键词，字符串，通常为歌曲名或歌手名，必填，示例：起风了\", \"startDate\": \"统计起始日期，字符串，日期格式 YYYY-MM-DD，示例：2024-01-01\"}",
+   "match": {
+    "file": "ExternalTrackDataController.java",
+    "loc": "backend\\ExternalTrackDataController.java#L61"
+   }
+  },
+  {
+   "id": 539,
+   "tool_name": "tdc_get_center_data_backend_lab_external_song_info",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/external/song-info",
+   "description": "按歌曲 ID 和平台查询外发歌曲的基础信息（曲名、歌手、发行时间、专辑等元数据），帮你在做外发歌曲盘点或跨平台信息比对时，快速确认某首歌在各音乐平台上登记的内容是否一致、是否缺失。",
+   "param_desc": "{\"id\": \"歌曲唯一标识，字符串，示例：\\\"1234567890\\\"\", \"platform\": \"音乐平台标识，字符串，常见取值：TME（腾讯音乐）、DMH（抖音音乐）等\"}",
+   "match": {
+    "file": "ExternalTrackDataController.java",
+    "loc": "backend\\ExternalTrackDataController.java#L35"
+   }
+  },
+  {
+   "id": 540,
+   "tool_name": "tdc_get_center_data_backend_lab_external_statistics",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/external/statistics",
+   "description": "想复盘外发到各平台的歌曲表现时用这个接口：按关键词找歌，指定起止日期和平台，返回该歌曲的外发统计数据（播放、发行表现等）。适合发行和运营同学定位哪些歌跑量好、哪个平台效果差，排查异常外发歌曲并做分发策略调整。",
+   "param_desc": "{\"endDate\": \"统计结束日期，字符串，格式 yyyy-MM-dd，必填，示例：'2024-06-30'\", \"keyword\": \"歌曲名称、歌手等检索关键词，字符串，必填，示例：'夜曲'、'周杰伦'\", \"platform\": \"外发平台名称或标识，字符串，可选，示例：'DMH'、'TME'\", \"startDate\": \"统计开始日期，字符串，格式 yyyy-MM-dd，必填，示例：'2024-06-01'\"}",
+   "match": {
+    "file": "ExternalTrackDataController.java",
+    "loc": "backend\\ExternalTrackDataController.java#L42"
+   }
+  },
+  {
+   "id": 542,
+   "tool_name": "tdc_get_center_data_backend_lab_external_table_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/external/table-data",
+   "description": "当你想看外发到抖音、TME、快手等外部平台的歌曲明细表现时，可以用这个工具按关键词、平台和时间段分页拉取歌曲维度的表格数据（播放量、点赞、收藏等指标），解决\"某首歌在外站最近一周表现如何\"或\"某平台外发歌曲榜单明细\"这类问题，支持逐页翻查完整数据。",
+   "param_desc": "{\"current\": \"当前页码，整数，从1开始，如1\", \"endDate\": \"统计结束日期，字符串，格式 yyyy-MM-dd，如\\\"2024-07-07\\\"\", \"keyword\": \"检索关键词，字符串，用于按歌曲名或歌手名模糊匹配，如\\\"起风了\\\"\", \"pageSize\": \"每页返回条数，整数，如20\", \"platform\": \"外部平台标识，字符串，如\\\"douyin\\\"、\\\"TME\\\"、\\\"kuaishou\\\"\", \"startDate\": \"统计开始日期，字符串，格式 yyyy-MM-dd，如\\\"2024-07-01\\\"\"}",
+   "match": {
+    "file": "ExternalTrackDataController.java",
+    "loc": "backend\\ExternalTrackDataController.java#L69"
+   }
+  },
+  {
+   "id": 586,
+   "tool_name": "tdc_delete_center_data_backend_lab_ssp_data_to_manage_delete_contract",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/lab/ssp-data/to-manage/delete-contract",
+   "description": "删除秀动核心歌曲的合同记录，解决版权合同录入错误、合同到期或失效后需要清理的问题；支持按版权证书编号、合同成本、合同歌曲数量、CP备注、商务负责人等条件定位并删除秀动核心歌曲合同。",
+   "param_desc": "{\"certNo\": \"版权证书编号，字符串类型，用于标识待删除合同对应的版权证书，取值示例：CERT20240001\", \"contCost\": \"合同成本金额，数字类型，单位为元，取值示例：12000.00\", \"cpRemark\": \"CP（内容方）备注信息，字符串类型，用于记录删除原因或补充说明，取值示例：合同到期终止\", \"contSongCnt\": \"合同包含的歌曲数量，整数类型，单位为首，取值示例：15\", \"businessDirector\": \"商务负责人ID，整数类型，取值示例：10086\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L282"
+   }
+  },
+  {
+   "id": 577,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_all_user",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/all-user",
+   "description": "当需要盘点 SSP 业务里已建立合同关系的用户范围时，可调用本接口一次性拉取全部有合同关联的用户名单，用于合同覆盖率统计、签约用户分层与活跃度分析，也便于与版权、结算或 DMH 侧名单交叉比对，快速定位未签约或合同缺失的用户，为商务跟进和合同补录提供底表。。本接口专用于查询SSP数据里有合同关联的全部用户列表all-user",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L73"
+   }
+  },
+  {
+   "id": 574,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_core_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/core-track-data",
+   "description": "查询秀动平台核心歌曲（SSP 核心曲目）的运营表现数据，用于分析某首歌或某批歌曲在指定时间段内的播放、消费等指标走势，支持按数据来源、业务负责人分组查看，并可按指定字段排序翻页，帮助判断哪些歌曲值得重点推广与版权投入。",
+   "param_desc": "{\"pag_num\": \"页码，整数，从 1 开始，示例：1\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-01-31\", \"tab_type\": \"标签页类型，字符串，用于区分不同统计维度或榜单分组，示例：core\", \"page_size\": \"每页返回条数，整数，示例：20\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例：2024-01-01\", \"data_source\": \"数据来源标识，整数，用于筛选不同渠道或平台的数据，示例：1\", \"sort_fields\": \"排序字段。可选值：playCount（播放量）、trackName（歌曲名）、dateRange（日期区间）\", \"sort_orders\": \"排序方向字符串，与排序字段一一对应，多个用逗号分隔（如 asc,desc）。可选值：asc（升序）、desc（降序）\", \"business_director\": \"业务负责人 ID，整数，用于筛选某负责人名下的歌曲数据，示例：10086\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L43"
+   }
+  },
+  {
+   "id": 578,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_core_track_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/core-track-detail",
+   "description": "想知道某首秀动核心歌曲在指定时间段的表现细节时用这个工具：传入歌曲标识、数据来源和起止日期，即可返回该单曲的播放、收藏、互动等核心指标明细，帮助分析师做爆款单曲定位、推广效果复盘和单曲维度的趋势下钻对比。",
+   "param_desc": "{\"param\": \"歌曲标识，字符串类型，支持歌曲ID或歌曲名称，取值示例：\\\"12345678\\\"、\\\"某某歌曲\\\"\", \"end_date\": \"结束日期，字符串类型，格式 yyyy-MM-dd，取值示例：\\\"2024-05-31\\\"\", \"tab_type\": \"标签页/指标分组类型，字符串类型，用于切换查看不同维度的明细，取值示例：\\\"play\\\"、\\\"collect\\\"\", \"start_date\": \"起始日期，字符串类型，格式 yyyy-MM-dd，取值示例：\\\"2024-05-01\\\"\", \"data_source\": \"数据来源编号，整数类型，用于区分不同平台或统计口径，取值示例：1、2\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L79"
+   }
+  },
+  {
+   "id": 587,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_core_track_statistics",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/core-track-statistics",
+   "description": "想了解秀动平台上核心歌曲最近表现如何、哪些核心曲目热度在涨？这个工具按起止日期返回秀动核心歌曲的统计数据，可用于核心曲目的播放热度趋势分析、重点歌曲表现对比和按周期复盘，支持自定义时间窗口，适合拆解某段时间内核心歌单里重点曲目的整体走势。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串类型，格式 yyyy-MM-dd，单位天，示例 2024-01-31\", \"start_date\": \"统计开始日期，字符串类型，格式 yyyy-MM-dd，单位天，示例 2024-01-01\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L288"
+   }
+  },
+  {
+   "id": 588,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_core_track_today_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/core-track-today-data",
+   "description": "想快速看清秀动（SSP）重点核心曲目当天的整体热度表现，一次拿到播放、收藏、分享等核心指标，判断哪首歌正在起量、哪首开始掉量？这个接口适合每日歌曲监控、爆款预警、新歌上线期高频盯盘和运营复盘，帮数据分析师及时定位异动曲目。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L296"
+   }
+  },
+  {
+   "id": 581,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_export_album_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/export-album-detail",
+   "description": "我想把秀动核心歌曲的专辑详情数据导出来做复盘：按 UPC、数据来源和起止日期拉取专辑名称、艺人、制作成本、曲目数，以及该时间段内的播放量和播放天数，用来评估专辑投放效果、核算成本回收与流量表现，并支持落表后做专辑维度的播放趋势和 ROI 对比分析。",
+   "param_desc": "{\"upc\": \"专辑 UPC 编码，字符串，专辑唯一标识，示例：190296512345\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-01-31\", \"play_days\": \"播放天数，整数，单位天，示例：30\", \"album_cost\": \"专辑制作或采购成本，数字，单位元，示例：50000\", \"album_name\": \"专辑名称，字符串，示例：我的专辑\", \"play_count\": \"专辑播放量，整数，单位次，示例：1000000\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例：2024-01-01\", \"data_source\": \"数据来源类型标识，整数枚举值，示例：1\", \"album_track_cnt\": \"专辑曲目数量，整数，单位首，示例：12\", \"album_artist_name\": \"专辑艺人/歌手名称，字符串，示例：某某音乐人\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L161"
+   }
+  },
+  {
+   "id": 583,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_export_business_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/export-business-detail",
+   "description": "当你想导出秀动核心歌曲的商务明细数据、核对某位商务负责人负责歌曲的投放成本与播放表现时使用；可按数据来源和起止日期筛选，支持按商务成本、播放量、播放天数过滤，常见于商务复盘、投放效果核算与结案报表制作场景。",
+   "param_desc": "{\"end_date\": \"结束日期，字符串（yyyy-MM-dd），必填，示例：2024-01-31\", \"play_days\": \"播放天数，整数，单位：天，示例：30\", \"play_count\": \"播放量，整数，单位：次，示例：100000\", \"start_date\": \"开始日期，字符串（yyyy-MM-dd），必填，示例：2024-01-01\", \"data_source\": \"数据来源标识，整数，必填，示例：1\", \"business_cost\": \"商务成本金额，数字，单位：元，示例：5000\", \"business_director\": \"商务负责人姓名，字符串，必填，示例：张三\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L219"
+   }
+  },
+  {
+   "id": 582,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_export_contract_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/export-contract-detail",
+   "description": "当你要导出秀动核心歌曲的合同明细时用这个接口：传入合同编号、数据来源和起止日期，即可拉取该合同下的播放次数、播放天数、合同金额、曲目数量等明细数据，还可按版权方 cp_id 或名称进一步筛选，用于合同结算核对、歌曲传播效果复盘和版权成本收益分析。",
+   "param_desc": "{\"cp_id\": \"版权方（内容提供方）ID，整数，可选筛选条件，取值示例：1001\", \"cp_name\": \"版权方名称，字符串，可选筛选条件，取值示例：\\\"某某音乐\\\"\", \"end_date\": \"统计结束日期，字符串（格式 yyyy-MM-dd），必填，取值示例：\\\"2024-01-31\\\"\", \"play_days\": \"播放天数，整数（单位：天），可选筛选条件，取值示例：30\", \"play_count\": \"播放次数，整数（单位：次），可选筛选条件，取值示例：100000\", \"start_date\": \"统计开始日期，字符串（格式 yyyy-MM-dd），必填，取值示例：\\\"2024-01-01\\\"\", \"data_source\": \"数据来源标识，整数枚举，必填，取值示例：1\", \"contract_code\": \"合同编号，字符串，必填，取值示例：\\\"HT20240101001\\\"\", \"contract_cost\": \"合同金额/成本，数字（单位：元），可选筛选条件，取值示例：50000.5\", \"contract_track_num\": \"合同内曲目数量，整数（单位：首），可选筛选条件，取值示例：20\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L190"
+   }
+  },
+  {
+   "id": 579,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_export_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/export-data",
+   "description": "导出秀动核心歌曲在指定时间段内的自播表现明细，可按数据来源、商务负责人、标签类型等维度筛选，解决分析师做歌曲周报、复盘投放效果、核对各负责人名下歌曲播放趋势时反复手工整理表格的问题。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串类型，格式为 yyyy-MM-dd，示例 2025-01-31\", \"tab_type\": \"页签/分类类型，字符串类型，用于区分不同榜单或标签口径，示例 core_song\", \"start_date\": \"统计起始日期，字符串类型，格式为 yyyy-MM-dd，示例 2025-01-01\", \"data_source\": \"数据来源标识，整数类型，用于区分不同平台或渠道来源，示例 1\", \"business_director\": \"商务负责人 ID，整数类型，用于按负责人维度筛选歌曲，示例 10086\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L93"
+   }
+  },
+  {
+   "id": 580,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_export_song_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/export-song-detail",
+   "description": "当分析师需要导出秀动核心歌曲的详情明细，用于版权结算、成本收益核算或单曲表现复盘时，可按 TSID、数据来源和日期区间拉取每首歌的合同成本、合同曲目数、播放量、播放天数等字段，并支持按歌名/歌手等歌曲信息筛选，快速定位单曲在指定周期内的表现。",
+   "param_desc": "{\"tsid\": \"秀动/TME 歌曲唯一标识，string，示例：\\\"TSID12345678\\\"\", \"end_date\": \"统计结束日期，string，格式 yyyy-MM-dd，示例：\\\"2024-06-30\\\"\", \"play_days\": \"歌曲播放天数，integer，单位：天，示例：30\", \"song_info\": \"歌曲信息筛选条件，如歌名或歌手名称，string，示例：\\\"夜曲\\\"\", \"play_count\": \"歌曲播放量，integer，单位：次，示例：350000\", \"start_date\": \"统计开始日期，string，格式 yyyy-MM-dd，示例：\\\"2024-06-01\\\"\", \"data_source\": \"数据来源类型枚举值，integer，示例：1（代表某一渠道数据源）\", \"contract_cost\": \"合同成本金额，number，单位：元，示例：12000.5\", \"contract_track_num\": \"合同约定曲目数量，integer，单位：首，示例：10\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L133"
+   }
+  },
+  {
+   "id": 575,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_to_manage_contract_detail_code",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/to-manage/contract-detail-code",
+   "description": "当你想核对某首秀动核心歌曲的合同条款时，可用合同编号查询该合同下的签约方、授权范围、分成比例与结算周期等明细，快速定位歌曲版权归属和商务约定，支撑版权核对与对账。",
+   "param_desc": "{\"cont_code\": \"合同编号，字符串类型，用于唯一标识一份秀动核心歌曲合同，取值示例：'XT20240101001'\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L61"
+   }
+  },
+  {
+   "id": 585,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_data_to_manage_import_template",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp-data/to-manage/import-template",
+   "description": "当需要批量新增、更新或校对秀动核心曲库歌曲时，先调用本接口下载官方 Excel 导入模板，模板内置歌曲名称、歌曲ID、标签、版权方等必填表头，方便曲库运营与版权整理人员核对字段，避免上传时表头错位或字段缺失导致格式报错。适合批量上下架、版权校对前的模板准备场景。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L262"
+   }
+  },
+  {
+   "id": 576,
+   "tool_name": "tdc_post_center_data_backend_lab_ssp_data_to_manage_add_contract_relation",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/ssp-data/to-manage/add-contract-relation",
+   "description": "在给秀动核心歌曲添加合同关联时，需要登记合同成本、合同歌曲数量、商务负责人和版权备注等信息，本接口用于建立歌曲与版权合同的关联关系，解决歌曲版权归属、合同成本核算和负责人追踪的问题，便于后续按证书编号、合同维度分析核心歌曲的版权与成本表现。",
+   "param_desc": "{\"certNo\": \"版权证书编号，字符串，示例：CERT20240001\", \"contCost\": \"合同成本金额，数字，单位元，示例：100000\", \"cpRemark\": \"版权合同备注，字符串，示例：已确认版权归属\", \"contSongCnt\": \"合同关联歌曲数量，整数，示例：10\", \"businessDirector\": \"商务负责人ID，整数，示例：1001\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L67"
+   }
+  },
+  {
+   "id": 584,
+   "tool_name": "tdc_post_center_data_backend_lab_ssp_data_to_manage_upload",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/ssp-data/to-manage/upload",
+   "description": "当数据分析师或数据运营需要把秀动核心歌曲（SSP）的歌单、歌曲基础信息批量导入 TDC 数据平台做统一管理与分析时，可调用该文件上传能力把本地整理好的表格文件提交到后台，完成歌曲数据建档与更新，解决手工逐条录入效率低、口径不一致的问题，常用于曲库维护与批量灌数场景。",
+   "param_desc": "{\"file\": \"待上传的文件，file 类型（必填），通常为整理好的 CSV/Excel 歌曲清单，示例：xiudong_core_song_20240501.csv\"}",
+   "match": {
+    "file": "ShowstartCoreTrackController.java",
+    "loc": "backend\\ShowstartCoreTrackController.java#L246"
+   }
+  },
+  {
+   "id": 990,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_douyin_blacklist_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp/douyin/blacklist/list",
+   "description": "当你需要核查抖音投放中哪些达人、歌曲或内容已被系统判为黑名单、避免继续踩坑时，可调用本接口分页拉取抖音黑名单规则的完整清单，逐条查看规则类型、命中对象与生效情况，用于投放风控排查、异常内容归因、合作对象准入校验以及黑名单规则日常维护。支持按规则类型筛选并按页翻页浏览。",
+   "param_desc": "{\"type\": \"按规则类型筛选：all=全部（默认） \\\"1\\\"=歌曲名 \\\"2\\\"=子版权ID\", \"page_num\": \"页码，整数，从1开始的正整数，取值示例：1\", \"page_size\": \"每页返回条数，整数，最小1、最大500，取值示例：50\"}",
+   "match": {
+    "file": "SspDouyinBlacklistController.java",
+    "loc": "backend\\SspDouyinBlacklistController.java#L28"
+   }
+  },
+  {
+   "id": 991,
+   "tool_name": "tdc_post_center_data_backend_lab_ssp_douyin_blacklist_create",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/ssp/douyin/blacklist/create",
+   "description": "当需要把异常账号、高风险关键词等对象加入抖音渠道黑名单、阻断其后续投放与数据归因时，可调用本接口新增抖音黑名单规则，按类型配置屏蔽范围，帮助数据分析师快速清理脏流量、保障抖音传播与投放数据可信。",
+   "param_desc": "{\"type\": \"黑名单规则类型：1=按歌曲名 2=按子版权ID\", \"keyword\": \"黑名单关键词或对象标识，字符串，必填，示例：某异常账号名或敏感词\"}",
+   "match": {
+    "file": "SspDouyinBlacklistController.java",
+    "loc": "backend\\SspDouyinBlacklistController.java#L36"
+   }
+  },
+  {
+   "id": 992,
+   "tool_name": "tdc_post_center_data_backend_lab_ssp_douyin_blacklist_delete",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab/ssp/douyin/blacklist/delete",
+   "description": "当抖音投放的歌曲被错误命中黑名单、需要及时解除限制恢复推广时，用这个能力按规则 ID 删除抖音黑名单规则，帮助数据分析师和运营快速清理误加的屏蔽条目，避免影响歌曲在抖音的正常传播与数据回收。适用于排查抖音推广异常、误加黑名单等场景。",
+   "param_desc": "{\"id\": \"黑名单规则唯一标识ID，整数类型，必填，需为正整数，示例：1024\"}",
+   "match": {
+    "file": "SspDouyinBlacklistController.java",
+    "loc": "backend\\SspDouyinBlacklistController.java#L41"
+   }
+  },
+  {
+   "id": 989,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_douyin_chart_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp/douyin/chart/list",
+   "description": "想看抖音上最近哪些歌最火、哪首正在飙升？这个接口拉取抖音榜单（热歌榜、飙升榜、新歌榜等）的歌曲排行数据，支持按榜单类型与日期定位榜单，并按曲风、上周期播放量、本周期播放量、增长率等条件筛选，可自定义排序与分页，帮助分析师追踪抖音BGM传播热度、歌曲上榜走势与爆款潜力。",
+   "param_desc": "{\"date\": \"榜单日期，字符串，格式 YYYY-MM-DD，取值示例：2024-06-01\", \"sort\": \"排序指标。可选值：total（总量，默认）、grow（增长量）\", \"type\": \"榜单类型：1day=昨日飙升 7day=7日飙升 30day=30日飙升 latest=最新 score=评分\", \"genre_id\": \"歌曲曲风分类ID，整数，最小值为1，取值示例：1\", \"page_num\": \"页码，整数，正数，取值示例：1\", \"page_size\": \"每页返回条数，整数，最小值1、最大值100，取值示例：20\", \"min_grow_rate\": \"最小增长率（播放量环比涨幅）下限，数值，取值示例：0.5\", \"min_period_play\": \"本周期播放量下限，整数，最小值为0，取值示例：50000\", \"min_previous_play\": \"上周期播放量下限，整数，最小值为0，取值示例：10000\"}",
+   "match": {
+    "file": "SspDouyinChartController.java",
+    "loc": "backend\\SspDouyinChartController.java#L31"
+   }
+  },
+  {
+   "id": 988,
+   "tool_name": "tdc_get_center_data_backend_lab_ssp_douyin_chart_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/ssp/douyin/chart/options",
+   "description": "获取抖音榜单的筛选项配置，用于在拉取抖音音乐榜单数据前确认可选榜单类型、时间范围、榜单维度等过滤条件。当分析师需要做抖音歌曲传播表现、榜单排名趋势分析时，先调用本接口了解筛选项枚举值，再结合榜单数据接口精准取数，避免维度参数写错导致数据偏差。",
+   "param_desc": "{}",
+   "match": {
+    "file": "SspDouyinChartController.java",
+    "loc": "backend\\SspDouyinChartController.java#L26"
+   }
+  },
+  {
+   "id": 615,
+   "tool_name": "tdc_get_center_data_backend_lab_track_library_evaluation_stats",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/track-library-evaluation/stats",
+   "description": "想快速判断一批曲库评估的整体质量和推进进度时，查看评估曲目总量、各分数段评分分布与整体通过率等汇总指标，直接回答“通过率高不高”“评分集中在哪个分数段”“评估推进到哪一步”，适合版权采购、内容运营与曲库优化的批量质量体检和进度跟踪。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TrackLibraryEvaluationController.java",
+    "loc": "backend\\TrackLibraryEvaluationController.java#L38"
+   }
+  },
+  {
+   "id": 616,
+   "tool_name": "tdc_get_center_data_backend_lab_track_library_evaluation_template",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab/track-library-evaluation/template",
+   "description": "做曲库评估前需要先拿到标准模板？这个接口用来下载曲库评估模板文件，按评估类型返回对应模板，方便分析师批量填写曲库歌曲的评估维度并回传，用于曲库价值打分、歌曲评级、标签梳理和版权曲库盘点等场景。",
+   "param_desc": "{\"type\": \"评估模板类型：4=指定歌曲评估 5=曲库歌曲评估 6=艺人歌曲评估 20=网易歌曲评估\"}",
+   "match": {
+    "file": "TrackLibraryEvaluationController.java",
+    "loc": "backend\\TrackLibraryEvaluationController.java#L64"
+   }
+  }
+ ]
+}

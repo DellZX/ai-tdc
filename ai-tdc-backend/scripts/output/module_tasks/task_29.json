@@ -1,0 +1,116 @@
+{
+ "module": "promote-tracks",
+ "controllers": [
+  "PromoteTrackManageController.java"
+ ],
+ "tools": [
+  {
+   "id": 982,
+   "tool_name": "tdc_get_center_data_backend_promote_tracks_charts",
+   "http_method": "GET",
+   "path": "/center-data/backend/promote-tracks/charts",
+   "description": "想追踪某首歌曲在推广投放期间的榜单表现和监控走势时就用这个接口：传入歌曲 ID 和起止日期，即可拿到该曲目逐日的榜单排名、热度变化与推广监控明细，帮助数据分析师判断这首歌是否处在打榜上升期、投放动作是否带来排名提升，并对比不同时间段的传播效果，定位推广曲目的高光与掉榜节点。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，取值示例：2024-06-30\", \"track_id\": \"歌曲唯一标识 ID，整数类型，正数，取值示例：12345678\", \"start_date\": \"统计起始日期，字符串日期类型，格式 yyyy-MM-dd，取值示例：2024-06-01\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L79"
+   }
+  },
+  {
+   "id": 987,
+   "tool_name": "tdc_get_center_data_backend_promote_tracks_charts_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/promote-tracks/charts/export",
+   "description": "当你需要把某首歌曲在监控榜单中的表现明细导出成文件、用于周报汇报或二次分析时使用：按歌曲 ID 加上起止日期，导出该单曲在推广监控榜单的每日排名、热度等明细，便于做传播趋势复盘与横向对比。",
+   "param_desc": "{\"end_date\": \"导出结束日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-05-31\", \"track_id\": \"歌曲唯一标识 ID，整数，正数，取值示例：12345678\", \"start_date\": \"导出起始日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-05-01\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L93"
+   }
+  },
+  {
+   "id": 981,
+   "tool_name": "tdc_get_center_data_backend_promote_tracks_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/promote-tracks/data",
+   "description": "查询某首推广歌曲在指定日期、指定平台上的监控表现，用于追踪推广曲目的日度数据变化、评估投放效果。当你想看某首歌在 TME、抖音等平台上线后的表现、对比不同渠道的曲目热度、排查推广期数据异常时使用。需同时提供曲目 ID、平台曲目 ID 与监控日期，返回该曲目当天的监控指标。",
+   "param_desc": "{\"date\": \"监控日期，字符串，格式 yyyy-MM-dd，示例：2024-06-01\", \"track_id\": \"曲目 ID，整数（正数），TDC 侧内部曲目唯一标识，示例：12345678\", \"platform_track_id\": \"平台侧曲目 ID，整数（正数），对应 TME/抖音等外部平台的曲目标识，示例：987654321\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L68"
+   }
+  },
+  {
+   "id": 980,
+   "tool_name": "tdc_get_center_data_backend_promote_tracks_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/promote-tracks/detail",
+   "description": "当你需要查看某首推广歌曲的监控详情时，传入歌曲 ID 即可获取该曲目在监控周期内的核心表现情况，用于回答“这首歌最近的推广效果怎么样”“某首歌曲的监控详情如何”“这首推广曲的表现指标是多少”等分析问题，支撑单曲推广复盘、投放效果评估与后续宣推决策。",
+   "param_desc": "{\"track_id\": \"歌曲唯一标识ID，整数类型，需为正数，取值示例：1234567\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L43"
+   }
+  },
+  {
+   "id": 979,
+   "tool_name": "tdc_get_center_data_backend_promote_tracks_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/promote-tracks/list",
+   "description": "查询歌曲监控（推广曲目）列表，支持按歌曲名、歌手等关键词模糊搜索，并按监控状态筛选，分页返回监控中的曲目及基础信息。数据分析师可用于日常曲库监控、推广投放曲目盘点、监控状态异常排查与效果跟踪。",
+   "param_desc": "{\"status\": \"监控状态：\\\"1\\\"=正常（默认） \\\"0\\\"=停用 \\\"all\\\"=全部\", \"keyword\": \"搜索关键词，字符串，支持歌曲名/歌手名等模糊匹配，长度上限255个字符，示例：\\\"周杰伦\\\"\", \"page_num\": \"页码，整数，从1开始，最大100000，示例：1\", \"page_size\": \"每页返回条数，整数，取值1-100，示例：20\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L34"
+   }
+  },
+  {
+   "id": 983,
+   "tool_name": "tdc_post_center_data_backend_promote_tracks_parse",
+   "http_method": "POST",
+   "path": "/center-data/backend/promote-tracks/parse",
+   "description": "把歌曲监控用的分享链接或曲目文本批量解析成平台可识别的监控曲目，用于推广曲目建库与链接核对。当分析师拿到一批抖音等平台的歌曲链接、想确认每条链接对应哪首歌、能否纳入监控列表时，可先用本接口完成链接解析与平台匹配，再进入后续监控流程。",
+   "param_desc": "{\"input\": \"待解析的歌曲监控链接或链接文本，字符串，单次最长2048字符，示例：\\\"https://v.douyin.com/xxxxxx\\\"\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L48"
+   }
+  },
+  {
+   "id": 984,
+   "tool_name": "tdc_post_center_data_backend_promote_tracks_save",
+   "http_method": "POST",
+   "path": "/center-data/backend/promote-tracks/save",
+   "description": "当你想为某首歌曲配置或更新各平台的推广监控链接时，本接口可按曲目一次性保存链接变更：提交新增的推广链接、需要保留的旧链接以及原有关联链接，同步完成链接的增删改。适用于歌曲推广传播监测、抖音等平台链接批量维护、投放归因与监控数据核对等分析场景。",
+   "param_desc": "{\"links\": \"新增或待更新的监控链接对象列表，数组[对象]，必填，最多30个元素，示例 [{\\\"url\\\":\\\"https://v.douyin.com/xxxx\\\"}]\", \"track_id\": \"歌曲唯一标识，整数，需为正数，示例 12345678\", \"original_ids\": \"原有监控链接ID列表，整数数组，必填，最多100个元素，示例 [1001,1002]\", \"retained_ids\": \"需要保留的监控链接ID列表，整数数组，必填，最多100个元素，示例 [1001]\", \"info_platform_id\": \"信息来源平台标识ID，整数，示例 1\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L53"
+   }
+  },
+  {
+   "id": 985,
+   "tool_name": "tdc_post_center_data_backend_promote_tracks_status",
+   "http_method": "POST",
+   "path": "/center-data/backend/promote-tracks/status",
+   "description": "当你想调整某首歌在推广监控清单中的链接状态时，可用本接口对指定歌曲的监控链接做启用或关闭（上下线）操作。常见于单曲监控任务暂停、异常链接临时下线、数据稳定后重新开启监控等场景，帮助数据分析师快速控制单曲监控链接的生效状态，避免无效或错误链接持续抓取，保证抖音、TME 等平台传播数据监控结果的准确性，也可用于批量治理长期无数据的僵尸监控链接。",
+   "param_desc": "{\"status\": \"监控链接状态，整数类型，必填，取值 0 或 1（0=关闭/停用，1=开启/启用），示例：1\", \"track_id\": \"歌曲唯一标识 ID，整数类型，必填，需为正数，示例：12345678\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L58"
+   }
+  },
+  {
+   "id": 986,
+   "tool_name": "tdc_post_center_data_backend_promote_tracks_sync_crawlers",
+   "http_method": "POST",
+   "path": "/center-data/backend/promote-tracks/sync-crawlers",
+   "description": "当你需要为指定推广歌曲批量同步或更新监控链接（爬虫抓取链接）时使用：传入歌曲 ID 和监控链接 ID 列表，即可一次性维护该歌曲在抖音、TME 等平台的采集链接，解决链接失效、漏采、重复采集等问题，保障歌曲传播数据的连续性。",
+   "param_desc": "{\"ids\": \"待同步的监控链接 ID 列表，整数数组类型，必填，最多 200 个元素，例如 [1001,1002,1003]\", \"track_id\": \"歌曲 ID，整数类型，必填，需为正数，例如 123456\"}",
+   "match": {
+    "file": "PromoteTrackManageController.java",
+    "loc": "backend\\PromoteTrackManageController.java#L63"
+   }
+  }
+ ]
+}

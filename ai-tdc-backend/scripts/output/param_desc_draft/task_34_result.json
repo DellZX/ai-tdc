@@ -1,0 +1,98 @@
+[
+  {
+    "id": 873,
+    "path": "/center-data/backend/sentiment/dept/list",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无任何参数，维持空对象"
+  },
+  {
+    "id": 875,
+    "path": "/center-data/backend/sentiment/dept/delete",
+    "param_desc": {
+      "id": "要删除的舆情部门（组）ID，必填，正整数，如 1001；取值来源为 sentiment/dept/list 接口返回的部门 id；该组仍被关键词绑定时接口会拒绝删除并提示绑定数量"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源与「被关键词绑定时拒绝删除」约束"
+  },
+  {
+    "id": 874,
+    "path": "/center-data/backend/sentiment/dept/save",
+    "param_desc": {
+      "id": "舆情部门（组）主键 ID，正整数；编辑已有部门时必传，新增部门时不传",
+      "dept_name": "舆情部门（组）名称，必填，最长 50 字符，如 市场部；组名不可与已有部门重复，重名会报错",
+      "feishu_chat_id": "部门绑定的飞书群聊 ID，必填，最长 100 字符；格式必须为 oc_ 开头加至少 16 位十六进制字符（如 oc_9f8a7b6c5d4e3f2a），用于舆情预警消息按组推送，格式不合法会报错"
+    },
+    "changed": true,
+    "notes": "键名修正为 snake_case（deptName→dept_name、feishuChatId→feishu_chat_id，全局 Jackson snake_case 反序列化），补充飞书群 ID 格式约束与组名唯一性"
+  },
+  {
+    "id": 872,
+    "path": "/center-data/backend/sentiment/keyword/detail",
+    "param_desc": {
+      "id": "舆情关键词记录 ID，必填，正整数，如 1001；取值来源为 sentiment/keyword/list 接口返回的记录 id；仅创建人或拥有 monitor:sentiment:keyword:manage-all 权限的用户可查看"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源与查看权限约束"
+  },
+  {
+    "id": 869,
+    "path": "/center-data/backend/sentiment/keyword/list",
+    "param_desc": {
+      "scope": "关键词归属范围，可选值 mine（仅当前登录用户创建，默认）、all（全部用户创建，需 monitor:sentiment:keyword:manage-all 权限，无权限时自动回退为仅看自己）",
+      "keyword": "关键词文本，模糊检索（包含匹配），最长 50 字符，如 演唱会",
+      "status": "关键词启用状态筛选，可选值 1（启动）、0（停止），不传则查全部状态",
+      "creator": "创建人筛选，精确匹配创建人账号（邮箱），最长 100 字符，如 zhangsan@corp.com",
+      "start_date": "创建时间起始日期，格式 yyyy-MM-dd，如 2024-01-01；与 end_date 组成创建时间半开区间筛选（含 start_date 当天 00:00 起），可只传一边",
+      "end_date": "创建时间结束日期，格式 yyyy-MM-dd，如 2024-03-31；筛选包含该日全天（截至次日 00:00），可只传一边",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值范围 1~500，默认 20"
+    },
+    "changed": true,
+    "notes": "补全 scope 可选值与权限回退语义、status 枚举 1/0、创建时间半开区间与分页默认值"
+  },
+  {
+    "id": 870,
+    "path": "/center-data/backend/sentiment/keyword/save",
+    "param_desc": {
+      "id": "舆情关键词记录 ID，正整数；编辑已有词条时必传（仅创建人或 manage-all 权限可编辑），新增时不传",
+      "keyword": "舆情监测关键词文本，必填，trim 后至少 2 个字符、最长 50 字符，如 演唱会退票；同一关键词在同一平台下不可重复添加",
+      "plat_ids": "关键词生效的平台 ID 列表，必填且非空，可选值仅 19（小红书）、6（微博），传其他值会报错",
+      "bindings": "平台与部门（组）绑定列表，必填且非空；每个元素为对象，含 plat_id（平台 ID，须在 plat_ids 内）和 dept_ids（绑定的组 ID 列表，至少一个，取值来源为 sentiment/dept/list）；plat_ids 中每个平台都必须有绑定且不可重复，示例 [{\"plat_id\": 19, \"dept_ids\": [1, 2]}]",
+      "plans": "采集时间计划列表，必填且非空；每个元素为对象，含 start_time（必填，格式 yyyy-MM-dd HH:mm 且必须为整点，如 2024-06-01 00:00）、end_time（格式同上且须为整点、晚于当前时间与 start_time；不传表示无限期，但无限期计划不能与其他计划并存）、interval_minutes（查询频率分钟数，可选值 5、10、15、30、60、120、360、480、720）、daily_windows（可选，每日执行时段数组，元素含 from（开始小时，0~23 含）、to（结束小时，1~24 不含且须大于 from）、interval_minutes（该时段频率，可选值同上），多时段不可交叉；不传表示全天按 interval_minutes 执行）；多个计划按开始时间排序后不可交叉"
+    },
+    "changed": true,
+    "notes": "键名修正 platIds→plat_ids（全局 snake_case 反序列化），补全平台白名单 19/6、bindings/plans 嵌套字段结构、频率档位与时间计划校验规则"
+  },
+  {
+    "id": 871,
+    "path": "/center-data/backend/sentiment/keyword/status",
+    "param_desc": {
+      "id": "舆情关键词记录 ID，必填，正整数；取值来源为 sentiment/keyword/list 接口返回的记录 id；仅创建人或拥有 monitor:sentiment:keyword:manage-all 权限的用户可操作",
+      "is_active": "目标状态，必填，可选值 1（启动，恢复定时采集）、0（停止，暂停采集）"
+    },
+    "changed": true,
+    "notes": "键名修正 isActive→is_active（全局 snake_case 反序列化），补全枚举含义与操作权限约束"
+  },
+  {
+    "id": 994,
+    "path": "/center-data/backend/sentiment/note/list",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值范围 1~100，默认 40",
+      "platform": "平台筛选，可选值 xhs（小红书）、weibo（微博），不传或传 all 表示全部平台，传其他值会报错",
+      "keywords": "内容关键词筛选，字符串数组，取值来源为 sentiment/note/options 接口返回的关键词列表；数组参数需按 keywords=a&keywords=b 的重复键方式传递",
+      "sentiments": "舆情评级筛选，字符串数组，可选值只能传中文：正面、中性、负面，传 positive/negative 等英文会报错",
+      "search": "模糊检索词，对笔记标题/正文做匹配，如 演唱会"
+    },
+    "changed": true,
+    "notes": "修正 platform 可选值（原示例 douyin 非法，实为 xhs/weibo/all）、sentiments 必须传中文（正面/中性/负面，原英文示例会报错），补充 keywords 取值来源与 page_size 默认 40"
+  },
+  {
+    "id": 993,
+    "path": "/center-data/backend/sentiment/note/options",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无任何参数，维持空对象"
+  }
+]

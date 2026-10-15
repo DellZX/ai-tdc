@@ -1,0 +1,132 @@
+[
+  {
+    "id": 554,
+    "path": "/center-data/backend/netease/crawler/paid-song-lifecycle",
+    "param_desc": {
+      "song_id": "网易云音乐付费歌曲的唯一标识 ID，字符串，必填，长度上限 100；取值来源：歌曲列表接口（song-list）或平台搜索接口（platform-search）返回的 songId，也可取自网易云歌曲分享链接，取值示例：186016",
+      "start_date": "统计起始日期，格式 yyyy-MM-dd，必填，取值示例：2024-01-01；与 end_date 构成半开区间 [start_date, end_date)，结束日当天不计入，前端默认查询近 30 天（29 天前至今天）",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填，取值示例：2024-01-31；与 start_date 构成半开区间 [start_date, end_date)，须不早于 start_date"
+    },
+    "changed": true,
+    "notes": "song_id 补充取值来源；两个日期参数补充半开区间语义与前端默认近 30 天窗口"
+  },
+  {
+    "id": 552,
+    "path": "/center-data/backend/netease/crawler/queue-status",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无任何入参，原 param_desc 已为空对象，保持不变"
+  },
+  {
+    "id": 559,
+    "path": "/center-data/backend/netease/crawler/real-time-song-sum",
+    "param_desc": {
+      "song_id": "网易云音乐歌曲的唯一标识 ID，字符串，必填，长度上限 100；取值来源：歌曲列表接口（song-list）或平台搜索接口（platform-search）返回的 songId，也可取自网易云歌曲分享链接，取值示例：1901371647"
+    },
+    "changed": true,
+    "notes": "song_id 补充取值来源（song-list / platform-search 返回的 songId 或分享链接）"
+  },
+  {
+    "id": 560,
+    "path": "/center-data/backend/netease/crawler/real-time-song-trend",
+    "param_desc": {
+      "song_id": "网易云音乐歌曲的唯一标识 ID，字符串，必填，长度上限 100；取值来源：歌曲列表接口（song-list）或平台搜索接口（platform-search）返回的 songId，也可取自网易云歌曲分享链接，取值示例：186016"
+    },
+    "changed": true,
+    "notes": "song_id 补充取值来源（song-list / platform-search 返回的 songId 或分享链接）"
+  },
+  {
+    "id": 556,
+    "path": "/center-data/backend/netease/crawler/song-detail",
+    "param_desc": {
+      "song_id": "网易云音乐歌曲的唯一标识 ID，字符串，必填，长度上限 100；取值来源：歌曲列表接口（song-list）或平台搜索接口（platform-search）返回的 songId，也可取自网易云歌曲分享链接，取值示例：347230、1901371647"
+    },
+    "changed": true,
+    "notes": "song_id 补充取值来源（song-list / platform-search 返回的 songId 或分享链接）"
+  },
+  {
+    "id": 555,
+    "path": "/center-data/backend/netease/crawler/song-profile",
+    "param_desc": {
+      "song_id": "网易云音乐歌曲的唯一标识 ID，字符串，必填，长度上限 100；取值来源：歌曲列表接口（song-list）或平台搜索接口（platform-search）返回的 songId，也可取自网易云歌曲分享链接，取值示例：186016"
+    },
+    "changed": true,
+    "notes": "song_id 统一为流畅中文描述并补充必填性与取值来源"
+  },
+  {
+    "id": 557,
+    "path": "/center-data/backend/netease/crawler/song-toplist-outer",
+    "param_desc": {
+      "song_id": "网易云音乐歌曲的唯一标识 ID，字符串，必填，长度上限 100；取值来源：歌曲列表接口（song-list）或平台搜索接口（platform-search）返回的 songId，也可取自网易云歌曲分享链接，取值示例：186016"
+    },
+    "changed": true,
+    "notes": "song_id 补充取值来源（song-list / platform-search 返回的 songId 或分享链接）"
+  },
+  {
+    "id": 558,
+    "path": "/center-data/backend/netease/crawler/song-trend",
+    "param_desc": {
+      "field": "要查询的趋势指标字段名，字符串，必填，长度上限 100；取值为爬虫契约固定的 camelCase 枚举：effectivePlayIndex1d（1日播放指数）、modifiedLikeScore（1日红心指数/喜好度）、avgEffectivePlayIndex7d（7日平均播放指数）、modifiedLikeScore7d（7日红心指数），传其他值会报错",
+      "song_id": "网易云音乐歌曲的唯一标识 ID，字符串，必填，长度上限 100；取值来源：歌曲列表接口（song-list）或平台搜索接口（platform-search）返回的 songId，也可取自网易云歌曲分享链接，取值示例：1901371647"
+    },
+    "changed": true,
+    "notes": "field 原描述的示例值 play_count/comment_count 为臆造，改为 NeteaseFieldEnum 白名单 4 个真实可选值；song_id 补充取值来源"
+  },
+  {
+    "id": 765,
+    "path": "/center-data/backend/netease/crawler/song-list",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，仅允许 10、20、50、100，默认 10",
+      "keyword": "歌曲/歌手关键词模糊搜索，字符串，可选，取值示例：周杰伦",
+      "genres": "歌曲风格/流派多选筛选，字符串数组，可选，共 32 项：嘻哈说唱、电子、流行、摇滚、世界音乐、轻音乐、新世纪、爵士、其他、拉丁音乐、古典、另类/独立、节奏布鲁斯、民谣、原声带、宗教、乡村、儿童、金属、古典乐器体裁、有声音频、雷鬼、蓝调、唱作人、节日音乐、国风、中国音乐、慢摇DJ、实验、舞台、二次元、朋克，示例：[\"流行\",\"摇滚\"]",
+      "languages": "歌曲语种多选筛选，字符串数组，可选，取值：华语、英语、日语、韩语，示例：[\"华语\",\"英语\"]",
+      "areas": "歌曲地域多选筛选，字符串数组，可选，取值：大陆、港台、华语、日本、韩国、欧美、其他、未知，示例：[\"大陆\",\"港台\"]",
+      "opp_tags": "机会标签（网易平台运营潜力标签）多选筛选，字符串数组，可选，共 8 项：歌单热度高、成长潜力高-核心、成长潜力高-重要、成长潜力高-关注、优质好歌、近期热度高、搜索热度高、今日热度高，示例：[\"优质好歌\",\"歌单热度高\"]",
+      "publish_date_start": "发行日期区间起始，格式 yyyy-MM-dd，可选，取值示例：2024-01-01；须与 publish_date_end 成对传入，只传一端接口会报错",
+      "publish_date_end": "发行日期区间结束，格式 yyyy-MM-dd，可选，取值示例：2024-06-30；须与 publish_date_start 成对传入，只传一端接口会报错",
+      "effective_play_index1d_start": "1日播放指数（有效播放指数）区间下限，数值，可选，取值示例：1000；须与 effective_play_index1d_end 成对传入，只传一端接口会报错",
+      "effective_play_index1d_end": "1日播放指数（有效播放指数）区间上限，数值，可选，取值示例：50000；须与 effective_play_index1d_start 成对传入",
+      "modified_like_score_start": "1日红心指数（喜好度）区间下限，数值，可选，取值示例：100；须与 modified_like_score_end 成对传入，只传一端接口会报错",
+      "modified_like_score_end": "1日红心指数（喜好度）区间上限，数值，可选，取值示例：10000；须与 modified_like_score_start 成对传入",
+      "play_index7d_start": "7日均歌曲指数区间下限，数值，可选，取值示例：5000；须与 play_index7d_end 成对传入，只传一端接口会报错",
+      "play_index7d_end": "7日均歌曲指数区间上限，数值，可选，取值示例：200000；须与 play_index7d_start 成对传入",
+      "play_index7d_wqoq_start": "7日均歌曲指数周环比区间下限，数值（百分比），可选，取值示例：-20；须与 play_index7d_wqoq_end 成对传入，只传一端接口会报错",
+      "play_index7d_wqoq_end": "7日均歌曲指数周环比区间上限，数值（百分比），可选，取值示例：80；须与 play_index7d_wqoq_start 成对传入",
+      "auto_play_index1d_start": "1日用户主动播放指数区间下限，数值，可选，取值示例：500；须与 auto_play_index1d_end 成对传入，只传一端接口会报错",
+      "auto_play_index1d_end": "1日用户主动播放指数区间上限，数值，可选，取值示例：30000；须与 auto_play_index1d_start 成对传入",
+      "auto_play_index1d_rate_start": "1日用户主动播放占比区间下限，数值（百分比），可选，取值示例：10；须与 auto_play_index1d_rate_end 成对传入，只传一端接口会报错",
+      "auto_play_index1d_rate_end": "1日用户主动播放占比区间上限，数值（百分比），可选，取值示例：60；须与 auto_play_index1d_rate_start 成对传入",
+      "search_play_index1d_start": "1日搜索播放指数区间下限，数值，可选，取值示例：200；须与 search_play_index1d_end 成对传入，只传一端接口会报错",
+      "search_play_index1d_end": "1日搜索播放指数区间上限，数值，可选，取值示例：20000；须与 search_play_index1d_start 成对传入",
+      "search_play_index1d_rate_start": "1日搜索播放占比区间下限，数值（百分比），可选，取值示例：5；须与 search_play_index1d_rate_end 成对传入，只传一端接口会报错",
+      "search_play_index1d_rate_end": "1日搜索播放占比区间上限，数值（百分比），可选，取值示例：40；须与 search_play_index1d_rate_start 成对传入",
+      "comment_num_start": "歌曲评论数区间下限，整数，可选，取值示例：100；须与 comment_num_end 成对传入，只传一端接口会报错",
+      "comment_num_end": "歌曲评论数区间上限，整数，可选，取值示例：50000；须与 comment_num_start 成对传入",
+      "play_index1d_qoq_start": "1日播放指数日环比区间下限，数值（百分比），可选，取值示例：-30；须与 play_index1d_qoq_end 成对传入，只传一端接口会报错",
+      "play_index1d_qoq_end": "1日播放指数日环比区间上限，数值（百分比），可选，取值示例：120；须与 play_index1d_qoq_start 成对传入",
+      "order_field": "排序字段，字符串，取值为爬虫契约固定的 camelCase 指标名，可选值：songId（歌曲ID）、effectivePlayIndex1d（1日播放指数，默认）、effectivePlayIndex1dQoq（1日播放指数环比）、modifiedLikeScore（1日红心指数）、modifiedLikeScoreQoq（红心指数环比）、searchPlayIndex1d（1日搜索指数）、searchPlayIndex1dQoq（搜索指数环比）、autoPlayIndex1d（1日用户主动播放指数）、autoPlayIndex1dQoq（主动播放指数环比）、algPlayIndex1d（1日平台推荐播放指数）、algPlayIndex1dQoq（推荐指数环比）、fullPlayCnt1dRateIndex（1日完播指数）、repeatEffectivePlayUnt1dRateIndex（1日复播指数）、playIndex7d（7日均歌曲指数）、playIndex7dWqoq（7日指数周环比）、publishDate（发布时间）；单次仅支持一个排序字段",
+      "order_direction": "排序方向，字符串，取值 asc（升序）/desc（降序），默认 desc，与 order_field 配合使用"
+    },
+    "changed": true,
+    "notes": "键集与 NeteaseSongListParam 31 字段对齐不变；areas 示例值由错误的“内地”改为权威 8 项地域枚举；genres 补全 32 项、opp_tags 补全 8 项、languages 补全 4 项权威枚举；order_field 修正为 camelCase 契约并列出 16 个可排序字段与默认值；page_size 补允许值 10/20/50/100；全部区间参数补充成对传入约束（服务端只传一端抛 BizException）"
+  },
+  {
+    "id": 553,
+    "path": "/center-data/backend/netease/crawler/trend-index",
+    "param_desc": {
+      "third_code": "网易云歌曲/内容在爬虫系统中的第三方编码（一般为网易云歌曲 ID），字符串，必填，长度上限 100，取值示例：186016；本接口为入队型，调用后该歌曲的趋势指数采集任务进入爬虫队列异步抓取，接口立即返回入队结果"
+    },
+    "changed": true,
+    "notes": "third_code 补充编码含义（一般为网易云歌曲 ID）与入队型异步语义"
+  },
+  {
+    "id": 768,
+    "path": "/center-data/backend/netease/platform-search/search",
+    "param_desc": {
+      "track_name": "要检索的歌曲名称关键词，字符串，必填，长度上限 200，在网易全量曲库中按歌名模糊匹配（与推歌池接口 song-list 不同源），接口不分页、按爬虫返回顺序展示，取值示例：起风了"
+    },
+    "changed": true,
+    "notes": "track_name 补充全量曲库检索语义与不分页特性"
+  }
+]

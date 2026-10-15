@@ -1,0 +1,189 @@
+[
+  {
+    "id": 852,
+    "path": "/center-data/backend/showstart-bi-activity-detail/list",
+    "param_desc": {
+      "activity_id": "演出 ID,即秀动活动 ID,正整数,可选;传入后精确筛选该场演出",
+      "session_id": "演出场次 ID,正整数,可选;当前列表查询未按场次过滤,该参数不参与筛选,一般无需传入",
+      "title": "演出标题关键词,模糊匹配,最长 200 字符,可选,如「周杰伦嘉年华」",
+      "performer": "艺人名称关键词,模糊匹配参演艺人名,最长 100 字符,可选,如「周杰伦」",
+      "site_name": "场地名称关键词,模糊匹配,最长 100 字符,可选,如「上海梅赛德斯奔驰文化中心」",
+      "activity_types": "演出类型标签 ID,整数数组多选,对应前端「演出类型」筛选项,最多 100 个;取值为演出类型字典(可通过 showstart-bi-artist 模块的 activity-types 接口获取,返回 value/label,如音乐节、Livehouse 等分类),示例:[1,2]",
+      "statuses": "演出状态,整数数组多选,对应前端「演出状态」筛选项,最多 6 个;可选值:0(未提交)、1(等待审核)、2(预售中)、3(活动结束)、4(活动取消)、5(审核未通过),示例:[2,3]",
+      "sell_identity": "售票独家标识,对应前端「售票独家」筛选项;可选值:1(独家售票)、2(非独家售票),不传则不限",
+      "exclusive": "合约独家标识,对应前端「合约独家」筛选项,按演出关联的有效合约计算;可选值:0(非独家合约)、1(独家合约),不传则不限",
+      "start_date": "筛选起始日期,格式 yyyy-MM-dd;仅当 time_type 为 session_time 或 create_time 时生效,不传默认为昨天(北京时间),且不能晚于 end_date",
+      "end_date": "筛选结束日期,格式 yyyy-MM-dd;仅当 time_type 为 session_time 或 create_time 时生效,不传默认为今天(北京时间)",
+      "time_type": "时间类型,即 start_date/end_date 依据的筛选维度。可选值:no_time(不限时间,默认)、session_time(按场次开演时间筛选,需传 start_date/end_date,场次起止需落在区间内)、create_time(按演出发起时间筛选,需传 start_date/end_date)",
+      "sort_field": "排序字段。可选值:create_time(发起时间,默认)、show_time(演出时间,按首场演出时间)",
+      "sort_order": "排序方向。可选值:desc(降序,默认)、asc(升序)",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 40"
+    },
+    "changed": true,
+    "notes": "补全 time_type/statuses/sell_identity/exclusive 枚举含义、activity_types 字典来源、日期生效条件与默认值,参数键与 Controller 完全对齐"
+  },
+  {
+    "id": 853,
+    "path": "/center-data/backend/showstart-bi-activity-detail/context",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;本接口返回演出活动整体上下文(含全部场次列表),该参数不参与过滤,可不传"
+    },
+    "changed": true,
+    "notes": "session_id 在该接口不参与过滤(仅按 activity_id 查 ES),纠正原「区分不同会话上下文」的误导描述"
+  },
+  {
+    "id": 854,
+    "path": "/center-data/backend/showstart-bi-activity-detail/artists",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅返回该场次的参演艺人,不传则返回该演出全部场次的艺人阵容"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 855,
+    "path": "/center-data/backend/showstart-bi-activity-detail/sales",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅统计该场次的票务销售,不传则统计该演出全部场次"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 856,
+    "path": "/center-data/backend/showstart-bi-activity-detail/tickets",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅返回该场次关联的票档明细,不传则返回该演出全部票档"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 857,
+    "path": "/center-data/backend/showstart-bi-activity-detail/ticket-trend",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅统计该场次的售票趋势,不传则统计该演出整体售票进度"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 858,
+    "path": "/center-data/backend/showstart-bi-activity-detail/heat",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;热度快照按演出活动整体记录,该参数不参与过滤,可不传"
+    },
+    "changed": true,
+    "notes": "纠正原「不传则返回活动整体热度」的误导,源码中 session_id 对 heat 接口完全不参与过滤"
+  },
+  {
+    "id": 859,
+    "path": "/center-data/backend/showstart-bi-activity-detail/users",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅统计该场次购票用户画像,不传则统计该演出全部场次购票用户"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 860,
+    "path": "/center-data/backend/showstart-bi-activity-detail/viewers",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅统计该场次观演人画像,不传则统计该演出全部场次观演人"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 861,
+    "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅统计该场次购票用户的历史购买,不传则统计该演出全部场次购票用户"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 862,
+    "path": "/center-data/backend/showstart-bi-activity-detail/visits",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;详情页访问量按演出活动整体统计,该参数不参与过滤,可不传"
+    },
+    "changed": true,
+    "notes": "纠正原「可下钻到具体场次」的误导,源码中 visits 接口 session_id 不参与过滤"
+  },
+  {
+    "id": 863,
+    "path": "/center-data/backend/showstart-bi-activity-detail/visit-sources",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;访问来源按演出详情页整体统计,该参数不参与过滤,可不传"
+    },
+    "changed": true,
+    "notes": "纠正原「可下钻到具体场次来源」的误导,源码中 visit-sources 接口 session_id 不参与过滤"
+  },
+  {
+    "id": 864,
+    "path": "/center-data/backend/showstart-bi-activity-detail/visit-trend",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;访问量趋势按演出详情页整体统计,该参数不参与过滤,可不传"
+    },
+    "changed": true,
+    "notes": "纠正原「可结合场次 ID 观察场次流量差异」的误导,源码中 visit-trend 接口 session_id 不参与过滤;并删除原描述中「单位:个」的错误表述"
+  },
+  {
+    "id": 865,
+    "path": "/center-data/backend/showstart-bi-activity-detail/ticket-check",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;验票核销按演出活动整体统计,该参数不参与过滤,可不传"
+    },
+    "changed": true,
+    "notes": "纠正原「不传则返回全部场次验票汇总」的暗示性误导,源码中 ticket-check 接口 session_id 不参与过滤"
+  },
+  {
+    "id": 866,
+    "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/summary",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅汇总该场次购票用户,不传则汇总该演出全部场次购票用户"
+    },
+    "changed": true,
+    "notes": "统一描述格式,明确 session_id 下钻语义"
+  },
+  {
+    "id": 867,
+    "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/artists/top",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅统计该场次购票用户的历史购买艺人,不传则统计该演出全部场次购票用户",
+      "limit": "返回榜单条数上限,整数 1~100,默认 100"
+    },
+    "changed": true,
+    "notes": "统一描述格式,limit 参数与 Controller @Min(1)@Max(100) 默认 100 对齐"
+  },
+  {
+    "id": 868,
+    "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/artists",
+    "param_desc": {
+      "activity_id": "秀动演出活动 ID,正整数,必填,可从演出列表接口获取",
+      "session_id": "演出场次 ID,正整数,可选;传入后仅统计该场次购票用户的历史购买艺人,不传则统计该演出全部场次购票用户",
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数 1~100,默认 20"
+    },
+    "changed": true,
+    "notes": "统一描述格式,分页默认值与 Controller(defaultValue 1/20)对齐"
+  }
+]

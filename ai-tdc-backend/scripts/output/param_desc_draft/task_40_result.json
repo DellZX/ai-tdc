@@ -1,0 +1,89 @@
+[
+  {
+    "id": 891,
+    "path": "/center-data/backend/showstart-bi-behavior/event-options",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无任何参数，保留空对象"
+  },
+  {
+    "id": 887,
+    "path": "/center-data/backend/showstart-bi-behavior/events",
+    "param_desc": {
+      "event_id": "埋点事件 ID，对应前端\"埋点事件\"筛选项，候选值可通过 showstart-bi-behavior/event-options 接口获取；不传则按事件聚合返回全部事件的行为指标；字符串，最长 200 字符",
+      "terminal": "客户端终端，对应前端\"终端\"筛选项。可选值：ios（iOS）、android（Android）；不传则不限终端",
+      "version": "客户端版本号，对应前端\"版本\"筛选项，候选值可通过 showstart-bi-behavior/versions 接口按日期区间查询，如 6.8.0；字符串，最长 200 字符",
+      "user_id": "秀动用户 ID，正整数；只统计该用户的行为，不传则统计全部用户",
+      "target_id": "行为目标对象 ID（演出、艺人、页面等埋点目标），字符串，最长 200 字符",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不得晚于 end_date；默认 end_date 前 7 天（即缺省统计最近 7 天）",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，统计口径为开始日 00:00 至结束日 00:00（含）；默认当天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 40",
+      "sort_field": "排序字段，对应前端列表列排序。可选值：category（事件分类）、total_pv（消息数，默认）、total_user（独立用户数）、total_device（独立设备数）",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认）"
+    },
+    "changed": true,
+    "notes": "sort_field 补全 total_pv 与默认值、sort_order 补默认 desc，terminal 收敛为 ios/android 枚举，日期补默认最近 7 天与口径"
+  },
+  {
+    "id": 890,
+    "path": "/center-data/backend/showstart-bi-behavior/groups",
+    "param_desc": {
+      "event_id": "埋点事件 ID，必填（不传报\"请选择埋点事件\"），候选值可通过 showstart-bi-behavior/event-options 接口获取；返回该事件按来源页面×用户组的行为分布",
+      "terminal": "客户端终端。可选值：ios（iOS）、android（Android）；不传则不限终端",
+      "version": "客户端版本号，候选值可通过 showstart-bi-behavior/versions 接口按日期区间查询，如 6.8.0；字符串，最长 200 字符",
+      "user_id": "秀动用户 ID，正整数；只统计该用户的行为，不传则统计全部用户",
+      "target_id": "行为目标对象 ID（演出、艺人、页面等埋点目标），字符串，最长 200 字符",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不得晚于 end_date；默认 end_date 前 7 天（即缺省统计最近 7 天）",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，统计口径为开始日 00:00 至结束日 00:00（含）；默认当天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "event_id 由错误的\"演出/活动 ID\"改为必填埋点事件 ID，terminal 枚举化，日期补默认值，分页补默认值"
+  },
+  {
+    "id": 889,
+    "path": "/center-data/backend/showstart-bi-behavior/sources",
+    "param_desc": {
+      "event_id": "埋点事件 ID，必填（不传报\"请选择埋点事件\"），候选值可通过 showstart-bi-behavior/event-options 接口获取；返回该事件按来源页面（from_page）的消息数/用户数/设备数分布",
+      "terminal": "客户端终端。可选值：ios（iOS）、android（Android）；不传则不限终端",
+      "version": "客户端版本号，候选值可通过 showstart-bi-behavior/versions 接口按日期区间查询，如 6.8.0；字符串，最长 200 字符",
+      "user_id": "秀动用户 ID，正整数；只统计该用户的行为，不传则统计全部用户",
+      "target_id": "行为目标对象 ID（演出、艺人、页面等埋点目标），字符串，最长 200 字符",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不得晚于 end_date；默认 end_date 前 7 天（即缺省统计最近 7 天）",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，统计口径为开始日 00:00 至结束日 00:00（含）；默认当天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "event_id 由错误的\"演出ID\"改为必填埋点事件 ID，terminal 由\"iOS/安卓/小程序/H5\"收敛为 ios/android，补日期默认值"
+  },
+  {
+    "id": 888,
+    "path": "/center-data/backend/showstart-bi-behavior/trend",
+    "param_desc": {
+      "event_id": "埋点事件 ID，必填（不传报\"请选择埋点事件\"），候选值可通过 showstart-bi-behavior/event-options 接口获取；返回该事件按日的消息数/独立用户数/独立设备数趋势",
+      "terminal": "客户端终端。可选值：ios（iOS）、android（Android）；不传则不限终端",
+      "version": "客户端版本号，候选值可通过 showstart-bi-behavior/versions 接口按日期区间查询，如 6.8.0；字符串，最长 200 字符",
+      "user_id": "秀动用户 ID，正整数；只统计该用户的行为，不传则统计全部用户",
+      "target_id": "行为目标对象 ID（演出、艺人、页面等埋点目标），字符串，最长 200 字符",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不得晚于 end_date；默认 end_date 前 7 天（即缺省统计最近 7 天）",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，统计口径为开始日 00:00 至结束日 00:00（含）；默认当天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "event_id 补必填与候选来源，terminal 枚举化，日期补默认最近 7 天与含端点口径，分页补默认值"
+  },
+  {
+    "id": 892,
+    "path": "/center-data/backend/showstart-bi-behavior/versions",
+    "param_desc": {
+      "start_date": "版本查询开始日期，格式 yyyy-MM-dd，不得晚于 end_date；默认 end_date 前 7 天；返回该日期区间内出现过埋点数据的客户端版本清单（按版本倒序）",
+      "end_date": "版本查询结束日期，格式 yyyy-MM-dd；默认当天"
+    },
+    "changed": true,
+    "notes": "补日期默认值（最近 7 天）与返回语义（区间内出现过的版本清单）"
+  }
+]

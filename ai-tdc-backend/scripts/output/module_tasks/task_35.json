@@ -1,0 +1,224 @@
+{
+ "module": "show-center",
+ "controllers": [
+  "ShowCenterController.java"
+ ],
+ "tools": [
+  {
+   "id": 803,
+   "tool_name": "tdc_get_center_data_backend_show_center_activities",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/activities",
+   "description": "按分页条件检索演出中心的演出活动列表，支持按演出名称、站点、主办方、演出类型、状态、省份城市、独家标识和时间范围组合筛选，并可指定排序字段与方向，帮助数据分析师盘点在售与已结束的演出场次、核对排期密度和主办方分布，例如查一下上海站最近上线的演出有哪些、某主办方今年排了多少场。",
+   "param_desc": "{\"name\": \"演出名称关键词，字符串，最长200字符，支持模糊匹配，示例：音乐节\", \"type_id\": \"演出/活动类型ID（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择\", \"end_date\": \"结束日期，字符串，格式yyyy-MM-dd，示例：2024-12-31\", \"page_num\": \"页码，整数，从1开始，最大10000，示例：1\", \"city_code\": \"城市编码，字符串，最长20字符，示例：310100\", \"exclusive\": \"独家标识数组，字符串数组，最多2个元素，示例：[\\\"1\\\"]\", \"host_name\": \"主办方名称，字符串，最长200字符，示例：某某文化传媒\", \"page_size\": \"每页返回条数，整数，取值1-100，示例：20\", \"site_name\": \"站点名称，字符串，最长200字符，示例：上海站\", \"sort_type\": \"排序维度编号。可选值：1（演出时间，默认）、2（入库时间）、3（想看数）、4（开售时间）\", \"time_type\": \"时间维度类型，字符串，如演出时间或更新时间，示例：show_time\", \"match_type\": \"名称匹配方式，整数，取值1-4，示例：1\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"开始日期，字符串，格式yyyy-MM-dd，示例：2024-01-01\", \"status_ids\": \"演出状态ID数组，最多7个元素，示例：[1,2,3]\", \"province_code\": \"省份编码，字符串，最长20字符，示例：310000\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L48"
+   }
+  },
+  {
+   "id": 804,
+   "tool_name": "tdc_get_center_data_backend_show_center_activities_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/activities/export",
+   "description": "面向数据分析师导出演出中心的活动清单：可按演出名称、主办方、站点、省份城市、活动类型与状态、独家标签及时间范围筛选，并支持分页与排序。适合批量统计演出供给量、巡演城市分布、主办方产出与档期排布，用于生成报表或做区域市场潜力与竞品分析。",
+   "param_desc": "{\"name\": \"演出名称关键词，字符串，最长200字符，示例：周杰伦\", \"type_id\": \"演出/活动类型ID（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择\", \"end_date\": \"结束日期，字符串，格式yyyy-MM-dd，示例：2024-12-31\", \"page_num\": \"页码，整数，从1开始，最大10000，示例：1\", \"city_code\": \"城市编码，字符串，最长20字符，示例：310100\", \"exclusive\": \"独家标签筛选，字符串数组，最多2个，示例：[\\\"独家\\\"]\", \"host_name\": \"主办方名称，字符串，最长200字符，示例：某某文化传媒\", \"page_size\": \"每页返回条数，整数，范围1-100，示例：50\", \"site_name\": \"站点名称，字符串，最长200字符，示例：秀动\", \"sort_type\": \"排序维度编号。可选值：1（演出时间，默认）、2（入库时间）、3（想看数）、4（开售时间）\", \"time_type\": \"时间字段类型，字符串，用于指定按哪个时段过滤，示例：start_time\", \"match_type\": \"名称匹配方式，整数，取值1-4（如精准、模糊），示例：1\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"起始日期，字符串，格式yyyy-MM-dd，示例：2024-01-01\", \"status_ids\": \"演出状态ID列表，整数数组，最多7个，示例：[1,2,3]\", \"province_code\": \"省份编码，字符串，最长20字符，示例：310000\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L93"
+   }
+  },
+  {
+   "id": 808,
+   "tool_name": "tdc_get_center_data_backend_show_center_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/artists",
+   "description": "查询演出中心指定场次下的艺人阵容信息，帮助数据分析师快速获取该演出关联的全部参演艺人名单，用于演出阵容分析、艺人热度评估与跨场次对比。当你想了解某场演出有哪些艺人参与、查看某场次艺人明细时使用，需提供演出合并场次 ID。",
+   "param_desc": "{\"merge_id\": \"演出合并场次 ID，整数类型，正数，用于定位唯一演出场次，示例：123456\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L162"
+   }
+  },
+  {
+   "id": 814,
+   "tool_name": "tdc_get_center_data_backend_show_center_concert_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/concert-artists",
+   "description": "查询演出中心（秀动等）的演出艺人统计明细，可按起止日期筛选、分页与排序，帮助数据分析师盘点某段时间内的演出艺人阵容、场次数量与热度分布，用于演出市场艺人维度的表现分析与选品参考。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串，日期格式 yyyy-MM-dd，取值示例：2024-06-30，与起始日期配合限定查询区间\", \"page_num\": \"页码，整数，取值范围 1-10000，取值示例：1，用于分页获取多页结果\", \"page_size\": \"每页返回条数，整数，取值范围 1-100，取值示例：20，控制单页数据量\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）。不支持自定义排序字段\", \"start_date\": \"统计起始日期，字符串，日期格式 yyyy-MM-dd，取值示例：2024-06-01，用于限定演出数据时间范围的起点\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L197"
+   }
+  },
+  {
+   "id": 816,
+   "tool_name": "tdc_get_center_data_backend_show_center_concert_associations",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/concert-associations",
+   "description": "想知道某个时间段内演出中心有哪些演出、是否已关联艺人吗？这个接口按起止日期拉取演出中心的演出关联记录，支持只看已关联或未关联艺人的场次，并按指定方向排序、分页翻页，方便数据分析师核对演出与艺人的绑定情况、排查漏关联的演出场次，为演出排期和艺人归属分析提供基础明细。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-06-30\", \"page_num\": \"页码，整数，最小 1、最大 10000，示例：1\", \"page_size\": \"每页返回条数，整数，最小 1、最大 100，示例：20\", \"has_artist\": \"是否已关联艺人，布尔值，true 表示只看已关联艺人的演出，false 表示只看未关联艺人的演出，示例：true\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）。不支持自定义排序字段\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例：2024-06-01\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L226"
+   }
+  },
+  {
+   "id": 817,
+   "tool_name": "tdc_get_center_data_backend_show_center_concert_associations_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/concert-associations/export",
+   "description": "用于导出演出中心里演出与艺人等关联关系的明细清单，可按起止日期范围、是否已绑定艺人进行筛选并指定排序方向，帮助数据分析师批量拉取演出关联数据，完成线下演出盘点、艺人场次关联分析以及报表核对。适合「导出某段时间的演出关联明细」「看看哪些演出还没绑定艺人」「按日期拉取演出中心关联清单」等提问。",
+   "param_desc": "{\"end_date\": \"导出数据的结束日期，字符串类型，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"page_num\": \"页码，整数类型，从1开始，取值范围1-10000，取值示例：1\", \"page_size\": \"每页返回条数，整数类型，取值范围1-100，取值示例：100\", \"has_artist\": \"是否已关联艺人，布尔类型，true 表示只导出已绑定艺人的演出关联，false 表示只导出未绑定艺人的，取值示例：true\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）。不支持自定义排序字段\", \"start_date\": \"导出数据的起始日期，字符串类型，格式 yyyy-MM-dd，取值示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L241"
+   }
+  },
+  {
+   "id": 815,
+   "tool_name": "tdc_get_center_data_backend_show_center_concert_region",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/concert-region",
+   "description": "想看全国各城市/地区的演出场次与热度分布？这个工具按 region 维度汇总演出中心的演出场次与表现，支持用起止日期圈定统计区间，并分页返回明细，帮你做城市演出密度对比、区域巡演选点、下沉市场潜力判断与档期排布参考。",
+   "param_desc": "{\"region\": \"地区名称，字符串，必填，长度上限40，示例：上海、成都\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-06-30\", \"page_num\": \"页码，整数，最小值1、最大值10000，示例：1\", \"page_size\": \"每页返回条数，整数，最小值1、最大值100，示例：20\", \"want_type\": \"统计类型筛选，字符串，可选，用于指定要返回的演出类型维度，具体取值以业务定义为准\", \"start_date\": \"统计起始日期，字符串，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L211"
+   }
+  },
+  {
+   "id": 805,
+   "tool_name": "tdc_get_center_data_backend_show_center_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/detail",
+   "description": "【演出中心·活动详情】查询单场演出活动的完整信息。需要查看某场演出在演出中心里的完整档案（艺人、场馆、场次、票务与上架状态等）时调这个详情接口：传演出 id 可直接定位，或配合 platform_id、merge_id 定位跨平台归并后的同一场演出。适合数据分析师做秀动等平台的演出信息核对、多平台演出归并校验、演出基础信息补全与上下游对账。",
+   "param_desc": "{\"id\": \"演出中心唯一标识，字符串类型，长度上限 80 个字符，取值示例：\\\"1234567890\\\"\", \"merge_id\": \"跨平台演出归并分组标识，整数类型（正整数），用于定位被合并的同一场演出，取值示例：10086\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L141"
+   }
+  },
+  {
+   "id": 810,
+   "tool_name": "tdc_get_center_data_backend_show_center_match_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/match-summary",
+   "description": "对比秀动与大麦两大票务平台上演出的汇总表现，帮助分析演出中心各渠道的想看人数、售票热度与上架情况差异。输入演出类型 ID，即可拿到该类型下秀动、大麦的匹配汇总结果，适合做渠道对比、演出热度监控与选品分析。",
+   "param_desc": "{\"type_id\": \"演出/活动类型ID（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L173"
+   }
+  },
+  {
+   "id": 811,
+   "tool_name": "tdc_get_center_data_backend_show_center_match_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/match-trend",
+   "description": "查看演出中心（秀动）下指定演出类型的匹配趋势变化，帮助数据分析师追踪音乐节、livehouse、演唱会等各类演出在时间维度上的匹配量走势，识别供需变化与热度起伏，为演出排期、资源匹配与投放决策提供依据。当你想看某类演出的匹配趋势曲线、对比不同演出类型的匹配热度时调用。",
+   "param_desc": "{\"type_id\": \"演出/活动类型ID（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L178"
+   }
+  },
+  {
+   "id": 807,
+   "tool_name": "tdc_get_center_data_backend_show_center_platform_lookup",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/platform-lookup",
+   "description": "当你想把演出中心里的演出与外部票务渠道对应起来时，可用该接口按平台ID和第三方平台演出ID查询平台映射关系，快速确认某条演出在秀动、TME 等渠道上的归属与对应标识。典型场景：核对渠道回传的演出ID是否已入库、排查多渠道同步错漏、做跨平台演出口径对齐前的映射校验。",
+   "param_desc": "{\"third_id\": \"第三方平台侧的演出ID，字符串类型（string），必填且长度上限80个字符，如 \\\"12345678\\\"，用于定位外部渠道的具体演出\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L155"
+   }
+  },
+  {
+   "id": 806,
+   "tool_name": "tdc_get_center_data_backend_show_center_platforms",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/platforms",
+   "description": "当你想知道某一场演出（演出中心主体）在各大票务与演出平台上架、分发的渠道情况时，调用本接口获取该演出关联的平台列表，用于核对演出在哪些平台售卖、统计渠道覆盖度、做跨平台投放对比与上架遗漏排查。适合做演出渠道分布、平台覆盖分析和票务运营复盘的数据分析师使用。",
+   "param_desc": "{\"merge_id\": \"演出主体合并ID，必填，正整数（integer），用于唯一定位一场演出/演出中心主体，取值示例：100234\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L149"
+   }
+  },
+  {
+   "id": 821,
+   "tool_name": "tdc_get_center_data_backend_show_center_provinces",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/provinces",
+   "description": "想知道演出中心的省份下拉里都有哪些选项、每个省份对应哪套行政区划编码？该接口返回演出中心省份字典及省级行政区划编码，帮助你在做演出地域分布、按省份拆分场次与票房、跨表关联时拿到统一规范的省份名称与编码对照，避免手工映射出错，也便于校验上游省份字段是否标准。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L38"
+   }
+  },
+  {
+   "id": 802,
+   "tool_name": "tdc_get_center_data_backend_show_center_regions",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/regions",
+   "description": "当你想看演出中心覆盖了哪些城市与区域、各地演出资源如何分布时，用这个能力取到地域维度清单。可按区域拆解演出供给，回答“哪些城市演出最多”“华北与华南的演出密度差异”这类问题，为巡演排期、区域投放和下沉市场判断提供依据。适合做城市级演出热度对比、区域覆盖盘点与地域颗粒度分析。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L43"
+   }
+  },
+  {
+   "id": 801,
+   "tool_name": "tdc_get_center_data_backend_show_center_types",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/types",
+   "description": "当你需要确认演出中心里都有哪些演出类型分类（如演唱会、音乐节、Livehouse、巡演、话剧等），或为后续演出想看人数、场次、票房等分析挑选筛选维度时，可调用本接口拉取演出中心全部类型列表，帮助数据分析师快速核对可选分类口径，避免报表维度与平台实际分类不一致。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L33"
+   }
+  },
+  {
+   "id": 809,
+   "tool_name": "tdc_get_center_data_backend_show_center_want_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/show-center/want-trend",
+   "description": "查询指定秀动演出的想看人数趋势曲线，输入活动 ID 即可按时间维度获取想看人数的变化走势，帮助数据分析师评估演出热度爬升节奏、宣发投放效果与开票前蓄水情况，常用于巡演各场次热度对比、想看增长拐点定位以及票务转化前置分析。",
+   "param_desc": "{\"activity_id\": \"演出活动唯一标识 ID，整数类型，必须为正数，取值示例：1024567\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L167"
+   }
+  },
+  {
+   "id": 812,
+   "tool_name": "tdc_put_center_data_backend_show_center_activity_link",
+   "http_method": "PUT",
+   "path": "/center-data/backend/show-center/activity-link",
+   "description": "把演出中心的演出记录与营销活动建立或修正绑定关系（activity-link），解决演出未归属活动、活动挂载错误导致无法按活动口径统计的问题。分析师在核对秀动演出与 TME/DMH 活动时，可用它更新 merge_id 与 activity_id 的对应关系，从而按活动维度继续追踪想看人数、票务转化与抖音传播表现。",
+   "param_desc": "{\"merge_id\": \"演出中心待关联记录的唯一标识（合并主键 ID），整数且为正数，示例：10245\", \"activity_id\": \"需要绑定的营销活动 ID，整数且为正数，示例：8801\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L183"
+   }
+  },
+  {
+   "id": 813,
+   "tool_name": "tdc_put_center_data_backend_show_center_activity_type",
+   "http_method": "PUT",
+   "path": "/center-data/backend/show-center/activity-type",
+   "description": "把演出中心的指定活动重新归类到目标活动类型，解决活动分类缺失、类型标注错误或口径不统一的问题：传入活动 ID 与类型 ID 即可完成更新，方便数据分析师按演唱会、音乐节、Livehouse 等品类重新聚合演出场次、票房与想看人数，也便于运营批量修正活动打标。",
+   "param_desc": "{\"type_id\": \"演出/活动类型ID（动态字典，禁止猜测数值）：先调 GET /center-data/backend/show-center/types 获取合法的 [{id,name}] 列表（如 LiveHouse、演唱会等），再从中选择\", \"activity_id\": \"演出活动的唯一标识，整数类型，正数，取值示例：100234\"}",
+   "match": {
+    "file": "ShowCenterController.java",
+    "loc": "backend\\ShowCenterController.java#L190"
+   }
+  }
+ ]
+}

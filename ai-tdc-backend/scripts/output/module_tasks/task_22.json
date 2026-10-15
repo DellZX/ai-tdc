@@ -1,0 +1,311 @@
+{
+ "module": "lab-dmh-data",
+ "controllers": [
+  "DmhTrackListController.java",
+  "NeteaseTrackCompareController.java",
+  "QishuiTrackCompareController.java",
+  "TmeTrackCompareController.java"
+ ],
+ "tools": [
+  {
+   "id": 931,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_dmh_track_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/dmh-track/list",
+   "description": "需要核对某首歌在 TME、网易云音乐、汽水音乐等平台的分发与版权归属时，可按歌曲名、艺人名、专辑名、ISRC/UPC 编码或渠道 SP ID 检索 DMH 曲库中的歌曲清单及其分发记录，快速判断歌曲是否已分发、覆盖了哪些渠道，支撑版权歌曲比对、重复分发排查与上下架核查。",
+   "param_desc": "{\"upc\": \"国际标准音像制品编码 UPC，字符串，长度上限50，示例：0093624900000\", \"isrc\": \"国际标准录音编码 ISRC，字符串，长度上限50，示例：CNA010300001\", \"sp_id\": \"歌曲趋势工作台渠道ID（SpOrg枚举，勿与plat_id混用）：86=TME 112=网易云音乐 149=抖音 508=汽水音乐 98=Spotify 102=YouTube 132=咪咕音乐 75=AppleMusic 71=千千音乐 141=喜马拉雅 341=华为音乐；完整60+渠道见企业知识库\\\"sp_id渠道对照表\\\"\", \"album_name\": \"专辑名称，字符串，长度上限100，示例：叶惠美\", \"track_name\": \"歌曲名称，字符串，长度上限100，示例：晴天\", \"artist_name\": \"艺人/歌手名称，字符串，长度上限100，示例：周杰伦\", \"has_distribution\": \"是否已有分发记录，布尔值，true=已分发 / false=未分发，示例：true\"}",
+   "match": {
+    "file": "DmhTrackListController.java",
+    "loc": "backend\\DmhTrackListController.java#L32"
+   }
+  },
+  {
+   "id": 564,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_album_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/album-fuzzy-name",
+   "description": "做网易云音乐专辑数据比对时，手上只有不完整的专辑名、别名或带符号的写法，无法精准命中目标专辑怎么办？本接口支持按专辑名称关键词做模糊搜索，返回网易侧匹配到的专辑候选，帮你快速定位对应专辑 ID。常用于 DMH 曲库比对、版权归属核对、榜单与发行数据映射，解决专辑名不全、大小写或标点差异导致的匹配失败问题。",
+   "param_desc": "{\"name\": \"要检索的专辑名称关键词，支持输入不完整名称进行模糊匹配，字符串类型，取值示例：\\\"叶惠美\\\"、\\\"晴天\\\"（必填）\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L146"
+   }
+  },
+  {
+   "id": 565,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_artist_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/artist-fuzzy-name",
+   "description": "做网易云音乐艺人比对时，常遇到艺人名写法不一致（全称、简称、别名、英文名混用）导致无法匹配标准主体，可用这个接口按名称关键词模糊搜索，拿到网易侧匹配的艺人候选及其基础信息，用于确认正确的艺人 ID 后再做后续曲库对齐。适用于 DMH 版权比对、跨平台艺人映射、歌单归属核对等场景。",
+   "param_desc": "{\"name\": \"要模糊匹配的艺人名称关键词，字符串，支持全称、简称或英文名，如「周杰伦」「Jay」，必填\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L153"
+   }
+  },
+  {
+   "id": 569,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_check_tsid",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/check-tsid",
+   "description": "在做网易云音乐与抖音/TME 曲目比对前，需要先确认某个 TSID（网易侧曲目唯一标识）是否真实有效、能否用于后续比对匹配，避免因 TSID 无效导致比对结果缺失或错配。这个接口用于校验 TSID 的存在性与合法性，帮助分析师和运营快速排查脏数据、定位比对失败的曲目。",
+   "param_desc": "{\"tsid\": \"网易侧曲目唯一标识 TSID，字符串，必填，示例：6a1b2c3d4e5f6a7b8c9d0e1f\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L180"
+   }
+  },
+  {
+   "id": 562,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_export_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/export-track-data",
+   "description": "想核对网易云音乐的曲目和 DMH 曲库能不能对得上、哪些曲目只在一方存在、按版权方拆分比对结果时，用这个接口导出比对明细最省事。支持按日期区间、曲目名、专辑名、歌手、ISRC、UPC、网易云 track_id、DMH code 等条件筛选，常用来做版权核验、曲库差异排查和结算前的匹配复核。",
+   "param_desc": "{\"upc\": \"专辑国际标准编码 UPC，字符串，示例 0196588012345\", \"isrc\": \"国际标准录音编码 ISRC，字符串，示例 CN-A01-24-00001\", \"cp_id\": \"版权方 CP ID，整数，示例 10001\", \"dmh_code\": \"DMH 系统曲目编码，字符串，示例 DMH00012345\", \"end_date\": \"比对结束日期，字符串，格式 yyyy-MM-dd，示例 2024-01-31\", \"sub_cp_id\": \"子版权方 Sub CP ID，整数，示例 100012\", \"track_own\": \"曲目归属方标识，整数，示例 1\", \"album_name\": \"专辑名称，字符串，示例 我的同名专辑\", \"is_summary\": \"是否返回汇总统计结果，整数枚举 0=明细 1=汇总，示例 1\", \"start_date\": \"比对起始日期，字符串，格式 yyyy-MM-dd，示例 2024-01-01\", \"track_name\": \"曲目名称，字符串，示例 起风了\", \"artist_name\": \"歌手/艺人名称，字符串，示例 周杰伦\", \"is_only_wy_id\": \"是否只筛出仅网易侧有 ID 的记录，整数枚举 0=否 1=是，示例 1\", \"is_only_dmh_code\": \"是否只筛出仅 DMH 侧有编码的记录，整数枚举 0=否 1=是，示例 1\", \"netease_track_id\": \"网易云音乐曲目 ID，字符串，示例 1234567890\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L75"
+   }
+  },
+  {
+   "id": 566,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_isrc_fuzzy",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/isrc-fuzzy",
+   "description": "当你在做网易云音乐的版权比对、需要确认某首歌对应的 ISRC 编码时，可以直接输入歌名或「歌手+歌名」做模糊搜索，快速定位网易侧匹配的录音制品与 ISRC 码，用于跨平台曲库对齐、版权登记核验、疑似侵权曲目排查。适用于 DMH 实验室数据下的网易比对场景，支持中文名、英文名及别名模糊匹配。",
+   "param_desc": "{\"name\": \"歌曲名称检索关键词，字符串，支持模糊匹配，可直接填歌名或「歌手+歌名」组合，示例：\\\"晴天\\\"、\\\"周杰伦 晴天\\\"、\\\"Hello Adele\\\"\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L160"
+   }
+  },
+  {
+   "id": 561,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/track-data",
+   "description": "面向版权运营与数据分析场景，用于核对网易云音乐曲目与 DMH 版权库的比对结果：可查询某首歌曲在网易的收录上架情况，按 ISRC、UPC、曲目名、专辑、艺人、厂牌筛选明细，识别仅网易或仅 DMH 单边存在的差异曲目，并支持分页与排序统计。",
+   "param_desc": "{\"upc\": \"专辑国际标准编码 UPC，字符串\", \"isrc\": \"国际标准录音编码 ISRC，字符串，示例 CNA012400001\", \"cp_id\": \"内容提供商（厂牌/CP）ID，整数\", \"dmh_code\": \"DMH 版权曲目编码，字符串\", \"end_date\": \"统计结束日期，字符串（yyyy-MM-dd），示例 2024-01-31\", \"page_num\": \"页码，整数，从 1 开始计数，示例 1\", \"page_size\": \"每页返回条数，整数，示例 50\", \"sub_cp_id\": \"子厂牌或子 CP ID，整数\", \"track_own\": \"曲目归属方标识，整数\", \"album_name\": \"专辑名称，字符串，示例 叶惠美\", \"is_summary\": \"是否返回汇总统计结果，整数，1 表示汇总、0 表示明细\", \"start_date\": \"统计开始日期，字符串（yyyy-MM-dd），示例 2024-01-01\", \"track_name\": \"曲目名称，字符串，支持按关键词模糊匹配，示例 晴天\", \"artist_name\": \"艺人名称，字符串，示例 周杰伦\", \"sort_fields\": \"排序字段。可选值：playCount（播放量）、trackName（歌曲名）、date（日期）。注意：date 会被内部替换为 dateRange，不要直接传 dateRange\", \"sort_orders\": \"排序方向字符串，与排序字段一一对应，多个用逗号分隔（如 asc,desc）。可选值：asc（升序）、desc（降序）\", \"is_only_wy_id\": \"是否仅网易侧存在 ID，整数，1 表示是、0 表示否\", \"is_only_dmh_code\": \"是否仅 DMH 侧存在编码，整数，1 表示是、0 表示否\", \"netease_track_id\": \"网易云音乐曲目 ID，字符串\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L42"
+   }
+  },
+  {
+   "id": 563,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_track_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/track-fuzzy-name",
+   "description": "做网易云音乐曲目比对、人工核对歌曲归属时，只要输入歌名中的一个片段或关键词，就能模糊搜出匹配的曲目列表，拿到曲目 ID、歌手、专辑等信息，解决歌名记不全、有错别字、别名对不上导致找不到目标曲目的问题。",
+   "param_desc": "{\"name\": \"曲目名称关键词，字符串，支持模糊匹配，可只输入歌名片段或别名，示例：晴天\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L139"
+   }
+  },
+  {
+   "id": 567,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_netease_upc_fuzzy",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/netease/upc-fuzzy",
+   "description": "当需要核对某首歌或某张专辑在网易云音乐的 UPC 编码时，用歌名、专辑名等关键词做模糊搜索即可返回匹配的 UPC 记录，用于网易比对、版权归属校验、曲库编码对齐等场景，帮助快速定位编码缺失或错配的曲目。",
+   "param_desc": "{\"name\": \"歌曲或专辑名称关键词，字符串类型，支持模糊匹配，可只输入部分名称，示例：起风了\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L167"
+   }
+  },
+  {
+   "id": 568,
+   "tool_name": "tdc_post_center_data_backend_lab_dmh_data_netease_update_track_data",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab-dmh-data/netease/update-track-data",
+   "description": "当网易云音乐曲目在 TDC 里换了新 ID、或与旧曲目对不上时，用这个接口做曲目数据比对与更新：把旧的网易云曲目标识（third_id/tsid）替换为新的，并同步曲名、专辑、歌手、ISRC、UPC 等字段，解决曲目重复、ID 迁移、数据错挂的问题。适合问“网易云这首歌的数据怎么从旧曲目迁到新曲目”“曲目比对后怎么更新曲名和 ISRC”。",
+   "param_desc": "{\"upc\": \"专辑全球产品代码 UPC，string，如 \\\"0194397924412\\\"\", \"isrc\": \"国际标准录音编码 ISRC，string，如 \\\"TWK970300101\\\"\", \"tsid\": \"TDC 平台侧曲目的新唯一标识 tsid，string，如 \\\"TS20240101001\\\"\", \"old_tsid\": \"TDC 平台侧需要被替换的旧曲目 tsid，string，如 \\\"TS20220101009\\\"\", \"third_id\": \"网易云曲目的新第三方ID，string，如 \\\"1901371647\\\"\", \"album_name\": \"曲目所属专辑名称，string，如 \\\"叶惠美\\\"\", \"date_range\": \"本次比对更新涉及的数据日期范围，string，格式如 \\\"2024-01-01~2024-01-31\\\"\", \"track_name\": \"曲目名称，string，如 \\\"晴天\\\"\", \"artist_name\": \"曲目演唱歌手名称，string，如 \\\"周杰伦\\\"\", \"old_third_id\": \"需要被替换的旧网易云曲目第三方ID，string，如 \\\"186016\\\"\"}",
+   "match": {
+    "file": "NeteaseTrackCompareController.java",
+    "loc": "backend\\NeteaseTrackCompareController.java#L174"
+   }
+  },
+  {
+   "id": 876,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_qishui_album_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/qishui/album-fuzzy-name",
+   "description": "当你想在汽水音乐（DMH）曲库中按专辑名做模糊匹配时可用该接口：输入一段专辑名称关键词，即可反查出名称相近的标准专辑，解决入库、版权核对、榜单曲目溯源时专辑名写法不一致、同名或错字专辑难以定位的问题，快速拿到匹配专辑列表用于后续分析。",
+   "param_desc": "{\"name\": \"专辑名称关键词，字符串类型，支持部分匹配，例如\\\"夜曲\\\"或\\\"Jay\\\"\"}",
+   "match": {
+    "file": "QishuiTrackCompareController.java",
+    "loc": "backend\\QishuiTrackCompareController.java#L168"
+   }
+  },
+  {
+   "id": 825,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_qishui_artist_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/qishui/artist-fuzzy-name",
+   "description": "当需要核对汽水音乐（DMH）艺人库中的歌手信息时，可用该接口按艺人名称做模糊搜索，快速定位匹配到的艺人及其标准名称，解决艺人名不统一、跨平台比对口径不一致的问题，适用于 TME 与汽水数据比对、艺人 ID 映射、榜单歌曲归属校验等分析场景。",
+   "param_desc": "{\"name\": \"艺人名称关键词，字符串类型，支持模糊匹配，可传完整姓名或部分文字，如\\\"周杰伦\\\"、\\\"Jay\\\"、\\\"五月天\\\"\"}",
+   "match": {
+    "file": "QishuiTrackCompareController.java",
+    "loc": "backend\\QishuiTrackCompareController.java#L163"
+   }
+  },
+  {
+   "id": 823,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_qishui_export_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/qishui/export-track-data",
+   "description": "想核对汽水音乐与 DMH 曲库的曲目比对结果、导出对不上的歌单时使用。支持按时间区间、曲目名、艺人、专辑、DMH 编码、汽水曲目 ID 筛选，可限定只看有汽水 ID 或只看有 DMH 编码的记录，并选择明细或汇总口径，按版权方、子版权方、曲目归属过滤，输出可直接用于曲库覆盖分析的曲目比对明细。",
+   "param_desc": "{\"cp_id\": \"版权方（CP）ID，整数，非负数，示例：1001\", \"dmh_code\": \"DMH 曲目编码，字符串，最长100字符，示例：DMH123456\", \"end_date\": \"结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-31\", \"sub_cp_id\": \"子版权方（子CP）ID，整数，非负数，示例：2001\", \"track_own\": \"曲目归属类型标识，整数枚举，示例：1\", \"album_name\": \"专辑名称，字符串，最长100字符，示例：叶惠美\", \"is_summary\": \"输出口径，整数枚举，0=明细，1=汇总，示例：1\", \"start_date\": \"起始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-01-01\", \"track_name\": \"曲目名称，字符串，最长100字符，示例：晴天\", \"artist_name\": \"艺人/歌手名称，字符串，最长100字符，示例：周杰伦\", \"qishui_track_id\": \"汽水音乐曲目ID，字符串，最长100字符，示例：7123456789\", \"is_only_dmh_code\": \"是否仅返回带 DMH 编码的记录，整数枚举，0=否，1=是，示例：1\", \"is_only_qishui_id\": \"是否仅返回带汽水曲目ID的记录，整数枚举，0=否，1=是，示例：1\"}",
+   "match": {
+    "file": "QishuiTrackCompareController.java",
+    "loc": "backend\\QishuiTrackCompareController.java#L97"
+   }
+  },
+  {
+   "id": 822,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_qishui_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/qishui/track-data",
+   "description": "当你想核对汽水音乐与 DMH 曲库中同一批曲目的表现差异、排查某首歌在两侧是否对得上时，可用本接口按日期区间、曲目名、艺人名、专辑名、DMH 编码或汽水曲目 ID 筛选，分页拉取曲目维度的比对明细，支持只看汽水侧独有或 DMH 侧独有的曲目、汇总口径以及版权方维度过滤，并按指定字段排序，常用于定位曲目缺失、口径不一致等问题。",
+   "param_desc": "{\"cp_id\": \"版权方（CP）ID，非负整数，示例：1001\", \"dmh_code\": \"DMH 侧曲目编码，字符串，最长100字符，示例：DMH123456\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-06-30\", \"page_num\": \"页码，正整数，从1开始，示例：1\", \"page_size\": \"每页返回条数，整数，取值范围1-500，示例：100\", \"sub_cp_id\": \"子版权方 ID，非负整数，示例：2001\", \"track_own\": \"曲目归属方标识，整数枚举，示例：0\", \"album_name\": \"专辑名称筛选，字符串，最长100字符，示例：孤勇者\", \"is_summary\": \"是否按汇总口径返回，整数枚举，1为汇总、0为明细，示例：0\", \"start_date\": \"统计起始日期，字符串，格式 yyyy-MM-dd，示例：2024-06-01\", \"track_name\": \"曲目名称筛选，字符串，最长100字符，示例：孤勇者\", \"artist_name\": \"艺人名称筛选，字符串，最长100字符，示例：陈奕迅\", \"sort_fields\": \"排序字段。可选值：playCount（播放量）、trackName（歌曲名）、date（日期）。注意：date 会被内部替换为 dateRange，不要直接传 dateRange\", \"sort_orders\": \"排序方向字符串，与排序字段一一对应，多个用逗号分隔（如 asc,desc）。可选值：asc（升序）、desc（降序）\", \"qishui_track_id\": \"汽水音乐曲目 ID，字符串，最长100字符，示例：7123456789\", \"is_only_dmh_code\": \"是否仅返回 DMH 侧独有曲目（DMH 有、汽水无），整数枚举 0/1，示例：1\", \"is_only_qishui_id\": \"是否仅返回汽水侧独有曲目（汽水有、DMH 无），整数枚举 0/1，示例：1\"}",
+   "match": {
+    "file": "QishuiTrackCompareController.java",
+    "loc": "backend\\QishuiTrackCompareController.java#L52"
+   }
+  },
+  {
+   "id": 824,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_qishui_track_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/qishui/track-fuzzy-name",
+   "description": "在汽水音乐曲库中按歌名做模糊搜索，返回匹配的候选曲目及标识信息，解决歌名不规范、别名错字、简称导致无法精确匹配的问题，常用于 DMH 数据比对、版权归属核对、榜单曲目归因与跨平台同名歌曲对齐。适合提问“汽水音乐里这首歌对应哪个曲目”“歌名搜不精准怎么模糊匹配”。",
+   "param_desc": "{\"name\": \"待匹配的歌曲名称关键词，字符串，支持模糊匹配，示例：起风了\"}",
+   "match": {
+    "file": "QishuiTrackCompareController.java",
+    "loc": "backend\\QishuiTrackCompareController.java#L158"
+   }
+  },
+  {
+   "id": 826,
+   "tool_name": "tdc_post_center_data_backend_lab_dmh_data_qishui_update_track_data",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab-dmh-data/qishui/update-track-data",
+   "description": "当你发现汽水音乐的曲目在 DMH 侧与 TDC 曲库比对不一致时，可用该接口按 third_id、tsid、ISRC 等维度更新曲目数据，解决曲目换绑、ID 变更、曲目名/专辑名/艺人名纠错以及版权归属修正等数据治理问题，常用于排查汽水曲目映射错漏后的数据回补。",
+   "param_desc": "{\"upc\": \"专辑国际标准产品编码，字符串，取值示例：0196587623112\", \"isrc\": \"国际标准录音编码，字符串，取值示例：TWK970300101\", \"tsid\": \"TDC 曲库曲目唯一标识 tsid，字符串，取值示例：TS10023456\", \"old_tsid\": \"变更前的旧 tsid，用于映射关系追溯，字符串，取值示例：TS10023450\", \"third_id\": \"汽水侧第三方曲目 ID，字符串，取值示例：qw_8899123\", \"album_name\": \"所属专辑名称，字符串，取值示例：叶惠美\", \"date_range\": \"比对数据生效的日期范围，字符串，格式为起止日期，取值示例：2024-06-01,2024-06-30\", \"track_name\": \"曲目名称，字符串，取值示例：晴天\", \"artist_name\": \"艺人/歌手名称，字符串，取值示例：周杰伦\", \"old_third_id\": \"变更前的旧第三方曲目 ID，用于换绑前后比对，字符串，取值示例：qw_8899000\"}",
+   "match": {
+    "file": "QishuiTrackCompareController.java",
+    "loc": "backend\\QishuiTrackCompareController.java#L173"
+   }
+  },
+  {
+   "id": 612,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_album_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/album-fuzzy-name",
+   "description": "在 TME 曲库中按专辑名称关键词做模糊搜索，快速定位目标专辑并拿到对应的 TME 专辑标识，用于版权数据比对、专辑信息补全和上架核对。当你要确认某张专辑在 TME 侧是否收录、发行公司或版权方是谁，或需要把自有曲库专辑与 TME 专辑做一一对应时，直接输入专辑名片段即可拿到候选列表，避免人工逐条翻查。",
+   "param_desc": "{\"name\": \"专辑名称关键词，字符串，支持模糊匹配，取值示例：起风了、夜曲\"}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L135"
+   }
+  },
+  {
+   "id": 613,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_artist_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/artist-fuzzy-name",
+   "description": "做 TME 版权比对、艺人库核对或榜单归属时，常遇到艺人名称写法不一（别名、英文名、简称、错别字），想快速模糊搜索出 TME 侧匹配的艺人，确认到底是哪一位、避免同名混淆。该接口按关键词模糊匹配艺人，返回候选艺人列表，用于后续比对、归一与入库。",
+   "param_desc": "{\"name\": \"艺人名称关键词，字符串，支持模糊匹配，示例：\\\"周杰伦\\\"、\\\"Jay Chou\\\"、\\\"邓紫\\\"（必填）\"}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L141"
+   }
+  },
+  {
+   "id": 608,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_cp_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/cp-list",
+   "description": "做 DMH 版权覆盖率复盘、核对某首歌是否落在比对范围内时，需要先摸清抖音与 TME 曲库版权比对的底数。该接口返回参与 TME 版权比对的内容方（CP）与厂牌清单，可用于确认整体比对范围、盘点各内容方曲库覆盖情况，进而判断歌曲未匹配是数据缺失还是确实未收录。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L56"
+   }
+  },
+  {
+   "id": 610,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_export_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/export-track-data",
+   "description": "当分析师需要核对 TME 曲目与 DMH 曲目库的比对结果、把匹配明细导出做版权或上架核查时，这个接口能按曲名、专辑、歌手、DMH编码、TME中心ID等条件筛选出对应的曲目比对记录并支持排序导出。适合做 TME比对结果导出、曲目匹配明细拉取、版权与上架状态排查等分析场景。",
+   "param_desc": "{\"cpId\": \"版权方 ID，整数，示例：101\", \"dmhCode\": \"DMH 曲目编码，字符串，示例：DMH123456\", \"endDate\": \"结束日期，字符串，格式 yyyy-MM-dd，示例：2024-05-31\", \"isQuery\": \"是否执行查询，字符串，示例：true\", \"pageNum\": \"页码，整数，从1开始，示例：1\", \"payMode\": \"付费模式，整数，枚举值，示例：0\", \"subCpId\": \"子版权方 ID，整数，示例：1001\", \"pageSize\": \"每页条数，整数，示例：50\", \"trackOwn\": \"曲目归属方，整数，枚举值，示例：1\", \"albumName\": \"专辑名称，字符串，示例：叶惠美\", \"isSummary\": \"是否汇总统计，整数，0明细1汇总，示例：0\", \"startDate\": \"开始日期，字符串，格式 yyyy-MM-dd，示例：2024-05-01\", \"subCpName\": \"子版权方名称，字符串，示例：某某音乐\", \"trackName\": \"曲目名称，字符串，支持模糊匹配，示例：晴天\", \"artistName\": \"歌手名称，字符串，示例：周杰伦\", \"cloudMapId\": \"云图 ID，字符串，示例：CM98765\", \"hideReason\": \"隐藏原因，整数，枚举值，示例：2\", \"sortFields\": \"排序字段，字符串，多字段逗号分隔，示例：trackName,launchStatus\", \"sortOrders\": \"排序方向，字符串，与排序字段对应，asc/desc 逗号分隔，示例：asc,desc\", \"isOnlyTmeId\": \"是否只保留有 TME ID 的记录，整数，0否1是，示例：1\", \"tmeCenterId\": \"TME 中心 ID，字符串，示例：TME10086\", \"blackSongIds\": \"需要排除的黑名单曲目 ID，字符串数组，示例：[\\\"123\\\",\\\"456\\\"]\", \"launchStatus\": \"上架状态，整数，枚举值，示例：1\", \"isOnlyDmhCode\": \"是否只保留有 DMH 编码的记录，整数，0否1是，示例：1\", \"songCopyright\": \"歌曲版权信息，字符串，示例：某某版权方\", \"wordCopyright\": \"词版权信息，字符串，示例：某某词曲公司\", \"realHideReason\": \"实际隐藏原因，整数数组，示例：[1,2]\", \"recordCopyright\": \"录音版权信息，字符串，示例：某某唱片\"}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L72"
+   }
+  },
+  {
+   "id": 695,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_sub_cp_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/sub-cp-list",
+   "description": "用于 TME 与各子 CP（内容提供方/合作方）做对比分析前，拉取可筛选的子 CP 名单，解决“TME 对比分析里到底有哪些子 CP 可选、某个厂牌/版权方在不在对比口径内”的问题，常用于抖音音乐榜单 TME 侧竞品对标、版权方维度拆解。",
+   "param_desc": "{\"keyword\": \"关键词，字符串，用于按子 CP 名称或编码模糊匹配，如“环球音乐”“Sony”\"}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L152"
+   }
+  },
+  {
+   "id": 607,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_track_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/track-data",
+   "description": "想核对腾讯音乐（TME）与 DMH 的曲目比对结果时用这个接口：可按曲目名、专辑、歌手、DMH 编码、TME 中心 ID、版权方等条件筛选，查看版权归属、付费模式、上架状态、隐藏原因以及是否只有单边 ID 等字段，帮助定位未匹配曲目、授权异常和上架问题。",
+   "param_desc": "{\"cpId\": \"版权方（CP）ID，整数，示例：101\", \"dmhCode\": \"DMH 侧曲目编码，字符串，示例：DMH123456\", \"endDate\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-01-31\", \"isQuery\": \"查询标识，字符串，示例：1\", \"pageNum\": \"页码，整数，从1开始，示例：1\", \"payMode\": \"付费模式，整数枚举，示例：0免费/1付费\", \"subCpId\": \"子版权方 ID，整数，示例：1001\", \"pageSize\": \"每页返回条数，整数，示例：20\", \"trackOwn\": \"曲目版权归属方，整数枚举，示例：1\", \"albumName\": \"专辑名称，字符串，示例：午夜列车\", \"isSummary\": \"是否返回汇总结果，整数枚举，1是/0否，示例：0\", \"startDate\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例：2024-01-01\", \"subCpName\": \"子版权方名称，字符串，示例：某音乐厂牌\", \"trackName\": \"曲目名称，字符串，支持模糊匹配，示例：起风了\", \"artistName\": \"歌手/艺人名称，字符串，示例：周杰伦\", \"cloudMapId\": \"云端映射 ID，字符串，示例：map_00123\", \"hideReason\": \"隐藏原因，整数枚举，示例：3\", \"sortFields\": \"排序字段（注意参数名是驼峰 sortFields）。可选值：playCount（播放量）、date（日期）\", \"sortOrders\": \"排序方向字符串，与 sortFields 一一对应，多个用逗号分隔（注意参数名是驼峰 sortOrders，如 desc,asc）。可选值：asc（升序）、desc（降序）\", \"isOnlyTmeId\": \"是否只看仅存在 TME ID 的曲目，整数枚举，1是/0否，示例：1\", \"tmeCenterId\": \"TME 中心曲目 ID，字符串，示例：TME987654\", \"blackSongIds\": \"需排除的黑名单歌曲 ID，字符串数组，示例：[\\\"123\\\",\\\"456\\\"]\", \"launchStatus\": \"上架状态，整数枚举，示例：1已上架/2已下架\", \"isOnlyDmhCode\": \"是否只看仅存在 DMH 编码的曲目，整数枚举，1是/0否，示例：1\", \"songCopyright\": \"曲版权归属，字符串，示例：某某曲作者\", \"wordCopyright\": \"词版权归属，字符串，示例：某某词作者\", \"realHideReason\": \"实际隐藏原因，整数数组，可传多个，示例：[1,2]\", \"recordCopyright\": \"录音版权归属，字符串，示例：某某唱片\"}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L48"
+   }
+  },
+  {
+   "id": 611,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_track_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/track-fuzzy-name",
+   "description": "做 TME 版权比对或曲库对账时，手上只有残缺、简称或写错的歌名，想快速找到 TME 侧对应的那首歌。输入曲名关键词即可模糊匹配出候选曲目，用来核对 TME 曲目 ID、统一曲名口径、排查名称不一致或漏收录的歌曲。适合分析师在增量歌曲比对、曲名纠错、版权确认等场景快速定位目标曲目。",
+   "param_desc": "{\"name\": \"曲目名称关键词，字符串，必填，支持模糊匹配（可输入残缺、简称或部分拼写的歌名），示例：晴天\"}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L129"
+   }
+  },
+  {
+   "id": 609,
+   "tool_name": "tdc_get_center_data_backend_lab_dmh_data_tme_track_own_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/lab-dmh-data/tme/track-own-list",
+   "description": "批量拉取一批歌曲在 TME（QQ音乐、酷狗、酷我）平台的版权归属比对清单，逐首区分自家版权、他方版权与存在争议的状态，帮助数据分析师做版权结算核对、侵权风险排查和曲库资产盘点时，快速定位归属异常曲目。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L64"
+   }
+  },
+  {
+   "id": 614,
+   "tool_name": "tdc_post_center_data_backend_lab_dmh_data_tme_update_track_data",
+   "http_method": "POST",
+   "path": "/center-data/backend/lab-dmh-data/tme/update-track-data",
+   "description": "当 TME 与 DMH 两个平台的曲目信息比对出现不一致时，按曲目标识批量更新曲目数据，修正曲名、专辑、艺人、ISRC、UPC 等元信息，帮助数据分析师排查跨平台曲目比对差异、核对版权归属、同步最新曲库资料，适用于曲目元数据对齐与批量纠错场景。。本接口专用于更新TME版权歌曲比对数据update-track-data（POST写入更新操作），不是查询列表track-own-list",
+   "param_desc": "{\"upc\": \"通用产品代码 UPC，字符串类型，用于校准专辑/产品级标识，取值示例：\\\"0194398000001\\\"\", \"isrc\": \"国际标准录音代码 ISRC，字符串类型，用于校准录音版本标识，取值示例：\\\"CN-A01-24-00001\\\"\", \"tsid\": \"TDC 侧的曲目标识 TSID，字符串类型，用于精确指定待更新的曲目，取值示例为曲库中该曲目实际的 TSID 值\", \"old_tsid\": \"更新前的 TDC 曲目标识 TSID，字符串类型，用于定位元数据比对不一致的旧曲目记录，取值示例为原 TSID 值\", \"third_id\": \"第三方平台（如 TME/DMH）的曲目标识，字符串类型，用于指定本次要更新的曲目，取值示例为对应平台返回的曲目 ID 字符串\", \"album_name\": \"专辑名称，字符串类型，用于指定更新后的所属专辑，取值示例：\\\"某某专辑\\\"\", \"date_range\": \"数据时间范围，字符串类型，用于限定本次比对与更新涉及的曲目数据时间段，取值示例为起止日期串（具体分隔格式以接口约定为准）\", \"track_name\": \"曲目名称，字符串类型，用于指定更新后的曲名，取值示例：\\\"起风了\\\"\", \"artist_name\": \"艺人名称，字符串类型，用于指定更新后的艺人信息，取值示例：\\\"某某歌手\\\"\", \"old_third_id\": \"更新前的第三方平台曲目标识，字符串类型，用于定位需要被修正或替换的旧曲目记录，取值示例为原平台曲目 ID 字符串\"}",
+   "match": {
+    "file": "TmeTrackCompareController.java",
+    "loc": "backend\\TmeTrackCompareController.java#L147"
+   }
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+{
+ "module": "showstart-bi-search",
+ "controllers": [
+  "ShowstartBiSearchController.java"
+ ],
+ "tools": [
+  {
+   "id": 885,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_search_demographics",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-search/demographics",
+   "description": "想了解秀动演出购票人群的性别、年龄、城市分布画像时，可按关键词或城市筛选，指定起止日期查看人群画像明细，支持分页浏览，帮助演出运营与投放团队定位目标受众、复盘档期人群结构。",
+   "param_desc": "{\"city\": \"城市名称，字符串，示例：上海\", \"keyword\": \"演出/艺人等检索关键词，字符串，示例：音乐节、某乐队名\", \"end_date\": \"统计结束日期，字符串（格式 yyyy-MM-dd），示例：2024-03-31\", \"page_num\": \"页码，整数，从1开始，示例：1\", \"page_size\": \"每页返回条数，整数，取值1-100，示例：20\", \"start_date\": \"统计起始日期，字符串（格式 yyyy-MM-dd），示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowstartBiSearchController.java",
+    "loc": "backend\\ShowstartBiSearchController.java#L65"
+   }
+  },
+  {
+   "id": 884,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_search_geography",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-search/geography",
+   "description": "按城市、关键词和日期区间查询秀动演出的地域分布情况，帮助数据分析师看清各城市演出场次、想看人数与票房的地域差异，可用于巡演城市选址、区域市场下沉评估、重点城市热度对比与区域投放复盘等分析场景。",
+   "param_desc": "{\"city\": \"城市名称筛选条件，字符串，最长200字符，示例：\\\"成都\\\"\", \"keyword\": \"检索关键词，字符串，用于匹配演出名称、艺人等文本，最长200字符，示例：\\\"棱镜\\\"\", \"end_date\": \"统计截止日期，字符串，格式 yyyy-MM-dd，示例：\\\"2024-12-31\\\"\", \"page_num\": \"页码，整数，最小值为1，示例：1\", \"page_size\": \"每页返回条数，整数，取值范围1-100，示例：20\", \"start_date\": \"统计起始日期，字符串，格式 yyyy-MM-dd，示例：\\\"2024-01-01\\\"\"}",
+   "match": {
+    "file": "ShowstartBiSearchController.java",
+    "loc": "backend\\ShowstartBiSearchController.java#L54"
+   }
+  },
+  {
+   "id": 886,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_search_hot_keys",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-search/hot-keys",
+   "description": "查询秀动平台的搜索热搜词榜单，可按关键词批量筛选并查看热词排名与热度表现，用于分析演出搜索趋势、挖掘用户关注热点、追踪竞品与营销选品方向。适合做秀动热搜词日常监控、演出品类热度对比与投放选题决策。",
+   "param_desc": "{\"keywords\": \"待检索的搜索热词列表，字符串数组（array[string]），单次最多传入100个元素，取值示例：[\\\"音乐节\\\",\\\"演唱会\\\"]\"}",
+   "match": {
+    "file": "ShowstartBiSearchController.java",
+    "loc": "backend\\ShowstartBiSearchController.java#L76"
+   }
+  },
+  {
+   "id": 883,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_search_keyword_trends",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-search/keyword-trends",
+   "description": "查询秀动演出搜索关键词的热度趋势，可按关键词、城市和时间范围筛选，返回关键词的搜索量变化数据，帮助分析演出营销效果、洞察用户搜索偏好，支持按日周期观察关键词热度涨跌，为选品、投放和运营决策提供依据。",
+   "param_desc": "{\"city\": \"城市名称，字符串，用于限定统计范围，取值示例：上海\", \"keyword\": \"搜索关键词，字符串，支持中文/英文词，取值示例：音乐节\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"page_num\": \"页码，整数，最小值为1，取值示例：1\", \"page_size\": \"每页返回条数，整数，最小1最大100，取值示例：20\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，取值示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowstartBiSearchController.java",
+    "loc": "backend\\ShowstartBiSearchController.java#L43"
+   }
+  },
+  {
+   "id": 881,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_search_keywords",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-search/keywords",
+   "description": "查询秀动 BI 演出搜索关键词的只读数据，可按关键词、城市和日期区间筛选，返回用户搜索词及其表现指标，帮助数据分析师洞察演出搜索热度、城市偏好与关键词趋势，辅助选品与投放决策。",
+   "param_desc": "{\"city\": \"演出所在城市名称，字符串，示例：上海\", \"keyword\": \"搜索关键词文本，字符串，用于模糊匹配，示例：音乐节\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-01-31\", \"page_num\": \"页码，整数，从1开始，最小值1，示例：1\", \"page_size\": \"每页返回条数，整数，最小值1、最大值100，示例：20\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowstartBiSearchController.java",
+    "loc": "backend\\ShowstartBiSearchController.java#L21"
+   }
+  },
+  {
+   "id": 882,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_search_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-search/trend",
+   "description": "当你想了解某类演出、某场巡演或某个艺人在秀动的搜索热度走势时，可按关键词、城市和日期区间拉取逐日搜索趋势，用来判断演出宣发效果、不同城市关注度差异以及档期竞争情况，辅助选城、定档与投放决策，结果支持分页浏览明细。",
+   "param_desc": "{\"city\": \"城市名称，用于限定搜索数据的城市维度，字符串，示例：\\\"上海\\\"、\\\"成都\\\"\", \"keyword\": \"搜索关键词，通常为演出名称、艺名或巡演主题，字符串，示例：\\\"音乐节\\\"、\\\"陈粒\\\"\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：\\\"2024-05-31\\\"\", \"page_num\": \"页码，整数，从 1 开始，最小值为 1，示例：1\", \"page_size\": \"每页返回条数，整数，最小 1、最大 100，示例：20\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例：\\\"2024-05-01\\\"\"}",
+   "match": {
+    "file": "ShowstartBiSearchController.java",
+    "loc": "backend\\ShowstartBiSearchController.java#L32"
+   }
+  }
+ ]
+}

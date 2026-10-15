@@ -1,0 +1,93 @@
+[
+  {
+    "id": 424,
+    "path": "/center-data/backend/sub-cp-play-data/export-cp-detail",
+    "param_desc": {
+      "src": "数据来源（前端筛选项“数据来源”），必填，正整数，可选值：1=趋势数据（按播放量统计）、2=结算数据（按版税结算口径统计）；传其他值返回空结果，示例：1",
+      "cp_id": "CP（版权方）ID，必填，正整数，当前前端页面固定使用 23，示例：23",
+      "sub_cp_id_arr": "子 CP ID 多选数组，可选，整数数组，取值可通过子 CP 引入管理查询接口（GET /center-data/backend/sub-cp-import-mgt/query）返回的 sub_cp_id 字段获取；不传表示该 CP 下全部子 CP，示例：[1001,1002]",
+      "sp_id_arr": "SP 渠道 ID 多选数组，可选，整数数组，全量可用值可通过本模块渠道列表接口（GET /center-data/backend/sub-cp-play-data/query-sp-id）获取；常用取值：86/87/88/89=TME、112=网易云音乐、149=抖音、75=AppleMusic、98=Spotify；不传表示全部渠道",
+      "min_year_mth": "播放数据年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_year_mth": "播放数据年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12",
+      "min_import_year_mth": "子 CP 引入年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_import_year_mth": "子 CP 引入年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12"
+    },
+    "changed": true,
+    "notes": "删除服务端不使用的 page_num/page_size（导出为全量查询，最多导出前 2000 条），补 src 枚举（1=趋势数据、2=结算数据）与各筛选取值来源及年月含边界语义"
+  },
+  {
+    "id": 425,
+    "path": "/center-data/backend/sub-cp-play-data/export-track-detail",
+    "param_desc": {
+      "src": "数据来源（前端筛选项“数据来源”），必填，正整数，可选值：1=趋势数据（按播放量统计）、2=结算数据（按版税结算口径统计）；传其他值返回空结果，示例：1",
+      "cp_id": "CP（版权方）ID，必填，正整数，当前前端页面固定使用 23，示例：23",
+      "sub_cp_id_arr": "子 CP ID 多选数组，可选，整数数组，取值可通过子 CP 引入管理查询接口（GET /center-data/backend/sub-cp-import-mgt/query）返回的 sub_cp_id 字段获取；不传表示该 CP 下全部子 CP，示例：[1001,1002]",
+      "sp_id_arr": "SP 渠道 ID 多选数组，可选，整数数组，全量可用值可通过本模块渠道列表接口（GET /center-data/backend/sub-cp-play-data/query-sp-id）获取；常用取值：86/87/88/89=TME、112=网易云音乐、149=抖音、75=AppleMusic、98=Spotify；不传表示全部渠道",
+      "min_year_mth": "播放数据年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_year_mth": "播放数据年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12",
+      "min_import_year_mth": "子 CP 引入年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_import_year_mth": "子 CP 引入年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12"
+    },
+    "changed": true,
+    "notes": "删除服务端不使用的 page_num/page_size（导出为全量查询，最多导出前 10000 条），补 src 枚举与各筛选取值来源及年月含边界语义"
+  },
+  {
+    "id": 422,
+    "path": "/center-data/backend/sub-cp-play-data/query-cp-detail",
+    "param_desc": {
+      "page_num": "页码，正整数，从 1 开始，默认 1",
+      "page_size": "每页条数，正整数，默认 10",
+      "src": "数据来源（前端筛选项“数据来源”），必填，正整数，可选值：1=趋势数据（按播放量统计）、2=结算数据（按版税结算口径统计）；传其他值返回空结果，示例：1",
+      "cp_id": "CP（版权方）ID，必填，正整数，当前前端页面固定使用 23，示例：23",
+      "sub_cp_id_arr": "子 CP ID 多选数组，可选，整数数组，取值可通过子 CP 引入管理查询接口（GET /center-data/backend/sub-cp-import-mgt/query）返回的 sub_cp_id 字段获取；不传表示该 CP 下全部子 CP，示例：[1001,1002]",
+      "sp_id_arr": "SP 渠道 ID 多选数组，可选，整数数组，全量可用值可通过本模块渠道列表接口（GET /center-data/backend/sub-cp-play-data/query-sp-id）获取；常用取值：86/87/88/89=TME、112=网易云音乐、149=抖音、75=AppleMusic、98=Spotify；不传表示全部渠道",
+      "min_year_mth": "播放数据年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_year_mth": "播放数据年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12",
+      "min_import_year_mth": "子 CP 引入年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_import_year_mth": "子 CP 引入年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12"
+    },
+    "changed": true,
+    "notes": "补 src 枚举、分页默认值（默认 10）、各筛选取值来源与年月含边界语义，移除不可核实的“SpOrg 枚举/企业知识库渠道对照表”表述"
+  },
+  {
+    "id": 421,
+    "path": "/center-data/backend/sub-cp-play-data/query-mth-play-cnt",
+    "param_desc": {
+      "src": "数据来源（前端筛选项“数据来源”），必填，正整数，可选值：1=趋势数据（按播放量统计）、2=结算数据（按版税结算口径统计）；传其他值返回空结果，示例：1",
+      "cp_id": "CP（版权方）ID，必填，正整数，当前前端页面固定使用 23，示例：23",
+      "sub_cp_id_arr": "子 CP ID 多选数组，可选，整数数组，取值可通过子 CP 引入管理查询接口（GET /center-data/backend/sub-cp-import-mgt/query）返回的 sub_cp_id 字段获取；不传表示该 CP 下全部子 CP，示例：[1001,1002]",
+      "sp_id_arr": "SP 渠道 ID 多选数组，可选，整数数组，全量可用值可通过本模块渠道列表接口（GET /center-data/backend/sub-cp-play-data/query-sp-id）获取；常用取值：86/87/88/89=TME、112=网易云音乐、149=抖音、75=AppleMusic、98=Spotify；不传表示全部渠道",
+      "min_year_mth": "播放数据年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_year_mth": "播放数据年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12",
+      "min_import_year_mth": "子 CP 引入年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_import_year_mth": "子 CP 引入年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12"
+    },
+    "changed": true,
+    "notes": "补 src 枚举与各筛选取值来源、年月含边界语义，移除不可核实的渠道对照表表述"
+  },
+  {
+    "id": 420,
+    "path": "/center-data/backend/sub-cp-play-data/query-sp-id",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持为空"
+  },
+  {
+    "id": 423,
+    "path": "/center-data/backend/sub-cp-play-data/query-track-detail",
+    "param_desc": {
+      "page_num": "页码，正整数，从 1 开始，默认 1",
+      "page_size": "每页条数，正整数，默认 10",
+      "src": "数据来源（前端筛选项“数据来源”），必填，正整数，可选值：1=趋势数据（按播放量统计）、2=结算数据（按版税结算口径统计）；传其他值返回空结果，示例：1",
+      "cp_id": "CP（版权方）ID，必填，正整数，当前前端页面固定使用 23，示例：23",
+      "sub_cp_id_arr": "子 CP ID 多选数组，可选，整数数组，取值可通过子 CP 引入管理查询接口（GET /center-data/backend/sub-cp-import-mgt/query）返回的 sub_cp_id 字段获取；不传表示该 CP 下全部子 CP，示例：[1001,1002]",
+      "sp_id_arr": "SP 渠道 ID 多选数组，可选，整数数组，全量可用值可通过本模块渠道列表接口（GET /center-data/backend/sub-cp-play-data/query-sp-id）获取；常用取值：86/87/88/89=TME、112=网易云音乐、149=抖音、75=AppleMusic、98=Spotify；不传表示全部渠道",
+      "min_year_mth": "播放数据年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_year_mth": "播放数据年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12",
+      "min_import_year_mth": "子 CP 引入年月下界，可选，格式 yyyy-MM，按该月 1 日计入（含边界），示例：2024-01",
+      "max_import_year_mth": "子 CP 引入年月上界，可选，格式 yyyy-MM，按该月最后一日计入（含边界），示例：2024-12"
+    },
+    "changed": true,
+    "notes": "补 src 枚举、分页默认值（默认 10）、各筛选取值来源与年月含边界语义，移除不可核实的渠道对照表表述"
+  }
+]

@@ -1,0 +1,128 @@
+{
+ "module": "douyin",
+ "controllers": [
+  "DouyinMonitorController.java"
+ ],
+ "tools": [
+  {
+   "id": 534,
+   "tool_name": "tdc_get_center_data_backend_douyin_monitor_mgt_detail__id_",
+   "http_method": "GET",
+   "path": "/center-data/backend/douyin/monitor/mgt/detail/{id}",
+   "description": "想看某个抖音监控任务的具体配置和运行情况时，用这个接口：传入监控任务ID和归属人ID，即可获取该监控项的管理详情，包括监控的达人、视频或关键词范围、采集状态、更新时间等，帮助运营和数据分析师排查监控异常、核对覆盖账号是否准确。",
+   "param_desc": "{\"id\": \"抖音监控任务唯一ID，string类型，路径参数，必填，示例：dym_20240101_001\", \"owner_id\": \"监控任务归属人（创建者）的用户ID，integer类型，必填，示例：10086\"}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L69"
+   }
+  },
+  {
+   "id": 530,
+   "tool_name": "tdc_get_center_data_backend_douyin_monitor_mgt_videos",
+   "http_method": "GET",
+   "path": "/center-data/backend/douyin/monitor/mgt/videos",
+   "description": "想盘点抖音监控里已经纳入管理的视频有哪些时使用，支持分页拉取监控视频清单，方便核对投放视频是否全部进入监控池、排查监控覆盖有没有遗漏、统计各账号被监控的视频数量。适合做抖音传播监控、监控任务盘点、视频清单核对的运营与数据分析师。",
+   "param_desc": "{\"page\": \"页码，整数，从 1 开始计数，示例：1\", \"page_size\": \"每页返回条数，整数，单位：条，示例：20\"}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L48"
+   }
+  },
+  {
+   "id": 537,
+   "tool_name": "tdc_get_center_data_backend_douyin_monitor_owners",
+   "http_method": "GET",
+   "path": "/center-data/backend/douyin/monitor/owners",
+   "description": "拉取抖音监控名单里已配置的全部所有者账号清单，看清楚达人号、品牌号、官方号分别挂在谁名下，用来排查漏配、重复配置和账号归属错误，做监控名单完整性审计，保证后续播放量、互动量、传播趋势等分析口径统一，适合抖音账号监控配置核查与数据治理场景。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L88"
+   }
+  },
+  {
+   "id": 531,
+   "tool_name": "tdc_get_center_data_backend_douyin_monitor_statistics",
+   "http_method": "GET",
+   "path": "/center-data/backend/douyin/monitor/statistics",
+   "description": "想知道本周抖音重点监控的歌曲、达人和话题大盘是不是掉量了？这个接口拉取抖音监控的发布量、互动量、播放量总量及环比涨跌，帮你快速定位互动量或播放量突然下滑的原因，复盘抖音投放与推广效果，判断监控覆盖是否到位。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L56"
+   }
+  },
+  {
+   "id": 529,
+   "tool_name": "tdc_get_center_data_backend_douyin_monitor_videos",
+   "http_method": "GET",
+   "path": "/center-data/backend/douyin/monitor/videos",
+   "description": "查询抖音监控下的视频列表，可按达人账号、发布时间、点赞量、是否处于上升期等条件筛选，并支持分页与多字段排序；帮数据分析师快速定位抖音监控中的爆款视频和上升期内容，跟踪达人投放与音乐传播效果，做热门视频榜单分析和选题复盘。",
+   "param_desc": "{\"page\": \"页码，整数，从1开始计数，取值示例：1\", \"status\": \"监控状态筛选：不传或0=全部 1=监控中 2=已结束 3=视频异常\", \"end_time\": \"发布时间筛选结束值，字符串，格式：YYYY-MM-DD HH:mm:ss，取值示例：2024-06-30 23:59:59\", \"owner_id\": \"所属达人/账号ID，整数，取值示例：100234\", \"is_rising\": \"是否仅看上升期视频，整数，0=否、1=是，取值示例：1\", \"page_size\": \"每页返回条数，整数，单位：条，取值示例：20\", \"like_count\": \"点赞量筛选阈值，整数，单位：个，取值示例：10000\", \"start_time\": \"发布时间筛选起始值，字符串，格式：YYYY-MM-DD HH:mm:ss，取值示例：2024-06-01 00:00:00\", \"sort_fields\": \"排序字段字符串，多个用逗号分隔（可多级）。注意取值是驼峰：likeCount（点赞数，默认）、commentCount（评论数）、collectCount（收藏数）、shareCount（分享数）、bgmUsageCount（BGM使用量）、status（状态）、spiking（飙升）、createTime\", \"sort_orders\": \"排序方向字符串，与 sort_fields 一一对应，多个用逗号分隔（如 desc,asc）。可选值：asc（升序）、desc（降序，默认）\"}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L31"
+   }
+  },
+  {
+   "id": 536,
+   "tool_name": "tdc_get_center_data_backend_douyin_monitor_videos_trend__videoId_",
+   "http_method": "GET",
+   "path": "/center-data/backend/douyin/monitor/videos/trend/{videoId}",
+   "description": "想复盘某条抖音视频发布后的热度走势时，用这个接口按 videoId 拉取视频趋势，可搭配 start_time、end_time 限定监控时间窗口，或用 owner_id 区分所属达人账号，帮助分析师观察播放量、点赞评论等指标随时间的变化，评估内容爆发节奏与投放效果。",
+   "param_desc": "{\"videoId\": \"抖音视频唯一标识，字符串，必填，路径参数；示例：7289456123456789012\", \"end_time\": \"趋势统计结束时间，字符串，可传日期或日期时间；示例：2024-01-31 或 2024-01-31 23:59:59\", \"owner_id\": \"视频所属抖音账号（达人）ID，整数；示例：1234567890\", \"start_time\": \"趋势统计开始时间，字符串，可传日期或日期时间；示例：2024-01-01 或 2024-01-01 00:00:00\"}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L79"
+   }
+  },
+  {
+   "id": 533,
+   "tool_name": "tdc_get_center_data_backend_douyin_monitor_videos__id_",
+   "http_method": "GET",
+   "path": "/center-data/backend/douyin/monitor/videos/{id}",
+   "description": "想知道某个抖音监控下的视频表现怎么样、一条视频的播放量和互动数据到底如何时调用，可传入抖音视频ID，返回该视频的详情信息（播放、点赞、评论、分享等互动指标及所属监控归属），常用于排查单条视频传播异常、核对达人视频明细。",
+   "param_desc": "{\"id\": \"抖音监控视频的唯一标识ID，字符串类型，路径必填参数，示例：7234567890123456789\", \"owner_id\": \"视频归属的账号/监控主体ID，整数类型，用于区分同一视频在不同监控账号下的归属，示例：10086\"}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L64"
+   }
+  },
+  {
+   "id": 532,
+   "tool_name": "tdc_post_center_data_backend_douyin_monitor_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/douyin/monitor/add",
+   "description": "把指定抖音视频加入传播监控，可设置监控起止时间、通知方式以及增量与总量阈值，用于追踪歌曲相关视频或达人视频的播放、点赞等指标变化并自动预警。适合分析师在监测新歌上线传播效果、达人投后复盘时快速建立监控任务。",
+   "param_desc": "{\"title\": \"视频标题，字符串，取值示例：新歌首发片段\", \"ownerId\": \"视频归属方ID（版权方或客户），整数，取值示例：10086\", \"videoId\": \"抖音视频ID，字符串，取值示例：7345678901234567890\", \"duration\": \"视频时长，整数，单位秒，取值示例：58\", \"authorName\": \"视频作者昵称，字符串，取值示例：某某音乐人\", \"notifyType\": \"通知方式类型，整数枚举，取值示例：1（站内信）、2（邮件）\", \"description\": \"监控任务备注说明，字符串，取值示例：新歌上线首周传播监控\", \"publishTime\": \"视频发布时间，字符串，格式示例：2024-05-01 12:00:00\", \"currentOwnerId\": \"当前操作人/当前归属方ID，整数，取值示例：10087\", \"monitorEndTime\": \"监控结束时间，字符串，格式示例：2024-05-08 00:00:00\", \"notifyTimeType\": \"通知发送时间类型，整数枚举，取值示例：1（实时触发）、2（每日汇总）\", \"totalThresholds\": \"总量阈值配置对象，键为指标名、值为阈值，取值示例：{\\\"play\\\": 1000000, \\\"like\\\": 50000}\", \"monitorBeginTime\": \"监控开始时间，字符串，格式示例：2024-05-01 00:00:00\", \"incrementThresholds\": \"增量阈值配置对象，键为指标名、值为阈值，取值示例：{\\\"play\\\": 10000, \\\"like\\\": 1000}\"}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L60"
+   }
+  },
+  {
+   "id": 538,
+   "tool_name": "tdc_post_center_data_backend_douyin_monitor_parse_url",
+   "http_method": "POST",
+   "path": "/center-data/backend/douyin/monitor/parse-url",
+   "description": "粘贴抖音分享链接后，想先判断它到底是短视频作品还是达人账号、来自哪个平台、属于什么内容类型时，用这个预检解析拿到可创建监测任务的监控目标标识，避免建错监控对象，之后就能持续追踪该作品或达人的播放量、点赞量、评论数、转发量等传播表现。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L92"
+   }
+  },
+  {
+   "id": 535,
+   "tool_name": "tdc_put_center_data_backend_douyin_monitor_videos_update",
+   "http_method": "PUT",
+   "path": "/center-data/backend/douyin/monitor/videos/update",
+   "description": "当抖音监控视频的标题、作者、发布时间或监控告警规则发生变化时，用来更新已监控视频的配置信息，解决视频下架改名后监控失效、阈值设置不合理等业务问题。分析师常说：改一下抖音监控视频的标题和作者，调整增量阈值与总量阈值，重新设置监控起止时间和通知方式。",
+   "param_desc": "{\"title\": \"视频标题，字符串，如 新歌首发MV\", \"ownerId\": \"原负责人ID，整数，如 10086\", \"videoId\": \"抖音视频唯一标识，字符串，如 7301234567890123456\", \"duration\": \"视频时长，整数，单位秒，如 45\", \"authorName\": \"视频作者昵称，字符串，如 某某音乐人\", \"notifyType\": \"通知方式类型，整数，0-不通知 1-站内 2-邮件 3-飞书等（按平台枚举）\", \"description\": \"视频描述或监控备注，字符串，如 重点宣发曲目\", \"publishTime\": \"视频发布时间，字符串，如 2024-05-01 12:00:00\", \"currentOwnerId\": \"当前负责人ID，整数，如 10087\", \"monitorEndTime\": \"监控结束时间，字符串，如 2024-06-01 00:00:00\", \"notifyTimeType\": \"通知时间类型，整数，1-实时 2-每日汇总（按平台枚举）\", \"totalThresholds\": \"总量告警阈值配置对象，含点赞/评论/转发等总量阈值，如 {\\\"like\\\":10000}\", \"monitorBeginTime\": \"监控开始时间，字符串，如 2024-05-01 00:00:00\", \"incrementThresholds\": \"增量告警阈值配置对象，含点赞/评论/转发等增量阈值，如 {\\\"like\\\":1000}\"}",
+   "match": {
+    "file": "DouyinMonitorController.java",
+    "loc": "backend\\DouyinMonitorController.java#L75"
+   }
+  }
+ ]
+}

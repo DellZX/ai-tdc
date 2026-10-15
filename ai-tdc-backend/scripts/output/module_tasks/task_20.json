@@ -1,0 +1,32 @@
+{
+ "module": "knowledge",
+ "controllers": [
+  "KnowledgeFileController.java"
+ ],
+ "tools": [
+  {
+   "id": 999,
+   "tool_name": "tdc_get_center_data_backend_knowledge_files_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/knowledge/files/list",
+   "description": "当数据分析师需要了解知识库中有哪些知识文件、按标签或关键词筛选资料时，可调用本接口分页获取知识文件列表，支持按关键词模糊搜索和标签过滤，返回文件名、标签等信息，便于盘点版权资料、行业报告等知识资产。",
+   "param_desc": "{\"tag\": \"标签名称，字符串，用于按知识文件标签精确过滤，示例：音乐版权\", \"keyword\": \"搜索关键词，字符串，用于按文件名或内容模糊匹配，示例：周杰伦版权合同\", \"page_num\": \"页码，整数，从1开始，取值范围1-100000，示例：1\", \"page_size\": \"每页条数，整数，取值范围1-60，示例：20\"}",
+   "match": {
+    "file": "KnowledgeFileController.java",
+    "loc": "backend\\KnowledgeFileController.java#L33"
+   }
+  },
+  {
+   "id": 1000,
+   "tool_name": "tdc_post_center_data_backend_knowledge_files_upload_file",
+   "http_method": "POST",
+   "path": "/center-data/backend/knowledge/files/upload-file",
+   "description": "把知识库文档上传到 FastDFS 文件服务器并拿到可访问的文件地址，用于给 AI 助手或检索系统补充知识素材。分析师在做知识库内容维护、批量导入产品资料或上传带标签的分类文档时会调用它，需注意文件本体和标签分开传，标签长度有上限。",
+   "param_desc": "{\"file\": \"待上传的知识文件本体，二进制文件流（file 类型，必填，示例：产品白皮书.pdf、榜单说明.docx）\", \"tags\": \"文件标签，用于后续分类与检索，字符串（长度上限 1000 字符，示例：音乐榜单,版权说明)\"}",
+   "match": {
+    "file": "KnowledgeFileController.java",
+    "loc": "backend\\KnowledgeFileController.java#L42"
+   }
+  }
+ ]
+}

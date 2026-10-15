@@ -1,0 +1,451 @@
+[
+  {
+    "id": 444,
+    "path": "/center-data/backend/track-mkt-kpi/new/remove-acct-detail",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要清空投放账号明细的新歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与取值来源"
+  },
+  {
+    "id": 440,
+    "path": "/center-data/backend/track-mkt-kpi/new/remove-by-asset-id-arr",
+    "param_desc": {
+      "asset_id_arr": "要删除的新歌营销 KPI 记录对应的歌曲资产 ID（TSID）数组，取值来自列表接口返回的 asset_id 字段（前端从列表勾选），如 [\"A123456789\",\"B987654321\"]；至少 1 个，一次批量删除；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义、取值来源与最小数量约束"
+  },
+  {
+    "id": 464,
+    "path": "/center-data/backend/track-mkt-kpi/old/remove-acct-detail",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要清空投放账号明细的老歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与取值来源"
+  },
+  {
+    "id": 460,
+    "path": "/center-data/backend/track-mkt-kpi/old/remove-by-asset-id-arr",
+    "param_desc": {
+      "asset_id_arr": "要删除的老歌营销 KPI 记录对应的歌曲资产 ID（TSID）数组，取值来自列表接口返回的 asset_id 字段（前端从列表勾选），如 [\"A123456789\",\"B987654321\"]；至少 1 个，一次批量删除；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义、取值来源与最小数量约束"
+  },
+  {
+    "id": 431,
+    "path": "/center-data/backend/track-mkt-kpi/new/export-data",
+    "param_desc": {
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传导出全部歌曲。"
+    },
+    "changed": true,
+    "notes": "plat_id 由 43 平台通用对照修正为本模块实际可选值 0/3/43，dept_id 补字典来源、track_name 补模糊匹配语义"
+  },
+  {
+    "id": 436,
+    "path": "/center-data/backend/track-mkt-kpi/new/export-detail",
+    "param_desc": {
+      "idx": "营销轮次序号，前端『第几次营销』下拉项，从 0 开始（0 表示第 1 次营销）；取值范围 0 至营销轮次数减 1（轮次数用 get-mkt-date-range-cnt 接口返回的 cnt 查询），默认 0；必填，非负整数。",
+      "plat_id": "数据来源，指定导出该歌曲在哪个平台的营销 KPI 明细；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要导出明细的新歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "idx 由『指标序号』修正为营销轮次序号并说明取值上限来源，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 430,
+    "path": "/center-data/backend/track-mkt-kpi/new/export-year-data",
+    "param_desc": {
+      "year": "营销年份，前端『年份』筛选项，按歌曲开启营销日期所属年份过滤导出记录；4 位年份数字（如 2024），前端默认当前年份且不可选未来年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传导出全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 由错误的 object 类型修正为 4 位年份数字，plat_id 修正为 0/3/43，其余补全语义"
+  },
+  {
+    "id": 435,
+    "path": "/center-data/backend/track-mkt-kpi/new/export-year-detail",
+    "param_desc": {
+      "year": "营销年份，导出该歌曲此年度的营销 KPI 明细；4 位年份数字，如 2024，前端默认当前年份且不可选未来年份；必填。",
+      "plat_id": "数据来源，指定导出该歌曲在哪个平台的营销 KPI 明细；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要导出年度明细的新歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_id 修正为 0/3/43，asset_id 补 TSID 语义"
+  },
+  {
+    "id": 438,
+    "path": "/center-data/backend/track-mkt-kpi/new/get-by-asset-id",
+    "param_desc": {
+      "year": "营销年份，返回该歌曲此年份的营销 KPI 记录（编辑表单回显数据源）；4 位年份数字，如 2024；必填。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端表单『歌曲TSID』），要查询的新歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 由错误的 object 类型修正为 4 位年份数字，asset_id 补 TSID 语义与取值来源"
+  },
+  {
+    "id": 434,
+    "path": "/center-data/backend/track-mkt-kpi/new/get-detail",
+    "param_desc": {
+      "idx": "营销轮次序号，前端『第几次营销』下拉项，从 0 开始（0 表示第 1 次营销）；取值范围 0 至营销轮次数减 1（轮次数用 get-mkt-date-range-cnt 接口返回的 cnt 查询），默认 0；必填，非负整数。",
+      "plat_id": "数据来源，指定统计该歌曲在哪个平台的营销表现；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要查询明细的新歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "idx 修正为营销轮次序号语义并说明取值范围来源，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 433,
+    "path": "/center-data/backend/track-mkt-kpi/new/get-mkt-date-range-cnt",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要统计营销轮次数的新歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与返回值用途（cnt 即营销轮次数，可作 idx 参数取值上限）"
+  },
+  {
+    "id": 439,
+    "path": "/center-data/backend/track-mkt-kpi/new/get-track-mkt-by-asset-id",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端表单『歌曲TSID』），返回该新歌的营销基础信息（各平台曲目映射、营销日期列表）；新增/编辑表单回显数据源；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与接口用途（表单回显）"
+  },
+  {
+    "id": 432,
+    "path": "/center-data/backend/track-mkt-kpi/new/get-year-detail",
+    "param_desc": {
+      "year": "营销年份，查询该歌曲此年度在指定平台的营销 KPI 明细；4 位年份数字，如 2024；必填。",
+      "plat_id": "数据来源，指定统计该歌曲在哪个平台的营销表现；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要查询年度明细的新歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_id 修正为 0/3/43，asset_id 补 TSID 语义"
+  },
+  {
+    "id": 445,
+    "path": "/center-data/backend/track-mkt-kpi/new/query-acct-detail",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），返回该新歌的营销投放账号明细列表（参与类型、账号昵称、视频链接、报价、DOU+、账号类型）；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与返回明细字段说明"
+  },
+  {
+    "id": 427,
+    "path": "/center-data/backend/track-mkt-kpi/new/query-data",
+    "param_desc": {
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "plat_id 修正为 0/3/43，dept_id 补字典来源，track_name 补模糊匹配语义"
+  },
+  {
+    "id": 437,
+    "path": "/center-data/backend/track-mkt-kpi/new/query-mgt",
+    "param_desc": {
+      "year": "营销年份，管理列表按歌曲开启营销日期所属年份过滤；4 位年份数字，如 2024，前端默认当前年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 由错误的 object 类型修正为 4 位年份数字，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 429,
+    "path": "/center-data/backend/track-mkt-kpi/new/query-prog",
+    "param_desc": {
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "plat_id 修正为 0/3/43，dept_id 补字典来源，track_name 补模糊匹配语义"
+  },
+  {
+    "id": 426,
+    "path": "/center-data/backend/track-mkt-kpi/new/query-year-data",
+    "param_desc": {
+      "year": "营销年份，前端『年份』筛选项，按歌曲开启营销日期所属年份过滤记录；4 位年份数字（如 2024），前端默认当前年份且不可选未来年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 由错误的 object 类型修正为 4 位年份数字，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 428,
+    "path": "/center-data/backend/track-mkt-kpi/new/query-year-prog",
+    "param_desc": {
+      "year": "营销年份，前端『年份』筛选项，按歌曲开启营销日期所属年份过滤统计范围；4 位年份数字（如 2024），前端默认当前年份且不可选未来年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 由错误的 object 类型修正为 4 位年份数字，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 451,
+    "path": "/center-data/backend/track-mkt-kpi/old/export-data",
+    "param_desc": {
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传导出全部歌曲。"
+    },
+    "changed": true,
+    "notes": "plat_id 由 43 平台通用对照修正为 0/3/43，dept_id 补字典来源、track_name 补模糊匹配语义"
+  },
+  {
+    "id": 456,
+    "path": "/center-data/backend/track-mkt-kpi/old/export-detail",
+    "param_desc": {
+      "idx": "营销轮次序号，前端『第几次营销』下拉项，从 0 开始（0 表示第 1 次营销）；取值范围 0 至营销轮次数减 1（轮次数用 get-mkt-date-range-cnt 接口返回的 cnt 查询），默认 0；必填，非负整数。",
+      "plat_id": "数据来源，指定导出该歌曲在哪个平台的营销 KPI 明细；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要导出明细的老歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "idx 修正为营销轮次序号语义并说明取值上限来源，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 450,
+    "path": "/center-data/backend/track-mkt-kpi/old/export-year-data",
+    "param_desc": {
+      "year": "营销年份，前端『年份』筛选项，按歌曲开启营销日期所属年份过滤导出记录；4 位年份数字（如 2024），前端默认当前年份且不可选未来年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传导出全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_id 修正为 0/3/43，track_name 补模糊匹配语义"
+  },
+  {
+    "id": 455,
+    "path": "/center-data/backend/track-mkt-kpi/old/export-year-detail",
+    "param_desc": {
+      "year": "营销年份，导出该歌曲此年度的营销 KPI 明细；4 位年份数字，如 2024，前端默认当前年份且不可选未来年份；必填。",
+      "plat_id": "数据来源，指定导出该歌曲在哪个平台的营销 KPI 明细；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要导出年度明细的老歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_id 修正为 0/3/43，asset_id 补 TSID 语义"
+  },
+  {
+    "id": 458,
+    "path": "/center-data/backend/track-mkt-kpi/old/get-by-asset-id",
+    "param_desc": {
+      "year": "营销年份，返回该歌曲此年份的营销 KPI 记录（编辑表单回显数据源）；4 位年份数字，如 2024；必填。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端表单『歌曲TSID』），要查询的老歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 由错误的年份区间对象修正为单个 4 位年份数字，asset_id 补 TSID 语义"
+  },
+  {
+    "id": 454,
+    "path": "/center-data/backend/track-mkt-kpi/old/get-detail",
+    "param_desc": {
+      "idx": "营销轮次序号，前端『第几次营销』下拉项，从 0 开始（0 表示第 1 次营销）；取值范围 0 至营销轮次数减 1（轮次数用 get-mkt-date-range-cnt 接口返回的 cnt 查询），默认 0；必填，非负整数。",
+      "plat_id": "数据来源，指定统计该歌曲在哪个平台的营销表现；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要查询明细的老歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "idx 由『明细序号』修正为营销轮次序号并说明取值上限来源，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 453,
+    "path": "/center-data/backend/track-mkt-kpi/old/get-mkt-date-range-cnt",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要统计营销轮次数的老歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与返回值用途（cnt 即营销轮次数，可作 idx 参数取值上限）"
+  },
+  {
+    "id": 459,
+    "path": "/center-data/backend/track-mkt-kpi/old/get-track-mkt-by-asset-id",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端表单『歌曲TSID』），返回该老歌的营销基础信息（各平台曲目映射、营销日期列表）；新增/编辑表单回显数据源；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与接口用途（表单回显）"
+  },
+  {
+    "id": 452,
+    "path": "/center-data/backend/track-mkt-kpi/old/get-year-detail",
+    "param_desc": {
+      "year": "营销年份，查询该歌曲此年度在指定平台的营销 KPI 明细；4 位年份数字，如 2024；必填。",
+      "plat_id": "数据来源，指定统计该歌曲在哪个平台的营销表现；可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），要查询年度明细的老歌；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_id 修正为 0/3/43，asset_id 补 TSID 语义"
+  },
+  {
+    "id": 465,
+    "path": "/center-data/backend/track-mkt-kpi/old/query-acct-detail",
+    "param_desc": {
+      "asset_id": "歌曲资产 ID，即 TSID（前端列表『TSID』列），返回该老歌的营销投放账号明细列表（参与类型、账号昵称、视频链接、报价、DOU+、账号类型）；必填。"
+    },
+    "changed": true,
+    "notes": "补充 TSID 语义与返回明细字段说明"
+  },
+  {
+    "id": 447,
+    "path": "/center-data/backend/track-mkt-kpi/old/query-data",
+    "param_desc": {
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "plat_id 修正为 0/3/43，dept_id 补字典来源，track_name 补模糊匹配语义"
+  },
+  {
+    "id": 457,
+    "path": "/center-data/backend/track-mkt-kpi/old/query-mgt",
+    "param_desc": {
+      "year": "营销年份，管理列表按歌曲开启营销日期所属年份过滤；4 位年份数字，如 2024，前端默认当前年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_id 修正为 0/3/43，track_name 补模糊匹配语义"
+  },
+  {
+    "id": 449,
+    "path": "/center-data/backend/track-mkt-kpi/old/query-prog",
+    "param_desc": {
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "plat_id 修正为 0/3/43，dept_id 补字典来源，track_name 补模糊匹配语义"
+  },
+  {
+    "id": 446,
+    "path": "/center-data/backend/track-mkt-kpi/old/query-year-data",
+    "param_desc": {
+      "year": "营销年份，前端『年份』筛选项，按歌曲开启营销日期所属年份过滤记录；4 位年份数字（如 2024），前端默认当前年份且不可选未来年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 由错误的年份范围对象修正为单个 4 位年份数字，plat_id 修正为 0/3/43"
+  },
+  {
+    "id": 448,
+    "path": "/center-data/backend/track-mkt-kpi/old/query-year-prog",
+    "param_desc": {
+      "year": "营销年份，前端『年份』筛选项，按歌曲开启营销日期所属年份过滤统计范围；4 位年份数字（如 2024），前端默认当前年份且不可选未来年份；必填。",
+      "dept_id": "部门 ID，前端『部门』下拉筛选项，按歌曲归属部门精确过滤；可选值通过 query-dept 接口获取（部门字典），另有 0 表示『其它』（未划分部门）；可选，不传则不过滤部门。",
+      "plat_id": "数据来源，前端『数据来源』下拉筛选项；本模块播放数据仅来自两个平台，可选值：0(全部平台，默认)、3(网易云)、43(TME雷达)，传 0 时汇总两个平台数据；必填，非负整数。",
+      "track_name": "歌曲名称关键字，前端『歌曲名』筛选项，忽略大小写的包含匹配（模糊），如『晴天』；可选，不传返回全部歌曲。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_id 修正为 0/3/43，track_name 补模糊匹配语义"
+  },
+  {
+    "id": 467,
+    "path": "/center-data/backend/track-mkt-kpi/query-dept",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无参接口，param_desc 保持空对象不变"
+  },
+  {
+    "id": 466,
+    "path": "/center-data/backend/track-mkt-kpi/query-third-track-by-asset-id-and-plat-id",
+    "param_desc": {
+      "plat_id": "第三方平台，查询歌曲在该平台的对应曲目；可选值：43(TME雷达)、3(网易云)，仅这两个平台有实现，传其它平台 ID 返回空列表；必填，正整数。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端表单『歌曲TSID』），要查询平台曲目映射的歌曲；取值来自列表接口返回的 asset_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "plat_id 由 43 平台通用对照修正为实际支持的 3/43，asset_id 补 TSID 语义与取值来源"
+  },
+  {
+    "id": 442,
+    "path": "/center-data/backend/track-mkt-kpi/new",
+    "param_desc": {
+      "year": "营销年份（KPI 归档年份），4 位年份数字，如 2024；应与开启营销时间所在年份一致，前端由年度 KPI 页进入管理页时携带的年份筛选值；必填。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端表单『歌曲TSID』）；须为该模块尚未录入营销 KPI 的新歌（已录入会添加失败），且在网易云/TME雷达平台至少有一个对应平台歌曲；必填。",
+      "mkt_date": "歌曲开启营销时间，前端『歌曲开启营销时间』日期项；格式 yyyy-MM-dd，如 2024-06-01；必填。",
+      "promo_cost": "推广成本，前端『推广成本』金额项；单位元，非负数、最多两位小数，如 50000.00；填写需具备推广成本新增权限（mkt_kpi:promo_cost:add）；可选，不传则不记录成本。",
+      "plat_track_arr": "各投放平台与平台歌曲的映射列表，至少 1 项；每项为 {plat_id, third_id_arr}：plat_id 可选值 43(TME雷达)、3(网易云)（本模块仅统计这两个平台）；third_id_arr 为该平台对应第三方歌曲 ID 数组，取值来自 query-third-track-by-asset-id-and-plat-id 接口返回的 track_third_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_track_arr 补嵌套结构与 third_id_arr 取值来源，promo_cost 补单位与权限条件"
+  },
+  {
+    "id": 443,
+    "path": "/center-data/backend/track-mkt-kpi/new/upload-acct-detail",
+    "param_desc": {
+      "file": "账号明细 Excel 文件（.xls/.xlsx），multipart 文件上传；读取第一个工作表，列顺序依次为：序号、参与类型、账号昵称、视频链接、报价、DOU+、账号类型；必填。",
+      "asset_id": "账号明细归属的歌曲资产 ID，即 TSID，须为已录入营销 KPI 的新歌；上传后整体覆盖该歌曲已有账号明细；必填。"
+    },
+    "changed": true,
+    "notes": "file 补充 Excel 列模板说明，asset_id 补 TSID 语义与整体覆盖行为"
+  },
+  {
+    "id": 462,
+    "path": "/center-data/backend/track-mkt-kpi/old",
+    "param_desc": {
+      "year": "营销年份（KPI 归档年份），4 位年份数字，如 2024；应与开启营销时间所在年份一致，前端由年度 KPI 页进入管理页时携带的年份筛选值；必填。",
+      "asset_id": "歌曲资产 ID，即 TSID（前端表单『歌曲TSID』）；须为该模块尚未录入营销 KPI 的老歌（已录入会添加失败），且在网易云/TME雷达平台至少有一个对应平台歌曲；必填。",
+      "mkt_date": "歌曲开启营销时间，前端『歌曲开启营销时间』日期项；格式 yyyy-MM-dd，如 2024-06-01；必填。",
+      "promo_cost": "推广成本，前端『推广成本』金额项；单位元，非负数、最多两位小数，如 12000.50；填写需具备推广成本新增权限（mkt_kpi:promo_cost:add）；可选，不传则不记录成本。",
+      "plat_track_arr": "各投放平台与平台歌曲的映射列表，至少 1 项；每项为 {plat_id, third_id_arr}：plat_id 可选值 43(TME雷达)、3(网易云)（本模块仅统计这两个平台）；third_id_arr 为该平台对应第三方歌曲 ID 数组，取值来自 query-third-track-by-asset-id-and-plat-id 接口返回的 track_third_id 字段；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，plat_track_arr 补嵌套结构与取值来源，promo_cost 删除错误的元素上限描述并补单位与权限条件"
+  },
+  {
+    "id": 463,
+    "path": "/center-data/backend/track-mkt-kpi/old/upload-acct-detail",
+    "param_desc": {
+      "file": "账号明细 Excel 文件（.xls/.xlsx），multipart 文件上传；读取第一个工作表，列顺序依次为：序号、参与类型、账号昵称、视频链接、报价、DOU+、账号类型；必填。",
+      "asset_id": "账号明细归属的歌曲资产 ID，即 TSID，须为已录入营销 KPI 的老歌；上传后整体覆盖该歌曲已有账号明细；必填。"
+    },
+    "changed": true,
+    "notes": "file 补充 Excel 列模板说明，asset_id 补 TSID 语义与整体覆盖行为"
+  },
+  {
+    "id": 441,
+    "path": "/center-data/backend/track-mkt-kpi/new/edit-by-asset-id",
+    "param_desc": {
+      "year": "营销年份（KPI 归档年份），4 位年份数字，如 2024；推广成本按该年份维度更新；必填。",
+      "asset_id": "歌曲资产 ID，即 TSID，要编辑的新歌；取值来自 query-mgt 管理列表返回的 asset_id 字段；必填。",
+      "promo_cost": "推广成本，前端『推广成本』金额项；单位元，非负数、最多两位小数，如 50000.00；填写需具备推广成本编辑权限（mkt_kpi:promo_cost:edit）；可选，不传则不修改成本。",
+      "mkt_date_arr": "各轮开启营销时间列表，前端『第N轮开启营销时间』项；元素格式 yyyy-MM-dd，至少 1 项，如 [\"2024-05-01\",\"2024-06-01\"]；提交后整体覆盖该歌曲已有营销日期，未包含的旧日期会被移除；必填。",
+      "plat_track_arr": "各投放平台与平台歌曲的映射列表，至少 1 项；每项为 {plat_id, third_id_arr}：plat_id 可选值 43(TME雷达)、3(网易云)（本模块仅统计这两个平台）；third_id_arr 为该平台对应第三方歌曲 ID 数组，取值来自 query-third-track-by-asset-id-and-plat-id 接口返回的 track_third_id 字段；提交后整体覆盖原映射；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，mkt_date_arr/plat_track_arr 补整体覆盖语义与取值来源，promo_cost 补单位与权限条件"
+  },
+  {
+    "id": 461,
+    "path": "/center-data/backend/track-mkt-kpi/old/edit-by-asset-id",
+    "param_desc": {
+      "year": "营销年份（KPI 归档年份），4 位年份数字，如 2024；推广成本按该年份维度更新；必填。",
+      "asset_id": "歌曲资产 ID，即 TSID，要编辑的老歌；取值来自 query-mgt 管理列表返回的 asset_id 字段；必填。",
+      "promo_cost": "推广成本，前端『推广成本』金额项；单位元，非负数、最多两位小数，如 12500.50；填写需具备推广成本编辑权限（mkt_kpi:promo_cost:edit）；可选，不传则不修改成本。",
+      "mkt_date_arr": "各轮开启营销时间列表，前端『第N轮开启营销时间』项；元素格式 yyyy-MM-dd，至少 1 项，如 [\"2024-05-01\",\"2024-06-01\"]；提交后整体覆盖该歌曲已有营销日期，未包含的旧日期会被移除；必填。",
+      "plat_track_arr": "各投放平台与平台歌曲的映射列表，至少 1 项；每项为 {plat_id, third_id_arr}：plat_id 可选值 43(TME雷达)、3(网易云)（本模块仅统计这两个平台）；third_id_arr 为该平台对应第三方歌曲 ID 数组，取值来自 query-third-track-by-asset-id-and-plat-id 接口返回的 track_third_id 字段；提交后整体覆盖原映射；必填。"
+    },
+    "changed": true,
+    "notes": "year 修正为 4 位年份数字，mkt_date_arr/plat_track_arr 补整体覆盖语义与取值来源，promo_cost 补单位与权限条件"
+  }
+]

@@ -1,0 +1,116 @@
+{
+ "module": "group",
+ "controllers": [
+  "BackendGroupController.java"
+ ],
+ "tools": [
+  {
+   "id": 382,
+   "tool_name": "tdc_get_center_data_backend_group_get_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/group/get-by-id",
+   "description": "当同事反馈看不到某张报表、榜单或版权内容时，通过用户组 ID 反查该用户组的创建人、成员名单、绑定角色与权限范围，快速排查子账号权限缺失、分组配置错误、权限范围异常等问题，帮助数据分析师和运营定位内容不可见的真实原因，确认是否由用户组设置导致报表、榜单、版权内容无法查看。",
+   "param_desc": "{\"id\": \"用户组ID，integer 整数，必填，用于唯一标识要查询的用户组，取值示例：1024\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L50"
+   }
+  },
+  {
+   "id": 388,
+   "tool_name": "tdc_get_center_data_backend_group_query_direct_menu_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/group/query-direct-menu-by-id",
+   "description": "当怀疑某个用户组的菜单权限配置不对、成员看不到某些菜单时，帮我查这个用户组到底直接绑定了哪些功能菜单入口，快速定位菜单缺失、错配或归属异常，排查账号开通后菜单不可见、实际权限与预期不一致的问题，适合做权限配置核查、菜单归属分析和开通问题定位。",
+   "param_desc": "{\"id\": \"用户组ID，整型，被测用户组在后台的唯一标识，取值示例：10023\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L89"
+   }
+  },
+  {
+   "id": 389,
+   "tool_name": "tdc_get_center_data_backend_group_query_direct_operation_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/group/query-direct-operation-by-id",
+   "description": "当你想确认某个用户组到底直接绑定了哪些操作权限时用它：传入用户组 ID，就能拉出该组直连的操作权限清单，帮你快速定位多余授权、区分直连权限与角色继承权限，完成用户组权限审计与越权风险核查，把权限明细说清楚，适用于授权合规检查与账号安全排查。",
+   "param_desc": "{\"id\": \"用户组标识 ID，整数类型，必填，用于指定要查询的目标用户组，示例：10086\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L94"
+   }
+  },
+  {
+   "id": 387,
+   "tool_name": "tdc_get_center_data_backend_group_query_direct_role_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/group/query-direct-role-by-id",
+   "description": "想排查某个用户组是不是被直接授予了不该有的角色、有没有越权风险？这个接口按用户组 ID 返回该组直接绑定的角色清单，只含直接授权、不含继承与间接关系，适合做 RBAC 权限审计、越权风险排查、角色授权核对以及组内权限来源梳理，帮分析师快速定位直接授权带来的权限隐患。",
+   "param_desc": "{\"id\": \"用户组 ID，整型 integer，为该用户组的唯一标识，取值示例：10086，必填\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L84"
+   }
+  },
+  {
+   "id": 383,
+   "tool_name": "tdc_get_center_data_backend_group_query_tree",
+   "http_method": "GET",
+   "path": "/center-data/backend/group/query-tree",
+   "description": "想按团队维度复盘榜单或抖音传播表现时，常要弄清某个小组挂在哪个上级部门、统计口径怎么算。调用本接口可一次拉取完整用户组树，拿到所有分组的父子层级与节点信息，逐层下钻对比各团队表现、对齐口径，避免分组归属搞错导致结论偏差。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L55"
+   }
+  },
+  {
+   "id": 385,
+   "tool_name": "tdc_post_center_data_backend_group_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/group/add",
+   "description": "当部门拆分、组织架构调整或新项目立项，需要给某个团队单独开一个看板权限分组时，帮我按指定的父级组新建用户组，只要填好组名和用途描述就能一步建组，不用再逐个拉人、逐个配权限。适合权限运营和数据分析师按部门或项目搭建团队看板访问分组、批量管理看板权限。",
+   "param_desc": "{\"name\": \"用户组名称，字符串，建议体现部门或项目便于识别，示例：市场部看板组\", \"parent_id\": \"父级用户组 ID，整数，指定新组挂在哪一级父组下作为上级节点，示例：1024\", \"description\": \"用户组用途描述，字符串，说明该组负责的业务与权限范围，示例：市场部日常投放数据看板权限\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L65"
+   }
+  },
+  {
+   "id": 390,
+   "tool_name": "tdc_post_center_data_backend_group_auth",
+   "http_method": "POST",
+   "path": "/center-data/backend/group/auth",
+   "description": "当运营组、版权组或数据组需要统一调整后台权限时，可批量给指定用户组重新授权，把角色、菜单和操作权限全量覆盖。适合数据分析师梳理团队权限、核对各组菜单可见性、排查权限不一致，或新组建组后做初始授权时使用，避免逐个账号反复配置。",
+   "param_desc": "{\"id\": \"用户组ID，整数，指定要授权的目标用户组，示例：1001\", \"menu_ids\": \"菜单ID列表，整数数组，覆盖该组可见的菜单，示例：[11,12,15]\", \"role_ids\": \"角色ID列表，整数数组，覆盖该组绑定的角色，示例：[1,2,3]\", \"operation_ids\": \"操作权限ID列表，整数数组，覆盖该组可执行的操作，示例：[101,102]\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L100"
+   }
+  },
+  {
+   "id": 386,
+   "tool_name": "tdc_post_center_data_backend_group_edit_by_id",
+   "http_method": "POST",
+   "path": "/center-data/backend/group/edit-by-id",
+   "description": "当 TDC 后台的用户组需要调整时，按用户组 ID 更新该分组的名称、上级分组归属与权限配置，解决权限分组改名、成员范围变更、分组归属纠正、账号权限组日常维护等后台管理问题，运营与数据团队做分组纠错时可直接调用。",
+   "param_desc": "{\"id\": \"待更新用户组的唯一标识 ID，整数类型，取值示例：1024\", \"name\": \"用户组名称，字符串类型，建议不超过 50 个字符，取值示例：内容运营组\", \"parent_id\": \"上级用户组 ID，整数类型，用于调整分组归属，顶级分组可传 0，取值示例：12\", \"description\": \"用户组描述说明，字符串类型，非必填，取值示例：负责抖音渠道内容运营的成员分组\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L74"
+   }
+  },
+  {
+   "id": 384,
+   "tool_name": "tdc_post_center_data_backend_group_remove_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/group/remove-by-ids",
+   "description": "当后台用户组越堆越多、出现重复分组或测试遗留分组时，用这个接口按一组组 ID 批量删除后台用户组，并同步解除成员与权限挂载关系，解决权限治理与分组清理问题。适合回答怎么一次性删掉多个后台用户组、批量删组会不会影响成员权限、帮我清理失效的测试分组给权限体系瘦身等提问。",
+   "param_desc": "{\"ids\": \"要批量删除的后台用户组 ID 列表，数组[integer]类型，必填，支持一次传入多个组 ID，示例：[101,102,103]\"}",
+   "match": {
+    "file": "BackendGroupController.java",
+    "loc": "backend\\BackendGroupController.java#L60"
+   }
+  }
+ ]
+}

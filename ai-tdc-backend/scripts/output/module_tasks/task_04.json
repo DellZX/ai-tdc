@@ -1,0 +1,453 @@
+{
+ "module": "artist",
+ "controllers": [
+  "ArtistTmeRadarController.java",
+  "NeteaseAdvisorArtistController.java"
+ ],
+ "tools": [
+  {
+   "id": 497,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_artist_profile_age",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/artist-profile-age",
+   "description": "当你想了解某位艺人在 TME（QQ音乐/酷狗/酷我）体系内的粉丝都是什么年龄段、各年龄层占比多少时，可调用本接口拉取该艺人的用户画像年龄分布，用于受众结构分析、代言选品、投放人群定向与粉丝画像对比。常见提问如“这个艺人的粉丝年龄结构怎么样”“TME雷达里该艺人的受众年龄占比”“近30天艺人粉丝年龄分布变化”。",
+   "param_desc": "{\"date\": \"数据统计日期，格式 YYYY-MM-DD（字符串，示例：\\\"2024-06-01\\\"）\", \"third_id\": \"艺人第三方ID，TME体系内艺人唯一标识（字符串，示例：\\\"1234567\\\"）\", \"time_interval\": \"统计时间区间跨度，单位天（整数，示例：7 表示近7天）\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L244"
+   }
+  },
+  {
+   "id": 501,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_artist_profile_city",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/artist-profile-city",
+   "description": "想看某位艺人的粉丝都集中在哪些城市时用这个接口：输入艺人 third_id，可指定日期与统计时间区间，返回 TME 雷达下的艺人用户画像城市分布结果，帮你分析听众地域集中度、城市层级下沉情况，支撑巡演选址、区域投放与粉丝运营决策。",
+   "param_desc": "{\"date\": \"统计截止日期，字符串类型，格式 YYYY-MM-DD，取值示例：\\\"2024-06-01\\\"\", \"third_id\": \"艺人唯一标识ID，字符串类型，取值示例：\\\"12345678\\\"，必填\", \"time_interval\": \"统计时间区间长度，整数类型，单位为天，取值示例：30（表示近30天）\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L276"
+   }
+  },
+  {
+   "id": 498,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_artist_profile_education",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/artist-profile-education",
+   "description": "当你想看 TME 雷达里某位艺人的听众学历分布时用这个接口，传入艺人 third_id，可选指定统计日期或按最近 N 天的时间区间，返回该艺人在 TME 平台粉丝的学历画像占比，用来判断受众受教育程度结构、评估代言与内容投放匹配度。适合艺人粉丝画像分析、受众学历分层对比、TME 雷达看板看数等场景。",
+   "param_desc": "{\"date\": \"统计日期，字符串，格式 YYYY-MM-DD，取值示例：\\\"2024-06-01\\\"，不传默认取最新日期\", \"third_id\": \"艺人唯一标识（第三方 ID），字符串，必填，取值示例：\\\"123456789\\\"\", \"time_interval\": \"统计时间区间，整数，单位为天，取值示例：30（表示统计近 30 天）\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L252"
+   }
+  },
+  {
+   "id": 496,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_artist_profile_gender",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/artist-profile-gender",
+   "description": "查询 TME 雷达中某位艺人的粉丝用户画像性别分布，帮数据分析师看清这位艺人在腾讯音乐平台的听众男女比例及变化趋势，用于艺人画像洞察、选人投放、粉丝运营与内容策略制定。可按指定日期和时间区间取数，输出男性、女性及未知占比等结果。",
+   "param_desc": "{\"date\": \"统计日期，字符串，格式 YYYY-MM-DD，如 \\\"2024-06-01\\\"，不传则默认取最新日期\", \"third_id\": \"艺人第三方ID，字符串，必填，为 TME 侧艺人唯一标识，如 \\\"1234567\\\"\", \"time_interval\": \"统计时间区间，整数，单位为天，如 7 表示近7天、30 表示近30天\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L236"
+   }
+  },
+  {
+   "id": 499,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_artist_profile_occupation",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/artist-profile-occupation",
+   "description": "想知道 TME 雷达里某位艺人的粉丝职业构成，比如学生、白领、自由职业各占多少，用来判断受众结构、评估代言与商演人群匹配度时，可以调用这个接口按 third_id 拉取艺人用户画像的职业维度分布，支持指定日期与时间区间，查看单日或近段时间的职业占比变化。",
+   "param_desc": "{\"date\": \"统计日期，字符串，格式 YYYY-MM-DD，可选，不传默认取最新日期，示例：\\\"2024-06-01\\\"\", \"third_id\": \"TME 侧艺人唯一标识，字符串，必填，取值示例：\\\"12345678\\\"\", \"time_interval\": \"统计时间区间，整数，单位：天，可选，示例：7、30，表示近 7 天或近 30 天\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L260"
+   }
+  },
+  {
+   "id": 500,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_artist_profile_region",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/artist-profile-region",
+   "description": "想看某位艺人在 TME 雷达里的粉丝地域分布时用这个接口，只需传入艺人第三方 ID，就能拿到各省市的听众占比画像，还可按指定日期和统计周期切换，帮分析师快速判断区域热度、巡演城市选址与区域投放效果。",
+   "param_desc": "{\"date\": \"统计截止日期，字符串类型，格式 yyyy-MM-dd，取值示例：'2024-06-01'，不传则默认最新日期\", \"third_id\": \"艺人第三方唯一标识 ID，字符串类型，取值示例：'123456789'，必填\", \"time_interval\": \"统计时间区间（近多少天），整数类型，单位为天，取值示例：7、30、90\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L268"
+   }
+  },
+  {
+   "id": 472,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/detail",
+   "description": "想查看某个艺人在 TME 音乐雷达上的详情表现时用，比如播放热度、排名变化、粉丝增长等。传入艺人类型和第三方艺人 ID，可再指定统计日期与时间区间，返回该艺人在腾讯音乐生态下的详细指标，帮助分析师评估艺人热度走势、做竞品对标与投放效果复盘。",
+   "param_desc": "{\"date\": \"统计日期，string，格式 YYYY-MM-DD，取值示例：2024-06-01\", \"type\": \"返回内容类型：summary=艺人概览 track=歌曲Top20 fans=粉丝趋势\", \"third_id\": \"第三方艺人ID，string，TME 体系内唯一标识，取值示例：12345678\", \"time_interval\": \"时间区间跨度，integer，单位为天，取值示例：7\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L57"
+   }
+  },
+  {
+   "id": 471,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/list",
+   "description": "当你想了解某位歌手或音乐人在 TME 雷达榜单上的表现时，可通过艺人关键词搜索艺人列表，并支持按类型筛选，快速定位目标艺人的雷达热度、排名与趋势信息，为艺人热度分析和榜单监控提供依据。",
+   "param_desc": "{\"type\": \"检索类型：search=综合搜索（默认） artist=艺人 track=歌曲\", \"keyword\": \"艺人名称或关键词，字符串，必填，示例：周杰伦\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L50"
+   }
+  },
+  {
+   "id": 502,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_queue_status",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/queue-status",
+   "description": "当 TME 雷达里艺人采集数据迟迟不更新时，用这个接口查看采集队列的实时状态，确认任务是待处理、运行中、已完成还是失败，帮数据分析师排查艺人数据采集延迟与采集异常的原因，判断该继续等待还是重新触发采集，避免影响艺人热度复盘与表现分析。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L284"
+   }
+  },
+  {
+   "id": 482,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_basic_info",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-basic-info",
+   "description": "当你想查看 TME 雷达中某首歌曲的基础信息摘要（如歌曲名称、演唱艺人等 basic-info 字段）时，用这个接口按歌曲标识拉取轻量元数据；它只返回基础信息字段，不含歌曲详情页的完整数据，适合做歌曲清单核对、跨表关联和批量元数据补齐等分析场景。。接口路径song-basic-info。查询的是歌曲基础信息basic-info摘要，不是歌曲详情song-detail",
+   "param_desc": "{\"tme_id\": \"TME 雷达歌曲的唯一标识，字符串类型，例如 \\\"123456789\\\"；合法取值需先调用 TME 雷达歌曲列表接口获取\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L138"
+   }
+  },
+  {
+   "id": 483,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_chart_records",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-chart-records",
+   "description": "查询 TME 雷达歌曲榜单记录，输入歌曲的 tme_id 即可拉取该曲目在 TME 各榜单的上榜与排名记录，支持按 date 指定日期筛选，帮助分析师追踪歌曲排名变化、上榜天数与打榜走势，评估歌曲热度与爆款潜力。",
+   "param_desc": "{\"date\": \"榜单日期，字符串类型，格式 YYYY-MM-DD，取值示例：'2024-06-01'，不传则按默认日期范围返回\", \"tme_id\": \"TME 歌曲唯一标识，字符串类型，必填，取值示例：'123456789'\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L144"
+   }
+  },
+  {
+   "id": 473,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-detail",
+   "description": "想查看某首歌曲在 TME 雷达（腾讯音乐）里的详细表现时用这个能力：输入歌曲的 TME ID 和统计时间维度，就能拿到该单曲的热度明细与走势，用来做单曲传播效果分析、不同周期对比和宣发复盘。适合分析师问\"这首歌最近在 TME 雷达上表现怎么样\"\"某单曲播放和分享趋势如何\"这类问题。",
+   "param_desc": "{\"tme_id\": \"歌曲在 TME（腾讯音乐）平台的唯一标识 ID，字符串类型，取值示例：1234567890\", \"time_dimension\": \"统计时间维度，字符串类型，用于指定统计周期，取值示例：day（按日）\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L66"
+   }
+  },
+  {
+   "id": 485,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_heat_stats",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-heat-stats",
+   "description": "查询 TME 雷达中某首歌曲的热度统计表现，回答“这首歌最近在 TME 的热度怎么样”“某天的热度指数是多少”“单曲热度趋势是否下滑”等问题。输入歌曲的 TME ID 即可拿到热度指标、榜单排名等，并可按日期定位单日快照。适合做单曲热度监控、上线后表现追踪、竞品歌曲对比与复盘分析。",
+   "param_desc": "{\"date\": \"热度统计的查询日期（string，格式 YYYY-MM-DD，不传则默认返回最新日期），示例：'2024-06-01'\", \"tme_id\": \"TME 平台歌曲的唯一标识 ID（string，必填），示例：'1234567890'\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L151"
+   }
+  },
+  {
+   "id": 487,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_platform_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-platform-trend",
+   "description": "当你想看某首歌曲在 TME 系音乐平台（QQ音乐、酷狗、酷我）的热度与播放量趋势怎么走时，用这个接口按 tme_id 拉取 TME 雷达的歌曲平台趋势，可指定起始 date 和时间粒度 time_interval（如近7天、近30天），帮分析师快速对比歌曲在各平台的热度走势、判断打歌投放与宣推节奏是否见效。",
+   "param_desc": "{\"date\": \"查询起始日期（统计截止/起始日），字符串类型，格式 yyyy-MM-dd，取值示例：'2024-06-01'；不传时按接口默认时间范围返回\", \"tme_id\": \"TME 歌曲唯一标识 ID，字符串类型，取值示例：'123456789'；必填，用于指定要分析的目标歌曲\", \"time_interval\": \"趋势统计的时间跨度，整数类型，单位为天，取值示例：7、30、90，表示近 7/30/90 天；不传时使用默认区间\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L165"
+   }
+  },
+  {
+   "id": 489,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_play_source",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-play-source",
+   "description": "我想查看某首歌曲在 TME 雷达中的播放来源分布时，可以用这个接口，按 TME 歌曲 ID 和统计时间区间获取各播放来源、渠道的播放量或占比，帮助分析歌曲流量入口、评估推广渠道效果和听众收听来源。",
+   "param_desc": "{\"tme_id\": \"TME 歌曲/作品唯一标识，字符串类型，必填，示例：123456789\", \"time_interval\": \"统计时间区间，整数类型，通常以天为单位，示例：7、30、90\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L181"
+   }
+  },
+  {
+   "id": 491,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_profile_age",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-profile-age",
+   "description": "查询 TME 雷达中某首歌曲的听众年龄画像，输入歌曲 tme_id 即可看到各年龄段（如 00 后、95 后、90 后、80 后）听众的占比分布，支持指定统计日期和统计时间区间（近 7 天、近 30 天等）。适合分析歌曲受众是否年轻化、判断投放人群是否匹配、对比多首歌曲的年龄结构差异，为宣推选品和内容运营提供依据。",
+   "param_desc": "{\"date\": \"统计截止日期，字符串，格式 YYYY-MM-DD，示例：'2024-06-01'，不传则默认取最新可用日期\", \"tme_id\": \"TME 歌曲唯一标识，字符串，必填，示例：'1234567890'（可从 TME 后台或歌曲链接中获取）\", \"time_interval\": \"统计时间区间，整数，单位为天，示例：7 表示近 7 天、30 表示近 30 天，不传则使用默认区间\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L196"
+   }
+  },
+  {
+   "id": 495,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_profile_city",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-profile-city",
+   "description": "想知道某首 TME 歌曲的听众都集中在哪些城市、各城市人群占比和画像特征如何，可以用这个能力拉取歌曲用户画像的城市分布，支持指定统计日期与时间窗口，帮你看清地域渗透率、判断巡演落地城市、对比不同城市听歌偏好，辅助宣推投放与商务决策。",
+   "param_desc": "{\"date\": \"统计日期，字符串，格式 YYYY-MM-DD，取值示例：'2024-06-01'，不传则默认最近可用日期\", \"tme_id\": \"TME 歌曲唯一标识，字符串，必填，取值示例：'123456789'\", \"time_interval\": \"统计时间窗口，整数，单位：天，取值示例：7 表示近 7 天、30 表示近 30 天\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L228"
+   }
+  },
+  {
+   "id": 492,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_profile_education",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-profile-education",
+   "description": "想看某首 TME 歌曲的听众学历分布时用它：比如评估校园渠道推广效果、比较本科/硕士/高中及以下人群占比、对比两首歌受众画像差异，快速拿到该歌曲在 TME 雷达下的学历维度用户画像，为宣发投放和人群策略提供依据。",
+   "param_desc": "{\"date\": \"统计日期，字符串，格式 YYYY-MM-DD，示例：\\\"2024-06-01\\\"，不传默认取最新日期\", \"tme_id\": \"TME 歌曲唯一标识，字符串，必填，示例：\\\"123456789\\\"\", \"time_interval\": \"统计时间跨度，整数，单位为天，示例：7 表示近 7 天、30 表示近 30 天\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L204"
+   }
+  },
+  {
+   "id": 490,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_profile_gender",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-profile-gender",
+   "description": "做歌曲受众分析时，想知道某首 TME 歌曲的听众是男多还是女多、性别结构如何，就用这个接口：传入歌曲 tme_id，可指定具体日期或最近一段时间区间，返回该歌曲的性别画像分布与占比，帮助判断受众性别结构、评估不同歌曲人群差异、支撑投放与推广策略制定。",
+   "param_desc": "{\"date\": \"查询日期，字符串，格式 YYYY-MM-DD，取值示例：\\\"2024-06-01\\\"\", \"tme_id\": \"TME 歌曲唯一标识，字符串，必填，取值示例：\\\"1357829\\\"\", \"time_interval\": \"统计时间区间长度，整数，单位天，取值示例：7、30\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L188"
+   }
+  },
+  {
+   "id": 493,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_profile_occupation",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-profile-occupation",
+   "description": "分析某首歌曲在 TME 雷达中的听众职业画像分布，快速查看学生、白领、自由职业等职业人群占比，判断这首歌的核心受众构成，为艺人定位、歌曲宣发投放和内容运营策略提供依据，支持按指定日期与时间区间查看职业画像变化趋势。",
+   "param_desc": "{\"date\": \"统计截止或指定查询日期，字符串，格式 YYYY-MM-DD，示例：2024-06-01\", \"tme_id\": \"TME 歌曲唯一标识 ID，字符串，必填，取值示例：1234567890\", \"time_interval\": \"统计时间区间天数，整数，单位：天，示例：7、30、90\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L212"
+   }
+  },
+  {
+   "id": 494,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_profile_region",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-profile-region",
+   "description": "当你想知道某首歌曲在 TME（QQ 音乐、酷狗、酷我）上的听众都集中在哪些省份和城市时，用这个接口拉取 TME 雷达的歌曲用户画像地区分布。可按日期和时间区间查看各地区的听众占比与排名，帮助判断歌曲的地域传播重心，指导区域宣发投放、线下巡演城市选择和地域化内容运营。",
+   "param_desc": "{\"date\": \"统计日期，字符串，格式 YYYY-MM-DD，示例：2024-06-01，不传默认取最新日期\", \"tme_id\": \"TME 歌曲唯一标识，必填，字符串，示例：1029384756\", \"time_interval\": \"统计时间区间，整数，单位：天，用于指定画像统计的时长跨度，示例：7、30\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L220"
+   }
+  },
+  {
+   "id": 480,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_longtail_meta",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-longtail-meta",
+   "description": "查询 TME 雷达中某首歌曲推广长尾阶段的元数据，用于分析歌曲在推广长尾期的流量与转化表现，帮助回答“这首歌长尾推广效果怎么样”“TME 雷达里某歌的长尾数据如何”“长尾期还值不值得继续投”等问题，适合抖音/TME 宣推投放复盘与歌曲推广节奏诊断。",
+   "param_desc": "{\"date\": \"查询日期，字符串类型，格式通常为 YYYY-MM-DD，取值示例：2024-06-01\", \"tme_id\": \"TME 歌曲唯一标识 ID，字符串类型，取值示例：1234567890\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L123"
+   }
+  },
+  {
+   "id": 481,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_longtail_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-longtail-trend",
+   "description": "想评估一首歌在 TME（QQ音乐/酷狗/酷我）投放推广后还有没有后劲？这个工具能拉取指定歌曲的推广长尾趋势曲线，观察推广结束后播放量、热度是否延续，帮你判断投放是\"一波流\"还是能沉淀长期自然流量，适合做新歌推广复盘、渠道效果对比和后续资源追加决策。",
+   "param_desc": "{\"date\": \"观测截止日期，字符串，格式 YYYY-MM-DD，示例：\\\"2024-06-01\\\"\", \"tme_id\": \"TME 歌曲唯一标识 ID，字符串，取值为歌曲在 TME 侧的数字 ID，示例：\\\"100123456\\\"\", \"time_interval\": \"长尾观测时间窗口长度，整数，单位为天，示例：7、14、30\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L130"
+   }
+  },
+  {
+   "id": 474,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_music_meta",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-music-meta",
+   "description": "当你想弄清 TME 雷达里某首正在推广的歌曲到底是什么来头时用它：传入歌曲的 tme_id，就能拿到歌名、歌手、专辑、封面、发行时间、版权归属等音乐元数据，方便做榜单核对、曲库匹配和推广效果归因。适用于腾讯音乐雷达（QQ音乐/酷狗/酷我）歌曲推广场景下的曲目信息补全、别名对齐与对账分析。",
+   "param_desc": "{\"date\": \"查询日期，字符串，格式 YYYY-MM-DD，示例：'2024-06-01'，不传则取最新日期\", \"cycle\": \"统计周期，字符串，示例：'day'、'week'、'month'，用于指定元数据所属周期\", \"tme_id\": \"TME 歌曲唯一标识，字符串，必填，示例：'123456789'\", \"platform\": \"音乐平台标识，字符串，示例：'qqmusic'、'kugou'、'kuwo'，不传则返回全平台\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L73"
+   }
+  },
+  {
+   "id": 476,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_music_overview",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-music-overview",
+   "description": "想看某首歌在 TME 雷达歌曲推广里的整体音乐表现，比如它在 QQ 音乐、酷狗、酷我上的播放、收藏、评论等推广效果和近期走势怎么样，可以用这个接口查歌曲推广音乐总览。传入歌曲的 tme_id，再按 date 指定日期、按 platform 选择平台，就能拿到该曲的推广总览指标，适合做单曲推广复盘、投放效果追踪和跨平台对比。",
+   "param_desc": "{\"date\": \"数据统计日期，字符串，格式 YYYY-MM-DD，取值示例：'2024-06-01'\", \"tme_id\": \"TME 歌曲唯一标识 ID，字符串，必填，取值示例：'123456789'\", \"platform\": \"音乐平台筛选，字符串，取值示例：'qq'、'kugou'、'kuwo'\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L92"
+   }
+  },
+  {
+   "id": 475,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_music_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-music-trend",
+   "description": "想跟踪某首歌曲在 TME 雷达（QQ音乐/酷狗/酷我等平台）推广期间的音乐趋势、看播放热度随时间和推广节奏怎么变化，可以直接用这个接口：传入歌曲 tme_id，按平台、统计周期、日期与时间区间拉取推广音乐趋势曲线，帮分析判断推广投放是否起效、热度峰值出现在哪一天，为后续宣发节奏和预算分配提供依据。",
+   "param_desc": "{\"date\": \"查询日期或趋势统计截止日，字符串，格式 YYYY-MM-DD，取值示例：'2024-06-01'\", \"cycle\": \"趋势统计周期粒度，字符串，取值示例：'day'、'week'、'month'\", \"tme_id\": \"歌曲在 TME 体系的唯一标识 ID，字符串，必填，取值示例：'123456789'\", \"platform\": \"音乐平台维度，字符串，取值示例：'qq'、'kugou'、'kuwo'\", \"time_interval\": \"趋势回溯的时间区间跨度，整数，单位天，取值示例：7（近 7 天）、30（近 30 天）\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L82"
+   }
+  },
+  {
+   "id": 479,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_video_top_video_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-video-top-video-trend",
+   "description": "想知道某条歌曲推广视频在 TME 雷达里的热度走势时用这个接口：输入视频 ID，可按日期和时间间隔拉取该视频的播放量、点赞、评论等趋势曲线，用来判断推广素材的爆发期、衰减速度和投放效果，辅助选歌、换素材和二次加热决策。",
+   "param_desc": "{\"date\": \"查询日期，字符串，格式 YYYY-MM-DD，示例：2024-06-01\", \"video_id\": \"推广视频唯一标识，字符串，必填，示例：vid_1234567890\", \"time_interval\": \"时间间隔粒度，整数，单位天，示例：7\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L115"
+   }
+  },
+  {
+   "id": 478,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_video_top_videos",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-video-top-videos",
+   "description": "当你想知道某首歌在 TME 雷达里被哪些推广视频带火、哪条投放素材播放和互动最猛时，用这个接口按歌曲 TME ID 拉取该歌曲的推广热门视频榜，支持指定日期看当天或历史表现，帮助判断短视频投放效果、筛选高转化素材、复盘歌曲宣发节奏。",
+   "param_desc": "{\"date\": \"统计日期，字符串，格式 YYYY-MM-DD，取值示例：'2024-06-01'，不传则默认最新日期\", \"tme_id\": \"歌曲在 TME 平台的唯一标识 ID，字符串，必填，取值示例：'123456789'\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L108"
+   }
+  },
+  {
+   "id": 477,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_promotion_video_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-promotion-video-trend",
+   "description": "想追踪某首歌在 TME 雷达里的推广视频热度走势？这个接口按 TME 歌曲 ID 返回歌曲推广视频的趋势数据，支持指定基准日期与时间区间（如近 7 天、近 30 天），帮你观察推广视频的播放与互动指标随时间的变化，判断歌曲宣发节奏和推广效果是否在持续发酵，适合做歌曲推广监控、投放复盘和爆款预判。",
+   "param_desc": "{\"date\": \"查询基准日期，字符串，格式 YYYY-MM-DD，取值示例：'2024-06-01'，不传则默认取最新可用日期\", \"tme_id\": \"TME 歌曲唯一标识 ID，字符串，必填，取值示例：'1234567890'\", \"time_interval\": \"统计时间区间跨度，整数，单位天，取值示例：7（近 7 天）、30（近 30 天）\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L100"
+   }
+  },
+  {
+   "id": 488,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_rank_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-rank-trend",
+   "description": "查询 TME 雷达（腾讯音乐）指定歌曲的排名趋势，输入歌曲 tme_id 即可查看它在榜单位置随时间的变化曲线，可指定日期与统计时间间隔，帮助分析师判断歌曲排名是上升还是下滑、走势是否稳定，常用于歌曲宣发效果复盘、打榜节点监控与竞品歌曲表现对比。",
+   "param_desc": "{\"date\": \"查询的截止日期，字符串类型，格式 YYYY-MM-DD，示例：'2024-06-01'，不传时默认取最新日期\", \"tme_id\": \"歌曲在 TME 雷达中的唯一标识 ID，字符串类型，必填，示例：'123456789'\", \"time_interval\": \"排名趋势的统计时间间隔（粒度），整数类型，单位天，示例：7 表示近 7 天、30 表示近 30 天\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L173"
+   }
+  },
+  {
+   "id": 486,
+   "tool_name": "tdc_get_center_data_backend_artist_tme_radar_song_trend_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/tme-radar/song-trend-data",
+   "description": "当分析师想了解某首歌曲在 TME 雷达中的热度走势时，可调用此工具获取歌曲趋势数据。输入 TME 歌曲 ID，可按日期查看播放、热度或排名变化，用于判断歌曲传播周期、对比不同日期表现，并辅助选歌、宣发和版权价值评估。",
+   "param_desc": "{\"date\": \"查询日期，字符串类型，格式 YYYY-MM-DD，可选，示例：2024-06-01\", \"tme_id\": \"TME 歌曲唯一标识，字符串类型，必填，示例：123456789\"}",
+   "match": {
+    "file": "ArtistTmeRadarController.java",
+    "loc": "backend\\ArtistTmeRadarController.java#L158"
+   }
+  },
+  {
+   "id": 547,
+   "tool_name": "tdc_get_center_data_backend_artist_netease_advisor_artist_add_check",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/netease/advisor-artist/add-check",
+   "description": "在添加网易指数（网易云音乐）艺人前做收录校验，判断该艺人是否已入库、主页链接是否有效，帮助数据分析师避免重复添加、链接错误导致的指数数据缺失或偏差，是艺人监控与榜单分析前的必备检查步骤。",
+   "param_desc": "{\"artist_url\": \"网易云音乐艺人主页链接，字符串（URL），取值示例：https://music.163.com/artist?id=123456\"}",
+   "match": {
+    "file": "NeteaseAdvisorArtistController.java",
+    "loc": "backend\\NeteaseAdvisorArtistController.java#L58"
+   }
+  },
+  {
+   "id": 549,
+   "tool_name": "tdc_get_center_data_backend_artist_netease_advisor_artist_detail__artist_id__artist_info",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/artist-info",
+   "description": "想看某位艺人在网易云音乐的网易指数档案时用这个接口，能拿到艺人名称、头像、粉丝量、指数等基础信息，方便做艺人画像、竞品艺人对标和投放选号核对。当你说\"查一下这个歌手的网易云指数资料\"或只知道 artist_id 想确认对应艺人是谁时调用。",
+   "param_desc": "{\"artist_id\": \"网易指数中艺人的唯一标识ID，字符串类型，路径参数，示例：1234567\"}",
+   "match": {
+    "file": "NeteaseAdvisorArtistController.java",
+    "loc": "backend\\NeteaseAdvisorArtistController.java#L85"
+   }
+  },
+  {
+   "id": 550,
+   "tool_name": "tdc_get_center_data_backend_artist_netease_advisor_artist_detail__artist_id__tracks",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/tracks",
+   "description": "想按艺人盘点网易云音乐指数里的曲目清单时用它：传入网易云艺人 ID，即可拉取该艺人在网易指数体系下的曲目列表，支持按专辑名筛选和分页翻页，适合做艺人作品全量梳理、专辑曲目核对、单曲表现横向对比等分析。",
+   "param_desc": "{\"page\": \"页码，整数，从 1 开始计数，示例：1\", \"limit\": \"每页返回的曲目条数，整数，示例：20\", \"artist_id\": \"网易云音乐艺人 ID，字符串，路径参数，必填，示例：5234\", \"album_name\": \"专辑名称，字符串，用于只返回该专辑下的曲目，示例：范特西\"}",
+   "match": {
+    "file": "NeteaseAdvisorArtistController.java",
+    "loc": "backend\\NeteaseAdvisorArtistController.java#L96"
+   }
+  },
+  {
+   "id": 546,
+   "tool_name": "tdc_get_center_data_backend_artist_netease_advisor_artist_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/netease/advisor-artist/list",
+   "description": "想查网易云音乐（网易指数）的艺人列表时用这个接口：按艺人名称关键词或网易云艺人 ID 检索，支持分页拉取，返回该平台收录的艺人清单，用于做艺人指数排名、榜单对比、目标歌手监控与竞品艺人库搭建。分析师常问的“网易指数里有哪些艺人”“某歌手在网易云音乐的指数表现”“按名字搜艺人的网易指数数据”都能通过它定位到具体艺人及其 ID，便于后续拉取明细指标。",
+   "param_desc": "{\"page\": \"分页页码，整数，从1开始，如1\", \"limit\": \"单页返回条数，整数，如20\", \"keyword\": \"艺人名称搜索关键词，字符串，支持模糊匹配，如\\\"周杰伦\\\"\", \"artist_id\": \"网易云音乐艺人唯一标识，字符串，如\\\"6452\\\"\"}",
+   "match": {
+    "file": "NeteaseAdvisorArtistController.java",
+    "loc": "backend\\NeteaseAdvisorArtistController.java#L42"
+   }
+  },
+  {
+   "id": 551,
+   "tool_name": "tdc_get_center_data_backend_artist_netease_advisor_artist_track_trend__song_id_",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist/netease/advisor-artist/track-trend/{song_id}",
+   "description": "查询网易云音乐（网易指数）指定歌曲的趋势表现，帮助数据分析师追踪单曲热度走势、指数变化与传播周期，辅助评估宣发效果和歌曲生命周期。适合问“网易指数某首歌最近趋势怎么样”“单曲热度是涨还是跌”“歌曲趋势怎么看”等场景。",
+   "param_desc": "{\"song_id\": \"网易云音乐歌曲唯一标识 ID，字符串类型，必填，作为路径参数传入，示例：186016\"}",
+   "match": {
+    "file": "NeteaseAdvisorArtistController.java",
+    "loc": "backend\\NeteaseAdvisorArtistController.java#L111"
+   }
+  },
+  {
+   "id": 548,
+   "tool_name": "tdc_post_center_data_backend_artist_netease_advisor_artist_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist/netease/advisor-artist/add",
+   "description": "当你想把某位新签艺人或候选艺人长期盯住网易云音乐热度时，用这个接口把 TA 加入网易云音乐指数监测名单，解决艺人热度缺少数据源、无法持续观察的问题；加入后即可追踪网易云热度曲线、作品传播表现与舆情热度，适合新签艺人热度走势复盘、候选艺人长期观察、竞品艺人对标以及选人评估等场景。",
+   "param_desc": "{}",
+   "match": {
+    "file": "NeteaseAdvisorArtistController.java",
+    "loc": "backend\\NeteaseAdvisorArtistController.java#L71"
+   }
+  }
+ ]
+}

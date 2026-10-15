@@ -1,0 +1,35 @@
+[
+  {
+    "id": 760,
+    "path": "/center-data/backend/track-data-daily-audit/get-all-max-use-date",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无任何参数，维持空对象"
+  },
+  {
+    "id": 759,
+    "path": "/center-data/backend/track-data-daily-audit/get-final-max-use-date",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无任何参数，维持空对象"
+  },
+  {
+    "id": 757,
+    "path": "/center-data/backend/track-data-daily-audit/query-track-data-audit",
+    "param_desc": {
+      "use_date": "要查询的使用日期，必填，格式 yyyy-MM-dd，如 2024-06-01；返回该日各数据源的曲目数、与前一日对比及审核状态；最新可查日期可通过 get-all-max-use-date 接口获取"
+    },
+    "changed": true,
+    "notes": "补充业务含义与最新可查日期的取值参考（get-all-max-use-date）"
+  },
+  {
+    "id": 758,
+    "path": "/center-data/backend/track-data-daily-audit/audit",
+    "param_desc": {
+      "use_date": "审核对应的使用日期，必填，格式 yyyy-MM-dd，如 2024-06-01；仅当该日期晚于精准表最大使用日期（可用 get-final-max-use-date 查询）时才会写入审核记录，否则请求被静默忽略",
+      "audit_type": "审核类型，必填，正整数，可选值 1（审核通过，APPROVE）、2（撤回审核，WITHDRAW）；与该日期当前审核类型重复提交时幂等不产生新记录"
+    },
+    "changed": true,
+    "notes": "键名由 useDate/auditType 修正为 use_date/audit_type（全局 Jackson snake_case 反序列化，原 camelCase 键会因必填校验失败），补全 audit_type 枚举 1/2 与生效条件"
+  }
+]

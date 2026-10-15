@@ -1,0 +1,99 @@
+[
+  {
+    "id": 982,
+    "path": "/center-data/backend/promote-tracks/charts",
+    "param_desc": {
+      "track_id": "监控歌曲 ID，正整数，取自 list 接口返回的 id 字段，必填",
+      "start_date": "统计起始日期，格式 yyyy-MM-dd（如 2024-06-01），必填；不得晚于 end_date 且起止间隔不超过 366 天",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd（如 2024-06-30），必填；返回该曲目在 QQ音乐/网易云音乐/酷我/酷狗 平台各榜单的逐日排名明细"
+    },
+    "changed": true,
+    "notes": "补 track_id 取值来源（list 返回的 id）、日期区间限制（起止间隔不超过 366 天）与榜单平台范围"
+  },
+  {
+    "id": 987,
+    "path": "/center-data/backend/promote-tracks/charts/export",
+    "param_desc": {
+      "track_id": "监控歌曲 ID，正整数，取自 list 接口返回的 id 字段，必填",
+      "start_date": "导出起始日期，格式 yyyy-MM-dd（如 2024-05-01），必填；不得晚于 end_date 且起止间隔不超过 366 天",
+      "end_date": "导出结束日期，格式 yyyy-MM-dd（如 2024-05-31），必填；导出结果为 xlsx 榜单文件（平台/榜单/逐日排名）"
+    },
+    "changed": true,
+    "notes": "补 track_id 取值来源、日期区间限制与导出文件结构说明"
+  },
+  {
+    "id": 981,
+    "path": "/center-data/backend/promote-tracks/data",
+    "param_desc": {
+      "track_id": "监控歌曲 ID，正整数，取自 list 接口返回的 id 字段，必填",
+      "platform_track_id": "歌曲监控关系 ID，正整数，取自 detail 接口返回的 platforms[].id（即 save/status 接口里 original_ids、retained_ids、ids 中的关系 ID），必填；不是平台第三方歌曲 ID，传不属于该歌曲的关系 ID 会报“歌曲关系不存在”",
+      "date": "监控日期，格式 yyyy-MM-dd（如 2024-06-01），必填；返回该曲目当日各平台指标点（音乐指数/在听人数/歌曲评论等）与打榜成绩"
+    },
+    "changed": true,
+    "notes": "关键修正：platform_track_id 实为歌曲监控关系 ID（detail 返回 platforms[].id），原描述“平台侧曲目 ID/对应 TME 抖音等平台曲目标识”会误导调用方查不到数据"
+  },
+  {
+    "id": 980,
+    "path": "/center-data/backend/promote-tracks/detail",
+    "param_desc": {
+      "track_id": "监控歌曲 ID，正整数，取自 list 接口返回的 id 字段，必填；返回歌曲基础信息与已绑定的各平台监控链接列表（platforms[].id 即监控关系 ID）"
+    },
+    "changed": true,
+    "notes": "补 ID 取值来源与返回结构提示（platforms[].id 供 data/save 等接口使用）"
+  },
+  {
+    "id": 979,
+    "path": "/center-data/backend/promote-tracks/list",
+    "param_desc": {
+      "keyword": "搜索关键词，支持按歌曲名/歌手名模糊匹配，最长 255 个字符（如 周杰伦），不传默认空（返回全部）",
+      "status": "监控状态（前端“状态”筛选）：1（正常，默认）、0（停用）、all（全部）；其他取值会报“歌曲状态无效”",
+      "page_num": "页码，整数 1~100000，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 20"
+    },
+    "changed": true,
+    "notes": "按统一分页模板补 page_num/page_size 默认值与上下限写法，status 补非法值报错说明"
+  },
+  {
+    "id": 983,
+    "path": "/center-data/backend/promote-tracks/parse",
+    "param_desc": {
+      "platform_id": "链接所属平台 ID，必填；仅支持 1（QQ音乐）、3（网易云音乐）、9（酷狗音乐），传其他平台会报“仅支持 QQ音乐、网易云音乐和酷狗”",
+      "input": "待解析的平台歌曲详情页完整链接，必填，最长 2048 字符；QQ音乐示例 https://y.qq.com/n/ryqq/songDetail/xxx、网易云音乐示例 https://music.163.com/song?id=xxx、酷狗示例 https://www.kugou.com/mixsong/xxx.html；链接与所选平台不匹配会报错"
+    },
+    "changed": true,
+    "notes": "关键修正：platform_id 仅支持 1/3/9（QQ音乐/网易云音乐/酷狗），原描述的 4=秀动 7=抖音 12=大麦 42=汽水 43=TME 等枚举传了会被拒绝；补各平台链接格式示例"
+  },
+  {
+    "id": 984,
+    "path": "/center-data/backend/promote-tracks/save",
+    "param_desc": {
+      "track_id": "监控歌曲 ID，正整数；更新已有歌曲的监控链接时必传（取自 list 接口返回的 id），不传则新增一首监控歌曲",
+      "original_ids": "该歌曲当前已有的全部平台关系 ID 列表（取自 detail 接口返回的 platforms[].id），必传，最多 100 个元素；更新时须与当前关系完全一致（作乐观锁校验，不一致报“歌曲关系已被其他人修改，请关闭后重新打开”）；新增歌曲时必须传空数组",
+      "retained_ids": "本次要保留的旧平台关系 ID 列表，必传，最多 100 个元素；必须是 original_ids 的子集，未保留的旧关系将被解绑下线；每个平台只能保留一个链接；新增歌曲时必须传空数组",
+      "links": "新增或替换的平台链接列表，必传，最多 30 个元素；每个元素为 {platform_id, input}：platform_id 仅支持 1（QQ音乐）、3（网易云音乐）、9（酷狗音乐），input 为对应平台的完整歌曲详情页链接（最长 2048 字符）；平台不可与保留的旧关系重复，至少保留/新增一个平台的链接",
+      "info_platform_id": "歌曲基础信息（歌名/歌手/专辑封面）的来源平台 ID：1（QQ音乐）、3（网易云音乐）、9（酷狗音乐）；可选：新增歌曲未传时默认取 links 第一个链接，更新歌曲时不传则保持原基础信息不变；传入时最终保留的平台链接中必须包含该平台，否则报“基础信息来源平台未填写链接”"
+    },
+    "changed": true,
+    "notes": "关键修正：links 元素字段为 platform_id+input（原示例 {\"url\":...} 不合法且抖音链接不支持）；track_id 改为“更新时必传、不传则新增”；补 original_ids 乐观锁语义、retained_ids 联动规则与 info_platform_id 生效条件"
+  },
+  {
+    "id": 985,
+    "path": "/center-data/backend/promote-tracks/status",
+    "param_desc": {
+      "track_id": "监控歌曲 ID，正整数，取自 list 接口返回的 id 字段，必填",
+      "status": "目标状态，整数，必填：1（开启/正常监控）、0（关闭/停用监控）；歌曲不存在会报“监控歌曲不存在”"
+    },
+    "changed": true,
+    "notes": "补 track_id 取值来源与状态语义对齐前端（1=正常/0=停用）"
+  },
+  {
+    "id": 986,
+    "path": "/center-data/backend/promote-tracks/sync-crawlers",
+    "param_desc": {
+      "track_id": "监控歌曲 ID，正整数，取自 list 接口返回的 id 字段，必填",
+      "ids": "需要同步采集任务的监控关系 ID 列表，必传且非空，最多 200 个正整数元素；ID 必须属于该歌曲（否则报“采集同步关系不属于当前歌曲”），取自 detail 接口返回的 platforms[].id"
+    },
+    "changed": true,
+    "notes": "补 ids 的归属校验说明与取值来源（detail 返回 platforms[].id）"
+  }
+]

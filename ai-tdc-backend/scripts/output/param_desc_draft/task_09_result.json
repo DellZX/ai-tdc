@@ -1,0 +1,11 @@
+[
+  {
+    "id": 12381,
+    "path": "/center-data/tdc/user/query-by-role-name",
+    "param_desc": {
+      "role_name": "TDC 系统角色名,字符串,必填;取值为系统内真实角色,如 admin、normal_user、dmh、showstart(库内已核实),传不存在的角色返回空列表"
+    },
+    "changed": true,
+    "notes": "原示例'运营/版权审核/数据分析师'为虚构角色名,改为库内真实角色;补必填与空结果行为说明"
+  }
+]

@@ -1,0 +1,25 @@
+[
+  {
+    "id": 12379,
+    "path": "/center-data/wechat/articles",
+    "param_desc": {
+      "page_num": "页码,整数,从 1 开始,默认 1",
+      "page_size": "每页条数,整数,默认 20",
+      "account_id": "微信公众号账号 ID,可选,只查该公众号的文章",
+      "keyword": "文章标题/正文检索关键词,字符串,可选,模糊匹配",
+      "start_ts": "发文时间范围起点,Unix 时间戳(毫秒),可选;与 end_ts 组成闭区间过滤 publish_time,单独传也可生效",
+      "end_ts": "发文时间范围终点,Unix 时间戳(毫秒),可选;与 start_ts 组成闭区间过滤 publish_time,单独传也可生效"
+    },
+    "changed": true,
+    "notes": "补上 Controller 存在但 param_desc 缺失的 account_id;start_ts/end_ts 原写'单位秒'有误,Service 用 new Timestamp(毫秒) 解析,改为毫秒;补分页默认值"
+  },
+  {
+    "id": 12380,
+    "path": "/center-data/wechat/articles/{article_id}",
+    "param_desc": {
+      "article_id": "微信公众号文章唯一 ID,字符串,必填;对应 URL 中的 {article_id} 占位,取值来自列表接口(articles)返回的文章 ID"
+    },
+    "changed": true,
+    "notes": "原描述基本完整,仅补充取值来源(列表接口返回的文章 ID);路径保留 {article_id} 占位符,AI 可正常传入,非伪参数"
+  }
+]

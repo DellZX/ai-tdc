@@ -1,0 +1,253 @@
+[
+  {
+    "id": 969,
+    "path": "/center-data/backend/track-tools/bifa-chart/list",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），不能晚于 end_date，前端默认昨天，示例：2024-06-01。",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填，与 start_date 构成闭区间（含起止两日），前端默认昨天，示例：2024-06-30。",
+      "type": "TME 云图榜单类型，可选值：hot（最热榜，默认）、trend（飙升榜）。",
+      "sort": "飙升榜排序指标，可选值：score（指数提升，默认）、ratio（指数变化率）；仅 type=trend 时生效，type=hot 时固定按日均指数降序，本参数被忽略。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~200，默认 40。"
+    },
+    "changed": true,
+    "notes": "修正 page_size 默认值（50→40），补全 type/sort 枚举含义与 sort 仅飙升榜生效的条件"
+  },
+  {
+    "id": 968,
+    "path": "/center-data/backend/track-tools/chart-mapping/export",
+    "param_desc": {
+      "start_date": "榜单统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），前端默认 8 天前，示例：2024-01-01。",
+      "end_date": "榜单统计结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，前端默认昨天，示例：2024-01-31。",
+      "track": "歌曲名筛选关键词，模糊匹配，最长 255 字符，与 artist 至少填一个，示例：晴天。",
+      "artist": "艺人名筛选关键词，模糊匹配，最长 255 字符，与 track 至少填一个，示例：周杰伦。",
+      "chart_type": "榜单类型，可选值：day（日榜/周榜，默认）、hour（实时榜）。"
+    },
+    "changed": true,
+    "notes": "修正 chart_type 错误示例（TME→day/hour 枚举），补充 track/artist 二选一必填校验；导出上限 10000 条"
+  },
+  {
+    "id": 967,
+    "path": "/center-data/backend/track-tools/chart-mapping/list",
+    "param_desc": {
+      "start_date": "榜单统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），前端默认 8 天前，示例：2024-01-01。",
+      "end_date": "榜单统计结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，前端默认昨天，示例：2024-01-31。",
+      "track": "歌曲名筛选关键词，模糊匹配，最长 255 字符，与 artist 至少填一个，示例：起风了。",
+      "artist": "艺人名筛选关键词，模糊匹配，最长 255 字符，与 track 至少填一个，示例：周杰伦。",
+      "chart_type": "榜单类型，可选值：day（日榜/周榜，默认）、hour（实时榜）。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~500，默认 100。"
+    },
+    "changed": true,
+    "notes": "修正 chart_type 错误示例（DMH→day/hour 枚举）与 page_size 默认值（50→100），补 track/artist 二选一必填"
+  },
+  {
+    "id": 966,
+    "path": "/center-data/backend/track-tools/company/export",
+    "param_desc": {
+      "start_date": "榜单统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），前端默认 8 天前，示例：2025-08-01。",
+      "end_date": "榜单统计结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，前端默认昨天，示例：2025-08-31。",
+      "platform_id": "音乐平台 ID，必填，正整数，取值以 company/options 接口返回为准，常用值：1=QQ音乐、3=网易云音乐、4=秀动、7=抖音、12=大麦、43=TME。",
+      "chart_id": "榜单 ID，默认 all（全部榜单）；具体取值来自 company/options 接口返回的该平台榜单列表（chart_id 字段），最长 100 字符。",
+      "keyword": "公司/厂牌名称关键词，对上榜歌曲的第三方公司名模糊匹配，最长 255 字符，默认空（不限），示例：太合音乐。",
+      "taihe_only": "是否只看太合相关公司，布尔值，默认 false；true 时仅返回公司名命中太合关联名单的公司。",
+      "company": "公司名称，默认空；传值时导出该公司（须与榜单记录中的公司名完全一致，取值来自 company/list 返回的 company 字段）的上榜歌曲明细，不传则导出公司维度汇总榜（最多 2000 家公司）。"
+    },
+    "changed": true,
+    "notes": "补全 company 参数两种导出模式语义、chart_id 动态取值来源与 taihe_only 默认值"
+  },
+  {
+    "id": 963,
+    "path": "/center-data/backend/track-tools/company/list",
+    "param_desc": {
+      "start_date": "榜单统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），前端默认 8 天前，示例：2024-06-01。",
+      "end_date": "榜单统计结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，前端默认昨天，示例：2024-06-30。",
+      "platform_id": "音乐平台 ID，必填，正整数，取值以 company/options 接口返回为准，常用值：1=QQ音乐、3=网易云音乐、4=秀动、7=抖音、12=大麦、43=TME。",
+      "chart_id": "榜单 ID，默认 all（全部榜单）；具体取值来自 company/options 接口返回的该平台榜单列表（chart_id 字段），最长 100 字符。",
+      "keyword": "公司/厂牌名称关键词，对上榜歌曲的第三方公司名模糊匹配，最长 255 字符，默认空（不限），示例：太合音乐。",
+      "taihe_only": "是否只看太合相关公司，布尔值，默认 false；true 时仅返回公司名命中太合关联名单的公司。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~500，默认 20。"
+    },
+    "changed": true,
+    "notes": "修正 page_size 默认值（50→20），补 chart_id 动态取值来源与 taihe_only 枚举语义"
+  },
+  {
+    "id": 965,
+    "path": "/center-data/backend/track-tools/company/options",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），示例：2024-06-01。",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填；返回该日期区间内实际有榜单数据的平台与榜单组合（platform_id/platform_name/chart_id/chart_name），作为 company/list、company/tracks、company/export 的 platform_id 与 chart_id 取值来源，示例：2024-06-30。"
+    },
+    "changed": true,
+    "notes": "补充返回值用途说明（作为 platform_id/chart_id 字典来源）"
+  },
+  {
+    "id": 964,
+    "path": "/center-data/backend/track-tools/company/tracks",
+    "param_desc": {
+      "start_date": "榜单统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），示例：2024-06-01。",
+      "end_date": "榜单统计结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，示例：2024-06-30。",
+      "platform_id": "音乐平台 ID，必填，正整数，取值以 company/options 接口返回为准，常用值：1=QQ音乐、3=网易云音乐、4=秀动、7=抖音、12=大麦、43=TME。",
+      "chart_id": "榜单 ID，默认 all（全部榜单）；具体取值来自 company/options 接口返回的该平台榜单列表（chart_id 字段），最长 100 字符。",
+      "company": "公司/厂牌名称，必填，须与榜单记录中的公司名完全一致，取值来自 company/list 返回的 company 字段；特殊值「未提供公司」可查询无公司信息的上榜记录，最长 255 字符。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~500，默认 20。"
+    },
+    "changed": true,
+    "notes": "修正 page_size 默认值（50→20），补 company 取值来源与「未提供公司」特殊值"
+  },
+  {
+    "id": 975,
+    "path": "/center-data/backend/track-tools/platform-charts/export",
+    "param_desc": {
+      "start_date": "榜单统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），日榜前端默认 15 天前、实时榜默认 3 天前，示例：2024-06-01。",
+      "end_date": "榜单统计结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，日榜前端默认昨天、实时榜默认今天，示例：2024-06-30。",
+      "chart_type": "榜单类型，可选值：day（日榜/周榜，默认）、hour（实时榜）。",
+      "platform_id": "音乐平台 ID，默认 0（全部平台）；具体取值以 platform-charts/platforms 接口返回为准，常用值：1=QQ音乐、3=网易云音乐、7=抖音、8=酷我、9=酷狗、43=TME。",
+      "chart": "榜单范围，可选值：all（全部榜单，默认）、key_chart（只看重点榜单）；仅 chart_type=day 时生效，hour 实时榜下只支持 all。",
+      "taihe_only": "是否仅保留太合曲库内已发行歌曲，布尔值，默认 false；仅 chart_type=day 时生效，实时榜下不支持。"
+    },
+    "changed": true,
+    "notes": "修正 chart 语义（榜单名称→all/key_chart 枚举、非必填），补 chart_type 枚举与 hour 模式限制；导出上限 10000 首"
+  },
+  {
+    "id": 972,
+    "path": "/center-data/backend/track-tools/platform-charts/list",
+    "param_desc": {
+      "start_date": "榜单统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），日榜前端默认 15 天前、实时榜默认 3 天前，示例：2024-06-01。",
+      "end_date": "榜单统计结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，日榜前端默认昨天、实时榜默认今天，示例：2024-06-30。",
+      "chart_type": "榜单类型，可选值：day（日榜/周榜，默认）、hour（实时榜）。",
+      "platform_id": "音乐平台 ID，默认 0（全部平台）；具体取值以 platform-charts/platforms 接口返回为准，常用值：1=QQ音乐、3=网易云音乐、7=抖音、8=酷我、9=酷狗、43=TME。",
+      "chart": "榜单范围，可选值：all（全部榜单，默认）、key_chart（只看重点榜单）；仅 chart_type=day 时生效，hour 实时榜下只支持 all。",
+      "taihe_only": "是否仅保留太合曲库内已发行歌曲，布尔值，默认 false；仅 chart_type=day 时生效，实时榜下不支持。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~500，默认 40。"
+    },
+    "changed": true,
+    "notes": "修正 chart 语义（示例「热歌榜」→all/key_chart 枚举）与 page_size 默认值（50→40），补 hour 模式限制"
+  },
+  {
+    "id": 973,
+    "path": "/center-data/backend/track-tools/platform-charts/platforms",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），示例：2024-01-01。",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，必填；返回该区间内实际有榜单数据的平台列表（platform_id/platform_name），作为 platform-charts/list、export、trend 的 platform_id 取值来源，示例：2024-01-31。",
+      "chart_type": "榜单类型，可选值：day（日榜/周榜，默认）、hour（实时榜）；两类榜单可用的平台集合不同。"
+    },
+    "changed": true,
+    "notes": "补 chart_type 枚举（day/hour）与返回值用途说明"
+  },
+  {
+    "id": 974,
+    "path": "/center-data/backend/track-tools/platform-charts/trend",
+    "param_desc": {
+      "start_date": "查询开始日期，格式 yyyy-MM-dd，必填，与 end_date 构成闭区间（含起止两日），示例：2024-06-01。",
+      "end_date": "查询结束日期，格式 yyyy-MM-dd，必填，闭区间含当日，示例：2024-06-30。",
+      "chart_type": "榜单类型，可选值：day（日榜/周榜，默认）、hour（实时榜）。",
+      "platform_id": "音乐平台 ID，必填，正整数（不支持 0=全部），取值以 platform-charts/platforms 接口返回为准，常用值：1=QQ音乐、3=网易云音乐、7=抖音、8=酷我、9=酷狗、43=TME。",
+      "chart": "榜单范围，可选值：all（全部榜单，默认）、key_chart（只看重点榜单）；仅 chart_type=day 时生效。",
+      "track_id": "曲目在平台侧的第三方歌曲 ID，必填，最长 100 字符，取值来自 platform-charts/list 返回的 track_id 字段。"
+    },
+    "changed": true,
+    "notes": "修正 chart 语义与 track_id 取值来源，补 chart_type 枚举与 platform_id 必填说明"
+  },
+  {
+    "id": 971,
+    "path": "/center-data/backend/track-tools/playlist/artists",
+    "param_desc": {
+      "language": "QQ 音乐歌单语种标签，可选值：国语、英语、韩语、粤语、日语、小语种、闽南语、法语、拉丁语，默认空（不限）。",
+      "genre": "QQ 音乐歌单流派标签，可选值：流行、轻音乐、摇滚、民谣、R&B、嘻哈、电子、古典、乡村、蓝调、爵士、新世纪、拉丁、后摇、中国传统、世界音乐，默认空（不限）。",
+      "theme": "QQ 音乐歌单主题标签，可选值：ACG、经典、网络歌曲、影视、KTV热歌、儿歌、中国风、古风、情歌、城市、现场音乐、背景音乐、佛教音乐、UP主、乐器、MC喊麦、DJ，默认空（不限）。",
+      "mood": "QQ 音乐歌单心情标签，可选值：伤感、安静、快乐、治愈、励志、甜蜜、寂寞、宣泄、思念，默认空（不限）。",
+      "place": "QQ 音乐歌单场景标签，可选值：睡前、夜店、学习、运动、开车、约会、工作、旅行、派对、婚礼、咖啡馆、跳舞、校园，默认空（不限）。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~100，默认 20。"
+    },
+    "changed": true,
+    "notes": "补全 5 个标签参数的完整可选值（前端歌单分类常量）；多标签同时筛选时要求歌单全部命中"
+  },
+  {
+    "id": 970,
+    "path": "/center-data/backend/track-tools/playlist/tracks",
+    "param_desc": {
+      "language": "QQ 音乐歌单语种标签，可选值：国语、英语、韩语、粤语、日语、小语种、闽南语、法语、拉丁语，默认空（不限）。",
+      "genre": "QQ 音乐歌单流派标签，可选值：流行、轻音乐、摇滚、民谣、R&B、嘻哈、电子、古典、乡村、蓝调、爵士、新世纪、拉丁、后摇、中国传统、世界音乐，默认空（不限）。",
+      "theme": "QQ 音乐歌单主题标签，可选值：ACG、经典、网络歌曲、影视、KTV热歌、儿歌、中国风、古风、情歌、城市、现场音乐、背景音乐、佛教音乐、UP主、乐器、MC喊麦、DJ，默认空（不限）。",
+      "mood": "QQ 音乐歌单心情标签，可选值：伤感、安静、快乐、治愈、励志、甜蜜、寂寞、宣泄、思念，默认空（不限）。",
+      "place": "QQ 音乐歌单场景标签，可选值：睡前、夜店、学习、运动、开车、约会、工作、旅行、派对、婚礼、咖啡馆、跳舞、校园，默认空（不限）。",
+      "artist": "歌手名筛选，最长 255 字符，默认空（不限），示例：周杰伦。",
+      "sort": "排序方式，可选值：tag_count_desc（命中标签的歌单计数降序，默认）、public_desc（发行时间降序，最新发行在前）。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~100，默认 20。"
+    },
+    "changed": true,
+    "notes": "补全 5 个标签参数的完整可选值与 sort 枚举业务含义；多标签同时筛选时要求歌单全部命中"
+  },
+  {
+    "id": 961,
+    "path": "/center-data/backend/track-tools/tme-trend",
+    "param_desc": {
+      "year": "查询年份，必填，整数，有效范围 2023 至当前年份，前端默认当前年份，示例：2024。",
+      "metric": "趋势指标，可选值：play_rate（播放占比，默认）、search_play_rate（搜播占比）、pay_play_rate（付费播放占比）、song_cnt（歌曲数量）；返回该年与上年同期按月/季/半年/年度的日均对比。"
+    },
+    "changed": true,
+    "notes": "修正 metric 错误示例（play_cnt）并补全 4 个合法指标枚举及含义"
+  },
+  {
+    "id": 962,
+    "path": "/center-data/backend/track-tools/wy-trend",
+    "param_desc": {
+      "year": "查询年份，必填，整数，有效范围 2023 至当前年份，前端默认当前年份，示例：2024。",
+      "metric": "趋势指标，可选值：total_play（播放总量，默认）、song_cnt（歌曲数量）；返回该年与上年同期按月/季/半年/年度的日均对比。"
+    },
+    "changed": true,
+    "notes": "修正 metric 错误示例（play_count）并补全 2 个合法指标枚举及含义"
+  },
+  {
+    "id": 977,
+    "path": "/center-data/backend/track-tools/tme-catalog/export",
+    "param_desc": {
+      "tsid": "DMH 唯一码，精确匹配，最长 100 字符，默认空（不限），示例：TS12345678。",
+      "tme_id": "TME 中央曲库歌曲 ID，精确匹配，最长 100 字符，默认空（不限），示例：1234567。",
+      "uni_id": "TME 云图 ID，精确匹配，最长 100 字符，默认空（不限），示例：UNI_88990011。",
+      "track": "歌曲名关键词，对 TME 侧与 DMH 侧歌曲名模糊匹配，最长 255 字符，默认空（不限），示例：夜曲。",
+      "artist": "艺人名关键词，对 TME 侧与 DMH 侧艺人名模糊匹配，最长 255 字符，默认空（不限），示例：周杰伦。",
+      "album": "专辑名关键词，对 TME 侧与 DMH 侧专辑名模糊匹配，最长 255 字符，默认空（不限），示例：十一月的萧邦。",
+      "cp_id": "版权子系统，必填，可选值：all（全部子系统，默认）、23（太合音乐版权）、24（太合乐人）、76（秀动发行）。",
+      "pay_mode": "付费模式，必填，可选值：all（全部付费模式，默认）、1（付费 1.0）、2（付费 2.0）、3（付费 3.0）。",
+      "online": "显示状态，必填，可选值：all（全部，默认）、1（显示上架）、0（显示隐藏）。",
+      "visible": "可查询状态，必填，可选值：all（全部）、1（当前可查询，默认）、0（当前无法查询）。",
+      "copyright": "录音版权状态，必填，可选值：all（不限，默认）、1（有版权）、0（无版权）。",
+      "word_copyright": "词版权状态，必填，可选值：all（不限，默认）、1（有词版权）、0（无词版权）。",
+      "music_copyright": "曲版权状态，必填，可选值：all（不限，默认）、1（有曲版权）、0（无曲版权）。",
+      "hide_reason": "隐藏原因筛选，整数，可选值：-1（全部，默认不过滤）、1（质量瑕疵）、2（版权问题）、3（黄色、暴力、恐怖等）、4（歌曲待上线）、0（其他）。"
+    },
+    "changed": true,
+    "notes": "删除导出任务不使用的 page_num/page_size；修正 online/pay_mode 错误枚举，补全 cp_id 版权子系统、hide_reason 等可选值与默认值"
+  },
+  {
+    "id": 976,
+    "path": "/center-data/backend/track-tools/tme-catalog/search",
+    "param_desc": {
+      "tsid": "DMH 唯一码，精确匹配，最长 100 字符，默认空（不限），示例：TSID123456。",
+      "tme_id": "TME 中央曲库歌曲 ID，精确匹配，最长 100 字符，默认空（不限），示例：888888。",
+      "uni_id": "TME 云图 ID，精确匹配，最长 100 字符，默认空（不限），示例：666666。",
+      "track": "歌曲名关键词，对 TME 侧与 DMH 侧歌曲名模糊匹配，最长 255 字符，默认空（不限），示例：晴天。",
+      "artist": "艺人名关键词，对 TME 侧与 DMH 侧艺人名模糊匹配，最长 255 字符，默认空（不限），示例：周杰伦。",
+      "album": "专辑名关键词，对 TME 侧与 DMH 侧专辑名模糊匹配，最长 255 字符，默认空（不限），示例：叶惠美。",
+      "cp_id": "版权子系统，必填，可选值：all（全部子系统，默认）、23（太合音乐版权）、24（太合乐人）、76（秀动发行）。",
+      "pay_mode": "付费模式，必填，可选值：all（全部付费模式，默认）、1（付费 1.0）、2（付费 2.0）、3（付费 3.0）。",
+      "online": "显示状态，必填，可选值：all（全部，默认）、1（显示上架）、0（显示隐藏）。",
+      "visible": "可查询状态，必填，可选值：all（全部）、1（当前可查询，默认）、0（当前无法查询）。",
+      "copyright": "录音版权状态，必填，可选值：all（不限，默认）、1（有版权）、0（无版权）。",
+      "word_copyright": "词版权状态，必填，可选值：all（不限，默认）、1（有词版权）、0（无词版权）。",
+      "music_copyright": "曲版权状态，必填，可选值：all（不限，默认）、1（有曲版权）、0（无曲版权）。",
+      "hide_reason": "隐藏原因筛选，整数，可选值：-1（全部，默认不过滤）、1（质量瑕疵）、2（版权问题）、3（黄色、暴力、恐怖等）、4（歌曲待上线）、0（其他）。",
+      "page_num": "页码，整数，从 1 开始，默认 1。",
+      "page_size": "每页条数，整数 1~100，默认 40。"
+    },
+    "changed": true,
+    "notes": "修正 online/pay_mode/copyright 错误枚举（free/vip/single→all/1/2/3 体系），补 cp_id 版权子系统含义，修正 page_size 默认值（20→40）"
+  }
+]

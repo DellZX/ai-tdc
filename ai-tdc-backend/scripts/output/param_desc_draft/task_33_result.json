@@ -1,0 +1,79 @@
+[
+  {
+    "id": 391,
+    "path": "/center-data/backend/role/get-by-id",
+    "param_desc": {
+      "id": "后台角色 ID，整数，必填；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "补充角色 ID 取值来源（role/query-tree 节点 id）"
+  },
+  {
+    "id": 396,
+    "path": "/center-data/backend/role/query-direct-menu-by-id",
+    "param_desc": {
+      "id": "后台角色 ID，整数，必填；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一角色 ID 描述并补取值来源"
+  },
+  {
+    "id": 397,
+    "path": "/center-data/backend/role/query-direct-operation-by-id",
+    "param_desc": {
+      "id": "后台角色 ID，整数，必填；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一角色 ID 描述并补取值来源"
+  },
+  {
+    "id": 392,
+    "path": "/center-data/backend/role/query-tree",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持空对象"
+  },
+  {
+    "id": 394,
+    "path": "/center-data/backend/role/add",
+    "param_desc": {
+      "parent_id": "新建角色的上级角色 ID，整数，必填；0 表示建为顶级角色，其余取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id，示例：0",
+      "name": "新角色名称，字符串，必填；用于后台权限识别、展示及角色核验接口（user/has-role）按名称匹配，现有角色多为英文下划线风格（如 admin、dmh_bi、normal_user），也可用中文，示例：dmh_bi",
+      "description": "角色说明，字符串，选填，建议不超过 200 字符，便于权限审计与角色辨识，示例：负责华东区看板查看与导出"
+    },
+    "changed": true,
+    "notes": "parent_id/name 按 Param 类补必填（@NotNull）并说明 0 为顶级，name 示例对齐库中真实角色风格并说明 has-role 按名匹配，description 补长度建议"
+  },
+  {
+    "id": 398,
+    "path": "/center-data/backend/role/auth",
+    "param_desc": {
+      "id": "待授权的角色 ID，整数，必填；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id，示例：1024",
+      "menu_ids": "该角色可访问的菜单 ID 列表，整数数组；取值来源：菜单树接口 GET /center-data/backend/menu/query-tree 各节点的 id；两类权限列表均建议显式传入（传空数组表示清除该类权限，缺省不传可能导致服务端报错），全量覆盖式授权，不在列表内的旧菜单授权会被移除，示例：[101, 102, 205]",
+      "operation_ids": "该角色可执行的操作按钮权限 ID 列表，整数数组；取值来源：操作权限树接口 GET /center-data/backend/operation/query-tree 各节点的 id；传空数组表示清除该角色全部操作权限，全量覆盖式授权，示例：[301, 302, 318]"
+    },
+    "changed": true,
+    "notes": "两类 ID 列表补取值来源与全量覆盖语义，id 补取值来源；提示传空数组清权限、缺省可能报错"
+  },
+  {
+    "id": 395,
+    "path": "/center-data/backend/role/edit-by-id",
+    "param_desc": {
+      "id": "待编辑的角色 ID，整数，必填；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id，示例：1024",
+      "parent_id": "调整后的上级角色 ID，整数，必填（编辑时须一并传入）；0 表示设为顶级角色，其余取值来源：角色树接口各节点的 id，示例：0",
+      "name": "角色名称，字符串，必填（编辑时须一并传入，缺失会校验失败），示例：DMH数据运营",
+      "description": "角色说明文案，字符串，选填，建议不超过 200 字符，示例：负责抖音音乐榜单日常运营与权限审核"
+    },
+    "changed": true,
+    "notes": "name/parent_id 按 EditByIdParam（继承 AddParam 的 @NotNull）补必填，原描述未标注 name 必填；id/description 补取值来源与长度建议"
+  },
+  {
+    "id": 393,
+    "path": "/center-data/backend/role/remove-by-ids",
+    "param_desc": {
+      "ids": "待批量删除的角色 ID 数组，整数数组，必填，支持一次传入多个 ID；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id，示例：[1001, 1002, 1003]"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源，统一格式表述"
+  }
+]

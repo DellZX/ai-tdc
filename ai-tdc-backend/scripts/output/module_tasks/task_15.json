@@ -1,0 +1,140 @@
+{
+ "module": "dmh-access",
+ "controllers": [
+  "DmhAccessManageController.java"
+ ],
+ "tools": [
+  {
+   "id": 523,
+   "tool_name": "tdc_delete_center_data_backend_dmh_access_permissions_batch",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/dmh-access/permissions/batch",
+   "description": "当 DMH 权限审计后需要批量清理失效、重复或不再使用的权限配置时，该接口可按权限 ID 列表一次性删除多条记录，解决权限堆积、回收不及时的问题；适合权限管理员或数据分析师批量下线 DMH 权限，快速完成权限回收与清理。",
+   "param_desc": "{\"ids\": \"要批量删除的 DMH 权限记录 ID 列表，array[integer]，必填，无单位，示例：[1001,1002,1003]\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L88"
+   }
+  },
+  {
+   "id": 522,
+   "tool_name": "tdc_delete_center_data_backend_dmh_access_permissions__id_",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/dmh-access/permissions/{id}",
+   "description": "当分析师发现某条 DMH 权限配置需要下线或清理时，可通过该接口按权限 ID 删除指定的 DMH 权限记录，快速回收违规或过期的账号访问授权，避免数据越权访问，保障抖音音乐内容数据安全合规。",
+   "param_desc": "{\"id\": \"要删除的 DMH 权限记录唯一标识，整数类型，示例：1024\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L82"
+   }
+  },
+  {
+   "id": 519,
+   "tool_name": "tdc_delete_center_data_backend_dmh_access_users_batch_delete",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/dmh-access/users/batch-delete",
+   "description": "当需要一次性回收一批人员对 DMH 后台（抖音音乐宣推后台）的访问权限时，可传入邮箱列表批量删除用户，常用于团队调整、离职交接或权限治理场景，免去逐个手动移除的重复操作，也便于在权限盘点后快速清理闲置账号。",
+   "param_desc": "{\"emails\": \"待删除用户的邮箱地址列表，数组类型(array[string])，必填，可一次传入多个邮箱，取值示例：[\\\"user1@example.com\\\", \\\"user2@example.com\\\"]\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L50"
+   }
+  },
+  {
+   "id": 520,
+   "tool_name": "tdc_get_center_data_backend_dmh_access_permissions",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-access/permissions",
+   "description": "查询 DMH 后台各成员与账号的权限开通情况，可按用户 ID、邮箱、权限主体类型、关键词筛选并分页返回权限列表，帮助数据分析师核查谁拥有哪些 DMH 权限、哪些账号尚未授权或权限缺失，用于权限审计与账号开通进度盘点。",
+   "param_desc": "{\"page\": \"页码，整数类型，从 1 开始，取值示例：1\", \"email\": \"用户邮箱账号，字符串类型，取值示例：test@example.com\", \"limit\": \"每页返回条数，整数类型，取值示例：20\", \"keyword\": \"模糊搜索关键词，字符串类型，可匹配用户名或邮箱，取值示例：张三\", \"user_id\": \"用户唯一标识，字符串类型，取值示例：u_10293\", \"entity_type\": \"权限主体类型，整数枚举，取值示例：1（用户）/2（部门），具体枚举以接口定义为准\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L56"
+   }
+  },
+  {
+   "id": 526,
+   "tool_name": "tdc_get_center_data_backend_dmh_access_songs_search",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-access/songs/search",
+   "description": "当你想快速定位某首歌、某位歌手在 DMH 权限体系下有哪些曲目、歌曲 ID 是多少，或需要按关键词拉取一批歌曲清单做版权核对、同名歌曲排查时，可以调用本接口做歌曲模糊搜索并分页返回结果。常见问法如「帮我搜一下这首歌在 DMH 里有没有」「按歌手名查他名下所有歌曲」「这批歌曲的 ID 和归属对不对」，是调用 DMH 歌曲明细、榜单或版权数据前的前置检索入口。",
+   "param_desc": "{\"page\": \"页码，整数类型，从 1 开始计，取值示例：1\", \"limit\": \"每页返回条数，整数类型，单位为条，取值示例：20\", \"keyword\": \"搜索关键词，字符串类型，支持歌曲名、歌手名等模糊匹配，取值示例：「起风了」「周杰伦」\", \"user_id\": \"调用方用户 ID，字符串类型，用于 DMH 权限校验与数据可见范围隔离，取值示例：u_10086\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L110"
+   }
+  },
+  {
+   "id": 527,
+   "tool_name": "tdc_get_center_data_backend_dmh_access_songs_verify__tsid_",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-access/songs/verify/{tsid}",
+   "description": "当你想确认某首歌曲在 DMH 渠道是否具备播放、投放或使用权限时，用这个接口按 TSID 校验歌曲的权限状态，快速排查歌曲在抖音音乐等场景下无法播放、下架受限或授权缺失的问题，辅助内容运营与版权合规判断。",
+   "param_desc": "{\"tsid\": \"歌曲在 TDC 平台的唯一标识 TSID，字符串类型，必填，示例：3f2a1b7c9d0e4f568a1b2c3d4e5f6a7b\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L120"
+   }
+  },
+  {
+   "id": 525,
+   "tool_name": "tdc_get_center_data_backend_dmh_access_subcp_search",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-access/subcp/search",
+   "description": "想查 DMH 权限下挂了哪些子CP（子版权方/内容提供方）时用这个能力，按关键词模糊搜索子CP列表，支持分页返回。适合在做版权归属核对、权限分配或子CP台账梳理时，快速定位某个子CP是否已接入、归属哪个用户，避免逐条翻权限表。",
+   "param_desc": "{\"page\": \"页码，整数类型，从1开始计数，取值示例：1\", \"limit\": \"每页返回条数，整数类型，取值示例：20\", \"keyword\": \"子CP搜索关键词，字符串类型，按子CP名称或标识做模糊匹配，取值示例：环球音乐\", \"user_id\": \"用户ID，字符串类型，用于限定该用户名下的子CP权限范围，取值示例：10086\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L100"
+   }
+  },
+  {
+   "id": 517,
+   "tool_name": "tdc_get_center_data_backend_dmh_access_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-access/users",
+   "description": "想核对 DMH 平台上到底哪些成员账号拥有权限、某个实体下挂了哪些用户、或者按昵称/手机号快速定位某个账号时，用这个接口拉取 DMH 权限用户列表，支持按实体类型筛选和关键词模糊匹配，方便做权限名单盘点、成员账号核对和异常授权排查。",
+   "param_desc": "{\"keyword\": \"搜索关键词，字符串，按用户昵称/账号/手机号等做模糊匹配，取值示例：\\\"张三\\\"\", \"entity_type\": \"实体类型，整数枚举，用于按权限归属的实体类别筛选用户，取值示例：1、2（具体枚举含义以平台定义为准）\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L34"
+   }
+  },
+  {
+   "id": 518,
+   "tool_name": "tdc_get_center_data_backend_dmh_access_users_search",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-access/users/search",
+   "description": "当需要给同事开通、变更或回收 DMH 数据看板权限时，用这个接口按姓名、手机号或邮箱模糊搜索平台用户，拿到用户 ID、昵称等身份信息，帮助确认授权对象、核对账号归属，避免同名误授权或漏加成员。",
+   "param_desc": "{\"limit\": \"返回结果条数上限，整数类型，单位为条，示例：20\", \"keyword\": \"搜索关键词，字符串类型，支持用户姓名、手机号、邮箱或昵称的模糊匹配，示例：\\\"张三\\\" 或 \\\"13800138000\\\"\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L42"
+   }
+  },
+  {
+   "id": 521,
+   "tool_name": "tdc_post_center_data_backend_dmh_access_permissions",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-access/permissions",
+   "description": "当需要给团队成员或外部合作方开通 DMH 数据看板、报表的查看权限时，调用本接口按用户 ID 或邮箱添加权限，并用实体类型配合多个实体 ID 批量授权，快速解决跨部门数据共享、新人入职开权限、临时协作授权等场景下的权限批量开通问题。",
+   "param_desc": "{\"email\": \"被授权用户的邮箱，字符串，示例：'user@example.com'；与 user_id 二选一指定授权对象\", \"user_id\": \"被授权用户的平台 ID，字符串，示例：'123456'；与 email 二选一指定授权对象\", \"entity_ids\": \"授权实体 ID 列表，字符串数组，必填，示例：['1001','1002']，可一次为多个实体批量添加权限\", \"entity_type\": \"授权实体类型，整数枚举，必填，示例：1 表示看板、2 表示报表，具体取值以 DMH 权限字典为准\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L75"
+   }
+  },
+  {
+   "id": 524,
+   "tool_name": "tdc_post_center_data_backend_dmh_access_users_copy_rights",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-access/users/copy-rights",
+   "description": "想把某个同事的 DMH 权限一次性复制给另一个账号时查这个接口：传入源邮箱和目标邮箱，即可将源账号已有的 DMH 模块权限与授权范围整体复用、迁移给目标账号，省去逐项勾选配置。适合达人批量授权、团队换人交接、新同事开通权限等场景，常用于排查“权限复制没生效”“目标账号邮箱写错”等问题。",
+   "param_desc": "{\"source_email\": \"权限来源账号的登录邮箱，string，必填，取值示例：zhangsan@example.com\", \"target_email\": \"权限接收账号的登录邮箱，string，必填，取值示例：lisi@example.com\"}",
+   "match": {
+    "file": "DmhAccessManageController.java",
+    "loc": "backend\\DmhAccessManageController.java#L94"
+   }
+  }
+ ]
+}

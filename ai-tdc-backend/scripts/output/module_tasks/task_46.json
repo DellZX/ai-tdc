@@ -1,0 +1,68 @@
+{
+ "module": "sub-cp-import-mgt",
+ "controllers": [
+  "SubCpImportMgtController.java"
+ ],
+ "tools": [
+  {
+   "id": 416,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_import_mgt_get_by_cp_id_and_sub_cp_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id",
+   "description": "想知道某个厂牌或子版权方（子CP）现在引入到什么程度了：查它在内容合作方名下对应的引入状态、引入曲目量、引入进度和合作配置，用来对照引入管理台账、定位引入停滞或引入量对不上的问题。适合排查子CP迟迟不引入、厂牌引入进度落后等异常，帮商务和数据分析师快速跟进处理。",
+   "param_desc": "{\"cp_id\": \"内容合作方（CP）ID，整数类型，必填，取值为正整数，示例：1001\", \"sub_cp_id\": \"旗下子CP（子版权方/厂牌）ID，整数类型，必填，取值为正整数，示例：2001\"}",
+   "match": {
+    "file": "SubCpImportMgtController.java",
+    "loc": "backend\\SubCpImportMgtController.java#L39"
+   }
+  },
+  {
+   "id": 417,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_import_mgt_get_sub_cp",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-import-mgt/get-sub-cp",
+   "description": "当你要核对版权内容归属、结算前确认授权主体是谁，或想弄清某条内容究竟由哪个子 CP 代理时，可按 CP 拉取它下属的子 CP 名录、基础信息与归属层级，理清母 CP、厂牌、版权方、代理方之间的上下级关系，补全子 CP 名单，排查内容分发渠道归属，并核对 TME、DMH 平台方与子 CP 的映射关系。",
+   "param_desc": "{\"cp_id\": \"母 CP 的唯一标识 ID，整数类型，正数，示例：10086\", \"sub_cp_id\": \"子 CP 的唯一标识 ID，整数类型，正数，示例：20001\"}",
+   "match": {
+    "file": "SubCpImportMgtController.java",
+    "loc": "backend\\SubCpImportMgtController.java#L45"
+   }
+  },
+  {
+   "id": 415,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_import_mgt_query",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-import-mgt/query",
+   "description": "想核对某年度各版权方（CP）到底引入了哪些子CP、各家引入进度如何、合作是怎么分布的？这个接口能按年度和版权方拉取子CP引入管理明细清单，用于复盘CP结构、统计子CP引入覆盖率、定位引入滞后或有空白的版权方，是版权引入台账核对与CP合作分布分析的基础来源。",
+   "param_desc": "{\"year\": \"统计年度，对象类型（可传年份或年份范围条件），取值示例：2024 / {\\\"start\\\":2023,\\\"end\\\":2024}；不传时默认查询全部年度\", \"cp_id\": \"版权方（CP）ID，整数类型，必填且必须为正数，取值示例：10001\"}",
+   "match": {
+    "file": "SubCpImportMgtController.java",
+    "loc": "backend\\SubCpImportMgtController.java#L33"
+   }
+  },
+  {
+   "id": 419,
+   "tool_name": "tdc_get_center_data_backend_sub_cp_import_mgt_query_user",
+   "http_method": "GET",
+   "path": "/center-data/backend/sub-cp-import-mgt/query-user",
+   "description": "当准备给子版权方曲库导入批次指派负责人时，想知道当前哪些账号还能正常接单、哪些已停用或已离职，用这个接口按正常接单、已停用、已离职三类状态返回账号与姓名等基础信息。帮助数据分析师快速筛出可指派对象、避免曲目错派给无权账号，也能盘点团队接单人员的可用情况与状态分布。",
+   "param_desc": "{}",
+   "match": {
+    "file": "SubCpImportMgtController.java",
+    "loc": "backend\\SubCpImportMgtController.java#L58"
+   }
+  },
+  {
+   "id": 418,
+   "tool_name": "tdc_post_center_data_backend_sub_cp_import_mgt",
+   "http_method": "POST",
+   "path": "/center-data/backend/sub-cp-import-mgt",
+   "description": "当版权引入台账缺失、子CP归属或负责人不清时，用来登记或补录新签约子CP的合作级别、引入日期、所属部门与负责人，便于后续按合作级别、部门和负责人统计子CP引入量与引入趋势，追踪跨部门协作情况，适合版权运营与数据分析师整理子CP引入台账时调用。",
+   "param_desc": "{\"lvl\": \"合作级别，整数，需为正数，示例：1（可约定1=战略级、2=重点级、3=常规级）\", \"cpId\": \"主CP（版权方）ID，整数，必填，需为正数，示例：10086\", \"userId\": \"负责人用户ID，整数，必填，需为正数，示例：1001\", \"subCpId\": \"子CP ID，整数，必填，需为正数，示例：20045\", \"deptType\": \"所属部门类型，整数，必填，需为正数，示例：3\", \"importDate\": \"子CP引入/签约日期，字符串日期，格式yyyy-MM-dd，必填，示例：2024-05-20\"}",
+   "match": {
+    "file": "SubCpImportMgtController.java",
+    "loc": "backend\\SubCpImportMgtController.java#L51"
+   }
+  }
+ ]
+}

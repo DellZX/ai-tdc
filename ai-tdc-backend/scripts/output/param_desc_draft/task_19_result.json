@@ -1,0 +1,89 @@
+[
+  {
+    "id": 382,
+    "path": "/center-data/backend/group/get-by-id",
+    "param_desc": {
+      "id": "用户组 ID，整数，必填；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "补充用户组 ID 取值来源（group/query-tree 节点 id）"
+  },
+  {
+    "id": 388,
+    "path": "/center-data/backend/group/query-direct-menu-by-id",
+    "param_desc": {
+      "id": "用户组 ID，整数，必填；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一用户组 ID 描述并补取值来源"
+  },
+  {
+    "id": 389,
+    "path": "/center-data/backend/group/query-direct-operation-by-id",
+    "param_desc": {
+      "id": "用户组 ID，整数，必填；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一用户组 ID 描述并补取值来源"
+  },
+  {
+    "id": 387,
+    "path": "/center-data/backend/group/query-direct-role-by-id",
+    "param_desc": {
+      "id": "用户组 ID，整数，必填；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一用户组 ID 描述并补取值来源"
+  },
+  {
+    "id": 383,
+    "path": "/center-data/backend/group/query-tree",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持空对象"
+  },
+  {
+    "id": 385,
+    "path": "/center-data/backend/group/add",
+    "param_desc": {
+      "parent_id": "父级用户组 ID，整数，必填；0 表示建在树根顶级，其余取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：0",
+      "name": "用户组名称，字符串，必填；建议体现部门或项目便于识别，示例：市场部看板组",
+      "description": "用户组用途描述，字符串，选填，建议不超过 200 字符，说明该组负责的业务与权限范围，示例：市场部日常投放数据看板权限"
+    },
+    "changed": true,
+    "notes": "parent_id/name 按 Param 类补必填（@NotNull）并说明 0 为顶级，description 补长度建议"
+  },
+  {
+    "id": 390,
+    "path": "/center-data/backend/group/auth",
+    "param_desc": {
+      "id": "待授权的用户组 ID，整数，必填；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：1001",
+      "role_ids": "角色 ID 列表，整数数组；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id；三类权限列表均建议显式传入（传空数组表示清除该类权限，缺省不传可能导致服务端报错），全量覆盖式授权，示例：[1, 2, 3]",
+      "menu_ids": "菜单 ID 列表，整数数组；取值来源：菜单树接口 GET /center-data/backend/menu/query-tree 各节点的 id；传空数组表示清除该组全部直连菜单，全量覆盖式授权，示例：[11, 12, 15]",
+      "operation_ids": "操作按钮权限 ID 列表，整数数组；取值来源：操作权限树接口 GET /center-data/backend/operation/query-tree 各节点的 id；传空数组表示清除该组全部直连操作权限，全量覆盖式授权，示例：[101, 102]"
+    },
+    "changed": true,
+    "notes": "三类 ID 列表补取值来源与全量覆盖语义（不在列表内的旧授权会被移除），id 补取值来源；提示传空数组清权限、缺省可能报错"
+  },
+  {
+    "id": 386,
+    "path": "/center-data/backend/group/edit-by-id",
+    "param_desc": {
+      "id": "待编辑的用户组 ID，整数，必填；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：1024",
+      "parent_id": "调整后的父级用户组 ID，整数，必填（编辑时须一并传入）；0 表示移动到树根顶级，其余取值来源：用户组树接口各节点的 id，示例：12",
+      "name": "用户组名称，字符串，必填（编辑时须一并传入，缺失会校验失败），示例：内容运营组",
+      "description": "用户组描述说明，字符串，选填，建议不超过 200 字符，示例：负责抖音渠道内容运营的成员分组"
+    },
+    "changed": true,
+    "notes": "parent_id/name 按 EditByIdParam（继承 AddParam 的 @NotNull）补必填，原描述未标注；id/description 补取值来源与长度建议"
+  },
+  {
+    "id": 384,
+    "path": "/center-data/backend/group/remove-by-ids",
+    "param_desc": {
+      "ids": "待批量删除的用户组 ID 数组，整数数组，必填，支持一次传入多个组 ID；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id，示例：[101, 102, 103]"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源，统一格式表述"
+  }
+]

@@ -1,0 +1,61 @@
+[
+  {
+    "id": 591,
+    "path": "/center-data/backend/showstart-sale/show-sale-summary",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd，按订单日期过滤（含当日）；实际必填（不传会报错），前端默认传近 30 天区间，示例：2024-06-01",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，按订单日期过滤（含当日）；实际必填（不传会报错），前端默认传到昨天，示例：2024-06-30",
+      "show_types": "演出类型 ID 数组（前端筛选项「演出类型」，树形多选）；合法值先调 GET /center-data/backend/showstart-sale/activity-type-tree 获取类型树节点的 id，示例：[1,2]",
+      "activity_managers": "项目负责人 ID 数组（前端筛选项「项目负责人」）；合法值先调 GET /center-data/backend/showstart-sale/admin-user-all 获取 [{id,name_zh}] 后取 id，示例：[101,102]",
+      "order_behave_type": "订单类型 ID 数组：1（普通订单）、2（候补订单）、4（定时购订单）；不传则查全部订单类型，示例：[1,2]"
+    },
+    "changed": true,
+    "notes": "补日期必填性与前端默认区间，show_types/activity_managers 补字典来源接口，order_behave_type 补全量枚举"
+  },
+  {
+    "id": 592,
+    "path": "/center-data/backend/showstart-sale/show-sale-data",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 40（前端可选 40/60/100）",
+      "start_date": "统计起始日期，格式 yyyy-MM-dd，按订单日期过滤（含当日）；实际必填（不传会报错），前端默认传近 30 天区间，示例：2024-01-01",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，按订单日期过滤（含当日）；实际必填（不传会报错），前端默认传到昨天，示例：2024-01-31",
+      "show_types": "演出类型 ID 数组（前端筛选项「演出类型」，树形多选）；合法值先调 GET /center-data/backend/showstart-sale/activity-type-tree 获取类型树节点的 id，示例：[1,2]",
+      "activity_managers": "项目负责人 ID 数组（前端筛选项「项目负责人」）；合法值先调 GET /center-data/backend/showstart-sale/admin-user-all 获取 [{id,name_zh}] 后取 id，示例：[1001,1002]",
+      "order_by": "排序字段：activity_id（按演出 ID）、total_gmv_amount（按 GMV 金额）；不在白名单的值会被忽略并回退为按 GMV 降序，不传默认按 GMV 降序",
+      "sort": "排序方向：asc（升序，忽略大小写）；其余任何值（含 desc）均为降序，不传默认降序",
+      "order_behave_type": "订单类型 ID 数组：1（普通订单）、2（候补订单）、4（定时购订单）；不传则查全部订单类型，示例：[1,2]"
+    },
+    "changed": true,
+    "notes": "补分页默认值、日期必填性、order_by 白名单与回退规则、sort 忽略大小写、字典参数来源与订单类型枚举"
+  },
+  {
+    "id": 593,
+    "path": "/center-data/backend/showstart-sale/activity-type-tree",
+    "param_desc": {
+      "parentId": "父级活动类型 ID，整数，默认 33（演出类型树根节点）；展开下级类目时传上一级节点的 id（取自本接口返回的 id 字段），首次调用可不传"
+    },
+    "changed": true,
+    "notes": "修正原「0（根级）」错误示例，明确默认值 33 与取值来源"
+  },
+  {
+    "id": 594,
+    "path": "/center-data/backend/showstart-sale/admin-user-all",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，保持空对象"
+  },
+  {
+    "id": 595,
+    "path": "/center-data/backend/showstart-sale/export-show-sale-data",
+    "param_desc": {
+      "start_date": "导出数据的起始日期，格式 yyyy-MM-dd，按订单日期过滤（含当日）；实际必填（不传会报错），前端默认传近 30 天区间，示例：2024-06-01",
+      "end_date": "导出数据的结束日期，格式 yyyy-MM-dd，按订单日期过滤（含当日）；实际必填（不传会报错），前端默认传到昨天，示例：2024-06-30",
+      "show_types": "演出类型 ID 数组（前端筛选项「演出类型」，树形多选）；合法值先调 GET /center-data/backend/showstart-sale/activity-type-tree 获取类型树节点的 id，示例：[1,2]",
+      "activity_managers": "项目负责人 ID 数组（前端筛选项「项目负责人」）；合法值先调 GET /center-data/backend/showstart-sale/admin-user-all 获取 [{id,name_zh}] 后取 id，示例：[101,102]",
+      "order_behave_type": "订单类型 ID 数组：1（普通订单）、2（候补订单）、4（定时购订单）；不传则查全部订单类型，示例：[1,2]"
+    },
+    "changed": true,
+    "notes": "补日期必填性与前端默认区间、字典参数来源接口、订单类型全量枚举"
+  }
+]

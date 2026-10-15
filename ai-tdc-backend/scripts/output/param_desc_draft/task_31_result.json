@@ -1,0 +1,31 @@
+[
+  {
+    "id": 788,
+    "path": "/center-data/backend/qishui-data/heat-trend",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd，可选；不传时默认取结束日期往前推 30 天（即默认查询近 30 天），取值示例：2024-06-01",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，可选；不传时默认今天，不能早于 start_date，取值示例：2024-06-30；与 start_date 构成闭区间（含起止两天），最长跨度 366 天"
+    },
+    "changed": true,
+    "notes": "两个日期参数去除“string(date) 类型”元数据式描述，补充可选性、默认值（近 30 天/今天）、起止顺序约束、闭区间语义与 366 天跨度上限（源自 QishuiDataServiceImpl.normalizeRange 与 Mapper SQL >= <=）"
+  },
+  {
+    "id": 786,
+    "path": "/center-data/backend/qishui-data/overview",
+    "param_desc": {
+      "period": "统计周期档位：1=近1天 2=近7天（默认） 3=近30天 4=近90天"
+    },
+    "changed": false,
+    "notes": "period 原描述已含枚举值与默认值，与 Controller @Min(1)@Max(4) defaultValue=2 及前端 OVERVIEW_PERIOD_OPTIONS 核实一致，保留"
+  },
+  {
+    "id": 787,
+    "path": "/center-data/backend/qishui-data/scale-trend",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd，可选；不传时默认取结束日期往前推 30 天（即默认查询近 30 天），取值示例：2025-01-01",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，可选；不传时默认今天，不能早于 start_date，取值示例：2025-01-31；与 start_date 构成闭区间（含起止两天），最长跨度 366 天"
+    },
+    "changed": true,
+    "notes": "两个日期参数补充可选性、默认值（近 30 天/今天）、起止顺序约束、闭区间语义与 366 天跨度上限（源自 QishuiDataServiceImpl.normalizeRange 与 Mapper SQL >= <=）"
+  }
+]

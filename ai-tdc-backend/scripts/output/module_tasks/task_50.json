@@ -1,0 +1,512 @@
+{
+ "module": "track-mkt-kpi",
+ "controllers": [
+  "TrackMktKpiController.java"
+ ],
+ "tools": [
+  {
+   "id": 444,
+   "tool_name": "tdc_delete_center_data_backend_track_mkt_kpi_new_remove_acct_detail",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/track-mkt-kpi/new/remove-acct-detail",
+   "description": "当分析师发现新歌营销KPI中某个投放账号明细录错、重复或需要下架时，需要删除该账号明细记录。本工具根据歌曲资产ID（asset_id）删除新歌营销账号明细，适用于抖音、TME等平台新歌推广中移除无效投放账号、清理营销KPI明细，确保新歌营销账号统计与KPI核算准确。",
+   "param_desc": "{\"asset_id\": \"歌曲或作品资产ID，string 类型，必填，取值示例：'123456789'\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L257"
+   }
+  },
+  {
+   "id": 440,
+   "tool_name": "tdc_delete_center_data_backend_track_mkt_kpi_new_remove_by_asset_id_arr",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/track-mkt-kpi/new/remove-by-asset-id-arr",
+   "description": "当新歌营销 KPI 数据录错、重复导入或需要撤销某批歌曲的营销考核记录时，用这个接口按 asset_id 数组批量删除新歌营销 KPI 记录，适合数据分析师做数据清洗与纠错。支持一次传入多个歌曲资产 ID 一并删除，避免逐条操作。",
+   "param_desc": "{\"asset_id_arr\": \"要删除的新歌营销KPI记录对应的歌曲资产ID数组，类型为字符串数组，示例：[\\\"asset_123\\\",\\\"asset_456\\\"]，必填，支持一次传入多个ID批量删除\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L211"
+   }
+  },
+  {
+   "id": 464,
+   "tool_name": "tdc_delete_center_data_backend_track_mkt_kpi_old_remove_acct_detail",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/track-mkt-kpi/old/remove-acct-detail",
+   "description": "当老歌营销账号明细出现误录、重复或需下线的账号记录时，用这个接口按资产维度移除指定老歌营销账号明细，保证老歌推广的 KPI 统计口径干净准确。分析师可以这样问：怎么删掉某首老歌的营销账号明细、老歌推广账号明细多了怎么清理、按 asset_id 移除老歌营销账号记录。",
+   "param_desc": "{\"asset_id\": \"歌曲/作品资产唯一标识，字符串类型，必填，取值示例：7123456789012345678\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L452"
+   }
+  },
+  {
+   "id": 460,
+   "tool_name": "tdc_delete_center_data_backend_track_mkt_kpi_old_remove_by_asset_id_arr",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/track-mkt-kpi/old/remove-by-asset-id-arr",
+   "description": "当老歌营销KPI出现重复录入、统计口径错误或需要下线脏数据时，可按 asset_id 数组一次性批量删除老歌营销KPI记录。数据分析师可用它清理某批曲目的营销KPI指标、回滚错误导入结果，避免老歌营销看板数据被污染，常用于批量修正与数据治理场景。",
+   "param_desc": "{\"asset_id_arr\": \"要删除老歌营销KPI记录的曲目资产ID数组，类型为字符串数组（array[string]），必填，支持一次传入多个ID实现批量删除，取值示例：[\\\"A1234567890\\\",\\\"A0987654321\\\"]\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L406"
+   }
+  },
+  {
+   "id": 431,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_export_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/export-data",
+   "description": "我是数据分析师，想导出新歌营销KPI的Excel报表，用来复盘某首歌、某平台或某部门的推广效果和营销指标表现，这个接口支持按平台、歌曲名、部门维度筛选，且不限年份，可以一次性拿到跨年度的新歌营销KPI明细，方便做效果对比与汇报。",
+   "param_desc": "{\"dept_id\": \"部门ID，整数，非负数，可选，按所属部门维度筛选营销KPI记录；取值示例：1001\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，字符串，可选，按歌名筛选指定新歌的营销KPI，支持模糊匹配；取值示例：晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L123"
+   }
+  },
+  {
+   "id": 436,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_export_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/export-detail",
+   "description": "想导出某首新歌在指定平台的营销 KPI 明细 Excel？这个接口支持按平台、歌曲资产和指标序号拉取单曲营销 KPI 明细表，方便数据分析师做新歌宣推效果复盘、KPI 达成率拆分、投流转化追踪和对外汇报，产出可直接下载的明细表格文件。",
+   "param_desc": "{\"idx\": \"指标序号，整数，非负数，用于指定要导出的KPI指标项，取值示例：0\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"歌曲或宣推资产唯一标识，字符串，必填，取值示例：\\\"1234567890\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L176"
+   }
+  },
+  {
+   "id": 430,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_export_year_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/export-year-data",
+   "description": "当你想导出某一年的新歌营销 KPI 明细报表时用它：可按年份、平台、歌曲名、部门筛选后生成 Excel，便于做年度新歌推广效果复盘、各平台 KPI 横向对比、部门业绩考核，直接拿到可二次加工的表数据。",
+   "param_desc": "{\"year\": \"要导出的统计年份，必填，object 类型（年份对象），取值示例：2024 或 {\\\"year\\\":2024}\", \"dept_id\": \"部门 ID，可选，integer 类型、非负整数，用于按部门过滤，取值示例：1001\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，可选，string 类型，用于只导出某首歌的 KPI，取值示例：晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L105"
+   }
+  },
+  {
+   "id": 435,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_export_year_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/export-year-detail",
+   "description": "当你想把某一年新歌营销的单曲KPI明细导出成Excel做年度复盘、汇报或离线深度分析时，用这个接口按年份、投放平台和单曲资产拉取全年考核指标明细，方便做跨平台效果对比、异常单曲追踪和年度总结报表，不用再逐条手工整理。",
+   "param_desc": "{\"year\": \"需要导出KPI详情的年份，对象类型（承载年份条件），取值示例：2024 或 {\\\"year\\\": 2024}\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"单曲资产唯一ID，字符串类型，必填，取值示例：\\\"A123456789\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L160"
+   }
+  },
+  {
+   "id": 438,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_get_by_asset_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/get-by-asset-id",
+   "description": "想查看某首新歌的营销 KPI 单条记录时，用歌曲资产 ID（asset_id）加年份查询该曲在新歌营销看板中的 KPI 明细，快速拿到曝光、投放消耗、转化等核心指标，用于单曲营销效果复盘、不同歌曲营销产出对比以及向团队汇报新歌营销表现。",
+   "param_desc": "{\"year\": \"统计年份，对象类型，用于指定要查询的新歌营销KPI所属年份，取值示例：{\\\"year\\\":2024}\", \"asset_id\": \"歌曲资产ID，字符串类型，唯一标识一首歌曲，取值示例：\\\"A123456789\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L199"
+   }
+  },
+  {
+   "id": 434,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_get_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/get-detail",
+   "description": "我想查看新歌营销活动中某首歌曲的单条KPI明细，比如某平台下某首歌的播放、收藏、分享等指标，需要按平台ID、歌曲资产ID和序号定位到具体记录，用来评估单曲营销效果和投放表现。",
+   "param_desc": "{\"idx\": \"序号，整数，非负数，取值示例：0\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"歌曲资产ID，字符串，必填，取值示例：'1234567890'\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L152"
+   }
+  },
+  {
+   "id": 433,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_get_mkt_date_range_cnt",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/get-mkt-date-range-cnt",
+   "description": "想知道某首新歌的营销投放究竟覆盖了多长时间、营销周期是否达标？这个接口按歌曲资产查询新歌营销 KPI 的营销日期范围数量统计，返回该歌曲营销活动的起止日期跨度与营销天数，用于评估宣发节奏、对比不同歌曲的投放周期长短，辅助判断营销效率与后续预算分配。",
+   "param_desc": "{\"asset_id\": \"歌曲/音乐资产的唯一标识，字符串，必填，取值示例：\\\"1234567890\\\"（平台内歌曲 asset_id，用于定位具体要统计的新歌营销数据）\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L146"
+   }
+  },
+  {
+   "id": 439,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_get_track_mkt_by_asset_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/get-track-mkt-by-asset-id",
+   "description": "想查某首新歌的营销基础信息（歌名、艺人、发行时间、宣发归属等，不含播放、收藏等 KPI 指标）？只要提供歌曲的 asset_id，就能拿到这首新歌的营销档案，用来核对曲目归属、确认投放对象，或作为后续拉取 KPI 指标的前置查询。适合宣发同学在分析单曲营销表现前先定位歌曲基础资料。",
+   "param_desc": "{\"asset_id\": \"歌曲/音频资产唯一标识，字符串类型，取值示例：1234567890 或 6a1b2c3d4e5f6789\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L205"
+   }
+  },
+  {
+   "id": 432,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_get_year_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/get-year-detail",
+   "description": "按年份查询某首单曲在指定平台的新歌营销KPI详情，用于回答“这首歌发行当年的新歌营销表现如何”这类问题，可拉取播放、互动、传播等核心指标的年度汇总与明细，支撑单曲营销复盘、年度对比和投放效果评估。",
+   "param_desc": "{\"year\": \"统计年份，对象类型，用于指定要查询的年度，取值示例：{\\\"year\\\": 2024} 或 {\\\"year\\\": \\\"2024\\\"}\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"单曲资产ID，字符串类型，用于唯一定位一首曲目，取值示例：\\\"a1b2c3d4e5\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L139"
+   }
+  },
+  {
+   "id": 445,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_query_acct_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/query-acct-detail",
+   "description": "当你想看某首新歌在抖音等平台的营销投放账号明细时，用这个工具：输入歌曲资产 ID，即可拉出新歌营销 KPI 下的账号级明细列表，看清每个投放账号的表现、贡献与分布，帮助评估新歌宣发的账号矩阵效果、定位高价值达人账号并复盘投放策略，支撑后续选号与预算分配。",
+   "param_desc": "{\"asset_id\": \"歌曲资产 ID，字符串，唯一标识一首歌曲/资产，必填，示例：\\\"1002345678\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L263"
+   }
+  },
+  {
+   "id": 427,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_query_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/query-data",
+   "description": "当你想看新歌营销效果的整体表现、又不想被年份限制时，用这个接口拉取各平台新歌营销KPI列表：可按平台（如 TME、抖音）看某首新歌的KPI完成情况，也可按部门/厂牌筛选团队负责的新歌营销指标，快速定位哪首歌、哪个平台的营销KPI达标或掉队。",
+   "param_desc": "{\"dept_id\": \"部门ID，整数（非负数），用于筛选该部门/厂牌负责的新歌营销KPI，如 1024\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，字符串，用于按歌名筛选具体新歌，如 晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L80"
+   }
+  },
+  {
+   "id": 437,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_query_mgt",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/query-mgt",
+   "description": "想按年份盘点新歌营销 KPI 完成情况、查看可编辑可管理的营销列表时用这个接口，支持按平台、部门、歌名筛选，快速定位某首新歌的营销归属与负责人，方便做年度新歌营销复盘、KPI 考核与投放效果追踪。",
+   "param_desc": "{\"year\": \"统计年份，object 对象类型（按年筛选营销KPI列表，常含年份或起止年份），示例：2024 或 {\\\"start\\\":2024,\\\"end\\\":2024}\", \"dept_id\": \"部门ID，integer 整数，非负数，用于按归属部门筛选，示例：101\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，string 字符串，用于按歌名检索目标新歌，示例：晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L191"
+   }
+  },
+  {
+   "id": 429,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_query_prog",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/query-prog",
+   "description": "想知道某首新歌在营销战役里 KPI 完成度到哪一步了、进度是否落后，可用该接口按平台维度查新歌营销 KPI 完成进度，不限年份，适合每周跟踪重点新歌的推广达成率与缺口，判断是否需要追加投放资源。",
+   "param_desc": "{\"dept_id\": \"部门 ID，整数，非负数，用于筛选归属部门，取值示例：101\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，字符串，用于定位具体新歌，取值示例：APT\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L97"
+   }
+  },
+  {
+   "id": 426,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_query_year_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/query-year-data",
+   "description": "当你想看某一年新歌在营销侧的年度 KPI 表现时，用这个接口按年份拉取新歌营销 KPI 数据列表，支持按平台、歌曲名、部门进一步筛选。适合做年度新歌复盘、跨平台营销效果对比、按部门拆分歌曲成绩，快速回答“今年新歌营销 KPI 怎么样”“某首歌今年的营销达标情况”“某部门负责的歌曲年度表现”等问题。",
+   "param_desc": "{\"year\": \"查询年份，对象类型（object），需传入年份信息，示例：2024\", \"dept_id\": \"部门ID，整数类型，非负数，用于按归属部门筛选，示例：10\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，字符串类型，用于按歌名精确或模糊筛选，示例：晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L72"
+   }
+  },
+  {
+   "id": 428,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_new_query_year_prog",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/new/query-year-prog",
+   "description": "想知道某一年新歌营销KPI完成度到哪了、进度比例是多少时用这个接口：按年份汇总新歌营销KPI完成进度，可叠加平台、歌曲名、部门条件，返回进度比例等汇总统计，帮你快速定位年度任务缺口与超额完成情况。",
+   "param_desc": "{\"year\": \"统计年份，对象类型，用于指定要查询的年度，取值示例：2024\", \"dept_id\": \"部门ID，整数类型，非负数，用于按部门过滤统计范围，取值示例：1001\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，字符串类型，用于按歌名过滤统计范围，取值示例：晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L88"
+   }
+  },
+  {
+   "id": 451,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_export_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/export-data",
+   "description": "当你想复盘老歌（非当年新发曲目）的营销表现、给部门出宣发效果报表时，用这个接口按平台、歌名、负责部门把老歌营销 KPI 明细一次性导出成 Excel，不限年份，方便离线做趋势对比、投放效果评估和跨部门汇报，省去逐条找数。",
+   "param_desc": "{\"dept_id\": \"部门ID，按负责团队/部门过滤导出范围，非负整数，如 1001\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，按歌名精确或模糊筛选要导出的曲目，字符串，如 晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L319"
+   }
+  },
+  {
+   "id": 456,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_export_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/export-detail",
+   "description": "做老歌营销复盘时，想按平台和具体单曲把 KPI 明细一次性导出成 Excel，方便看某首老歌在 TME、DMH 等渠道的播放、点赞、投稿等指标表现并做二次分析或汇报，这个导出老歌营销单曲 KPI 明细的接口就能直接给出可下载的文件，省去逐条翻看后台的时间。",
+   "param_desc": "{\"idx\": \"KPI指标序号，整数，非负数，示例：0（对应需要导出的具体指标项）\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"单曲资产ID，字符串，示例：\\\"A1B2C3D4E5\\\"（唯一标识一首歌曲资产）\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L371"
+   }
+  },
+  {
+   "id": 450,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_export_year_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/export-year-data",
+   "description": "想把某一年老歌（经典曲库）的营销KPI表现整体拉出来做复盘时用这个导出能力：按年份、平台、部门筛选，也可指定具体曲目名，直接生成Excel明细，方便做年度老歌营销投放效果对比、不同平台KPI差异分析，以及向上汇报用的年度报表。",
+   "param_desc": "{\"year\": \"要导出的年份，对象类型（含年份字段），示例 {\\\"year\\\": 2024}\", \"dept_id\": \"部门ID，整数，非负数，示例 1001\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"曲目名称，字符串，示例 \\\"起风了\\\"，不传则导出该范围内全部曲目\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L302"
+   }
+  },
+  {
+   "id": 455,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_export_year_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/export-year-detail",
+   "description": "导出指定年份老歌营销单曲的 KPI 明细 Excel，一次拿到各平台、各资产（歌曲）全年播放、互动、涨粉等核心营销指标，用于老歌翻红复盘、年度投放效果对账与跨平台（TME、抖音）表现对比，避免人工逐条整理。",
+   "param_desc": "{\"year\": \"年份（对象，一般传 4 位年份数字，取值示例：2023）\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"资产/歌曲 ID（字符串，必填，取值示例：\\\"S123456\\\"）\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L355"
+   }
+  },
+  {
+   "id": 458,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_get_by_asset_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/get-by-asset-id",
+   "description": "想知道某首老歌的营销 KPI 单条记录时，给一个曲目资产 ID 加上年份条件，就能拿到该歌在指定年份的营销表现指标，用于判断老歌翻红效果、对比不同年份的投放回报并做单曲复盘。适合音乐数据分析师做曲目级营销效果追踪与年度对比。",
+   "param_desc": "{\"year\": \"年份筛选条件，object 类型，用于限定 KPI 统计的年份范围，取值示例：{\\\"start\\\": 2022, \\\"end\\\": 2024}\", \"asset_id\": \"曲目资产ID，string 类型，唯一标识一首歌曲，取值示例：\\\"a1b2c3d4e5f6\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L394"
+   }
+  },
+  {
+   "id": 454,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_get_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/get-detail",
+   "description": "查询老歌营销活动的单条歌曲 KPI 明细，输入平台 ID、歌曲资产 ID 和序号 idx，即可获取该歌曲在指定平台下的营销指标表现，帮助数据分析师定位老歌翻红/长尾歌曲的推广效果，判断哪首老歌的营销投入产出更优，常用于老歌营销看板核对、单曲指标排查与复盘。",
+   "param_desc": "{\"idx\": \"明细序号，整数，非负数，用于指定查询第几条 KPI 记录，取值示例：0\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"歌曲资产 ID，字符串，必填，取值示例：\\\"A123456789\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L347"
+   }
+  },
+  {
+   "id": 453,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_get_mkt_date_range_cnt",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/get-mkt-date-range-cnt",
+   "description": "我想统计某首老歌在营销推广中按营销日期范围划分的数量分布，比如想知道这首歌覆盖了几个营销周期、每个日期区间内有多少营销记录，用来评估老歌营销投放节奏与覆盖规模。传入歌曲资产 ID 即可返回该歌曲的营销日期范围数量统计。",
+   "param_desc": "{\"asset_id\": \"歌曲资产ID，字符串，指定要统计的老歌，取值示例：'1234567890'\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L341"
+   }
+  },
+  {
+   "id": 459,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_get_track_mkt_by_asset_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/get-track-mkt-by-asset-id",
+   "description": "当你想查某首老歌的营销基础信息（营销方案、推广渠道、投放状态等配置，但不含播放量、收藏量等 KPI 指标）时，用这个接口按歌曲资产 ID 拉取明细，帮你快速确认老歌营销动作与配置是否到位。适合老歌营销运营排查、曲库资产核对、营销活动复盘等分析场景。",
+   "param_desc": "{\"asset_id\": \"歌曲资产唯一标识，字符串类型，用于定位具体曲目，取值示例：'A123456789'、'1002345'（必填）\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L400"
+   }
+  },
+  {
+   "id": 452,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_get_year_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/get-year-detail",
+   "description": "想复盘某首老歌在指定年份的营销效果？只需给出年份、平台ID和歌曲资产ID，即可拉取该单曲的老歌营销KPI年度明细，看清播放、收藏、分享等核心指标随年份的变化，用于判断老歌翻红成色、投放回报与后续资源倾斜。",
+   "param_desc": "{\"year\": \"目标年份，object 类型（按年份维度查询，通常传入年份值），取值示例 2023\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"歌曲资产ID，string 字符串，唯一标识目标单曲，取值示例 \\\"123456789\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L334"
+   }
+  },
+  {
+   "id": 465,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_query_acct_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/query-acct-detail",
+   "description": "想复盘某首老歌在抖音等平台的营销投放时，用这个接口可以按歌曲资产 ID 拉取老歌营销 KPI 下的账号维度明细，看清有哪些账号在推、各自发布与互动表现如何，帮助分析师定位老歌翻红的关键账号与传播链路。",
+   "param_desc": "{\"asset_id\": \"歌曲资产ID，字符串，唯一标识一首歌曲，取值示例：1234567890\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L458"
+   }
+  },
+  {
+   "id": 447,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_query_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/query-data",
+   "description": "当你想复盘老歌营销效果、查看历史存量歌曲的营销KPI整体表现时，可用这个能力不限年份查询老歌营销KPI数据列表，按平台、曲目名称、部门维度筛选，返回平台整体统计口径下的KPI指标，帮助定位长尾老歌的营销价值、比较不同平台或部门的老歌运营成效并确定投放优先级。",
+   "param_desc": "{\"dept_id\": \"部门ID，整数，非负数，用于按归属部门筛选，取值示例：1001\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"曲目名称，字符串，按歌名筛选老歌营销KPI记录，取值示例：晴天\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L277"
+   }
+  },
+  {
+   "id": 457,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_query_mgt",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/query-mgt",
+   "description": "查询指定年份与平台的老歌营销 KPI 管理列表，用于查看该平台下老歌营销投放和 KPI 达成情况，支持按歌曲名、部门进一步筛选。分析师可借此定位某首老歌的营销表现、核对管理/编辑视图数据，回答“2024 年抖音平台老歌营销 KPI 完成得怎么样”“某部门负责的老歌都投了哪些”这类问题。",
+   "param_desc": "{\"year\": \"查询年份，object 类型（如 {\\\"year\\\": 2024} 或按年份对象传参），示例：2024；必填\", \"dept_id\": \"部门 ID，整数，非负数，示例：1001；可选\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，字符串，支持按名称检索，示例：偏偏喜欢你；可选\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L386"
+   }
+  },
+  {
+   "id": 449,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_query_prog",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/query-prog",
+   "description": "想看不限年份的老歌营销KPI完成度进度时用这个能力：按平台维度拉取老歌在营销周期内的KPI目标值与当前完成率，并支持按歌曲名、所属部门进一步筛选，帮助分析师复盘老歌营销投放效果、定位未达标曲目和负责团队，评估长尾曲库的持续运营产出。",
+   "param_desc": "{\"dept_id\": \"部门ID，整数，非负数，用于按负责部门筛选，取值示例：101\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，字符串，支持按歌名筛选，取值示例：岁月神偷\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L294"
+   }
+  },
+  {
+   "id": 446,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_query_year_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/query-year-data",
+   "description": "按年份查询老歌营销 KPI 数据列表，支持按平台、歌曲名、部门筛选。适合分析师评估老歌在特定年份的营销效果、平台差异和部门表现，回答“2024 年老歌在 TME 的 KPI 怎么样”这类问题。",
+   "param_desc": "{\"year\": \"查询年份，object 类型，示例：{“year”:2024}，支持单年或年份范围传入\", \"dept_id\": \"部门 ID，integer 类型，非负数，示例：1001\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"歌曲名称，string 类型，示例：《起风了》\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L269"
+   }
+  },
+  {
+   "id": 448,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_old_query_year_prog",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/old/query-year-prog",
+   "description": "我想核查某一年老歌营销 KPI 的年度进度完成度时，可按年份和平台查看进度比例、汇总统计，还能用曲目名称或部门筛选，快速定位哪些老歌营销项目滞后，适合做年度复盘与目标跟进。",
+   "param_desc": "{\"year\": \"统计年度，对象类型（object），必填，示例：{\\\"year\\\": 2024}\", \"dept_id\": \"部门 ID，整数类型（integer），非负，示例：101\", \"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"track_name\": \"曲目名称，字符串类型（string），示例：\\\"后来\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L285"
+   }
+  },
+  {
+   "id": 467,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_query_dept",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/query-dept",
+   "description": "做歌曲营销 KPI 部门维度拆解和横向对比时，先拉取营销 KPI 看板可选的部门下拉清单，确认当前账号权限内能看到哪些部门，避免筛到无权限部门导致看板取不到数，适合搭建部门口径的营销效果看板、配置部门筛选条件、核对权限范围的数据分析师使用。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L471"
+   }
+  },
+  {
+   "id": 466,
+   "tool_name": "tdc_get_center_data_backend_track_mkt_kpi_query_third_track_by_asset_id_and_plat_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/track-mkt-kpi/query-third-track-by-asset-id-and-plat-id",
+   "description": "当你想确认某首歌在第三方平台上的曲目信息时用这个：传入歌曲资产 ID（asset_id）和平台 ID（plat_id），即可拿到该曲目在抖音、TME、DMH 等外部平台的歌曲详情，用于跨平台曲目对标、版权映射核对与传播数据溯源，帮分析师快速定位第三方平台上的对应歌曲及其基础信息。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"歌曲资产唯一标识，字符串，必填，示例：\\\"A1234567890\\\"\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L464"
+   }
+  },
+  {
+   "id": 442,
+   "tool_name": "tdc_post_center_data_backend_track_mkt_kpi_new",
+   "http_method": "POST",
+   "path": "/center-data/backend/track-mkt-kpi/new",
+   "description": "需要为某首新歌补录或新增某天的营销 KPI 时使用：把单曲资产、营销日期、各平台曲目表现以及推广花费一起写入平台，解决新歌投放效果无法沉淀、后续做营销复盘缺成本口径的问题。适合音乐发行、营销投放、DMH/TME 渠道数据入库等场景。",
+   "param_desc": "{\"year\": \"年份对象，object，用于按年度归档该条 KPI，示例：{\\\"year\\\":2024}\", \"asset_id\": \"歌曲/作品资产唯一标识，字符串，示例：\\\"asset_1000123\\\"\", \"mkt_date\": \"营销数据归属日期，字符串（yyyy-MM-dd），示例：\\\"2024-06-01\\\"\", \"promo_cost\": \"推广花费金额，number，非负数，示例：50000\", \"plat_track_arr\": \"各平台曲目营销数据列表，array[object]，每项包含平台标识、曲目 ID 及播放/互动等指标，示例：[{\\\"plat\\\":\\\"tme\\\",\\\"track_id\\\":\\\"123456\\\",\\\"play_cnt\\\":100000}]\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L233"
+   }
+  },
+  {
+   "id": 443,
+   "tool_name": "tdc_post_center_data_backend_track_mkt_kpi_new_upload_acct_detail",
+   "http_method": "POST",
+   "path": "/center-data/backend/track-mkt-kpi/new/upload-acct-detail",
+   "description": "当你想核算新歌营销 KPI、把各平台营销账号的投放明细（账号、发布内容、播放/点赞/涨粉等）批量导入 TDC 数据平台时，就调用这个接口上传明细文件。上传时需指定所属歌曲资产 asset_id，文件导入后即可与曲目营销看板、KPI 报表关联，解决营销账号数据靠手工整理、无法落到具体歌曲资产上的问题。适合数据分析师按歌补齐营销账号维度数据后再做效果复盘与归因。",
+   "param_desc": "{\"file\": \"新歌营销账号明细文件，文件类型（如 Excel/CSV，需按模板字段上传），取值示例：'new_song_mkt_acct_detail.xlsx'\", \"asset_id\": \"该新歌营销明细归属的歌曲/作品资产唯一标识，字符串，取值示例：'1000234567'\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L250"
+   }
+  },
+  {
+   "id": 462,
+   "tool_name": "tdc_post_center_data_backend_track_mkt_kpi_old",
+   "http_method": "POST",
+   "path": "/center-data/backend/track-mkt-kpi/old",
+   "description": "我要给某首老歌补录一条营销KPI：把指定音乐资产关联的平台曲目（抖音、TME 等）在某个营销日期产生的推广花费、归属年度写成一条记录，用于后续核算老歌推广投产比、复盘投放节奏。适合『录老歌营销KPI』『补录推广花费』『把老歌投放成本登记进系统』这类场景。",
+   "param_desc": "{\"year\": \"年度对象，object，必填，用于标注该条KPI记录归属的年份信息，示例：{\\\"year\\\":2024}\", \"asset_id\": \"音乐资产ID，字符串，必填，用于指定这条老歌营销KPI归属的资产，示例：A1234567890\", \"mkt_date\": \"营销日期，字符串，日期格式 yyyy-MM-dd，必填，表示该笔推广花费发生的日期，示例：2024-06-01\", \"promo_cost\": \"推广花费，数字（number），单位通常为元，取值须为非负数，示例：12000.5\", \"plat_track_arr\": \"平台曲目数组，array[object]，必填，每个元素描述一个平台下的曲目信息（如平台标识、曲目ID），单次最多 2147483647 个元素，示例：[{\\\"plat\\\":\\\"douyin\\\",\\\"track_id\\\":\\\"7123456789\\\"}]\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L428"
+   }
+  },
+  {
+   "id": 463,
+   "tool_name": "tdc_post_center_data_backend_track_mkt_kpi_old_upload_acct_detail",
+   "http_method": "POST",
+   "path": "/center-data/backend/track-mkt-kpi/old/upload-acct-detail",
+   "description": "当老歌营销账号明细（如抖音投放账号的播放、点赞、涨粉等 KPI 数据）还停留在本地 Excel 时，可以调用本接口把账号明细文件按 asset_id 关联到对应曲目资产并上传到 TDC 平台，上传后即可在曲目营销 KPI 看板里查看老歌账号维度的投放表现与趋势。适合数据运营、版权方补录历史老歌营销数据时使用。",
+   "param_desc": "{\"file\": \"老歌营销账号明细文件，file 类型（表单上传，支持 Excel/CSV），示例：'老歌营销账号明细_202405.xlsx'\", \"asset_id\": \"曲目资产 ID，字符串，用于指定该明细文件归属的曲目资产，示例：'a1b2c3d4e5f67890'\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L445"
+   }
+  },
+  {
+   "id": 441,
+   "tool_name": "tdc_put_center_data_backend_track_mkt_kpi_new_edit_by_asset_id",
+   "http_method": "PUT",
+   "path": "/center-data/backend/track-mkt-kpi/new/edit-by-asset-id",
+   "description": "当你想按资产ID（asset_id）修正某首新歌的营销KPI时用这个接口：可一次更新该曲目在各音乐平台的曲目信息、营销投放日期排期、年度归属和推广费用，解决新歌营销费用录错、投放节奏对不上、平台曲目挂错需要批量覆盖修改的问题，适合数据分析师做营销KPI数据纠偏与费用口径更新。",
+   "param_desc": "{\"year\": \"年度归属对象，object，必填，示例：{\\\"year\\\":2024}\", \"asset_id\": \"曲目资产唯一标识，字符串，必填，示例：'A1234567890'\", \"promo_cost\": \"推广费用金额，number，单位元，非负数，示例：50000\", \"mkt_date_arr\": \"营销投放日期数组，array[string(date)]，必填，格式 yyyy-MM-dd，示例：[\\\"2024-06-01\\\",\\\"2024-06-15\\\"]\", \"plat_track_arr\": \"各平台曲目信息对象数组，array[object]，必填，示例：[{\\\"platform\\\":\\\"抖音\\\",\\\"track_id\\\":\\\"123456\\\"}]\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L217"
+   }
+  },
+  {
+   "id": 461,
+   "tool_name": "tdc_put_center_data_backend_track_mkt_kpi_old_edit_by_asset_id",
+   "http_method": "PUT",
+   "path": "/center-data/backend/track-mkt-kpi/old/edit-by-asset-id",
+   "description": "当某首平台老歌的营销 KPI 录错或需要回填时，用这个接口按 asset_id 批量修订该曲目的平台曲目、营销日期、归属年份和推广费用，解决营销档期调整、推广成本口径纠正、多平台曲目挂接更新等业务问题。分析师常问：老歌营销推广费用怎么改、某曲目营销日期要重新对齐、按年份更新营销KPI记录。",
+   "param_desc": "{\"year\": \"营销KPI归属年份对象，对象，必填，用于按年份归档该曲目的营销记录，示例：含年份取值的目标对象\", \"asset_id\": \"平台曲目唯一资产标识，字符串，必填，示例：'A123456789'\", \"promo_cost\": \"推广费用，数字（元），非必填，取值须为非负数，示例：12500.50\", \"mkt_date_arr\": \"营销日期列表，数组[日期字符串]，必填，格式 yyyy-MM-dd，示例：['2024-05-01','2024-06-01']\", \"plat_track_arr\": \"平台曲目记录列表，数组[对象]，必填，可一次提交多个平台的曲目对象，示例：[{平台曲目对象},{平台曲目对象}]\"}",
+   "match": {
+    "file": "TrackMktKpiController.java",
+    "loc": "backend\\TrackMktKpiController.java#L412"
+   }
+  }
+ ]
+}

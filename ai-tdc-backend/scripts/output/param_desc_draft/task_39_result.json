@@ -1,0 +1,54 @@
+[
+  {
+    "id": 894,
+    "path": "/center-data/backend/showstart-bi-audience/activity-summary",
+    "param_desc": {
+      "activity_ids": "参与对比的演出活动 ID 列表，对应前端\"演出\"筛选项，候选值可通过 showstart-bi-discovery/options 接口（kind=activities）查询；整数数组，需传至少 2 个、最多 10 个不同演出，用于计算同时参与全部演出的重合用户数及各演出购票/观演概览",
+      "user_type": "用户统计口径，对应前端\"用户类型\"筛选项。可选值：order（购票用户，默认）、viewer（观演人，按观演人统计，不返回用户 ID 与性别等明细）"
+    },
+    "changed": true,
+    "notes": "user_type 由错误的\"想看用户/购票用户\"改为 order/viewer 枚举，activity_ids 补至少 2 个的硬性条件"
+  },
+  {
+    "id": 895,
+    "path": "/center-data/backend/showstart-bi-audience/activity-users",
+    "param_desc": {
+      "activity_ids": "参与对比的演出活动 ID 列表，对应前端\"演出\"筛选项，候选值可通过 showstart-bi-discovery/options 接口（kind=activities）查询；整数数组，需传至少 2 个、最多 10 个不同演出，返回同时参与全部演出的重合用户明细分页",
+      "user_type": "用户统计口径，对应前端\"用户类型\"筛选项。可选值：order（购票用户，默认）、viewer（观演人，返回观演人姓名，不返回用户 ID、性别与登录地等明细）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "user_type 由错误的\"normal/vip 多值拼接\"改为 order/viewer 枚举，补至少 2 个演出条件与分页默认值"
+  },
+  {
+    "id": 896,
+    "path": "/center-data/backend/showstart-bi-audience/fans",
+    "param_desc": {
+      "artist_ids": "参与对比的艺人 ID 列表，对应前端\"艺人\"筛选项，候选值可通过 showstart-bi-discovery/options 接口（kind=artists）查询；整数数组，必填，1~10 位艺人；返回按艺人组合（单艺人及多艺人重合）的粉丝数分布",
+      "city_ids": "用户所在城市行政区划码列表，对应前端\"用户所在城市\"筛选项，候选值可通过 showstart-bi-discovery/options 接口（kind=cities）查询；字符串数组，最多 30 个，如 [\"110000\"]",
+      "start_date": "关注日期区间的开始日期，格式 yyyy-MM-dd，不得晚于 end_date；不传 start_date/end_date 时统计全部关注历史",
+      "end_date": "关注日期区间的结束日期，格式 yyyy-MM-dd；不传时统计全部关注历史"
+    },
+    "changed": true,
+    "notes": "artist_ids 补必填与 1~10 个约束，日期补关注行为区间语义与不传时的全量口径"
+  },
+  {
+    "id": 893,
+    "path": "/center-data/backend/showstart-bi-audience/users",
+    "param_desc": {
+      "activity_ids": "演出活动 ID 列表，对应前端\"演出\"筛选项，候选值可通过 showstart-bi-discovery/options 接口（kind=activities）查询；整数数组，最多 10 个；与 artist_ids 至少传其一，两者同传时按演出与艺人行为合并计分",
+      "artist_ids": "艺人 ID 列表，对应前端\"艺人\"筛选项，候选值可通过 showstart-bi-discovery/options 接口（kind=artists）查询；整数数组，最多 10 个；与 activity_ids 至少传其一",
+      "city_ids": "用户所在城市行政区划码列表，对应前端\"用户所在城市\"筛选项，候选值可通过 showstart-bi-discovery/options 接口（kind=cities）查询；字符串数组，最多 30 个，如 [\"110000\"]",
+      "gender": "用户性别（实名认证性别），对应前端\"性别\"筛选项。可选值：1（女）、2（男）；不传则不限性别",
+      "point_activity_collect": "演出关注计分权重：用户每关注一场所选演出累计该分值，四类行为累计总分后按总分倒序返回；整数 0~100000，默认 100",
+      "point_activity_view": "演出浏览计分权重：用户每浏览一场所选演出详情页累计该分值；整数 0~100000，默认 20",
+      "point_artist_collect": "艺人关注计分权重：用户每关注一位所选艺人累计该分值；整数 0~100000，默认 1",
+      "point_artist_order": "艺人购票计分权重：用户每完成一笔所选艺人的已支付演出订单累计该分值；整数 0~100000，默认 5",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "gender 明确 1=女/2=男，point_* 补计分权重语义与默认值，分页补默认值，字典参数补来源"
+  }
+]

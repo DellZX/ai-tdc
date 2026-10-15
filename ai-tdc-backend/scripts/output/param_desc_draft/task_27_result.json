@@ -1,0 +1,50 @@
+[
+  {
+    "id": 405,
+    "path": "/center-data/backend/operation/get-by-id",
+    "param_desc": {
+      "id": "后台操作权限节点的唯一 ID，整数，必填；可通过操作权限树工具（/center-data/backend/operation/query-tree）获取全量节点 ID"
+    },
+    "changed": true,
+    "notes": "补充 id 取值来源"
+  },
+  {
+    "id": 406,
+    "path": "/center-data/backend/operation/query-tree",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空对象"
+  },
+  {
+    "id": 408,
+    "path": "/center-data/backend/operation/add",
+    "param_desc": {
+      "name": "操作权限名称（权限标识），字符串，必填，前端表单为「操作名」，用于角色授权与后台鉴权校验，示例：导出报表",
+      "parent_id": "上级权限节点 ID，整数，必填，0 表示挂为根节点（顶级菜单）；可先调用操作权限树工具（/center-data/backend/operation/query-tree）选取上级节点 ID",
+      "description": "权限点用途说明，字符串，选填，建议不超过 200 字，示例：曲库管理菜单下的报表导出按钮权限"
+    },
+    "changed": true,
+    "notes": "补充 parent_id=0 根节点语义与取值来源、name 权限标识含义"
+  },
+  {
+    "id": 409,
+    "path": "/center-data/backend/operation/edit-by-id",
+    "param_desc": {
+      "id": "后台操作权限节点的唯一 ID，整数，必填；可通过操作权限树工具（/center-data/backend/operation/query-tree）获取",
+      "name": "操作权限名称（权限标识），字符串，必填，示例：导出报表",
+      "parent_id": "上级权限节点 ID，整数，必填，0 表示挂为根节点（顶级菜单）；调整该值即移动节点在权限树中的挂载位置",
+      "description": "权限点用途说明，字符串，选填，建议不超过 200 字"
+    },
+    "changed": true,
+    "notes": "补充 parent_id=0 根节点语义、id 取值来源与 name 权限标识含义"
+  },
+  {
+    "id": 407,
+    "path": "/center-data/backend/operation/remove-by-ids",
+    "param_desc": {
+      "ids": "待移除的操作权限节点 ID 数组，整数数组，必填，可一次传多条，示例：[1001,1002]；移除时会同步解绑用户/分组/角色的授权关联，其子节点自动挂到根节点下；节点 ID 可通过操作权限树工具（/center-data/backend/operation/query-tree）获取"
+    },
+    "changed": true,
+    "notes": "补充级联解绑与子节点挂根行为、ids 取值来源"
+  }
+]

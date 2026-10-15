@@ -1,0 +1,44 @@
+{
+ "module": "qishui-data",
+ "controllers": [
+  "QishuiDataController.java"
+ ],
+ "tools": [
+  {
+   "id": 788,
+   "tool_name": "tdc_get_center_data_backend_qishui_data_heat_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui-data/heat-trend",
+   "description": "查询汽水音乐（汽水）平台歌曲或艺人的热度趋势，支持按起止日期拉取热度指数随时间变化的走势曲线，帮助判断作品在汽水上的传播爬升期、爆发点与回落节点，用于宣发投放复盘和选品参考。适合回答\"汽水热度趋势\"\"汽水音乐最近一周热度走势\"\"这首歌在汽水的播放热度变化\"等提问。",
+   "param_desc": "{\"end_date\": \"统计结束日期，string(date) 类型，格式 yyyy-MM-dd，取值示例：2024-06-30\", \"start_date\": \"统计起始日期，string(date) 类型，格式 yyyy-MM-dd，取值示例：2024-06-01\"}",
+   "match": {
+    "file": "QishuiDataController.java",
+    "loc": "backend\\QishuiDataController.java#L47"
+   }
+  },
+  {
+   "id": 786,
+   "tool_name": "tdc_get_center_data_backend_qishui_data_overview",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui-data/overview",
+   "description": "查看汽水音乐平台的整体表现概览，用于快速掌握歌曲在汽水上的大盘播放、收藏、分享等核心指标，并支持按不同时间周期（period 1-4）做横向对比，适合数据分析师做平台级复盘、发行效果追踪与竞品平台间表现对比。",
+   "param_desc": "{\"period\": \"统计周期档位：1=近1天 2=近7天（默认） 3=近30天 4=近90天\"}",
+   "match": {
+    "file": "QishuiDataController.java",
+    "loc": "backend\\QishuiDataController.java#L32"
+   }
+  },
+  {
+   "id": 787,
+   "tool_name": "tdc_get_center_data_backend_qishui_data_scale_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/qishui-data/scale-trend",
+   "description": "想知道汽水音乐平台的内容量级或播放规模随时间怎么走，就用这个接口看汽水数据规模趋势。支持按起止日期圈定观察窗口，帮分析师快速判断汽水渠道是涨是跌、峰值出现在哪几天，为投放排期、版权采买和宣推复盘提供量化依据。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串类型，格式 yyyy-MM-dd，示例：2025-01-31\", \"start_date\": \"统计起始日期，字符串类型，格式 yyyy-MM-dd，示例：2025-01-01\"}",
+   "match": {
+    "file": "QishuiDataController.java",
+    "loc": "backend\\QishuiDataController.java#L38"
+   }
+  }
+ ]
+}

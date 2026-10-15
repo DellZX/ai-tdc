@@ -1,0 +1,68 @@
+{
+ "module": "task-center",
+ "controllers": [
+  "TaskCenterController.java"
+ ],
+ "tools": [
+  {
+   "id": 603,
+   "tool_name": "tdc_get_center_data_backend_task_center_download",
+   "http_method": "GET",
+   "path": "/center-data/backend/task-center/download",
+   "description": "当你在任务中心看到某个批量导出任务已经跑完，想直接拿回结果文件（Excel/CSV）时，用这个工具按任务 ID 下载任务产物，常用于抖音榜单、歌曲热度、版权结算等导出结果的取回与二次分析，不用再手工登录后台翻找或等邮件，也能据此确认任务是否已生成可下载的文件。",
+   "param_desc": "{\"task_id\": \"任务中心里的任务编号，整数类型，对应任务列表中每条导出任务的唯一 ID，取值示例：1024\", \"file_type\": \"要下载的任务产物文件类型编码，整数类型，用于指定获取哪种格式的结果文件（如 1=Excel、2=CSV，具体枚举以平台任务定义为准），取值示例：1\"}",
+   "match": {
+    "file": "TaskCenterController.java",
+    "loc": "backend\\TaskCenterController.java#L58"
+   }
+  },
+  {
+   "id": 602,
+   "tool_name": "tdc_get_center_data_backend_task_center_query_by_page",
+   "http_method": "GET",
+   "path": "/center-data/backend/task-center/query-by-page",
+   "description": "分页拉取任务中心的批处理任务执行清单，可按业务类型、任务状态、任务名称和时间范围筛选，帮数据分析师排查某个跑批任务为什么失败、统计某段时间各状态任务的数量分布、追踪每日定时任务的完成进度，解决任务积压、执行异常、结果核对等问题。",
+   "param_desc": "{\"biz_type\": \"业务类型编号，整数，示例：1\", \"end_date\": \"结束时间，字符串，格式 yyyy-MM-dd HH:mm:ss，示例：2024-01-31 23:59:59\", \"page_num\": \"页码，正整数，从 1 开始，示例：1\", \"page_size\": \"每页返回条数，正整数，示例：20\", \"task_name\": \"任务名称，字符串，支持模糊匹配，示例：每日跑批\", \"start_date\": \"开始时间，字符串，格式 yyyy-MM-dd HH:mm:ss，示例：2024-01-01 00:00:00\", \"status_code\": \"任务状态码，整数，示例：2（成功/失败/执行中等取值以业务字典为准）\"}",
+   "match": {
+    "file": "TaskCenterController.java",
+    "loc": "backend\\TaskCenterController.java#L41"
+   }
+  },
+  {
+   "id": 605,
+   "tool_name": "tdc_get_center_data_backend_task_center_stats",
+   "http_method": "GET",
+   "path": "/center-data/backend/task-center/stats",
+   "description": "查看 TDC 后台任务中心定时任务的整体健康度，一次拿到总任务量、成功/失败/运行中/待执行等各状态的数量与占比分布以及整体完成率，用于快速排查任务积压、大批量失败、长时间卡住跑不完等调度异常，支撑失败率归因、调度稳定性复盘和告警核实。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TaskCenterController.java",
+    "loc": "backend\\TaskCenterController.java#L78"
+   }
+  },
+  {
+   "id": 604,
+   "tool_name": "tdc_get_center_data_backend_task_center_task_types",
+   "http_method": "GET",
+   "path": "/center-data/backend/task-center/task-types",
+   "description": "想知道任务中心到底有哪些任务类型、每类的中文名叫什么，或需要按任务类型统计任务数量分布、搭建调度看板、配置筛选器下拉选项时，调用本接口可一次性拿到全部任务类型枚举值及其对应中文名称，避免各类叫法不一致、筛选项写死难以维护。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TaskCenterController.java",
+    "loc": "backend\\TaskCenterController.java#L68"
+   }
+  },
+  {
+   "id": 606,
+   "tool_name": "tdc_post_center_data_backend_task_center_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/task-center/add",
+   "description": "帮你在任务中心新建一条后台任务，提交任务名称、任务类型，需要时还可上传任务附件、挂到父任务下或标记年度下滑口径；常用于分析师批量创建榜单/传播分析任务并获取任务 ID，方便后续查看任务进度与结果。",
+   "param_desc": "{\"file\": \"任务附件文件，file 类型，如上传任务模板 task_template.xlsx\", \"type\": \"任务类型（TaskType枚举的数字字符串）：1=歌曲上榜提醒 2=歌曲飙升提醒 3=抖音视频达标提醒 4=按歌曲mid评估 5=按歌曲三要素评估 6=按艺人评估 7=评估三年播放量 8=版权KPI业务明细 12=新歌上榜提醒 13=太合上榜截图导出 15=大石侵权导出 16=歌曲趋势导出 20=按网易歌曲ID评估；完整1-23见TaskType枚举\", \"taskName\": \"任务名称，字符串，如\\\"2024Q1榜单分析任务\\\"\", \"yearDecline\": \"年度下滑口径标识，字符串，如\\\"2024\\\"或\\\"YoY\\\"\", \"parentTaskId\": \"父任务 ID，整数，用于挂载子任务，如 1024\"}",
+   "match": {
+    "file": "TaskCenterController.java",
+    "loc": "backend\\TaskCenterController.java#L88"
+   }
+  }
+ ]
+}

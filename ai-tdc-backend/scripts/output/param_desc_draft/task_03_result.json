@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1002,
+    "path": "/center-data/backend/api-metadata/list",
+    "param_desc": {
+      "pattern": "按接口路径筛选的子串匹配条件，最长 200 字符，如 /backend/sentiment 或 sentiment/keyword；允许省略 /center-data 前缀，匹配规则为接口路径包含该子串（不是通配符也不是正则）；不传时返回全部后端接口的元数据清单"
+    },
+    "changed": true,
+    "notes": "明确 pattern 为路径子串包含匹配（非通配符/正则）、可省略 /center-data 前缀，去掉原 user* 通配符误导示例"
+  }
+]

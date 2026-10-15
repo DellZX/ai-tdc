@@ -1,0 +1,56 @@
+{
+ "module": "showstart-bi-audience",
+ "controllers": [
+  "ShowstartBiAudienceController.java"
+ ],
+ "tools": [
+  {
+   "id": 894,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_audience_activity_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-audience/activity-summary",
+   "description": "查询秀动各场演出的想看人数与观众热度汇总表现，可按活动 ID 批量拉取多个演出、按用户类型细分人群口径，帮助数据分析师快速对比不同演出的观众活跃程度、评估投放效果与招商价值，适用于演出热度盘点、艺人巡演城市对比和票务转化分析等场景。",
+   "param_desc": "{\"user_type\": \"观众用户类型，字符串，用于限定人群口径，最多 200 字符，示例：\\\"想看用户\\\"或\\\"购票用户\\\"\", \"activity_ids\": \"秀动演出活动 ID 列表，数组类型，整数，最多传 10 个，示例：[100234, 100567]\"}",
+   "match": {
+    "file": "ShowstartBiAudienceController.java",
+    "loc": "backend\\ShowstartBiAudienceController.java#L36"
+   }
+  },
+  {
+   "id": 895,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_audience_activity_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-audience/activity-users",
+   "description": "分析秀动演出活动的参与用户构成时使用：按活动 ID 批量拉取参与用户明细，支持按用户类型筛选，可翻页获取全部名单，帮助统计各场演出的受众规模、用户类型分布与核心粉丝画像，用于演出复盘与投放选品。",
+   "param_desc": "{\"page_num\": \"页码，整数，从 1 开始，最小值 1，示例：1\", \"page_size\": \"每页返回条数，整数，最小值 1、最大值 100，示例：50\", \"user_type\": \"用户类型筛选条件，字符串（可多值拼接），最长 200 字符，示例：'normal' 或 'normal,vip'\", \"activity_ids\": \"秀动演出活动 ID 数组，用于批量指定要统计的活动，最多传 10 个，示例：[100234,100235]\"}",
+   "match": {
+    "file": "ShowstartBiAudienceController.java",
+    "loc": "backend\\ShowstartBiAudienceController.java#L43"
+   }
+  },
+  {
+   "id": 896,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_audience_fans",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-audience/fans",
+   "description": "面向数据分析师：查询秀动平台演出项目的粉丝（想看）数量与走势，可按艺人、城市、日期区间筛选，用于评估演出宣发效果、对比城市热度、分析艺人粉丝地域分布，回答某艺人巡演各城市想看人数趋势、某场演出粉丝增长等问题。",
+   "param_desc": "{\"city_ids\": \"城市ID数组，字符串类型，单次最多传入30个，取值示例：[\\\"110000\\\",\\\"310000\\\"]\", \"end_date\": \"统计结束日期，字符串类型，格式为yyyy-MM-dd，取值示例：\\\"2024-01-31\\\"\", \"artist_ids\": \"艺人ID数组，整数类型，单次最多传入10个，取值示例：[10001,10002]\", \"start_date\": \"统计开始日期，字符串类型，格式为yyyy-MM-dd，取值示例：\\\"2024-01-01\\\"\"}",
+   "match": {
+    "file": "ShowstartBiAudienceController.java",
+    "loc": "backend\\ShowstartBiAudienceController.java#L52"
+   }
+  },
+  {
+   "id": 893,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_audience_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-audience/users",
+   "description": "查询秀动 BI 迁移后的人群用户明细，支持按演出活动、艺人、城市、性别组合筛选，并用浏览、收藏、下单等行为分值圈定目标人群，帮助数据分析师完成演出想看用户画像、购票意向分层与地域性别分布分析。",
+   "param_desc": "{\"gender\": \"性别筛选，整数枚举（具体取值以接口约定为准），取值示例 1\", \"city_ids\": \"城市ID列表，数组[字符串]，最多传30个，取值示例 [\\\"1\\\", \\\"2\\\"]\", \"page_num\": \"页码，整数，从1开始，取值示例 1\", \"page_size\": \"每页返回条数，整数，最小1、最大100，取值示例 20\", \"artist_ids\": \"艺人ID列表，数组[整数]，最多传10个，取值示例 [1001, 1002]\", \"activity_ids\": \"演出活动ID列表，数组[整数]，最多传10个，取值示例 [12345, 67890]\", \"point_artist_order\": \"艺人下单行为分值阈值，整数，最小0、最大100000，取值示例 20\", \"point_activity_view\": \"活动浏览行为分值阈值，整数，最小0、最大100000，取值示例 5\", \"point_artist_collect\": \"艺人收藏行为分值阈值，整数，最小0、最大100000，取值示例 8\", \"point_activity_collect\": \"活动收藏行为分值阈值，整数，最小0、最大100000，取值示例 10\"}",
+   "match": {
+    "file": "ShowstartBiAudienceController.java",
+    "loc": "backend\\ShowstartBiAudienceController.java#L21"
+   }
+  }
+ ]
+}

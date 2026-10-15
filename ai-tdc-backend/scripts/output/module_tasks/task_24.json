@@ -1,0 +1,80 @@
+{
+ "module": "menu",
+ "controllers": [
+  "BackendMenuController.java"
+ ],
+ "tools": [
+  {
+   "id": 400,
+   "tool_name": "tdc_get_center_data_backend_menu_get_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/menu/get-by-id",
+   "description": "后台菜单不显示、权限标识配错或菜单层级排序混乱时，用这个工具按菜单 ID 拉取该菜单的完整配置，核对菜单名称、路由地址、权限标识、上级菜单与排序，帮运营和数据分析人员快速定位 TDC 数据平台的菜单配置问题。",
+   "param_desc": "{\"id\": \"后台菜单主键 ID，整数，必填，示例：1024，用于唯一定位一条菜单配置记录\"}",
+   "match": {
+    "file": "BackendMenuController.java",
+    "loc": "backend\\BackendMenuController.java#L37"
+   }
+  },
+  {
+   "id": 399,
+   "tool_name": "tdc_get_center_data_backend_menu_query_current_tree",
+   "http_method": "GET",
+   "path": "/center-data/backend/menu/query-current-tree",
+   "description": "当后台菜单入口消失、导航层级少一层，或怀疑菜单绑错角色时，拉取当前登录账号实际可见的完整后台菜单树，逐层核对菜单名称、路由路径与子节点，帮助数据分析师定位后台导航异常，排查「为什么我的菜单不显示」「这个账号能看到哪些后台菜单」「导航层级是不是少了」，以及权限配置与角色菜单绑定是否生效。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendMenuController.java",
+    "loc": "backend\\BackendMenuController.java#L29"
+   }
+  },
+  {
+   "id": 401,
+   "tool_name": "tdc_get_center_data_backend_menu_query_tree",
+   "http_method": "GET",
+   "path": "/center-data/backend/menu/query-tree",
+   "description": "当你需要盘点 TDC 后台功能模块分布、核对功能入口挂在一级目录还是二级菜单、确认角色权限归属层级，或排查菜单结构异常、权限错挂、入口归属不清时，可获取完整的后台菜单树，返回目录、菜单、页面三类节点的父子层级关系，帮助数据分析师快速定位功能入口与权限层级。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendMenuController.java",
+    "loc": "backend\\BackendMenuController.java#L42"
+   }
+  },
+  {
+   "id": 403,
+   "tool_name": "tdc_post_center_data_backend_menu_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/menu/add",
+   "description": "新增 TDC 后台菜单项并指定父级菜单归位，帮分析师和运营把榜单看板、报告目录、监控页面按业务线整理成层级导航，解决后台入口杂乱、页面找不到、目录难维护的问题，让常用看板入口快速定位、统一维护。",
+   "param_desc": "{\"icon\": \"菜单图标标识，字符串，可填图标名称或图标地址，示例：chart-bar\", \"leaf\": \"是否为叶子节点，布尔值，true 表示无下级子菜单，false 表示含子菜单，示例：true\", \"name\": \"菜单显示名称，字符串，展示在侧边导航中的名称，示例：榜单看板\", \"path\": \"菜单跳转的前端路由路径，字符串，以 / 开头，示例：/dashboard/chart-rank\", \"position\": \"同级菜单排序位置，整数，数值越小越靠前，示例：1\", \"parent_id\": \"父级菜单 ID，整数，挂在根目录时传 0 或顶级菜单 ID，示例：0\", \"description\": \"菜单用途说明，字符串，便于后续维护时识别，示例：TME 榜单实时排名看板\"}",
+   "match": {
+    "file": "BackendMenuController.java",
+    "loc": "backend\\BackendMenuController.java#L52"
+   }
+  },
+  {
+   "id": 404,
+   "tool_name": "tdc_post_center_data_backend_menu_edit_by_id",
+   "http_method": "POST",
+   "path": "/center-data/backend/menu/edit-by-id",
+   "description": "当运营或后台管理员反馈导航菜单要改名、换上级菜单、调排序号或改跳转路径时，按菜单 ID 定位并更新菜单配置，解决菜单维护、导航结构调整、菜单挂错父级、顺序错乱等后台配置问题。",
+   "param_desc": "{\"id\": \"菜单ID，整数，目标菜单的唯一标识，示例 1001\", \"icon\": \"菜单图标，字符串，图标类名或标识，示例 icon-user\", \"leaf\": \"是否叶子节点，布尔值，true 表示无子菜单，示例 true\", \"name\": \"菜单名称，字符串，示例 用户管理\", \"path\": \"菜单跳转路径，字符串，前端路由地址，示例 /dashboard/user\", \"position\": \"菜单排序号，整数，数值越小越靠前，示例 1\", \"parent_id\": \"上级菜单ID，整数，0 表示顶级菜单，示例 0\", \"description\": \"菜单描述，字符串，示例 用户管理入口\"}",
+   "match": {
+    "file": "BackendMenuController.java",
+    "loc": "backend\\BackendMenuController.java#L65"
+   }
+  },
+  {
+   "id": 402,
+   "tool_name": "tdc_post_center_data_backend_menu_remove_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/menu/remove-by-ids",
+   "description": "当运营后台菜单越积越多、角色权限配置变得臃肿时，按菜单ID批量删除已下线的冗余菜单，并同步解除它们与角色、权限的关联关系，避免逐个删除留下配置残留。适合后台菜单维护、冗余菜单瘦身、角色权限关联整理等场景，帮运营一次性完成菜单下线与权限清理。",
+   "param_desc": "{\"ids\": \"要批量删除的菜单ID列表，数组类型（array[integer]），每个元素为菜单唯一整型ID，示例：[1001,1002,1003]，必填\"}",
+   "match": {
+    "file": "BackendMenuController.java",
+    "loc": "backend\\BackendMenuController.java#L47"
+   }
+  }
+ ]
+}

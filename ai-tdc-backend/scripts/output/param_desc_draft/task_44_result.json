@@ -1,0 +1,417 @@
+[
+  {
+    "id": 918,
+    "path": "/center-data/backend/showstart-operation/annual/data",
+    "param_desc": {
+      "yearly": "是否按年度聚合，布尔值。true 返回按年汇总（年度汇总表），false 返回逐月明细（月度趋势对比），默认 false",
+      "time_type": "统计时间口径（前端“时间口径”筛选项）。可选值：order（按订单时间，默认）、session（按演出时间），传其他值会报错",
+      "activity_types": "演出类型 ID 列表（前端“演出类型”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部类型。可选值通过 /showstart-operation/annual/options?kind=types 获取",
+      "city_ids": "城市 ID 列表（前端“城市”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部城市。可选值通过 /showstart-operation/annual/options 获取（kind=cities，支持 keyword 搜索城市名）",
+      "style_ids": "音乐风格 ID 列表（前端“风格”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部风格。可选值通过 /showstart-operation/annual/options?kind=styles 获取",
+      "site_ids": "场地 ID 列表（前端“场地”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部场地。可选值通过 /showstart-operation/annual/options 获取（kind=sites，支持 keyword 搜索场地名）",
+      "artist_ids": "艺人 ID 列表（前端“艺人”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部艺人。可选值通过 /showstart-operation/annual/options 获取（kind=artists，支持 keyword 搜索艺人名）"
+    },
+    "changed": true,
+    "notes": "修正 time_type 可选值为 order/session（原 year/month/quarter 有误），activity_types 由中文名改为数字 ID 并补充各字典取值来源"
+  },
+  {
+    "id": 919,
+    "path": "/center-data/backend/showstart-operation/annual/options",
+    "param_desc": {
+      "kind": "筛选维度类型，必填。可选值：types（演出类型）、cities（城市）、styles（音乐风格）、artists（艺人）、sites（场地），传其他值会报错",
+      "keyword": "选项名称搜索关键词，最长 100 字符；仅 kind=artists/sites/cities 时按名称模糊搜索生效，types/styles 返回全量字典、忽略此参数"
+    },
+    "changed": true,
+    "notes": "明确 kind 五个可选值（原“项目、艺人、城市、渠道”不准确），说明 keyword 生效条件"
+  },
+  {
+    "id": 901,
+    "path": "/center-data/backend/showstart-operation/consign/activities",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（托售订单明细筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；托售模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "补充 version 默认值与适用说明、日期默认区间、分页默认值及演出 ID 取值来源"
+  },
+  {
+    "id": 904,
+    "path": "/center-data/backend/showstart-operation/consign/export",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID，正整数，与 activity_ids 不可同时传；不传则导出日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则导出日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；托售模块无版本口径，保持默认即可",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天"
+    },
+    "changed": true,
+    "notes": "补充 version/日期默认值与演出 ID 取值来源，明确导出为托售订单 Excel"
+  },
+  {
+    "id": 902,
+    "path": "/center-data/backend/showstart-operation/consign/summary",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（托售汇总筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；托售模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天"
+    },
+    "changed": true,
+    "notes": "补充 version 默认值与适用说明、日期默认区间、演出 ID 取值来源"
+  },
+  {
+    "id": 903,
+    "path": "/center-data/backend/showstart-operation/consign/trend",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（托售趋势筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/consign/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；托售模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天"
+    },
+    "changed": true,
+    "notes": "补充 version 默认值与适用说明、日期默认区间、演出 ID 取值来源，趋势按日返回"
+  },
+  {
+    "id": 590,
+    "path": "/center-data/backend/showstart-operation/line-data",
+    "param_desc": {
+      "type": "趋势指标，必填。可选值：addUser（新增用户）、activeUser（活跃用户）、coreUser（核心用户）、validOrder（有效订单）、orderConvertRate（下单转化率），传其他值会报错",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，与 end_date 共同圈定趋势区间，建议必传",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，与 start_date 共同圈定趋势区间，建议必传"
+    },
+    "changed": true,
+    "notes": "标注 type 必填与非法值报错，指标名对齐前端（订单转化率→下单转化率），补充区间语义"
+  },
+  {
+    "id": 589,
+    "path": "/center-data/backend/showstart-operation/summary-data",
+    "param_desc": {
+      "start_date": "统计周定位日期，格式 yyyy-MM-dd，必传（不传会报错）；返回该日期所在自然周的运营周报指标（新增用户、活跃用户、核心用户、有效订单用户、总订单收入、下单转化率、总接口访问等）及与前一周的环比"
+    },
+    "changed": true,
+    "notes": "删除 end_date（Service 实现完全未使用该参数），明确 start_date 的周报语义与必传性"
+  },
+  {
+    "id": 921,
+    "path": "/center-data/backend/showstart-operation/exposure/details",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 7 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天",
+      "user_type": "用户类型（前端“用户类型”筛选项）。可选值：all（全部用户，默认）、new（新用户）、old（老用户），传其他值会报错",
+      "activity_type": "演出类型 ID（前端“演出类型”筛选项），正整数，不传则统计全部演出类型。可选值通过 /showstart-operation/exposure/options 接口获取（返回类型 ID 与名称，如 Livehouse、音乐节等）"
+    },
+    "changed": true,
+    "notes": "明确 user_type 三个可选值及默认 all（原“新用户、老用户”无默认值），补充 activity_type 取值来源与日期默认区间"
+  },
+  {
+    "id": 920,
+    "path": "/center-data/backend/showstart-operation/exposure/investment",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 7 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天",
+      "user_type": "用户类型（前端“用户类型”筛选项）。可选值：all（全部用户，默认）、new（新用户）、old（老用户），传其他值会报错",
+      "activity_type": "演出类型 ID（前端“演出类型”筛选项），正整数，不传则统计全部演出类型。可选值通过 /showstart-operation/exposure/options 接口获取（返回类型 ID 与名称，如 Livehouse、音乐节等）"
+    },
+    "changed": true,
+    "notes": "user_type 由“业务字典定义”改为明确可选值 all/new/old，补充 activity_type 来源与日期默认区间"
+  },
+  {
+    "id": 923,
+    "path": "/center-data/backend/showstart-operation/exposure/options",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无任何查询参数，返回演出类型字典（value=类型 ID，label=类型名称），保持空对象"
+  },
+  {
+    "id": 926,
+    "path": "/center-data/backend/showstart-operation/exposure/order-trend",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 7 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天",
+      "user_type": "用户类型（前端“用户类型”筛选项）。可选值：all（全部用户，默认）、new（新用户）、old（老用户），传其他值会报错",
+      "activity_type": "演出类型 ID（前端“演出类型”筛选项），正整数，不传则统计全部演出类型。可选值通过 /showstart-operation/exposure/options 接口获取（返回类型 ID 与名称，如 Livehouse、音乐节等）"
+    },
+    "changed": true,
+    "notes": "明确 user_type 可选值与默认、activity_type 取值来源、日期格式与默认区间"
+  },
+  {
+    "id": 922,
+    "path": "/center-data/backend/showstart-operation/exposure/orders",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 7 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天",
+      "user_type": "用户类型（前端“用户类型”筛选项）。可选值：all（全部用户，默认）、new（新用户）、old（老用户），传其他值会报错",
+      "activity_type": "演出类型 ID（前端“演出类型”筛选项），正整数，不传则统计全部演出类型。可选值通过 /showstart-operation/exposure/options 接口获取（返回类型 ID 与名称，如 Livehouse、音乐节等）"
+    },
+    "changed": true,
+    "notes": "修正 user_type 示例 new_user 为白名单 all/new/old，补充 activity_type 来源与日期默认区间"
+  },
+  {
+    "id": 916,
+    "path": "/center-data/backend/showstart-operation/service-fee/details",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天",
+      "activity_ids": "演出 ID 列表，字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部演出。可用 /showstart-operation/service-fee/activity-options 按演出名称搜索获取 ID",
+      "activity_title": "演出名称关键词，字符串，最长 100 字符，按名称模糊匹配演出",
+      "activity_types": "演出类型 ID 列表（前端“演出类型”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部类型。可选值通过 /showstart-operation/service-fee/options?kind=types 获取",
+      "activity_managers": "演出负责人 ID 列表（前端“负责人”筛选项），字符串数组，元素为数字 ID（可能为负数），最多 100 个，不传则统计全部负责人。可选值通过 /showstart-operation/service-fee/options?kind=managers 获取",
+      "activity_cities": "城市 ID 列表（前端“城市”筛选项），字符串数组，最多 100 个，不传则统计全部城市。可选值通过 /showstart-operation/service-fee/options?kind=cities 获取",
+      "period": "统计周期。可选值：day（按日，默认）、week（按周）、month（按月），传其他值会报错",
+      "dimension": "明细拆分维度（前端“按时间/按演出/按类型/按负责人/按城市”页签）。可选值：date（按时间，默认）、activity（按演出）、type（按演出类型）、manager（按负责人）、city（按城市），传其他值会报错",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "修正 activity_managers（原“张三/李四”姓名，实为数字 ID）与 activity_cities（原城市名，实为城市 ID），补全 period/dimension 可选值与默认"
+  },
+  {
+    "id": 917,
+    "path": "/center-data/backend/showstart-operation/service-fee/options",
+    "param_desc": {
+      "kind": "字典类型，必填。可选值：types（演出类型）、managers（演出负责人）、cities（城市），传其他值会报错"
+    },
+    "changed": true,
+    "notes": "明确 kind 三个可选值（原“业务类型标识，需按业务枚举传值”不可执行）"
+  },
+  {
+    "id": 914,
+    "path": "/center-data/backend/showstart-operation/service-fee/summary",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天",
+      "activity_ids": "演出 ID 列表，字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部演出。可用 /showstart-operation/service-fee/activity-options 按演出名称搜索获取 ID",
+      "activity_title": "演出名称关键词，字符串，最长 100 字符，按名称模糊匹配演出",
+      "activity_types": "演出类型 ID 列表（前端“演出类型”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部类型。可选值通过 /showstart-operation/service-fee/options?kind=types 获取",
+      "activity_managers": "演出负责人 ID 列表（前端“负责人”筛选项），字符串数组，元素为数字 ID（可能为负数），最多 100 个，不传则统计全部负责人。可选值通过 /showstart-operation/service-fee/options?kind=managers 获取",
+      "activity_cities": "城市 ID 列表（前端“城市”筛选项），字符串数组，最多 100 个，不传则统计全部城市。可选值通过 /showstart-operation/service-fee/options?kind=cities 获取",
+      "period": "统计周期。可选值：day（按日，默认）、week（按周）、month（按月），传其他值会报错",
+      "dimension": "汇总拆分维度。可选值：date（按时间，默认）、activity（按演出）、type（按演出类型）、manager（按负责人）、city（按城市），传其他值会报错",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "修正 activity_managers/activity_cities 为 ID 语义，补全 period/dimension 可选值、默认值与各字典来源"
+  },
+  {
+    "id": 915,
+    "path": "/center-data/backend/showstart-operation/service-fee/trend",
+    "param_desc": {
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天",
+      "activity_ids": "演出 ID 列表，字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部演出。可用 /showstart-operation/service-fee/activity-options 按演出名称搜索获取 ID",
+      "activity_title": "演出名称关键词，字符串，最长 100 字符，按名称模糊匹配演出",
+      "activity_types": "演出类型 ID 列表（前端“演出类型”筛选项），字符串数组，元素为纯数字 ID，最多 100 个，不传则统计全部类型。可选值通过 /showstart-operation/service-fee/options?kind=types 获取",
+      "activity_managers": "演出负责人 ID 列表（前端“负责人”筛选项），字符串数组，元素为数字 ID（可能为负数），最多 100 个，不传则统计全部负责人。可选值通过 /showstart-operation/service-fee/options?kind=managers 获取",
+      "activity_cities": "城市 ID 列表（前端“城市”筛选项），字符串数组，最多 100 个，不传则统计全部城市。可选值通过 /showstart-operation/service-fee/options?kind=cities 获取",
+      "period": "统计周期。可选值：day（按日，默认）、week（按周）、month（按月），传其他值会报错",
+      "dimension": "结果聚合维度。可选值：date（按时间，默认）、activity（按演出）、type（按演出类型）、manager（按负责人）、city（按城市），传其他值会报错",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "修正 activity_managers/activity_cities 为 ID 语义，补全 period/dimension 可选值、默认值与各字典来源"
+  },
+  {
+    "id": 905,
+    "path": "/center-data/backend/showstart-operation/pre-order/activities",
+    "param_desc": {
+      "version": "数据版本号，最长 30 字符，默认 default；定时购模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 3 个月前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "删除 activity_id（Service 校验定时购按日期统计、传入演出筛选即报错），补充日期默认区间与 version 默认值"
+  },
+  {
+    "id": 908,
+    "path": "/center-data/backend/showstart-operation/pre-order/funnel",
+    "param_desc": {
+      "version": "数据版本号，最长 30 字符，默认 default；定时购模块无版本口径，保持默认即可",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 3 个月前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天"
+    },
+    "changed": true,
+    "notes": "删除 activity_id（定时购 Service 拒绝演出筛选），补充日期默认区间与 version 默认值"
+  },
+  {
+    "id": 907,
+    "path": "/center-data/backend/showstart-operation/pre-order/points",
+    "param_desc": {
+      "version": "数据版本号，最长 30 字符，默认 default；定时购模块无版本口径，保持默认即可",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 3 个月前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天"
+    },
+    "changed": true,
+    "notes": "删除 activity_id（定时购 Service 拒绝演出筛选），补充日期默认区间与 version 默认值"
+  },
+  {
+    "id": 906,
+    "path": "/center-data/backend/showstart-operation/pre-order/summary",
+    "param_desc": {
+      "version": "数据版本号，最长 30 字符，默认 default；定时购模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 3 个月前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天"
+    },
+    "changed": true,
+    "notes": "删除 activity_id（定时购 Service 拒绝演出筛选），补充日期默认区间与 version 默认值"
+  },
+  {
+    "id": 897,
+    "path": "/center-data/backend/showstart-operation/standby/activities",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（候补订单明细筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；候补模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "补充 version 默认值、日期默认区间、分页默认值、activity_id 与 activity_ids 互斥关系及取值来源"
+  },
+  {
+    "id": 900,
+    "path": "/center-data/backend/showstart-operation/standby/export",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID，正整数，与 activity_ids 不可同时传；不传则导出日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则导出日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；候补模块无版本口径，保持默认即可",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天"
+    },
+    "changed": true,
+    "notes": "补充 version/日期默认值、互斥关系与演出 ID 取值来源，明确导出为候补订单 Excel"
+  },
+  {
+    "id": 898,
+    "path": "/center-data/backend/showstart-operation/standby/summary",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（候补汇总筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；候补模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天"
+    },
+    "changed": true,
+    "notes": "补充 version 默认值、日期默认区间、互斥关系与演出 ID 取值来源"
+  },
+  {
+    "id": 899,
+    "path": "/center-data/backend/showstart-operation/standby/trend",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（候补趋势筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/standby/activity-options 按名称搜索获取 ID",
+      "version": "数据版本号，最长 30 字符，默认 default；候补模块无版本口径，保持默认即可（版本筛选仅一起看模块使用）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认昨天"
+    },
+    "changed": true,
+    "notes": "补充 version 默认值、日期默认区间、互斥关系与演出 ID 取值来源，趋势按日返回"
+  },
+  {
+    "id": 924,
+    "path": "/center-data/backend/showstart-operation/venue-map/data",
+    "param_desc": {
+      "date": "统计基准日期，格式 yyyy-MM-dd，不传默认今天；实际统计区间由 period 决定（day=当天、month=当月、year=当年）",
+      "period": "统计周期。可选值：day（所选日）、month（所选月，默认）、year（所选年），传其他值会报错",
+      "layer": "地图聚合层级。可选值：venue（按演出场地聚合，默认）、user（按用户聚合），传其他值会报错",
+      "province": "演出省份名称（前端“演出省份”筛选项），如“四川省”，最长 50 字符，不传则统计全部省份。可选值通过 /showstart-operation/venue-map/options?kind=provinces 获取",
+      "activity_type": "演出类型名称（前端“演出类型”筛选项），如 livehouse、音乐节等，最长 100 字符，不传则统计全部类型。可选值通过 /showstart-operation/venue-map/options?kind=types 获取",
+      "artist_id": "单个艺人 ID（旧版单艺人筛选），正整数，与 artist_ids 不可同时传；ID 含义由 artist_source 决定",
+      "artist_source": "artist_id 的 ID 来源。可选值：cl（内部艺人库 ID，默认）、ss（秀动艺人 ID），传其他值会报错",
+      "artist_ids": "艺人 ID 列表（前端“艺人”多选筛选项），正整数数组，最多 100 个，与 artist_id 不可同时传；ID 通过 /showstart-operation/venue-map/options 获取（kind=artists，支持 keyword 按艺人名搜索）",
+      "sort_field": "地图排名与排序指标。可选值：ticket（售出票数，默认）、amount（GMV），传其他值会报错",
+      "limit": "返回条数上限，整数，1~1000，默认 200"
+    },
+    "changed": true,
+    "notes": "补全 period(day/month/year)、layer(venue/user)、artist_source(cl/ss) 可选值与默认值，明确 artist_id 与 artist_ids 互斥及 province/activity_type 取值来源"
+  },
+  {
+    "id": 925,
+    "path": "/center-data/backend/showstart-operation/venue-map/options",
+    "param_desc": {
+      "kind": "选项类型，必填。可选值：artists（艺人）、provinces（省份）、types（演出类型），传其他值会报错",
+      "keyword": "名称搜索关键词，最长 100 字符；仅 kind=artists 时按艺人名称模糊搜索生效，provinces/types 返回全量字典、忽略此参数"
+    },
+    "changed": true,
+    "notes": "明确 kind 三个可选值（原 venue/city 示例有误），说明 keyword 仅对 artists 生效"
+  },
+  {
+    "id": 909,
+    "path": "/center-data/backend/showstart-operation/watch-together/activities",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（一起看现场活动筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按名称搜索获取 ID",
+      "version": "一起看 App 版本筛选（前端“App 版本”筛选项），最长 30 字符。可选值：default（全部版本，默认）、small_558（低于 5.5.8）、large_558（5.5.8 及以上），也可传具体版本号（纯数字）；版本清单可通过 /showstart-operation/watch-together/versions 接口获取",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100，默认 40"
+    },
+    "changed": true,
+    "notes": "明确 version 为 App 版本筛选并列出 default/small_558/large_558 可选值，补充日期默认区间、互斥关系与演出 ID 取值来源"
+  },
+  {
+    "id": 911,
+    "path": "/center-data/backend/showstart-operation/watch-together/behavior-summary",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID，正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按名称搜索获取 ID",
+      "version": "一起看 App 版本筛选（前端“App 版本”筛选项），最长 30 字符。可选值：default（全部版本，默认）、small_558（低于 5.5.8）、large_558（5.5.8 及以上），也可传具体版本号（纯数字）；版本清单可通过 /showstart-operation/watch-together/versions 接口获取",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天"
+    },
+    "changed": true,
+    "notes": "明确 version 可选值（App 版本），补充日期默认区间、互斥关系与演出 ID 取值来源"
+  },
+  {
+    "id": 910,
+    "path": "/center-data/backend/showstart-operation/watch-together/summary",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（一起看汇总筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按名称搜索获取 ID",
+      "version": "一起看 App 版本筛选（前端“App 版本”筛选项），最长 30 字符。可选值：default（全部版本，默认）、small_558（低于 5.5.8）、large_558（5.5.8 及以上），也可传具体版本号（纯数字）；版本清单可通过 /showstart-operation/watch-together/versions 接口获取",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天"
+    },
+    "changed": true,
+    "notes": "明确 version 可选值（App 版本），补充日期默认区间、互斥关系与演出 ID 取值来源"
+  },
+  {
+    "id": 912,
+    "path": "/center-data/backend/showstart-operation/watch-together/trend",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（一起看趋势筛选），正整数，与 activity_ids 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则统计日期区间内全部演出。可用 /showstart-operation/watch-together/activity-options 按名称搜索获取 ID",
+      "version": "一起看 App 版本筛选（前端“App 版本”筛选项），最长 30 字符。可选值：default（全部版本，默认）、small_558（低于 5.5.8）、large_558（5.5.8 及以上），也可传具体版本号（纯数字）；版本清单可通过 /showstart-operation/watch-together/versions 接口获取",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天"
+    },
+    "changed": true,
+    "notes": "明确 version 可选值（App 版本），补充日期默认区间、互斥关系与演出 ID 取值来源"
+  },
+  {
+    "id": 913,
+    "path": "/center-data/backend/showstart-operation/watch-together/versions",
+    "param_desc": {
+      "activity_id": "单个秀动演出 ID（用于过滤该演出的版本清单），正整数，与 activity_ids 不可同时传；不传则返回全部演出的版本清单。可用 /showstart-operation/watch-together/activity-options 按演出名称搜索获取 ID",
+      "activity_ids": "秀动演出 ID 列表，字符串数组，元素为正整数，最多 100 个，与 activity_id 不可同时传；不传则返回全部演出的版本清单。可用 /showstart-operation/watch-together/activity-options 按名称搜索获取 ID",
+      "version": "一起看 App 版本筛选，最长 30 字符。可选值：default（全部版本，默认）、small_558（低于 5.5.8）、large_558（5.5.8 及以上），也可传具体版本号（纯数字）",
+      "start_date": "统计开始日期，格式 yyyy-MM-dd，不传默认 8 天前",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，不得早于开始日期，不传默认今天"
+    },
+    "changed": true,
+    "notes": "明确 version 可选值（App 版本），补充日期默认区间、互斥关系与演出 ID 取值来源"
+  }
+]

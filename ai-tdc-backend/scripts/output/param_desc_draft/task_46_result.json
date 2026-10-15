@@ -1,0 +1,53 @@
+[
+  {
+    "id": 416,
+    "path": "/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id",
+    "param_desc": {
+      "cp_id": "内容合作方（CP）ID，整数类型，必填，取值为正整数，示例：1001",
+      "sub_cp_id": "旗下子CP（子版权方/厂牌）ID，整数类型，必填，取值为正整数，示例：2001"
+    },
+    "changed": false,
+    "notes": "原描述已完整（含义、必填、类型、示例齐备），保留"
+  },
+  {
+    "id": 417,
+    "path": "/center-data/backend/sub-cp-import-mgt/get-sub-cp",
+    "param_desc": {
+      "cp_id": "母 CP（内容合作方）的唯一标识 ID，必填，正整数，示例：10086",
+      "sub_cp_id": "子 CP（子版权方/厂牌）的唯一标识 ID，必填，正整数，仅返回有效状态的子 CP，示例：20001"
+    },
+    "changed": true,
+    "notes": "补必填标注与仅返回有效状态子 CP 的说明"
+  },
+  {
+    "id": 415,
+    "path": "/center-data/backend/sub-cp-import-mgt/query",
+    "param_desc": {
+      "year": "引入年度，可选，4 位年份，按子 CP 引入日期所在自然年过滤（该年 1 月 1 日至次年 1 月 1 日之前），不传查全部年度，示例：2024",
+      "cp_id": "版权方（CP）ID，整数类型，必填且必须为正数，取值示例：10001"
+    },
+    "changed": true,
+    "notes": "修正 year 描述（原“对象类型/可传年份范围条件”错误，实际为 java.time.Year 单个 4 位年份，语义为引入日期所在自然年）"
+  },
+  {
+    "id": 419,
+    "path": "/center-data/backend/sub-cp-import-mgt/query-user",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持为空"
+  },
+  {
+    "id": 418,
+    "path": "/center-data/backend/sub-cp-import-mgt",
+    "param_desc": {
+      "cp_id": "主 CP（版权方）ID，必填，正整数，示例：10086",
+      "sub_cp_id": "子 CP ID，必填，正整数，示例：20045",
+      "lvl": "合作级别（CP 等级），可选，正整数，可选值：1=S、2=A、3=B、4=C、5=D、6=E（与前端 CP 等级枚举一致），示例：1",
+      "import_date": "子 CP 引入日期，必填，格式 yyyy-MM-dd，示例：2024-05-20",
+      "dept_type": "所属部门类型，必填，正整数，可选值：1=内容拓展（当前业务仅此取值），示例：1",
+      "user_id": "负责人用户 ID，必填，正整数，可选值可通过引入负责人查询接口（GET /center-data/backend/sub-cp-import-mgt/query-user）返回的 user_id 字段获取，示例：1001"
+    },
+    "changed": true,
+    "notes": "键名改为 snake_case（项目 Jackson 全局 SNAKE_CASE，与前端提交字段一致），修正 lvl 枚举（原“1=战略级、2=重点级、3=常规级”错误，实际 1~6 对应 S/A/B/C/D/E），补 dept_type=1 内容拓展与 user_id 取值来源"
+  }
+]

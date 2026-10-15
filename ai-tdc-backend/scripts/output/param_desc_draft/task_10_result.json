@@ -1,0 +1,37 @@
+[
+  {
+    "id": 12387,
+    "path": "/center-data/tdc-ar/add-tdc-ar-artist-fans",
+    "param_desc": {
+      "plat_id": "粉丝数据来源平台编号，必填，正整数，可选值（Plat 枚举）：1=QQ音乐、2=DMH、3=网易云音乐、4=秀动、5=Owhat、6=微博、7=抖音、8=酷我、9=酷狗、10=摩天轮、11=票牛、12=大麦、13=虾米、14=快手、15=Billboard、16=呦邦、17=百度指数、18=B站、19=小红书、20=芒果TV、21=豆瓣、22=豆瓣电影、23=豆瓣音乐、24=豆瓣站点、25=Spotify、26=YouTube、27=Instagram、28=SoundCloud、29=Facebook、30=iTunes、31=Amazon、32=Deezer、33=Last.fm、34=Songkick、35=Chartmetric、36=DMH B2B、37=咪咕、38=TDC、39=千千音乐、40=Urban、41=SSPub CP、42=汽水音乐、43=TME；传枚举外的值会因平台解析失败而报错",
+      "artist_id_type": "艺人 ID 类型编码，必填，非负整数，与 artist_third_id 配套使用，用于区分同一平台下不同体系的艺人 ID 口径，是粉丝明细去重的匹配键之一，需与既有粉丝记录口径保持一致",
+      "artist_third_id": "第三方渠道的艺人唯一 ID，必填，字符串，如抖音音乐人 ID、TME 歌手 ID，示例：artist_12345",
+      "user_detail_arr": "粉丝用户明细数组，必填且不可为空，可批量传入多条粉丝记录；每个元素为对象 {\"user_id\": 粉丝用户 ID（必填，入库时作为 fans_third_id），\"user_name\": 粉丝用户名（必填）}",
+      "create_ts": "本批粉丝明细的上报时间，必填，Unix 毫秒时间戳（按 Instant.ofEpochMilli 解析），正整数，示例：1718000000000"
+    },
+    "changed": true,
+    "notes": "键名改为 snake_case（项目 Jackson 全局 SNAKE_CASE），修正 plat_id 枚举（原“1=抖音、3=TME”错误，实际 1=QQ音乐、3=网易云音乐、7=抖音、43=TME），create_ts 单位由秒改为毫秒，补 user_detail_arr 元素结构"
+  },
+  {
+    "id": 12388,
+    "path": "/center-data/tdc-ar/error-user",
+    "param_desc": {
+      "plat_id": "异常用户所属平台编号，必填，正整数，可选值（Plat 枚举）：1=QQ音乐、2=DMH、3=网易云音乐、4=秀动、5=Owhat、6=微博、7=抖音、8=酷我、9=酷狗、10=摩天轮、11=票牛、12=大麦、13=虾米、14=快手、15=Billboard、16=呦邦、17=百度指数、18=B站、19=小红书、20=芒果TV、21=豆瓣、22=豆瓣电影、23=豆瓣音乐、24=豆瓣站点、25=Spotify、26=YouTube、27=Instagram、28=SoundCloud、29=Facebook、30=iTunes、31=Amazon、32=Deezer、33=Last.fm、34=Songkick、35=Chartmetric、36=DMH B2B、37=咪咕、38=TDC、39=千千音乐、40=Urban、41=SSPub CP、42=汽水音乐、43=TME",
+      "user_id": "要上报的异常/疑似作弊用户 ID，必填，字符串，取值为该平台侧的用户唯一标识，示例：\"123456789\""
+    },
+    "changed": true,
+    "notes": "键名改 snake_case（plat_id/user_id），补 plat_id 完整可选值枚举（Plat 枚举 1~43）"
+  },
+  {
+    "id": 12389,
+    "path": "/center-data/tdc-ar/tdc-ar-msg-log",
+    "param_desc": {
+      "plat_id": "私信消息来源平台编号，必填，正整数，可选值（Plat 枚举）：1=QQ音乐、2=DMH、3=网易云音乐、4=秀动、5=Owhat、6=微博、7=抖音、8=酷我、9=酷狗、10=摩天轮、11=票牛、12=大麦、13=虾米、14=快手、15=Billboard、16=呦邦、17=百度指数、18=B站、19=小红书、20=芒果TV、21=豆瓣、22=豆瓣电影、23=豆瓣音乐、24=豆瓣站点、25=Spotify、26=YouTube、27=Instagram、28=SoundCloud、29=Facebook、30=iTunes、31=Amazon、32=Deezer、33=Last.fm、34=Songkick、35=Chartmetric、36=DMH B2B、37=咪咕、38=TDC、39=千千音乐、40=Urban、41=SSPub CP、42=汽水音乐、43=TME",
+      "artist_third_id": "艺人第三方 ID，必填，字符串，如抖音音乐人 ID，示例：artist_12345",
+      "fans_third_id": "粉丝第三方 ID，必填，字符串，该平台侧的粉丝用户唯一标识，示例：fans_67890",
+      "send_ts": "私信发送时间，必填，Unix 毫秒时间戳（按 Instant.ofEpochMilli 解析），正整数，示例：1710000000000"
+    },
+    "changed": true,
+    "notes": "键名改 snake_case（plat_id/artist_third_id/fans_third_id/send_ts），补 plat_id 完整可选值枚举，send_ts 单位由秒改为毫秒"
+  }
+]

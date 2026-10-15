@@ -1,0 +1,3548 @@
+[
+ {
+  "method": "POST",
+  "path": "/center-data/dmh-victor-whitelist",
+  "loc": "DmhVictorController.java#L24",
+  "file": "DmhVictorController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/match/qq-track-by-excel",
+  "loc": "MatchController.java#L24",
+  "file": "MatchController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/tdc-ar/tdc-ar-msg-log",
+  "loc": "TdcArController.java#L40",
+  "file": "TdcArController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/tdc-ar/error-user",
+  "loc": "TdcArController.java#L48",
+  "file": "TdcArController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/tdc-ar/add-tdc-ar-artist-fans",
+  "loc": "TdcArController.java#L53",
+  "file": "TdcArController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/tdc/user/query-by-role-name",
+  "loc": "TdcController.java#L24",
+  "file": "TdcController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/tdc-short-url/query-by-user-id",
+  "loc": "TdcShortUrlController.java#L34",
+  "file": "TdcShortUrlController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/tdc-short-url",
+  "loc": "TdcShortUrlController.java#L40",
+  "file": "TdcShortUrlController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/tdc-short-url/get-statistic-by-short-path",
+  "loc": "TdcShortUrlController.java#L47",
+  "file": "TdcShortUrlController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/tdc-short-url/stat",
+  "loc": "TdcShortUrlController.java#L55",
+  "file": "TdcShortUrlController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/tdc-short-url",
+  "loc": "TdcShortUrlController.java#L66",
+  "file": "TdcShortUrlController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/tdc-short-url",
+  "loc": "TdcShortUrlController.java#L72",
+  "file": "TdcShortUrlController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/wechat/articles",
+  "loc": "WechatController.java#L26",
+  "file": "WechatController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/wechat/articles/{article_id}",
+  "loc": "WechatController.java#L38",
+  "file": "WechatController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/access-statistics/overview",
+  "loc": "backend\\AccessStatisticsController.java#L36",
+  "file": "AccessStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/access-statistics/pages",
+  "loc": "backend\\AccessStatisticsController.java#L47",
+  "file": "AccessStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/access-statistics/apis",
+  "loc": "backend\\AccessStatisticsController.java#L67",
+  "file": "AccessStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/access-statistics/users",
+  "loc": "backend\\AccessStatisticsController.java#L92",
+  "file": "AccessStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/api-metadata/list",
+  "loc": "backend\\ApiMetadataController.java#L42",
+  "file": "ApiMetadataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/crawler/list",
+  "loc": "backend\\ArtistCrawlerController.java#L34",
+  "file": "ArtistCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/crawler/detail",
+  "loc": "backend\\ArtistCrawlerController.java#L43",
+  "file": "ArtistCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/crawler/duplicate",
+  "loc": "backend\\ArtistCrawlerController.java#L48",
+  "file": "ArtistCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/crawler/data",
+  "loc": "backend\\ArtistCrawlerController.java#L56",
+  "file": "ArtistCrawlerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-tools/crawler/save",
+  "loc": "backend\\ArtistCrawlerController.java#L64",
+  "file": "ArtistCrawlerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-tools/crawler/rerun",
+  "loc": "backend\\ArtistCrawlerController.java#L69",
+  "file": "ArtistCrawlerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-tools/crawler/frequency",
+  "loc": "backend\\ArtistCrawlerController.java#L74",
+  "file": "ArtistCrawlerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-tools/fans/list",
+  "loc": "backend\\ArtistFansController.java#L33",
+  "file": "ArtistFansController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/fans/detail",
+  "loc": "backend\\ArtistFansController.java#L38",
+  "file": "ArtistFansController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/fans/favorite-songs",
+  "loc": "backend\\ArtistFansController.java#L45",
+  "file": "ArtistFansController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-tools/fans/save",
+  "loc": "backend\\ArtistFansController.java#L53",
+  "file": "ArtistFansController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-tools/fans/export",
+  "loc": "backend\\ArtistFansController.java#L64",
+  "file": "ArtistFansController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/artists",
+  "loc": "backend\\ArtistManagerController.java#L89",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-manager/favorite",
+  "loc": "backend\\ArtistManagerController.java#L118",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/context",
+  "loc": "backend\\ArtistManagerController.java#L123",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/latest",
+  "loc": "backend\\ArtistManagerController.java#L129",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/latest/release",
+  "loc": "backend\\ArtistManagerController.java#L135",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/latest/scorecard",
+  "loc": "backend\\ArtistManagerController.java#L140",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/platform-fans",
+  "loc": "backend\\ArtistManagerController.java#L148",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/hot-search",
+  "loc": "backend\\ArtistManagerController.java#L156",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/chart-rankings",
+  "loc": "backend\\ArtistManagerController.java#L168",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/chart-ranking-summary",
+  "loc": "backend\\ArtistManagerController.java#L183",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/social-feed",
+  "loc": "backend\\ArtistManagerController.java#L194",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/social-feed-trend",
+  "loc": "backend\\ArtistManagerController.java#L204",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/weibo-sentiment",
+  "loc": "backend\\ArtistManagerController.java#L215",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/fan-analysis",
+  "loc": "backend\\ArtistManagerController.java#L224",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/platform-playlists",
+  "loc": "backend\\ArtistManagerController.java#L231",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/music-works",
+  "loc": "backend\\ArtistManagerController.java#L241",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/music-work-trend",
+  "loc": "backend\\ArtistManagerController.java#L258",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/tracks",
+  "loc": "backend\\ArtistManagerController.java#L269",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/track-trend",
+  "loc": "backend\\ArtistManagerController.java#L285",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/performances",
+  "loc": "backend\\ArtistManagerController.java#L296",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/indices",
+  "loc": "backend\\ArtistManagerController.java#L323",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/timeline",
+  "loc": "backend\\ArtistManagerController.java#L331",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/style-analysis",
+  "loc": "backend\\ArtistManagerController.java#L339",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/qq-song-index",
+  "loc": "backend\\ArtistManagerController.java#L345",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/qq-song-index/trend",
+  "loc": "backend\\ArtistManagerController.java#L359",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/detail/all-links",
+  "loc": "backend\\ArtistManagerController.java#L367",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-manager/profile",
+  "loc": "backend\\ArtistManagerController.java#L373",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-manager/platform/verify",
+  "loc": "backend\\ArtistManagerController.java#L379",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-manager/profile/import-check",
+  "loc": "backend\\ArtistManagerController.java#L384",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-manager/profile/import-fetch",
+  "loc": "backend\\ArtistManagerController.java#L389",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-manager/profile/save",
+  "loc": "backend\\ArtistManagerController.java#L394",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist-manager/platform/lock",
+  "loc": "backend\\ArtistManagerController.java#L399",
+  "file": "ArtistManagerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/list",
+  "loc": "backend\\ArtistTmeRadarController.java#L50",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/detail",
+  "loc": "backend\\ArtistTmeRadarController.java#L57",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-detail",
+  "loc": "backend\\ArtistTmeRadarController.java#L66",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-music-meta",
+  "loc": "backend\\ArtistTmeRadarController.java#L73",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-music-trend",
+  "loc": "backend\\ArtistTmeRadarController.java#L82",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-music-overview",
+  "loc": "backend\\ArtistTmeRadarController.java#L92",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-video-trend",
+  "loc": "backend\\ArtistTmeRadarController.java#L100",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-video-top-videos",
+  "loc": "backend\\ArtistTmeRadarController.java#L108",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-video-top-video-trend",
+  "loc": "backend\\ArtistTmeRadarController.java#L115",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-longtail-meta",
+  "loc": "backend\\ArtistTmeRadarController.java#L123",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-promotion-longtail-trend",
+  "loc": "backend\\ArtistTmeRadarController.java#L130",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-basic-info",
+  "loc": "backend\\ArtistTmeRadarController.java#L138",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-chart-records",
+  "loc": "backend\\ArtistTmeRadarController.java#L144",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-heat-stats",
+  "loc": "backend\\ArtistTmeRadarController.java#L151",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-trend-data",
+  "loc": "backend\\ArtistTmeRadarController.java#L158",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-platform-trend",
+  "loc": "backend\\ArtistTmeRadarController.java#L165",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-rank-trend",
+  "loc": "backend\\ArtistTmeRadarController.java#L173",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-play-source",
+  "loc": "backend\\ArtistTmeRadarController.java#L181",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-profile-gender",
+  "loc": "backend\\ArtistTmeRadarController.java#L188",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-profile-age",
+  "loc": "backend\\ArtistTmeRadarController.java#L196",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-profile-education",
+  "loc": "backend\\ArtistTmeRadarController.java#L204",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-profile-occupation",
+  "loc": "backend\\ArtistTmeRadarController.java#L212",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-profile-region",
+  "loc": "backend\\ArtistTmeRadarController.java#L220",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/song-profile-city",
+  "loc": "backend\\ArtistTmeRadarController.java#L228",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/artist-profile-gender",
+  "loc": "backend\\ArtistTmeRadarController.java#L236",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/artist-profile-age",
+  "loc": "backend\\ArtistTmeRadarController.java#L244",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/artist-profile-education",
+  "loc": "backend\\ArtistTmeRadarController.java#L252",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/artist-profile-occupation",
+  "loc": "backend\\ArtistTmeRadarController.java#L260",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/artist-profile-region",
+  "loc": "backend\\ArtistTmeRadarController.java#L268",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/artist-profile-city",
+  "loc": "backend\\ArtistTmeRadarController.java#L276",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/tme-radar/queue-status",
+  "loc": "backend\\ArtistTmeRadarController.java#L284",
+  "file": "ArtistTmeRadarController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/netease-heat/list",
+  "loc": "backend\\ArtistToolsHeatController.java#L23",
+  "file": "ArtistToolsHeatController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/netease-heat/trend",
+  "loc": "backend\\ArtistToolsHeatController.java#L59",
+  "file": "ArtistToolsHeatController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/netease-heat/export",
+  "loc": "backend\\ArtistToolsHeatController.java#L67",
+  "file": "ArtistToolsHeatController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/netease-heat/play-data",
+  "loc": "backend\\ArtistToolsHeatController.java#L81",
+  "file": "ArtistToolsHeatController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/api/get-by-id",
+  "loc": "backend\\BackendApiController.java#L42",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/api/query",
+  "loc": "backend\\BackendApiController.java#L47",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/api/remove-by-ids",
+  "loc": "backend\\BackendApiController.java#L56",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/api/add",
+  "loc": "backend\\BackendApiController.java#L61",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/api/edit-by-id",
+  "loc": "backend\\BackendApiController.java#L67",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/api/query-operation-by-id",
+  "loc": "backend\\BackendApiController.java#L77",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/api/auth",
+  "loc": "backend\\BackendApiController.java#L82",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/api/query-http-method",
+  "loc": "backend\\BackendApiController.java#L87",
+  "file": "BackendApiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/auth/query",
+  "loc": "backend\\BackendAuthController.java#L34",
+  "file": "BackendAuthController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/auth/query-children",
+  "loc": "backend\\BackendAuthController.java#L45",
+  "file": "BackendAuthController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/auth/query-api",
+  "loc": "backend\\BackendAuthController.java#L51",
+  "file": "BackendAuthController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/group/get-by-id",
+  "loc": "backend\\BackendGroupController.java#L50",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/group/query-tree",
+  "loc": "backend\\BackendGroupController.java#L55",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/group/remove-by-ids",
+  "loc": "backend\\BackendGroupController.java#L60",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/group/add",
+  "loc": "backend\\BackendGroupController.java#L65",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/group/edit-by-id",
+  "loc": "backend\\BackendGroupController.java#L74",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/group/query-direct-role-by-id",
+  "loc": "backend\\BackendGroupController.java#L84",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/group/query-direct-menu-by-id",
+  "loc": "backend\\BackendGroupController.java#L89",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/group/query-direct-operation-by-id",
+  "loc": "backend\\BackendGroupController.java#L94",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/group/auth",
+  "loc": "backend\\BackendGroupController.java#L100",
+  "file": "BackendGroupController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/menu/query-current-tree",
+  "loc": "backend\\BackendMenuController.java#L29",
+  "file": "BackendMenuController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/menu/get-by-id",
+  "loc": "backend\\BackendMenuController.java#L37",
+  "file": "BackendMenuController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/menu/query-tree",
+  "loc": "backend\\BackendMenuController.java#L42",
+  "file": "BackendMenuController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/menu/remove-by-ids",
+  "loc": "backend\\BackendMenuController.java#L47",
+  "file": "BackendMenuController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/menu/add",
+  "loc": "backend\\BackendMenuController.java#L52",
+  "file": "BackendMenuController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/menu/edit-by-id",
+  "loc": "backend\\BackendMenuController.java#L65",
+  "file": "BackendMenuController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/operation/get-by-id",
+  "loc": "backend\\BackendOperationController.java#L28",
+  "file": "BackendOperationController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/operation/query-tree",
+  "loc": "backend\\BackendOperationController.java#L33",
+  "file": "BackendOperationController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/operation/remove-by-ids",
+  "loc": "backend\\BackendOperationController.java#L38",
+  "file": "BackendOperationController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/operation/add",
+  "loc": "backend\\BackendOperationController.java#L43",
+  "file": "BackendOperationController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/operation/edit-by-id",
+  "loc": "backend\\BackendOperationController.java#L52",
+  "file": "BackendOperationController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/role/get-by-id",
+  "loc": "backend\\BackendRoleController.java#L40",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/role/query-tree",
+  "loc": "backend\\BackendRoleController.java#L45",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/role/remove-by-ids",
+  "loc": "backend\\BackendRoleController.java#L50",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/role/add",
+  "loc": "backend\\BackendRoleController.java#L55",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/role/edit-by-id",
+  "loc": "backend\\BackendRoleController.java#L64",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/role/query-direct-menu-by-id",
+  "loc": "backend\\BackendRoleController.java#L74",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/role/query-direct-operation-by-id",
+  "loc": "backend\\BackendRoleController.java#L79",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/role/auth",
+  "loc": "backend\\BackendRoleController.java#L85",
+  "file": "BackendRoleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/email-captcha",
+  "loc": "backend\\BackendUserController.java#L62",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/get",
+  "loc": "backend\\BackendUserController.java#L68",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/user/reset-pwd",
+  "loc": "backend\\BackendUserController.java#L98",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/query",
+  "loc": "backend\\BackendUserController.java#L105",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/user/enabled-by-ids",
+  "loc": "backend\\BackendUserController.java#L112",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/user/disabled-by-ids",
+  "loc": "backend\\BackendUserController.java#L117",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/user/remove-by-ids",
+  "loc": "backend\\BackendUserController.java#L122",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/user/reset-pwd-by-id",
+  "loc": "backend\\BackendUserController.java#L127",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/user/add",
+  "loc": "backend\\BackendUserController.java#L133",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/query-direct-group-by-id",
+  "loc": "backend\\BackendUserController.java#L138",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/query-direct-role-by-id",
+  "loc": "backend\\BackendUserController.java#L143",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/query-direct-menu-by-id",
+  "loc": "backend\\BackendUserController.java#L148",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/query-direct-operation-by-id",
+  "loc": "backend\\BackendUserController.java#L153",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/user/auth",
+  "loc": "backend\\BackendUserController.java#L159",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/user/has-role",
+  "loc": "backend\\BackendUserController.java#L165",
+  "file": "BackendUserController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/bifa-chart/list",
+  "loc": "backend\\BifaChartController.java#L23",
+  "file": "BifaChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh/bifa/market-promote-trend",
+  "loc": "backend\\BifaMarketPromoteTrendController.java#L28",
+  "file": "BifaMarketPromoteTrendController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/chart-mapping/list",
+  "loc": "backend\\ChartMappingController.java#L24",
+  "file": "ChartMappingController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/chart-mapping/export",
+  "loc": "backend\\ChartMappingController.java#L37",
+  "file": "ChartMappingController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/company/list",
+  "loc": "backend\\CompanyChartController.java#L25",
+  "file": "CompanyChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/company/tracks",
+  "loc": "backend\\CompanyChartController.java#L39",
+  "file": "CompanyChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/company/options",
+  "loc": "backend\\CompanyChartController.java#L52",
+  "file": "CompanyChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/company/export",
+  "loc": "backend\\CompanyChartController.java#L61",
+  "file": "CompanyChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/summary",
+  "loc": "backend\\CopyrightCenterKpiController.java#L43",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/overall-month-compare",
+  "loc": "backend\\CopyrightCenterKpiController.java#L52",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/track-release-play-compare",
+  "loc": "backend\\CopyrightCenterKpiController.java#L61",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-month-table",
+  "loc": "backend\\CopyrightCenterKpiController.java#L70",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-share",
+  "loc": "backend\\CopyrightCenterKpiController.java#L80",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/detail/totals",
+  "loc": "backend\\CopyrightCenterKpiController.java#L89",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/owners",
+  "loc": "backend\\CopyrightCenterKpiController.java#L111",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/detail/sub-cp-options",
+  "loc": "backend\\CopyrightCenterKpiController.java#L136",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/detail/cp-options",
+  "loc": "backend\\CopyrightCenterKpiController.java#L144",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/detail/owner-points",
+  "loc": "backend\\CopyrightCenterKpiController.java#L152",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/song-table",
+  "loc": "backend\\CopyrightCenterKpiController.java#L177",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/cp-table",
+  "loc": "backend\\CopyrightCenterKpiController.java#L203",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/detail/export",
+  "loc": "backend\\CopyrightCenterKpiController.java#L229",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/matrix",
+  "loc": "backend\\CopyrightCenterKpiController.java#L250",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/market-share",
+  "loc": "backend\\CopyrightCenterKpiController.java#L259",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-daily-trend",
+  "loc": "backend\\CopyrightCenterKpiController.java#L271",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-daily-trend",
+  "loc": "backend\\CopyrightCenterKpiController.java#L284",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-min-date",
+  "loc": "backend\\CopyrightCenterKpiController.java#L297",
+  "file": "CopyrightCenterKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/monitor/list",
+  "loc": "backend\\DashiTrackController.java#L81",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/music/dashi/monitor/update-status",
+  "loc": "backend\\DashiTrackController.java#L98",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/music/dashi/monitor/update",
+  "loc": "backend\\DashiTrackController.java#L106",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/music/dashi/monitor/import",
+  "loc": "backend\\DashiTrackController.java#L116",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/monitor/import-template",
+  "loc": "backend\\DashiTrackController.java#L125",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/list",
+  "loc": "backend\\DashiTrackController.java#L135",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/summary",
+  "loc": "backend\\DashiTrackController.java#L182",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/music/dashi/infringing/update-auth-valid",
+  "loc": "backend\\DashiTrackController.java#L215",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/link-detail",
+  "loc": "backend\\DashiTrackController.java#L225",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/qq-metrics-trend",
+  "loc": "backend\\DashiTrackController.java#L244",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/music/dashi/infringing/auto-collect",
+  "loc": "backend\\DashiTrackController.java#L255",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/music/dashi/infringing/batch-auto-collect",
+  "loc": "backend\\DashiTrackController.java#L270",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/export",
+  "loc": "backend\\DashiTrackController.java#L282",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/music/dashi/infringing/update-link-valid",
+  "loc": "backend\\DashiTrackController.java#L326",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/link-valid-template",
+  "loc": "backend\\DashiTrackController.java#L341",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/record-companies",
+  "loc": "backend\\DashiTrackController.java#L351",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/monitor-songs",
+  "loc": "backend\\DashiTrackController.java#L360",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/dashi/infringing/platforms",
+  "loc": "backend\\DashiTrackController.java#L369",
+  "file": "DashiTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-access/users",
+  "loc": "backend\\DmhAccessManageController.java#L34",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-access/users/search",
+  "loc": "backend\\DmhAccessManageController.java#L42",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/dmh-access/users/batch-delete",
+  "loc": "backend\\DmhAccessManageController.java#L50",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-access/permissions",
+  "loc": "backend\\DmhAccessManageController.java#L56",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-access/permissions",
+  "loc": "backend\\DmhAccessManageController.java#L75",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/dmh-access/permissions/{id}",
+  "loc": "backend\\DmhAccessManageController.java#L82",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/dmh-access/permissions/batch",
+  "loc": "backend\\DmhAccessManageController.java#L88",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-access/users/copy-rights",
+  "loc": "backend\\DmhAccessManageController.java#L94",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-access/subcp/search",
+  "loc": "backend\\DmhAccessManageController.java#L100",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-access/songs/search",
+  "loc": "backend\\DmhAccessManageController.java#L110",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-access/songs/verify/{tsid}",
+  "loc": "backend\\DmhAccessManageController.java#L120",
+  "file": "DmhAccessManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh/apple-music-tools/search",
+  "loc": "backend\\DmhAppleMusicToolsController.java#L20",
+  "file": "DmhAppleMusicToolsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh/new-track-monitor/platforms",
+  "loc": "backend\\DmhNewTrackMonitorController.java#L39",
+  "file": "DmhNewTrackMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh/new-track-monitor/tasks",
+  "loc": "backend\\DmhNewTrackMonitorController.java#L44",
+  "file": "DmhNewTrackMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh/new-track-monitor/track-info",
+  "loc": "backend\\DmhNewTrackMonitorController.java#L57",
+  "file": "DmhNewTrackMonitorController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh/new-track-monitor/tasks",
+  "loc": "backend\\DmhNewTrackMonitorController.java#L63",
+  "file": "DmhNewTrackMonitorController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/dmh/new-track-monitor/tasks/{task_id}",
+  "loc": "backend\\DmhNewTrackMonitorController.java#L68",
+  "file": "DmhNewTrackMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-plat-track-white-list/list",
+  "loc": "backend\\DmhPlatTrackWhiteListController.java#L47",
+  "file": "DmhPlatTrackWhiteListController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-plat-track-white-list/track-info",
+  "loc": "backend\\DmhPlatTrackWhiteListController.java#L60",
+  "file": "DmhPlatTrackWhiteListController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-plat-track-white-list/save",
+  "loc": "backend\\DmhPlatTrackWhiteListController.java#L69",
+  "file": "DmhPlatTrackWhiteListController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-plat-track-white-list/save-match-task",
+  "loc": "backend\\DmhPlatTrackWhiteListController.java#L78",
+  "file": "DmhPlatTrackWhiteListController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/dmh-plat-track-white-list/delete",
+  "loc": "backend\\DmhPlatTrackWhiteListController.java#L91",
+  "file": "DmhPlatTrackWhiteListController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/workbench-date-meta",
+  "loc": "backend\\DmhTrackDataController.java#L60",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/workbench-summary",
+  "loc": "backend\\DmhTrackDataController.java#L65",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/platform-stats",
+  "loc": "backend\\DmhTrackDataController.java#L75",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/top-songs",
+  "loc": "backend\\DmhTrackDataController.java#L85",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/soaring-songs",
+  "loc": "backend\\DmhTrackDataController.java#L96",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/top-artists",
+  "loc": "backend\\DmhTrackDataController.java#L109",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/songs-list",
+  "loc": "backend\\DmhTrackDataController.java#L122",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/track-detail",
+  "loc": "backend\\DmhTrackDataController.java#L175",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/trend",
+  "loc": "backend\\DmhTrackDataController.java#L181",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/platform-plays",
+  "loc": "backend\\DmhTrackDataController.java#L192",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/song-chart",
+  "loc": "backend\\DmhTrackDataController.java#L213",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/song-douyin-usage",
+  "loc": "backend\\DmhTrackDataController.java#L233",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-track-data/follow",
+  "loc": "backend\\DmhTrackDataController.java#L245",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-track-data/unfollow",
+  "loc": "backend\\DmhTrackDataController.java#L250",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/alert-config",
+  "loc": "backend\\DmhTrackDataController.java#L255",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-track-data/alert-config",
+  "loc": "backend\\DmhTrackDataController.java#L261",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/dmh-track-data/customize-config",
+  "loc": "backend\\DmhTrackDataController.java#L268",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-track-data/customize-config",
+  "loc": "backend\\DmhTrackDataController.java#L273",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/dmh-track-data/trend-download",
+  "loc": "backend\\DmhTrackDataController.java#L280",
+  "file": "DmhTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/dmh-track/list",
+  "loc": "backend\\DmhTrackListController.java#L32",
+  "file": "DmhTrackListController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/douyin/distribution/list",
+  "loc": "backend\\DouyinDistributionController.java#L24",
+  "file": "DouyinDistributionController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/douyin/exclusion-rules/list",
+  "loc": "backend\\DouyinExclusionRuleController.java#L27",
+  "file": "DouyinExclusionRuleController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/douyin/exclusion-rules/create",
+  "loc": "backend\\DouyinExclusionRuleController.java#L35",
+  "file": "DouyinExclusionRuleController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/douyin/exclusion-rules/delete",
+  "loc": "backend\\DouyinExclusionRuleController.java#L42",
+  "file": "DouyinExclusionRuleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/douyin/monitor/videos",
+  "loc": "backend\\DouyinMonitorController.java#L31",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/douyin/monitor/mgt/videos",
+  "loc": "backend\\DouyinMonitorController.java#L48",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/douyin/monitor/statistics",
+  "loc": "backend\\DouyinMonitorController.java#L56",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/douyin/monitor/add",
+  "loc": "backend\\DouyinMonitorController.java#L60",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/douyin/monitor/videos/{id}",
+  "loc": "backend\\DouyinMonitorController.java#L64",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/douyin/monitor/mgt/detail/{id}",
+  "loc": "backend\\DouyinMonitorController.java#L69",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/douyin/monitor/videos/update",
+  "loc": "backend\\DouyinMonitorController.java#L75",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/douyin/monitor/videos/trend/{videoId}",
+  "loc": "backend\\DouyinMonitorController.java#L79",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/douyin/monitor/owners",
+  "loc": "backend\\DouyinMonitorController.java#L88",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/douyin/monitor/parse-url",
+  "loc": "backend\\DouyinMonitorController.java#L92",
+  "file": "DouyinMonitorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/douyin/track-mapping/list",
+  "loc": "backend\\DouyinTrackMappingController.java#L29",
+  "file": "DouyinTrackMappingController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/douyin/track-mapping/candidates",
+  "loc": "backend\\DouyinTrackMappingController.java#L43",
+  "file": "DouyinTrackMappingController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/douyin/track-mapping/check",
+  "loc": "backend\\DouyinTrackMappingController.java#L49",
+  "file": "DouyinTrackMappingController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/douyin/track-mapping/confirm",
+  "loc": "backend\\DouyinTrackMappingController.java#L55",
+  "file": "DouyinTrackMappingController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/douyin/track-mapping/reject",
+  "loc": "backend\\DouyinTrackMappingController.java#L62",
+  "file": "DouyinTrackMappingController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/external/song-info",
+  "loc": "backend\\ExternalTrackDataController.java#L35",
+  "file": "ExternalTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/external/statistics",
+  "loc": "backend\\ExternalTrackDataController.java#L42",
+  "file": "ExternalTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/external/chart-data",
+  "loc": "backend\\ExternalTrackDataController.java#L51",
+  "file": "ExternalTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/external/netease-overview",
+  "loc": "backend\\ExternalTrackDataController.java#L61",
+  "file": "ExternalTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/external/table-data",
+  "loc": "backend\\ExternalTrackDataController.java#L69",
+  "file": "ExternalTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/external/export-table-data",
+  "loc": "backend\\ExternalTrackDataController.java#L80",
+  "file": "ExternalTrackDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/knowledge/files/list",
+  "loc": "backend\\KnowledgeFileController.java#L33",
+  "file": "KnowledgeFileController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/knowledge/files/upload-file",
+  "loc": "backend\\KnowledgeFileController.java#L42",
+  "file": "KnowledgeFileController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/market/news/categories",
+  "loc": "backend\\MarketNewsController.java#L20",
+  "file": "MarketNewsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/market/news/data",
+  "loc": "backend\\MarketNewsController.java#L26",
+  "file": "MarketNewsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/ai-mcp-access/tokens",
+  "loc": "backend\\McpAccessController.java#L49",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/ai-mcp-access/history",
+  "loc": "backend\\McpAccessController.java#L54",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/ai-mcp-access/history/detail",
+  "loc": "backend\\McpAccessController.java#L67",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/ai-mcp-access/token/apply",
+  "loc": "backend\\McpAccessController.java#L74",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/ai-mcp-access/token/regenerate",
+  "loc": "backend\\McpAccessController.java#L79",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/ai-mcp-access/token/revoke",
+  "loc": "backend\\McpAccessController.java#L84",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/ai-mcp-access/admin/summary",
+  "loc": "backend\\McpAccessController.java#L89",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/ai-mcp-access/admin/users",
+  "loc": "backend\\McpAccessController.java#L94",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/ai-mcp-access/admin/usage",
+  "loc": "backend\\McpAccessController.java#L103",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/ai-mcp-access/admin/users/detail",
+  "loc": "backend\\McpAccessController.java#L115",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/ai-mcp-access/admin/token/revoke",
+  "loc": "backend\\McpAccessController.java#L121",
+  "file": "McpAccessController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/netease/advisor-artist/list",
+  "loc": "backend\\NeteaseAdvisorArtistController.java#L42",
+  "file": "NeteaseAdvisorArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/netease/advisor-artist/add-check",
+  "loc": "backend\\NeteaseAdvisorArtistController.java#L58",
+  "file": "NeteaseAdvisorArtistController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/artist/netease/advisor-artist/add",
+  "loc": "backend\\NeteaseAdvisorArtistController.java#L71",
+  "file": "NeteaseAdvisorArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/artist-info",
+  "loc": "backend\\NeteaseAdvisorArtistController.java#L85",
+  "file": "NeteaseAdvisorArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/netease/advisor-artist/detail/{artist_id}/tracks",
+  "loc": "backend\\NeteaseAdvisorArtistController.java#L96",
+  "file": "NeteaseAdvisorArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist/netease/advisor-artist/track-trend/{song_id}",
+  "loc": "backend\\NeteaseAdvisorArtistController.java#L111",
+  "file": "NeteaseAdvisorArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/queue-status",
+  "loc": "backend\\NeteaseCrawlerController.java#L62",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/netease/crawler/trend-index",
+  "loc": "backend\\NeteaseCrawlerController.java#L70",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/paid-song-lifecycle",
+  "loc": "backend\\NeteaseCrawlerController.java#L83",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/song-profile",
+  "loc": "backend\\NeteaseCrawlerController.java#L95",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/song-detail",
+  "loc": "backend\\NeteaseCrawlerController.java#L103",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/song-toplist-outer",
+  "loc": "backend\\NeteaseCrawlerController.java#L111",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/song-trend",
+  "loc": "backend\\NeteaseCrawlerController.java#L119",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/real-time-song-sum",
+  "loc": "backend\\NeteaseCrawlerController.java#L130",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/crawler/real-time-song-trend",
+  "loc": "backend\\NeteaseCrawlerController.java#L138",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/netease/crawler/song-list",
+  "loc": "backend\\NeteaseCrawlerController.java#L151",
+  "file": "NeteaseCrawlerController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/netease/platform-search/search",
+  "loc": "backend\\NeteasePlatformSearchController.java#L47",
+  "file": "NeteasePlatformSearchController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/track-data",
+  "loc": "backend\\NeteaseTrackCompareController.java#L42",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/export-track-data",
+  "loc": "backend\\NeteaseTrackCompareController.java#L75",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/track-fuzzy-name",
+  "loc": "backend\\NeteaseTrackCompareController.java#L139",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/album-fuzzy-name",
+  "loc": "backend\\NeteaseTrackCompareController.java#L146",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/artist-fuzzy-name",
+  "loc": "backend\\NeteaseTrackCompareController.java#L153",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/isrc-fuzzy",
+  "loc": "backend\\NeteaseTrackCompareController.java#L160",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/upc-fuzzy",
+  "loc": "backend\\NeteaseTrackCompareController.java#L167",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab-dmh-data/netease/update-track-data",
+  "loc": "backend\\NeteaseTrackCompareController.java#L174",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/netease/check-tsid",
+  "loc": "backend\\NeteaseTrackCompareController.java#L180",
+  "file": "NeteaseTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/plat-chart/query-chart-detail-by-daily",
+  "loc": "backend\\PlatChartController.java#L32",
+  "file": "PlatChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/plat-chart/query-chart-detail-by-weekly",
+  "loc": "backend\\PlatChartController.java#L41",
+  "file": "PlatChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/plat-chart/query-qq-chart-detail-by-daily",
+  "loc": "backend\\PlatChartController.java#L49",
+  "file": "PlatChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/plat-chart/query-qq-chart-detail-by-weekly",
+  "loc": "backend\\PlatChartController.java#L58",
+  "file": "PlatChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/plat-chart/query-chart-distinction",
+  "loc": "backend\\PlatChartController.java#L67",
+  "file": "PlatChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/plat-chart/query-chart",
+  "loc": "backend\\PlatChartController.java#L73",
+  "file": "PlatChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/platform-charts/list",
+  "loc": "backend\\PlatformChartController.java#L26",
+  "file": "PlatformChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/platform-charts/platforms",
+  "loc": "backend\\PlatformChartController.java#L40",
+  "file": "PlatformChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/platform-charts/trend",
+  "loc": "backend\\PlatformChartController.java#L49",
+  "file": "PlatformChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/platform-charts/export",
+  "loc": "backend\\PlatformChartController.java#L61",
+  "file": "PlatformChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/playlist/tracks",
+  "loc": "backend\\PlaylistExploreController.java#L21",
+  "file": "PlaylistExploreController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/playlist/artists",
+  "loc": "backend\\PlaylistExploreController.java#L35",
+  "file": "PlaylistExploreController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/promote-tracks/list",
+  "loc": "backend\\PromoteTrackManageController.java#L34",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/promote-tracks/detail",
+  "loc": "backend\\PromoteTrackManageController.java#L43",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/promote-tracks/parse",
+  "loc": "backend\\PromoteTrackManageController.java#L48",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/promote-tracks/save",
+  "loc": "backend\\PromoteTrackManageController.java#L53",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/promote-tracks/status",
+  "loc": "backend\\PromoteTrackManageController.java#L58",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/promote-tracks/sync-crawlers",
+  "loc": "backend\\PromoteTrackManageController.java#L63",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/promote-tracks/data",
+  "loc": "backend\\PromoteTrackManageController.java#L68",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/promote-tracks/charts",
+  "loc": "backend\\PromoteTrackManageController.java#L79",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/promote-tracks/charts/export",
+  "loc": "backend\\PromoteTrackManageController.java#L93",
+  "file": "PromoteTrackManageController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui-data/overview",
+  "loc": "backend\\QishuiDataController.java#L32",
+  "file": "QishuiDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui-data/scale-trend",
+  "loc": "backend\\QishuiDataController.java#L38",
+  "file": "QishuiDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui-data/heat-trend",
+  "loc": "backend\\QishuiDataController.java#L47",
+  "file": "QishuiDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/queue-status",
+  "loc": "backend\\QishuiStatisticsController.java#L40",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/overview",
+  "loc": "backend\\QishuiStatisticsController.java#L48",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/trend",
+  "loc": "backend\\QishuiStatisticsController.java#L58",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/song-list",
+  "loc": "backend\\QishuiStatisticsController.java#L69",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/search-songs",
+  "loc": "backend\\QishuiStatisticsController.java#L83",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/song-overview",
+  "loc": "backend\\QishuiStatisticsController.java#L94",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/song-trend",
+  "loc": "backend\\QishuiStatisticsController.java#L105",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/song-audience",
+  "loc": "backend\\QishuiStatisticsController.java#L117",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qishui/statistics/song-detailinfo",
+  "loc": "backend\\QishuiStatisticsController.java#L126",
+  "file": "QishuiStatisticsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/qishui/track-data",
+  "loc": "backend\\QishuiTrackCompareController.java#L52",
+  "file": "QishuiTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/qishui/export-track-data",
+  "loc": "backend\\QishuiTrackCompareController.java#L97",
+  "file": "QishuiTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/qishui/track-fuzzy-name",
+  "loc": "backend\\QishuiTrackCompareController.java#L158",
+  "file": "QishuiTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/qishui/artist-fuzzy-name",
+  "loc": "backend\\QishuiTrackCompareController.java#L163",
+  "file": "QishuiTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/qishui/album-fuzzy-name",
+  "loc": "backend\\QishuiTrackCompareController.java#L168",
+  "file": "QishuiTrackCompareController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab-dmh-data/qishui/update-track-data",
+  "loc": "backend\\QishuiTrackCompareController.java#L173",
+  "file": "QishuiTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qr/dashboard",
+  "loc": "backend\\QrController.java#L59",
+  "file": "QrController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/qr/links",
+  "loc": "backend\\QrController.java#L64",
+  "file": "QrController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qr/links",
+  "loc": "backend\\QrController.java#L69",
+  "file": "QrController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qr/shared-links",
+  "loc": "backend\\QrController.java#L86",
+  "file": "QrController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qr/links/{id}",
+  "loc": "backend\\QrController.java#L98",
+  "file": "QrController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/qr/links/{id}",
+  "loc": "backend\\QrController.java#L103",
+  "file": "QrController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/qr/links/{id}/shares",
+  "loc": "backend\\QrController.java#L109",
+  "file": "QrController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/qr/links/{id}/shares",
+  "loc": "backend\\QrController.java#L116",
+  "file": "QrController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qr/tags",
+  "loc": "backend\\QrController.java#L123",
+  "file": "QrController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/qr/links/{id}/analytics",
+  "loc": "backend\\QrController.java#L130",
+  "file": "QrController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sentiment/dept/list",
+  "loc": "backend\\SentimentDeptController.java#L27",
+  "file": "SentimentDeptController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/sentiment/dept/save",
+  "loc": "backend\\SentimentDeptController.java#L32",
+  "file": "SentimentDeptController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/sentiment/dept/delete",
+  "loc": "backend\\SentimentDeptController.java#L37",
+  "file": "SentimentDeptController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sentiment/keyword/list",
+  "loc": "backend\\SentimentKeywordController.java#L40",
+  "file": "SentimentKeywordController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/sentiment/keyword/save",
+  "loc": "backend\\SentimentKeywordController.java#L57",
+  "file": "SentimentKeywordController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/sentiment/keyword/status",
+  "loc": "backend\\SentimentKeywordController.java#L62",
+  "file": "SentimentKeywordController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sentiment/keyword/detail",
+  "loc": "backend\\SentimentKeywordController.java#L67",
+  "file": "SentimentKeywordController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sentiment/note/list",
+  "loc": "backend\\SentimentNoteController.java#L24",
+  "file": "SentimentNoteController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sentiment/note/options",
+  "loc": "backend\\SentimentNoteController.java#L35",
+  "file": "SentimentNoteController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/types",
+  "loc": "backend\\ShowCenterController.java#L33",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/provinces",
+  "loc": "backend\\ShowCenterController.java#L38",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/regions",
+  "loc": "backend\\ShowCenterController.java#L43",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/activities",
+  "loc": "backend\\ShowCenterController.java#L48",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/activities/export",
+  "loc": "backend\\ShowCenterController.java#L93",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/detail",
+  "loc": "backend\\ShowCenterController.java#L141",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/platforms",
+  "loc": "backend\\ShowCenterController.java#L149",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/platform-lookup",
+  "loc": "backend\\ShowCenterController.java#L155",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/artists",
+  "loc": "backend\\ShowCenterController.java#L162",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/want-trend",
+  "loc": "backend\\ShowCenterController.java#L167",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/match-summary",
+  "loc": "backend\\ShowCenterController.java#L173",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/match-trend",
+  "loc": "backend\\ShowCenterController.java#L178",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/show-center/activity-link",
+  "loc": "backend\\ShowCenterController.java#L183",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/show-center/activity-type",
+  "loc": "backend\\ShowCenterController.java#L190",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/concert-artists",
+  "loc": "backend\\ShowCenterController.java#L197",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/concert-region",
+  "loc": "backend\\ShowCenterController.java#L211",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/concert-associations",
+  "loc": "backend\\ShowCenterController.java#L226",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/show-center/concert-associations/export",
+  "loc": "backend\\ShowCenterController.java#L241",
+  "file": "ShowCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity/show-activity-data",
+  "loc": "backend\\ShowstartActivityController.java#L29",
+  "file": "ShowstartActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity/artist-fuzzy-name",
+  "loc": "backend\\ShowstartActivityController.java#L52",
+  "file": "ShowstartActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity/site-fuzzy-name",
+  "loc": "backend\\ShowstartActivityController.java#L59",
+  "file": "ShowstartActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity/city-tree",
+  "loc": "backend\\ShowstartActivityController.java#L66",
+  "file": "ShowstartActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-artist/list",
+  "loc": "backend\\ShowstartArtistController.java#L26",
+  "file": "ShowstartArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-artist/activities",
+  "loc": "backend\\ShowstartArtistController.java#L46",
+  "file": "ShowstartArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-artist/activity-summary",
+  "loc": "backend\\ShowstartArtistController.java#L66",
+  "file": "ShowstartArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-artist/context",
+  "loc": "backend\\ShowstartArtistController.java#L86",
+  "file": "ShowstartArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-artist/fans",
+  "loc": "backend\\ShowstartArtistController.java#L91",
+  "file": "ShowstartArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-artist/similar-artists",
+  "loc": "backend\\ShowstartArtistController.java#L96",
+  "file": "ShowstartArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-artist/activity-types",
+  "loc": "backend\\ShowstartArtistController.java#L101",
+  "file": "ShowstartArtistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/list",
+  "loc": "backend\\ShowstartBiActivityController.java#L20",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/context",
+  "loc": "backend\\ShowstartBiActivityController.java#L40",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/artists",
+  "loc": "backend\\ShowstartBiActivityController.java#L46",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/sales",
+  "loc": "backend\\ShowstartBiActivityController.java#L52",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/tickets",
+  "loc": "backend\\ShowstartBiActivityController.java#L58",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/ticket-trend",
+  "loc": "backend\\ShowstartBiActivityController.java#L64",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/heat",
+  "loc": "backend\\ShowstartBiActivityController.java#L70",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/users",
+  "loc": "backend\\ShowstartBiActivityController.java#L76",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/viewers",
+  "loc": "backend\\ShowstartBiActivityController.java#L82",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history",
+  "loc": "backend\\ShowstartBiActivityController.java#L88",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/summary",
+  "loc": "backend\\ShowstartBiActivityController.java#L94",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/artists/top",
+  "loc": "backend\\ShowstartBiActivityController.java#L100",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/purchase-history/artists",
+  "loc": "backend\\ShowstartBiActivityController.java#L107",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/visits",
+  "loc": "backend\\ShowstartBiActivityController.java#L115",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/visit-sources",
+  "loc": "backend\\ShowstartBiActivityController.java#L121",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/visit-trend",
+  "loc": "backend\\ShowstartBiActivityController.java#L127",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-activity-detail/ticket-check",
+  "loc": "backend\\ShowstartBiActivityController.java#L133",
+  "file": "ShowstartBiActivityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-audience/users",
+  "loc": "backend\\ShowstartBiAudienceController.java#L21",
+  "file": "ShowstartBiAudienceController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-audience/activity-summary",
+  "loc": "backend\\ShowstartBiAudienceController.java#L36",
+  "file": "ShowstartBiAudienceController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-audience/activity-users",
+  "loc": "backend\\ShowstartBiAudienceController.java#L43",
+  "file": "ShowstartBiAudienceController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-audience/fans",
+  "loc": "backend\\ShowstartBiAudienceController.java#L52",
+  "file": "ShowstartBiAudienceController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-behavior/events",
+  "loc": "backend\\ShowstartBiBehaviorController.java#L21",
+  "file": "ShowstartBiBehaviorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-behavior/trend",
+  "loc": "backend\\ShowstartBiBehaviorController.java#L37",
+  "file": "ShowstartBiBehaviorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-behavior/sources",
+  "loc": "backend\\ShowstartBiBehaviorController.java#L51",
+  "file": "ShowstartBiBehaviorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-behavior/groups",
+  "loc": "backend\\ShowstartBiBehaviorController.java#L65",
+  "file": "ShowstartBiBehaviorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-behavior/event-options",
+  "loc": "backend\\ShowstartBiBehaviorController.java#L79",
+  "file": "ShowstartBiBehaviorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-behavior/versions",
+  "loc": "backend\\ShowstartBiBehaviorController.java#L81",
+  "file": "ShowstartBiBehaviorController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-discovery/first-stage",
+  "loc": "backend\\ShowstartBiDiscoveryController.java#L21",
+  "file": "ShowstartBiDiscoveryController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-discovery/options",
+  "loc": "backend\\ShowstartBiDiscoveryController.java#L31",
+  "file": "ShowstartBiDiscoveryController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-discovery/style",
+  "loc": "backend\\ShowstartBiDiscoveryController.java#L33",
+  "file": "ShowstartBiDiscoveryController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-discovery/bpm",
+  "loc": "backend\\ShowstartBiDiscoveryController.java#L35",
+  "file": "ShowstartBiDiscoveryController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-search/keywords",
+  "loc": "backend\\ShowstartBiSearchController.java#L21",
+  "file": "ShowstartBiSearchController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-search/trend",
+  "loc": "backend\\ShowstartBiSearchController.java#L32",
+  "file": "ShowstartBiSearchController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-search/keyword-trends",
+  "loc": "backend\\ShowstartBiSearchController.java#L43",
+  "file": "ShowstartBiSearchController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-search/geography",
+  "loc": "backend\\ShowstartBiSearchController.java#L54",
+  "file": "ShowstartBiSearchController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-search/demographics",
+  "loc": "backend\\ShowstartBiSearchController.java#L65",
+  "file": "ShowstartBiSearchController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-search/hot-keys",
+  "loc": "backend\\ShowstartBiSearchController.java#L76",
+  "file": "ShowstartBiSearchController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/core-track-data",
+  "loc": "backend\\ShowstartCoreTrackController.java#L43",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/to-manage/contract-detail-code",
+  "loc": "backend\\ShowstartCoreTrackController.java#L61",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/ssp-data/to-manage/add-contract-relation",
+  "loc": "backend\\ShowstartCoreTrackController.java#L67",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/all-user",
+  "loc": "backend\\ShowstartCoreTrackController.java#L73",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/core-track-detail",
+  "loc": "backend\\ShowstartCoreTrackController.java#L79",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/export-data",
+  "loc": "backend\\ShowstartCoreTrackController.java#L93",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/export-song-detail",
+  "loc": "backend\\ShowstartCoreTrackController.java#L133",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/export-album-detail",
+  "loc": "backend\\ShowstartCoreTrackController.java#L161",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/export-contract-detail",
+  "loc": "backend\\ShowstartCoreTrackController.java#L190",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/export-business-detail",
+  "loc": "backend\\ShowstartCoreTrackController.java#L219",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/ssp-data/to-manage/upload",
+  "loc": "backend\\ShowstartCoreTrackController.java#L246",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/to-manage/import-template",
+  "loc": "backend\\ShowstartCoreTrackController.java#L262",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/lab/ssp-data/to-manage/delete-contract",
+  "loc": "backend\\ShowstartCoreTrackController.java#L282",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/core-track-statistics",
+  "loc": "backend\\ShowstartCoreTrackController.java#L288",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp-data/core-track-today-data",
+  "loc": "backend\\ShowstartCoreTrackController.java#L296",
+  "file": "ShowstartCoreTrackController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/list",
+  "loc": "backend\\ShowstartEntityController.java#L20",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/context",
+  "loc": "backend\\ShowstartEntityController.java#L37",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/activities",
+  "loc": "backend\\ShowstartEntityController.java#L54",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/activity-summary",
+  "loc": "backend\\ShowstartEntityController.java#L71",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/users",
+  "loc": "backend\\ShowstartEntityController.java#L88",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/fans",
+  "loc": "backend\\ShowstartEntityController.java#L105",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/similar",
+  "loc": "backend\\ShowstartEntityController.java#L122",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-bi-entity/{kind}/venues",
+  "loc": "backend\\ShowstartEntityController.java#L139",
+  "file": "ShowstartEntityController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/activity-options",
+  "loc": "backend\\ShowstartOperationActivityOptionsController.java#L20",
+  "file": "ShowstartOperationActivityOptionsController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/annual/data",
+  "loc": "backend\\ShowstartOperationAnnualController.java#L15",
+  "file": "ShowstartOperationAnnualController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/annual/options",
+  "loc": "backend\\ShowstartOperationAnnualController.java#L21",
+  "file": "ShowstartOperationAnnualController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/consign/activities",
+  "loc": "backend\\ShowstartOperationConsignController.java#L21",
+  "file": "ShowstartOperationConsignController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/consign/summary",
+  "loc": "backend\\ShowstartOperationConsignController.java#L31",
+  "file": "ShowstartOperationConsignController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/consign/trend",
+  "loc": "backend\\ShowstartOperationConsignController.java#L39",
+  "file": "ShowstartOperationConsignController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/consign/export",
+  "loc": "backend\\ShowstartOperationConsignController.java#L47",
+  "file": "ShowstartOperationConsignController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/summary-data",
+  "loc": "backend\\ShowstartOperationController.java#L26",
+  "file": "ShowstartOperationController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/line-data",
+  "loc": "backend\\ShowstartOperationController.java#L37",
+  "file": "ShowstartOperationController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/exposure/investment",
+  "loc": "backend\\ShowstartOperationExposureController.java#L17",
+  "file": "ShowstartOperationExposureController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/exposure/details",
+  "loc": "backend\\ShowstartOperationExposureController.java#L24",
+  "file": "ShowstartOperationExposureController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/exposure/orders",
+  "loc": "backend\\ShowstartOperationExposureController.java#L31",
+  "file": "ShowstartOperationExposureController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/exposure/order-trend",
+  "loc": "backend\\ShowstartOperationExposureController.java#L38",
+  "file": "ShowstartOperationExposureController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/exposure/options",
+  "loc": "backend\\ShowstartOperationExposureController.java#L45",
+  "file": "ShowstartOperationExposureController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/service-fee/summary",
+  "loc": "backend\\ShowstartOperationFeeController.java#L18",
+  "file": "ShowstartOperationFeeController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/service-fee/trend",
+  "loc": "backend\\ShowstartOperationFeeController.java#L30",
+  "file": "ShowstartOperationFeeController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/service-fee/details",
+  "loc": "backend\\ShowstartOperationFeeController.java#L42",
+  "file": "ShowstartOperationFeeController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/service-fee/options",
+  "loc": "backend\\ShowstartOperationFeeController.java#L54",
+  "file": "ShowstartOperationFeeController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/pre-order/activities",
+  "loc": "backend\\ShowstartOperationPreOrderController.java#L20",
+  "file": "ShowstartOperationPreOrderController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/pre-order/summary",
+  "loc": "backend\\ShowstartOperationPreOrderController.java#L29",
+  "file": "ShowstartOperationPreOrderController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/pre-order/points",
+  "loc": "backend\\ShowstartOperationPreOrderController.java#L36",
+  "file": "ShowstartOperationPreOrderController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/pre-order/funnel",
+  "loc": "backend\\ShowstartOperationPreOrderController.java#L43",
+  "file": "ShowstartOperationPreOrderController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/standby/activities",
+  "loc": "backend\\ShowstartOperationStandbyController.java#L21",
+  "file": "ShowstartOperationStandbyController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/standby/summary",
+  "loc": "backend\\ShowstartOperationStandbyController.java#L31",
+  "file": "ShowstartOperationStandbyController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/standby/trend",
+  "loc": "backend\\ShowstartOperationStandbyController.java#L39",
+  "file": "ShowstartOperationStandbyController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/standby/export",
+  "loc": "backend\\ShowstartOperationStandbyController.java#L47",
+  "file": "ShowstartOperationStandbyController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/venue-map/data",
+  "loc": "backend\\ShowstartOperationVenueMapController.java#L18",
+  "file": "ShowstartOperationVenueMapController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/venue-map/options",
+  "loc": "backend\\ShowstartOperationVenueMapController.java#L32",
+  "file": "ShowstartOperationVenueMapController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/watch-together/activities",
+  "loc": "backend\\ShowstartOperationWatchTogetherController.java#L21",
+  "file": "ShowstartOperationWatchTogetherController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/watch-together/summary",
+  "loc": "backend\\ShowstartOperationWatchTogetherController.java#L31",
+  "file": "ShowstartOperationWatchTogetherController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/watch-together/trend",
+  "loc": "backend\\ShowstartOperationWatchTogetherController.java#L39",
+  "file": "ShowstartOperationWatchTogetherController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/watch-together/behavior-summary",
+  "loc": "backend\\ShowstartOperationWatchTogetherController.java#L47",
+  "file": "ShowstartOperationWatchTogetherController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-operation/watch-together/versions",
+  "loc": "backend\\ShowstartOperationWatchTogetherController.java#L55",
+  "file": "ShowstartOperationWatchTogetherController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-sale/show-sale-summary",
+  "loc": "backend\\ShowstartSaleController.java#L38",
+  "file": "ShowstartSaleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-sale/show-sale-data",
+  "loc": "backend\\ShowstartSaleController.java#L52",
+  "file": "ShowstartSaleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-sale/activity-type-tree",
+  "loc": "backend\\ShowstartSaleController.java#L70",
+  "file": "ShowstartSaleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-sale/admin-user-all",
+  "loc": "backend\\ShowstartSaleController.java#L77",
+  "file": "ShowstartSaleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/showstart-sale/export-show-sale-data",
+  "loc": "backend\\ShowstartSaleController.java#L83",
+  "file": "ShowstartSaleController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp/douyin/blacklist/list",
+  "loc": "backend\\SspDouyinBlacklistController.java#L28",
+  "file": "SspDouyinBlacklistController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/ssp/douyin/blacklist/create",
+  "loc": "backend\\SspDouyinBlacklistController.java#L36",
+  "file": "SspDouyinBlacklistController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab/ssp/douyin/blacklist/delete",
+  "loc": "backend\\SspDouyinBlacklistController.java#L41",
+  "file": "SspDouyinBlacklistController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp/douyin/chart/options",
+  "loc": "backend\\SspDouyinChartController.java#L26",
+  "file": "SspDouyinChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/ssp/douyin/chart/list",
+  "loc": "backend\\SspDouyinChartController.java#L31",
+  "file": "SspDouyinChartController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-import-mgt/query",
+  "loc": "backend\\SubCpImportMgtController.java#L33",
+  "file": "SubCpImportMgtController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-import-mgt/get-by-cp-id-and-sub-cp-id",
+  "loc": "backend\\SubCpImportMgtController.java#L39",
+  "file": "SubCpImportMgtController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-import-mgt/get-sub-cp",
+  "loc": "backend\\SubCpImportMgtController.java#L45",
+  "file": "SubCpImportMgtController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/sub-cp-import-mgt",
+  "loc": "backend\\SubCpImportMgtController.java#L51",
+  "file": "SubCpImportMgtController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-import-mgt/query-user",
+  "loc": "backend\\SubCpImportMgtController.java#L58",
+  "file": "SubCpImportMgtController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-play-data/query-sp-id",
+  "loc": "backend\\SubCpPlayDataController.java#L35",
+  "file": "SubCpPlayDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-play-data/query-mth-play-cnt",
+  "loc": "backend\\SubCpPlayDataController.java#L40",
+  "file": "SubCpPlayDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-play-data/query-cp-detail",
+  "loc": "backend\\SubCpPlayDataController.java#L53",
+  "file": "SubCpPlayDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-play-data/query-track-detail",
+  "loc": "backend\\SubCpPlayDataController.java#L70",
+  "file": "SubCpPlayDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-play-data/export-cp-detail",
+  "loc": "backend\\SubCpPlayDataController.java#L88",
+  "file": "SubCpPlayDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/sub-cp-play-data/export-track-detail",
+  "loc": "backend\\SubCpPlayDataController.java#L112",
+  "file": "SubCpPlayDataController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/charts/taihe/dashboard/summary",
+  "loc": "backend\\TaiheChartDashboardController.java#L32",
+  "file": "TaiheChartDashboardController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/charts/taihe/dashboard/trend",
+  "loc": "backend\\TaiheChartDashboardController.java#L39",
+  "file": "TaiheChartDashboardController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/charts/taihe/detail/summary",
+  "loc": "backend\\TaiheChartDetailController.java#L54",
+  "file": "TaiheChartDetailController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/charts/taihe/detail/list",
+  "loc": "backend\\TaiheChartDetailController.java#L79",
+  "file": "TaiheChartDetailController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/charts/taihe/detail/trend",
+  "loc": "backend\\TaiheChartDetailController.java#L94",
+  "file": "TaiheChartDetailController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/charts/taihe/detail/screenshot-by-point",
+  "loc": "backend\\TaiheChartDetailController.java#L106",
+  "file": "TaiheChartDetailController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/music/charts/taihe/detail/export-track-data",
+  "loc": "backend\\TaiheChartDetailController.java#L118",
+  "file": "TaiheChartDetailController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/labels/list",
+  "loc": "backend\\TaiheLabelController.java#L29",
+  "file": "TaiheLabelController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/labels/overview",
+  "loc": "backend\\TaiheLabelController.java#L34",
+  "file": "TaiheLabelController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/labels/play-summary",
+  "loc": "backend\\TaiheLabelController.java#L40",
+  "file": "TaiheLabelController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/labels/play-artists",
+  "loc": "backend\\TaiheLabelController.java#L46",
+  "file": "TaiheLabelController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/artist-tools/labels/play-tracks",
+  "loc": "backend\\TaiheLabelController.java#L52",
+  "file": "TaiheLabelController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/tme-trend",
+  "loc": "backend\\TaiheToolTrendController.java#L21",
+  "file": "TaiheToolTrendController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-tools/wy-trend",
+  "loc": "backend\\TaiheToolTrendController.java#L28",
+  "file": "TaiheToolTrendController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/task-center/query-by-page",
+  "loc": "backend\\TaskCenterController.java#L41",
+  "file": "TaskCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/task-center/download",
+  "loc": "backend\\TaskCenterController.java#L58",
+  "file": "TaskCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/task-center/task-types",
+  "loc": "backend\\TaskCenterController.java#L68",
+  "file": "TaskCenterController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/task-center/stats",
+  "loc": "backend\\TaskCenterController.java#L78",
+  "file": "TaskCenterController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/task-center/add",
+  "loc": "backend\\TaskCenterController.java#L88",
+  "file": "TaskCenterController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/track-tools/tme-catalog/export",
+  "loc": "backend\\TmeCatalogController.java#L28",
+  "file": "TmeCatalogController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/track-tools/tme-catalog/search",
+  "loc": "backend\\TmeCatalogController.java#L34",
+  "file": "TmeCatalogController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/track-data",
+  "loc": "backend\\TmeTrackCompareController.java#L48",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/cp-list",
+  "loc": "backend\\TmeTrackCompareController.java#L56",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/track-own-list",
+  "loc": "backend\\TmeTrackCompareController.java#L64",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/export-track-data",
+  "loc": "backend\\TmeTrackCompareController.java#L72",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/track-fuzzy-name",
+  "loc": "backend\\TmeTrackCompareController.java#L129",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/album-fuzzy-name",
+  "loc": "backend\\TmeTrackCompareController.java#L135",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/artist-fuzzy-name",
+  "loc": "backend\\TmeTrackCompareController.java#L141",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/lab-dmh-data/tme/update-track-data",
+  "loc": "backend\\TmeTrackCompareController.java#L147",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab-dmh-data/tme/sub-cp-list",
+  "loc": "backend\\TmeTrackCompareController.java#L152",
+  "file": "TmeTrackCompareController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-data-daily-audit/query-track-data-audit",
+  "loc": "backend\\TrackDataDailyAuditController.java#L33",
+  "file": "TrackDataDailyAuditController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-data-daily-audit/get-final-max-use-date",
+  "loc": "backend\\TrackDataDailyAuditController.java#L39",
+  "file": "TrackDataDailyAuditController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-data-daily-audit/get-all-max-use-date",
+  "loc": "backend\\TrackDataDailyAuditController.java#L44",
+  "file": "TrackDataDailyAuditController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/track-data-daily-audit/audit",
+  "loc": "backend\\TrackDataDailyAuditController.java#L49",
+  "file": "TrackDataDailyAuditController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/track-library-evaluation/stats",
+  "loc": "backend\\TrackLibraryEvaluationController.java#L38",
+  "file": "TrackLibraryEvaluationController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/lab/track-library-evaluation/template",
+  "loc": "backend\\TrackLibraryEvaluationController.java#L64",
+  "file": "TrackLibraryEvaluationController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/query-year-data",
+  "loc": "backend\\TrackMktKpiController.java#L72",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/query-data",
+  "loc": "backend\\TrackMktKpiController.java#L80",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/query-year-prog",
+  "loc": "backend\\TrackMktKpiController.java#L88",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/query-prog",
+  "loc": "backend\\TrackMktKpiController.java#L97",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/export-year-data",
+  "loc": "backend\\TrackMktKpiController.java#L105",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/export-data",
+  "loc": "backend\\TrackMktKpiController.java#L123",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/get-year-detail",
+  "loc": "backend\\TrackMktKpiController.java#L139",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/get-mkt-date-range-cnt",
+  "loc": "backend\\TrackMktKpiController.java#L146",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/get-detail",
+  "loc": "backend\\TrackMktKpiController.java#L152",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/export-year-detail",
+  "loc": "backend\\TrackMktKpiController.java#L160",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/export-detail",
+  "loc": "backend\\TrackMktKpiController.java#L176",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/query-mgt",
+  "loc": "backend\\TrackMktKpiController.java#L191",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/get-by-asset-id",
+  "loc": "backend\\TrackMktKpiController.java#L199",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/get-track-mkt-by-asset-id",
+  "loc": "backend\\TrackMktKpiController.java#L205",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/track-mkt-kpi/new/remove-by-asset-id-arr",
+  "loc": "backend\\TrackMktKpiController.java#L211",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/track-mkt-kpi/new/edit-by-asset-id",
+  "loc": "backend\\TrackMktKpiController.java#L217",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/track-mkt-kpi/new",
+  "loc": "backend\\TrackMktKpiController.java#L233",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/track-mkt-kpi/new/upload-acct-detail",
+  "loc": "backend\\TrackMktKpiController.java#L250",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/track-mkt-kpi/new/remove-acct-detail",
+  "loc": "backend\\TrackMktKpiController.java#L257",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/new/query-acct-detail",
+  "loc": "backend\\TrackMktKpiController.java#L263",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/query-year-data",
+  "loc": "backend\\TrackMktKpiController.java#L269",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/query-data",
+  "loc": "backend\\TrackMktKpiController.java#L277",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/query-year-prog",
+  "loc": "backend\\TrackMktKpiController.java#L285",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/query-prog",
+  "loc": "backend\\TrackMktKpiController.java#L294",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/export-year-data",
+  "loc": "backend\\TrackMktKpiController.java#L302",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/export-data",
+  "loc": "backend\\TrackMktKpiController.java#L319",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/get-year-detail",
+  "loc": "backend\\TrackMktKpiController.java#L334",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/get-mkt-date-range-cnt",
+  "loc": "backend\\TrackMktKpiController.java#L341",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/get-detail",
+  "loc": "backend\\TrackMktKpiController.java#L347",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/export-year-detail",
+  "loc": "backend\\TrackMktKpiController.java#L355",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/export-detail",
+  "loc": "backend\\TrackMktKpiController.java#L371",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/query-mgt",
+  "loc": "backend\\TrackMktKpiController.java#L386",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/get-by-asset-id",
+  "loc": "backend\\TrackMktKpiController.java#L394",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/get-track-mkt-by-asset-id",
+  "loc": "backend\\TrackMktKpiController.java#L400",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/track-mkt-kpi/old/remove-by-asset-id-arr",
+  "loc": "backend\\TrackMktKpiController.java#L406",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "PUT",
+  "path": "/center-data/backend/track-mkt-kpi/old/edit-by-asset-id",
+  "loc": "backend\\TrackMktKpiController.java#L412",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/track-mkt-kpi/old",
+  "loc": "backend\\TrackMktKpiController.java#L428",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "POST",
+  "path": "/center-data/backend/track-mkt-kpi/old/upload-acct-detail",
+  "loc": "backend\\TrackMktKpiController.java#L445",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "DELETE",
+  "path": "/center-data/backend/track-mkt-kpi/old/remove-acct-detail",
+  "loc": "backend\\TrackMktKpiController.java#L452",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/old/query-acct-detail",
+  "loc": "backend\\TrackMktKpiController.java#L458",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/query-third-track-by-asset-id-and-plat-id",
+  "loc": "backend\\TrackMktKpiController.java#L464",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/track-mkt-kpi/query-dept",
+  "loc": "backend\\TrackMktKpiController.java#L471",
+  "file": "TrackMktKpiController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/douyin/hotspot",
+  "loc": "backend\\TrendHotspotController.java#L59",
+  "file": "TrendHotspotController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/baidu/web",
+  "loc": "backend\\TrendHotspotController.java#L70",
+  "file": "TrendHotspotController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/baidu/tb",
+  "loc": "backend\\TrendHotspotController.java#L81",
+  "file": "TrendHotspotController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/weibo/hot",
+  "loc": "backend\\TrendHotspotController.java#L92",
+  "file": "TrendHotspotController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/search/hot",
+  "loc": "backend\\TrendHotspotController.java#L104",
+  "file": "TrendHotspotController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/hotspot/source-list",
+  "loc": "backend\\TrendHotspotController.java#L116",
+  "file": "TrendHotspotController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/hotspot/list",
+  "loc": "backend\\TrendHotspotController.java#L125",
+  "file": "TrendHotspotController.java"
+ },
+ {
+  "method": "GET",
+  "path": "/center-data/backend/trend-hotspot/hotspot/detail",
+  "loc": "backend\\TrendHotspotController.java#L148",
+  "file": "TrendHotspotController.java"
+ }
+]

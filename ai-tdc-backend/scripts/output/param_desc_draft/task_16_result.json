@@ -1,0 +1,59 @@
+[
+  {
+    "id": 779,
+    "path": "/center-data/backend/dmh-plat-track-white-list/delete",
+    "param_desc": {
+      "tsid": "歌曲唯一标识（DMH 资产 TSID），必填，最长 64 字符；取值来源：白名单列表接口返回的 tsid；删除为逻辑删除：该歌曲在 QQ音乐/网易云/酷狗/酷我 全部平台的白名单记录统一置为失效（is_active=0），不物理清除、也不激活黑名单，便于回溯恢复"
+    },
+    "changed": true,
+    "notes": "补取值来源与逻辑删除范围（整首歌全部平台、不激活黑名单）"
+  },
+  {
+    "id": 776,
+    "path": "/center-data/backend/dmh-plat-track-white-list/list",
+    "param_desc": {
+      "tsid": "按 TSID 精确筛选白名单歌曲，最长 64 字符，可选；四个筛选条件都不传时返回全量白名单（最多 1000 条，按更新时间倒序），前端自行分页",
+      "track_name": "按歌曲名模糊筛选白名单，最长 100 字符，可选",
+      "artist_name": "按艺人名模糊筛选白名单，最长 100 字符，可选",
+      "album_name": "按专辑名模糊筛选白名单，最长 100 字符，可选"
+    },
+    "changed": true,
+    "notes": "补参数可选性与无筛选时的返回规模上限（最多 1000 条）"
+  },
+  {
+    "id": 777,
+    "path": "/center-data/backend/dmh-plat-track-white-list/track-info",
+    "param_desc": {
+      "tsid": "DMH 曲目唯一标识（TSID），必填，最长 64 字符；实时查询版权中心库（DMH 曲库）返回歌名/艺人/专辑/发行日期，用于新增白名单时的 TSID 校验与信息回显；TSID 无效或歌曲信息全缺失时返回 null"
+    },
+    "changed": true,
+    "notes": "补数据来源（版权中心库 RPC）与校验回显用途、无效 TSID 返回 null 的行为"
+  },
+  {
+    "id": 778,
+    "path": "/center-data/backend/dmh-plat-track-white-list/save",
+    "param_desc": {
+      "tsid": "歌曲唯一标识（DMH 资产 TSID），必填，最长 64 字符；取值来源：track-info 接口校验通过的 TSID 或白名单列表返回的 tsid",
+      "qq_music_id": "QQ音乐平台第三方歌曲 ID，最长 64 字符，可选；不传或为空时跳过该平台（不修改、不删除既有关系），传值则更新该平台白名单并与黑名单联动",
+      "netease_id": "网易云音乐平台第三方歌曲 ID，最长 64 字符，可选；不传或为空时跳过该平台",
+      "kugou_id": "酷狗音乐平台第三方歌曲 ID，最长 64 字符，可选；不传或为空时跳过该平台",
+      "kuwo_id": "酷我音乐平台第三方歌曲 ID，最长 64 字符，可选；不传或为空时跳过该平台"
+    },
+    "changed": true,
+    "notes": "键名由 camelCase（qqMusicId 等）修正为实际接收的 snake_case（qq_music_id 等）：项目 Jackson 全局为 snake_case 且前端 service.ts 即传 snake_case；补空值跳过平台的语义"
+  },
+  {
+    "id": 785,
+    "path": "/center-data/backend/dmh-plat-track-white-list/save-match-task",
+    "param_desc": {
+      "tsid": "歌曲唯一标识（DMH 资产 TSID），必填，最长 64 字符；须为版权中心库真实存在的 TSID，否则创建失败",
+      "qq_online_time": "QQ音乐预计上线时间，格式 yyyy-MM-dd HH:mm:ss（最长 19 字符），可选；四个平台上线时间至少填一个，任务从最早上线时间起每 10 分钟自动匹配一次各平台歌曲 ID",
+      "netease_online_time": "网易云音乐预计上线时间，格式 yyyy-MM-dd HH:mm:ss（最长 19 字符），可选",
+      "kugou_online_time": "酷狗音乐预计上线时间，格式 yyyy-MM-dd HH:mm:ss（最长 19 字符），可选",
+      "kuwo_online_time": "酷我音乐预计上线时间，格式 yyyy-MM-dd HH:mm:ss（最长 19 字符），可选",
+      "deadline_time": "匹配任务截止时间，格式 yyyy-MM-dd HH:mm:ss（最长 19 字符），可选；不传默认取最晚上线时间 + 1 小时，且必须晚于当前时间"
+    },
+    "changed": true,
+    "notes": "键名由 camelCase 修正为实际接收的 snake_case（qq_online_time 等，依据同 save 接口）；补『至少填一个上线时间』约束与截止时间默认规则"
+  }
+]

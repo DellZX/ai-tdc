@@ -1,0 +1,104 @@
+{
+ "module": "trend-hotspot",
+ "controllers": [
+  "TrendHotspotController.java"
+ ],
+ "tools": [
+  {
+   "id": 724,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_baidu_tb",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/baidu/tb",
+   "description": "想了解百度贴吧上某个话题的热度走势时，可以用这个接口拉取百度贴吧话题热点榜单，按日期与小时维度查看话题排名和热度变化，帮助分析师判断舆情热点在贴吧的发酵节奏、爆发峰值与持续周期。适合做热点追踪、舆情监控、贴吧话题榜趋势复盘的同学使用。",
+   "param_desc": "{\"period\": \"统计日期，string(date) 类型，格式为 yyyy-MM-dd，取值示例：2024-06-01；必填\", \"rank_hour\": \"榜单小时刻度，integer 类型，按 24 小时制取值，取值示例：12（表示统计当天 12 点档的榜单）\"}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L81"
+   }
+  },
+  {
+   "id": 723,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_baidu_web",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/baidu/web",
+   "description": "查询百度网页端热点/热搜话题在指定日期与整点时段的热度排名，帮助数据分析师追踪热点趋势、复盘舆情事件、评估品牌或关键词曝光表现，并支持按日与小时粒度查看百度热点榜单变化。",
+   "param_desc": "{\"period\": \"查询日期，日期字符串（格式 yyyy-MM-dd），示例：2025-03-01，用于指定获取哪一天的百度网页热点数据\", \"rank_hour\": \"排名小时/整点时段，整数（0-23，单位：小时），示例：12 表示中午12点档；不传则可能返回当日汇总或默认时段热点\"}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L70"
+   }
+  },
+  {
+   "id": 722,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_douyin_hotspot",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/douyin/hotspot",
+   "description": "查询抖音热点榜在指定日期和整点时段的榜单内容与排名，用于追踪抖音热榜话题、上升热点和热点视频的热度变化，帮助运营和数据分析师判断当下热梗走势、评估歌曲或品牌借势抖音热点的传播机会，也可用于按整点对比热点排名的波动情况。",
+   "param_desc": "{\"period\": \"统计日期，字符串日期类型，格式 yyyy-MM-dd，例如 2024-06-01，用于指定要获取哪一天的抖音热点榜数据\", \"rank_hour\": \"榜单整点时刻，整数类型，单位小时（0-23），例如 12 表示 12 点档的热点榜，不传时默认取最新整点档\"}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L59"
+   }
+  },
+  {
+   "id": 729,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_hotspot_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/hotspot/detail",
+   "description": "想知道某个热搜话题在一段时间里的热度是怎么涨起来的、什么时候见顶回落时，用这个接口按来源平台（如抖音、微博热搜）指定话题标题或描述关键词和起止日期，拿到逐日热度折线明细，帮分析师定位热度峰值、判断话题生命周期，支撑选题、宣发节奏和投放时机的判断。",
+   "param_desc": "{\"desc\": \"热搜话题描述或补充说明，字符串，用于按内容关键词模糊匹配话题，示例：\\\"演唱会 门票\\\"\", \"title\": \"热搜话题标题，字符串，用于精准定位某一个话题，示例：\\\"某某演唱会\\\"\", \"source\": \"热搜来源平台，字符串，必填，可传平台标识如 douyin、weibo、baidu 等，示例：\\\"douyin\\\"\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，必填，示例：\\\"2024-06-30\\\"\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，必填，示例：\\\"2024-06-01\\\"\"}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L148"
+   }
+  },
+  {
+   "id": 728,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_hotspot_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/hotspot/list",
+   "description": "当你需要查看某段时间内各平台热搜话题的明细与热度表现时，可调用本接口分页获取热搜榜单列表，支持按关键词搜索、按来源平台筛选，并指定起止日期，帮助分析师追踪热点走势、复盘营销话题传播效果。",
+   "param_desc": "{\"source\": \"热搜来源平台，字符串，取值示例：抖音、微博、TME\", \"keyword\": \"搜索关键词，字符串，用于模糊匹配热搜话题标题，最长100字符，示例：夏日歌单\", \"end_date\": \"统计结束日期，字符串日期，格式yyyy-MM-dd，必填，示例：2024-06-30\", \"page_num\": \"页码，整数，从1开始的正数，示例：1\", \"page_size\": \"每页条数，整数，取值范围1-500，示例：50\", \"start_date\": \"统计开始日期，字符串日期，格式yyyy-MM-dd，必填，示例：2024-06-01\"}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L125"
+   }
+  },
+  {
+   "id": 727,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_hotspot_source_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/hotspot/source-list",
+   "description": "当分析师要做热点趋势分析、想知道某条内容或某个话题在不同平台的热度表现时，先用本接口拉取平台支持的热搜来源候选列表（如抖音、微博、快手等渠道字典），用于筛选条件配置、来源维度下钻与数据对账。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L116"
+   }
+  },
+  {
+   "id": 726,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_search_hot",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/search/hot",
+   "description": "查询音乐平台热搜榜单与热搜趋势，可按平台、日期和小时获取热搜话题及歌曲热度排名，帮助分析师追踪抖音、TME等平台的热搜变化，定位爆款歌曲与热点话题，支持日榜与小时榜对比分析。",
+   "param_desc": "{\"period\": \"热搜统计日期，字符串，格式yyyy-MM-dd，示例：2025-03-21\", \"platform\": \"音乐平台编码，整数，取值范围1-9，示例：1（代表某音乐平台）\", \"rank_hour\": \"热搜榜单小时（可选），整数，示例：10（表示10点档热搜榜）\"}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L104"
+   }
+  },
+  {
+   "id": 725,
+   "tool_name": "tdc_get_center_data_backend_trend_hotspot_weibo_hot",
+   "http_method": "GET",
+   "path": "/center-data/backend/trend-hotspot/weibo/hot",
+   "description": "查询微博热搜榜单在指定日期与小时档位的热点话题排行，帮助数据分析师追踪艺人、歌曲或品牌相关话题的微博热度走势、上榜排名与停留情况，评估社媒营销与舆情传播效果，为热度峰值判断、话题卡位和投放节奏提供依据。",
+   "param_desc": "{\"period\": \"统计日期，string(date) 类型，格式为 yyyy-MM-dd，取值示例：2024-06-01\", \"rank_hour\": \"热搜榜单小时档位，integer 类型，单位为小时（0-23），取值示例：14\"}",
+   "match": {
+    "file": "TrendHotspotController.java",
+    "loc": "backend\\TrendHotspotController.java#L92"
+   }
+  }
+ ]
+}

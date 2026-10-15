@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1001,
+    "path": "/center-data/backend/dmh/bifa/market-promote-trend",
+    "param_desc": {
+      "target_date": "统计日期，格式 yyyy-MM-dd，必填；返回以该日为终点判定的 TME 云图飙升歌曲榜（含逐日播放分与涨幅明细），页面默认传昨天",
+      "mode": "飙升统计口径（前端页面的飙升模式选项），必填：day1=单日飙升（统计日与前一日云图播放分对比）、day3=3日飙升（统计日与3天前对比）、day3_continue=3日连续飙升（近3日每日均达飙升阈值）；前端页面默认选 day1",
+      "page_num": "页码，整数 1~100000，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~200，默认 40"
+    },
+    "changed": true,
+    "notes": "修正 mode 可选值（原示例 daily 不合法，实际仅 day1/day3/day3_continue），补全分页默认值与 target_date 业务语义"
+  },
+  {
+    "id": 528,
+    "path": "/center-data/backend/dmh/apple-music-tools/search",
+    "param_desc": {
+      "page": "页码，从 0 开始计数（第 1 页传 0），默认 0；翻页直接使用返回结果里的 next_page 值（无下一页时为 -1）",
+      "limit": "每页条数，整数 1~40，默认 40（传 0、负数或大于 40 会被重置为 40）",
+      "country": "Apple Music 区域商店代码，两位小写国家码：cn=中国大陆（默认）、hk=中国香港、us=美国、jp=日本等，可选，默认 cn",
+      "task_type": "检索对象类型：album=专辑检索（默认）、track=单曲检索；其他取值会报“错误的任务类型”",
+      "search_type": "快捷检索类型，与 search_value 搭配使用，传后服务端自动映射为对应具体字段：album_id=专辑ID查专辑、album_upc=UPC查专辑、album_keyword=关键词查专辑、artist_albums=艺人ID查其名下专辑、track_id=单曲ID查单曲、track_isrc=ISRC查单曲、track_keyword=关键词查单曲、album_tracks=专辑ID查该专辑下全部曲目；可选，需与 search_value 同时传才生效",
+      "search_value": "与 search_type 配套的检索值（如专辑 ID、UPC、ISRC、艺人 ID 或关键词），可选；仅 search_type 与 search_value 同时非空时快捷映射生效",
+      "album_id": "Apple Music 专辑 ID（纯数字字符串），task_type=album 时优先按它精确查询",
+      "album_upc": "专辑 UPC 编码（全球通用产品代码，12-13 位数字），task_type=album 时在未传 album_id 的情况下按它查询",
+      "artist_id": "Apple Music 艺人 ID（纯数字字符串），task_type=album 时用于拉取该艺人名下专辑列表",
+      "album_name_keyword": "专辑名称关键词，task_type=album 的兜底搜索（未传 album_id/album_upc/artist_id 时，与 album_artist_keyword 拼接为搜索词模糊搜索）；album 场景一个条件都不传会报“请输入专辑ID、UPC或搜索关键词”",
+      "album_artist_keyword": "专辑艺人名称关键词，与 album_name_keyword 拼接为搜索词参与专辑兜底搜索",
+      "track_id": "Apple Music 单曲/曲目 ID（纯数字字符串），task_type=track 时优先按它精确查询",
+      "track_isrc": "曲目 ISRC 编码（国际标准录音代码，12 位），task_type=track 时在未传 track_id 的情况下按它查询",
+      "album_tracks_album_id": "专辑 ID（纯数字字符串），task_type=track 时用于拉取该专辑下的全部曲目（在未传 track_id/track_isrc 时生效）",
+      "track_name_keyword": "曲目名称关键词，task_type=track 的兜底搜索（未传 track_id/track_isrc/album_tracks_album_id 时，与 track_album_keyword、track_artist_keyword 拼接为搜索词）；track 场景一个条件都不传会报“请输入歌曲ID、ISRC或搜索关键词”",
+      "track_album_keyword": "曲目所属专辑名称关键词，参与曲目搜索词拼接",
+      "track_artist_keyword": "曲目艺人名称关键词，参与曲目搜索词拼接"
+    },
+    "changed": true,
+    "notes": "修正 page 从 0 开始计数（原写从 1 开始会查错页），补全 task_type/search_type 可选值及映射语义、limit 默认 40 上限 40、country 默认 cn"
+  },
+  {
+    "id": 1007,
+    "path": "/center-data/backend/dmh/new-track-monitor/tasks/{task_id}",
+    "param_desc": {
+      "task_id": "新歌监测任务 ID，正整数，取值来源：新歌监测任务列表接口返回的 task_id；删除仅解除当前登录用户与该任务的关联，当任务不再关联任何用户时任务本身才会被移除"
+    },
+    "changed": true,
+    "notes": "去掉参数位置类元数据表述，补充取值来源与删除实际语义（解绑当前用户关联）"
+  },
+  {
+    "id": 1003,
+    "path": "/center-data/backend/dmh/new-track-monitor/platforms",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，原 param_desc 已为空对象，保持不变"
+  },
+  {
+    "id": 1004,
+    "path": "/center-data/backend/dmh/new-track-monitor/tasks",
+    "param_desc": {
+      "show_mode": "结果类型筛选（前端筛选项“结果类型”）：all=全部（默认）、online=已上架、not-online=未上架",
+      "platform_id": "涉及平台筛选（前端筛选项“涉及平台”）：all=全部平台（默认），或具体平台 ID（动态字典，取值来源：新歌监测平台列表接口返回的 platform_id）；传不存在的平台 ID 会报“涉及平台不存在”",
+      "page_num": "页码，整数 1~100000，从 1 开始，默认 1",
+      "page_size": "每页任务数，仅允许 40、60、100 三档，默认 40，其他取值会被拒绝（报“每页任务数无效”）"
+    },
+    "changed": true,
+    "notes": "修正 page_size 可选值为 40/60/100 白名单（原 1~100 有误），补全 show_mode 枚举与 platform_id 字典来源"
+  },
+  {
+    "id": 1005,
+    "path": "/center-data/backend/dmh/new-track-monitor/track-info",
+    "param_desc": {
+      "tsid": "歌曲的 DMH 唯一码（曲库资产唯一标识），字符串，长度上限 128，必填；取值来源：新歌监测任务列表返回的 tsid 字段；唯一码在曲库中不存在时返回 null"
+    },
+    "changed": true,
+    "notes": "补充取值来源与查不到时的返回行为，修正示例格式（TSID_ 前缀写法无依据）"
+  },
+  {
+    "id": 1006,
+    "path": "/center-data/backend/dmh/new-track-monitor/tasks",
+    "param_desc": {
+      "tsid": "监测对象歌曲的 DMH 唯一码，字符串，长度上限 128，必填；唯一码必须已存在于 DMH 曲库（否则报“未找到该唯一码对应的歌曲”），建议先调 track-info 接口校验",
+      "platform_ids": "纳入监测的平台 ID 列表，整数数组，必填非空（不传报“请至少选择一个监测平台”），元素为正整数、去重后最多 100 个；动态字典，取值来源：新歌监测平台列表接口返回的 platform_id；包含无效平台会报“所选监测平台中包含无效平台”"
+    },
+    "changed": true,
+    "notes": "补充唯一码存在性校验、平台白名单校验与数量上限等规则，补全取值来源"
+  }
+]

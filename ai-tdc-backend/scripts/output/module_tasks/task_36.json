@@ -1,0 +1,56 @@
+{
+ "module": "showstart-bi-activity",
+ "controllers": [
+  "ShowstartActivityController.java"
+ ],
+ "tools": [
+  {
+   "id": 571,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_artist_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity/artist-fuzzy-name",
+   "description": "当分析师想按艺人名字快速找到秀动活动里的演出记录、核对艺人名称或查看某位艺人的演出排期时，可用艺人名称做模糊匹配检索，返回匹配到的艺人及关联活动信息，解决只知道艺人名大概写法、记不全全称或存在同名近似写法时无法定位秀动演出数据的问题。",
+   "param_desc": "{\"name\": \"艺人名称关键词，字符串类型，支持模糊匹配，取值示例：\\\"周杰伦\\\"、\\\"五月天\\\"\"}",
+   "match": {
+    "file": "ShowstartActivityController.java",
+    "loc": "backend\\ShowstartActivityController.java#L52"
+   }
+  },
+  {
+   "id": 573,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_city_tree",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity/city-tree",
+   "description": "按省、市、区三级下钻分析秀动演出的城市分布，统计各地演出场次、想看人数与票房，判断某地演出供给是否充足，或为巡演选址整理候选城市清单时，可拉取秀动活动城市树维表，统一城市命名与地域层级口径，解决地域对不上、城市名不一致的问题。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartActivityController.java",
+    "loc": "backend\\ShowstartActivityController.java#L66"
+   }
+  },
+  {
+   "id": 570,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_show_activity_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity/show-activity-data",
+   "description": "查询秀动演出活动的数据表现，支持按活动ID或名称、艺人、城市、站点、演出类型、活动状态及时间区间筛选，返回每场演出的想看人数、票房收入、票务售卖等明细指标。适合分析某位艺人或某个城市近期演出的热度走势、对比不同演出类型的售卖情况、定位高潜力场次与异常活动，为巡演排期、宣发投放和票务策略提供数据支撑。",
+   "param_desc": "{\"status\": \"活动状态筛选，整数数组，合法取值先调用对应状态字典/列表接口获取\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-05-31\", \"page_num\": \"页码，整数，从1开始，示例：1\", \"site_ids\": \"站点ID列表筛选，整数数组，合法取值先调用对应站点列表接口获取\", \"page_size\": \"每页返回条数，整数，示例：20\", \"time_type\": \"时间维度类型，字符串，可选值以服务端支持的时间口径为准，合法取值先调用对应字典接口获取\", \"artist_ids\": \"艺人ID列表筛选，整数数组，合法取值先调用对应艺人列表接口获取\", \"city_codes\": \"城市编码列表筛选，整数数组，合法取值先调用对应城市字典接口获取\", \"show_types\": \"演出类型筛选，整数数组，合法取值先调用对应字典/列表接口获取\", \"start_date\": \"统计开始日期，字符串，格式 yyyy-MM-dd，示例：2024-05-01\", \"activity_id\": \"秀动活动ID，整数，示例：12345678\", \"activity_title\": \"活动名称关键词，字符串，支持模糊匹配，示例：演唱会\"}",
+   "match": {
+    "file": "ShowstartActivityController.java",
+    "loc": "backend\\ShowstartActivityController.java#L29"
+   }
+  },
+  {
+   "id": 572,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_activity_site_fuzzy_name",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-activity/site-fuzzy-name",
+   "description": "在分析秀动演出数据时，常常只记得场地名称的一两个关键词，比如「MAO」「糖果」「Livehouse」，写法不统一就会查不到对应演出。这个接口按场地名称做模糊匹配，返回候选场地，帮你先定位到准确的场地信息，再关联演出排期、票房和想看人数，解决场地名称不全或别名导致的数据对不上的问题。",
+   "param_desc": "{\"site_name\": \"场地名称关键词，字符串，支持模糊匹配，取值示例：MAO Livehouse、糖果\"}",
+   "match": {
+    "file": "ShowstartActivityController.java",
+    "loc": "backend\\ShowstartActivityController.java#L59"
+   }
+  }
+ ]
+}

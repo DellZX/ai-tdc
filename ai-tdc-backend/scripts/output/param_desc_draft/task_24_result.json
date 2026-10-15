@@ -1,0 +1,65 @@
+[
+  {
+    "id": 400,
+    "path": "/center-data/backend/menu/get-by-id",
+    "param_desc": {
+      "id": "后台菜单 ID，整数，必填；取值来源：菜单树接口 GET /center-data/backend/menu/query-tree 各节点的 id，示例：1024"
+    },
+    "changed": true,
+    "notes": "补充菜单 ID 取值来源（menu/query-tree 节点 id）"
+  },
+  {
+    "id": 399,
+    "path": "/center-data/backend/menu/query-current-tree",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持空对象"
+  },
+  {
+    "id": 401,
+    "path": "/center-data/backend/menu/query-tree",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持空对象"
+  },
+  {
+    "id": 403,
+    "path": "/center-data/backend/menu/add",
+    "param_desc": {
+      "parent_id": "父级菜单 ID，整数，必填；0 表示挂到根目录顶级，其余取值来源：菜单树接口 GET /center-data/backend/menu/query-tree 各节点的 id，示例：0",
+      "name": "菜单显示名称，字符串，必填；展示在后台侧边导航中，示例：榜单看板",
+      "path": "菜单对应的前端路由路径，字符串，必填；建议以 / 开头的路由地址，示例：/dashboard/chart-rank",
+      "icon": "菜单图标，字符串，选填；填 Ant Design 图标名或图标标识，示例：chart-bar",
+      "leaf": "是否为叶子节点，布尔值，必填；true 表示无下级子菜单的末级入口，false 表示可含子菜单的目录节点，示例：true",
+      "position": "同级菜单排序号，整数，必填；数值越小越靠前，允许 0 及以上整数，示例：1",
+      "description": "菜单用途说明，字符串，选填，建议不超过 200 字符，便于后续维护时识别，示例：TME 榜单实时排名看板"
+    },
+    "changed": true,
+    "notes": "按 AddParam 的 @NotNull 补 parent_id/path/name/leaf/position 必填性，leaf 补目录/末级入口语义，icon 说明为图标名，description 补长度建议"
+  },
+  {
+    "id": 404,
+    "path": "/center-data/backend/menu/edit-by-id",
+    "param_desc": {
+      "id": "待编辑的菜单 ID，整数，必填；取值来源：菜单树接口 GET /center-data/backend/menu/query-tree 各节点的 id，示例：1001",
+      "parent_id": "调整后的父级菜单 ID，整数，必填（编辑时须一并传入）；0 表示挂到根目录顶级，其余取值来源：菜单树接口各节点的 id，示例：0",
+      "name": "菜单显示名称，字符串，必填（编辑时须一并传入），示例：用户管理",
+      "path": "菜单对应的前端路由路径，字符串，必填（编辑时须一并传入），示例：/dashboard/user",
+      "icon": "菜单图标，字符串，选填；Ant Design 图标名或图标标识，示例：icon-user",
+      "leaf": "是否为叶子节点，布尔值，必填（编辑时须一并传入）；true 表示无下级子菜单的末级入口，false 表示可含子菜单的目录节点，示例：true",
+      "position": "同级菜单排序号，整数，必填（编辑时须一并传入）；数值越小越靠前，允许 0 及以上整数，示例：1",
+      "description": "菜单用途说明，字符串，选填，建议不超过 200 字符，示例：用户管理入口"
+    },
+    "changed": true,
+    "notes": "按 EditByIdParam（继承 AddParam 的 @NotNull）补全字段必填性与编辑时须全量传入的语义，原描述未标注必填"
+  },
+  {
+    "id": 402,
+    "path": "/center-data/backend/menu/remove-by-ids",
+    "param_desc": {
+      "ids": "待批量删除的菜单 ID 数组，整数数组，必填，支持一次传入多个 ID；取值来源：菜单树接口 GET /center-data/backend/menu/query-tree 各节点的 id，示例：[1001, 1002, 1003]"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源，统一格式表述"
+  }
+]

@@ -1,0 +1,20 @@
+{
+ "module": "center-data/tdc",
+ "controllers": [
+  "TdcController.java"
+ ],
+ "tools": [
+  {
+   "id": 12381,
+   "tool_name": "tdc_get_center_data_tdc_user_query_by_role_name",
+   "http_method": "GET",
+   "path": "/center-data/tdc/user/query-by-role-name",
+   "description": "当你想知道 TDC 系统里「运营」「版权审核」「数据分析师」等各个角色分别有哪些成员时，可调用本接口按角色名称拉取该角色下的完整用户账号清单，用于权限盘点、人员归属核对、跨团队协作对接和账号治理等场景。",
+   "param_desc": "{\"role_name\": \"角色名称，字符串类型，需与 TDC 系统中的角色名对应，取值示例：运营、版权审核、数据分析师\"}",
+   "match": {
+    "file": "TdcController.java",
+    "loc": "TdcController.java#L24"
+   }
+  }
+ ]
+}

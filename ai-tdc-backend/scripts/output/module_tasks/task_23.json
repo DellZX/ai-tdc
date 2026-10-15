@@ -1,0 +1,32 @@
+{
+ "module": "market",
+ "controllers": [
+  "MarketNewsController.java"
+ ],
+ "tools": [
+  {
+   "id": 544,
+   "tool_name": "tdc_get_center_data_backend_market_news_categories",
+   "http_method": "GET",
+   "path": "/center-data/backend/market/news/categories",
+   "description": "当你想按行业动态、版权资讯、艺人经纪、平台政策等口径统计音乐市场新闻时，可以调用这个工具一次性拿到全部新闻类目，以及每个类目下的子类、层级关系和排序，用来计算各类新闻量占比、观察市场热点分布，也能把类目直接配置成前端筛选下拉选项，解决新闻分类口径不统一、热点走势看不清的问题。",
+   "param_desc": "{}",
+   "match": {
+    "file": "MarketNewsController.java",
+    "loc": "backend\\MarketNewsController.java#L20"
+   }
+  },
+  {
+   "id": 545,
+   "tool_name": "tdc_get_center_data_backend_market_news_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/market/news/data",
+   "description": "想知道近期有哪些市场新闻值得关注、某家公司或某类话题（如版权、AI音乐、TME、DMH）最近有什么动态时，用这个接口查市场新闻列表：可按分类、是否与中国市场相关、关注领域和关键词筛选，支持分页返回新闻数据，帮你快速定位行业热点与舆情走向。",
+   "param_desc": "{\"page\": \"页码，整数类型，从 1 开始，如 1\", \"size\": \"每页条数，整数类型，如 20\", \"keyword\": \"搜索关键词，字符串类型，如 TME、版权、AI音乐\", \"category\": \"新闻分类，字符串类型，如 general、finance、copyright\", \"focus_area\": \"关注领域，字符串类型，如 music、ai、streaming\", \"china_related\": \"是否仅看与中国市场相关，布尔类型，true/false\"}",
+   "match": {
+    "file": "MarketNewsController.java",
+    "loc": "backend\\MarketNewsController.java#L26"
+   }
+  }
+ ]
+}

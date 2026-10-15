@@ -1,0 +1,224 @@
+{
+ "module": "copyright-kpi",
+ "controllers": [
+  "CopyrightCenterKpiController.java"
+ ],
+ "tools": [
+  {
+   "id": 516,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_biz_detail_market_share",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/market-share",
+   "description": "想知道版权业务在各音乐平台的市场份额表现，或对比 TME、DMH 等平台的版权营收占比与份额变化趋势时，可调用本接口按年份、统计口径和平台维度拉取版权KPI市场份额明细，支撑年度版权经营复盘、竞品份额评估与业务增长归因分析。",
+   "param_desc": "{\"mode\": \"统计口径/模式，字符串类型，用于区分不同计算方式或业务口径，取值示例：按营收口径、按曲库量口径\", \"year\": \"统计年份，整数类型，按自然年筛选，取值示例：2024\", \"platform\": \"音乐平台，字符串类型，指定平台维度进行筛选，取值示例：TME、DMH、网易云音乐\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L259"
+   }
+  },
+  {
+   "id": 515,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_biz_detail_matrix",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/matrix",
+   "description": "当你想拆解某一年版权 KPI 的业务明细矩阵时用这个接口，比如按业务线、版权方、渠道查看版权收入、结算与分成表现，判断各维度 KPI 达成情况。需指定年份、统计口径和来源渠道，返回多业务维度的指标矩阵，便于做年度对比、达成率归因和版权运营复盘。",
+   "param_desc": "{\"mode\": \"统计口径模式，字符串，按业务约定取值，如 monthly、yearly\", \"year\": \"统计年份，整数，如 2024、2025\", \"source\": \"数据来源渠道，字符串，如 tme、dmh、douyin\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L250"
+   }
+  },
+  {
+   "id": 789,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_biz_detail_tme_daily_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-daily-trend",
+   "description": "面向版权 KPI 分析场景，查询 TME 平台版权业务明细的日播趋势，可按日期区间拉取每日播放量变化，帮助数据分析师追踪重点版权曲目在 TME 侧的日播表现起伏、定位异常波动，并支撑版权结算核对与运营复盘。常与版权 KPI 看板、版权业务明细一起使用。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-30；必填\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-06-01；必填\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L271"
+   }
+  },
+  {
+   "id": 834,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_biz_detail_tme_pay_user_daily_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-daily-trend",
+   "description": "查询 TME 付费用户播放占比的每日趋势，用于版权 KPI 业务明细分析。可按日期区间拉取每日付费用户播放占比，帮助数据分析师监测 TME 渠道付费用户活跃度变化、评估版权内容变现效率，识别占比异常波动与长期走势，支撑版权 KPI 考核与运营决策。",
+   "param_desc": "{\"end_date\": \"统计结束日期，必填，string(date) 类型，格式为 yyyy-MM-dd，示例：2024-01-31\", \"start_date\": \"统计起始日期，必填，string(date) 类型，格式为 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L284"
+   }
+  },
+  {
+   "id": 835,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_biz_detail_tme_pay_user_min_date",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-min-date",
+   "description": "查询版权KPI中心业务明细里 TME 付费用户的最早播放日期，帮助数据分析师定位 TME 付费用户首次产生播放行为的时间起点。可用于核对版权 KPI 口径、判断版权内容上线后的付费转化起算日、回溯用户生命周期起点，并校验中心 KPI 明细数据的完整性与异常。",
+   "param_desc": "{}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L297"
+   }
+  },
+  {
+   "id": 513,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_cp_table",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/cp-table",
+   "description": "想看版权KPI里各CP（内容合作方）的表现对比？这个接口按月份区间拉取版权KPI中心CP维度的明细表，可查各CP的版权收入、结算、分成等核心指标，支持按业务线、来源、歌曲发行年份类型、CP引入年份、母/子CP筛选，并可按指定字段排序分页，用于CP贡献度排名和版权经营分析。",
+   "param_desc": "{\"mode\": \"查询模式，字符串，必填，如 detail/summary\", \"cp_id\": \"CP（内容合作方）ID，整数，如 2001\", \"source\": \"数据来源，字符串，如 TME/DMH\", \"biz_line\": \"业务线，字符串，如 音乐/长音频\", \"page_num\": \"页码，整数，从1开始，如 1\", \"end_month\": \"统计结束月份，字符串，格式 YYYY-MM，如 2024-12\", \"page_size\": \"每页条数，整数，如 20\", \"sub_cp_id\": \"子CP ID，整数，如 10086\", \"table_tab\": \"表格页签/指标分组，字符串，如 income/settle\", \"sort_fields\": \"排序字段。可选值：cp_name（CP名）、sub_cp_name（子CP名）、total_usage（总使用量，默认）、total_usage_before（期初使用量）、usage_grow（增量）、usage_grow_rate（增长率）。白名单外的字段会被静默忽略\", \"sort_orders\": \"排序方向字符串，与 sort_fields 一一对应，多个用逗号分隔（如 asc,desc）。可选值：asc（升序）、desc（降序，默认）\", \"start_month\": \"统计起始月份，字符串，格式 YYYY-MM，如 2024-01\", \"cp_import_year\": \"CP引入年份，整数，如 2023\", \"song_release_year_type\": \"歌曲发行年份类型，字符串，如 新歌/老歌\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L203"
+   }
+  },
+  {
+   "id": 686,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_detail_cp_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/detail/cp-options",
+   "description": "当你需要在版权KPI看板里按版权方（CP）维度筛选数据时，这个接口会返回可选的CP候选项列表，并支持按名称关键词模糊搜索，帮你快速定位到某家唱片公司或版权代理，解决筛选框里找不到目标CP、不清楚有哪些版权方可看的业务问题。",
+   "param_desc": "{\"keyword\": \"搜索关键词，字符串类型，用于按名称模糊匹配版权方/CP，取值示例：环球、索尼、华纳\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L144"
+   }
+  },
+  {
+   "id": 514,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_detail_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/detail/export",
+   "description": "当你要导出某个版权方（CP）在某段时间的KPI明细做收益复盘、结算对账或业绩拆解时，调用本接口按起止月份、业务线、内容来源、发行/引进年份等条件筛选并导出版权中心KPI明细表，支持按CP和子CP下钻，常用于版权KPI明细导出、CP对账、月度结算核对等场景。",
+   "param_desc": "{\"mode\": \"导出模式/统计口径，字符串（必填），取值示例 \\\"1\\\"（明细口径）、\\\"2\\\"（汇总口径），具体枚举以接口约定为准\", \"cp_id\": \"版权方（CP）ID，整数，取值示例 88\", \"source\": \"内容/数据来源，字符串，取值示例 \\\"tme\\\"、\\\"dmh\\\"\", \"biz_line\": \"业务线标识，字符串，用于限定KPI归属业务线，取值示例 \\\"music\\\"、\\\"short_video\\\"\", \"end_month\": \"统计结束月份，字符串，格式 YYYY-MM，取值示例 \\\"2024-06\\\"\", \"sub_cp_id\": \"子版权方（子CP）ID，整数，取值示例 10001\", \"table_tab\": \"导出表格页签/分表标识，字符串，取值示例 \\\"kpi_detail\\\"、\\\"summary\\\"\", \"start_month\": \"统计起始月份，字符串，格式 YYYY-MM，取值示例 \\\"2024-01\\\"\", \"cp_import_year\": \"版权方引进年份，整数，单位年，取值示例 2023\", \"song_release_year_type\": \"歌曲年份口径类型，字符串，取值示例 \\\"1\\\"（按歌曲发行年份）、\\\"2\\\"（按引进年份）\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L229"
+   }
+  },
+  {
+   "id": 511,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_detail_owner_points",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/detail/owner-points",
+   "description": "想看某位版权方或权益人名下歌曲在各平台的点图（点播/播放）表现时，用这个接口查版权KPI中心按权益人维度拆分的点图明细。可指定起止月份、业务线、来源与发行年份筛选，支持按 CP、子 CP、权益人 ID 定位，帮版权运营与商务判断谁家曲库表现好、该给谁多分预算。",
+   "param_desc": "{\"mode\": \"统计模式，字符串，必填，如 owner（按权益人）\", \"cp_id\": \"版权方 CP 标识，整数，如 2001\", \"source\": \"数据来源，字符串，如 qq_music、kugou\", \"biz_line\": \"业务线，字符串，如 tme、dmh\", \"end_month\": \"结束月份，字符串，格式如 2024-06\", \"owner_ids\": \"权益人 ID，多个用逗号分隔，字符串，如 123,456\", \"sub_cp_id\": \"子 CP 标识，整数，如 10086\", \"table_tab\": \"表格页签，字符串，如 汇总、明细\", \"start_month\": \"起始月份，字符串，格式如 2024-01\", \"cp_import_year\": \"CP 导入年份，整数，如 2023\", \"song_release_year_type\": \"歌曲发行年份类型，字符串，如 近一年、经典老歌\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L152"
+   }
+  },
+  {
+   "id": 510,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_detail_sub_cp_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/detail/sub-cp-options",
+   "description": "做版权KPI分析时，想按子CP（子版权方/内容提供方）维度拆解明细，却不知道该填哪家CP名称，可以用这个接口拉取可选的子CP下拉列表，支持按关键词模糊匹配，便于在版权结算、版权收入KPI看板中定位某家子CP并下钻其指标表现。",
+   "param_desc": "{\"keyword\": \"子CP名称关键词，字符串，用于模糊匹配下拉选项，类型为文本，示例：\\\"华纳\\\"、\\\"Sony\\\"、\\\"相信音乐\\\"\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L136"
+   }
+  },
+  {
+   "id": 508,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_detail_totals",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/detail/totals",
+   "description": "当需要查询版权KPI中心的明细汇总数据时，例如按月份、业务线、来源、歌曲发行年份、CP导入年份、CP ID等条件，汇总各版权方（CP）的KPI指标表现，帮助分析版权内容收益、播放趋势与结算情况。",
+   "param_desc": "{\"mode\": \"统计模式，必填，string，例如按月汇总传 month\", \"cp_id\": \"CP ID，integer，示例 10001\", \"source\": \"数据来源，string，例如 TME、版权采购\", \"biz_line\": \"业务线，string，例如 TME、QQ音乐\", \"end_month\": \"结束月份，string，格式 YYYY-MM，示例 2024-12\", \"sub_cp_id\": \"子CP ID，integer，示例 12345\", \"table_tab\": \"表格页签，string，例如 overview、detail\", \"start_month\": \"开始月份，string，格式 YYYY-MM，示例 2024-01\", \"cp_import_year\": \"CP导入年份，integer，示例 2024\", \"song_release_year_type\": \"歌曲发行年份类型，string，例如近一年、全部\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L89"
+   }
+  },
+  {
+   "id": 509,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_owners",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/owners",
+   "description": "查询版权KPI中心各权益人（版权方/CP）的分成收入与结算表现，帮助数据分析师快速拉取某段时间内不同权益人的版权收益排行与趋势对比，支持按业务线、版权来源、歌曲发行年份、入库年份、子版权方等维度下钻筛选，用于发现高价值权益人、评估版权采买效果与结算异常排查。",
+   "param_desc": "{\"mode\": \"统计口径/模式，字符串，必填，示例：month\", \"cp_id\": \"版权方ID，整数，示例：8801\", \"source\": \"版权来源，字符串，示例：cp_import\", \"biz_line\": \"业务线，字符串，示例：TME\", \"end_month\": \"统计结束月份，字符串，格式YYYY-MM，示例：2024-06\", \"sub_cp_id\": \"子版权方ID，整数，示例：10023\", \"table_tab\": \"表格页签/维度分类，字符串，示例：income\", \"start_month\": \"统计起始月份，字符串，格式YYYY-MM，示例：2024-01\", \"cp_import_year\": \"版权方入库年份，整数，示例：2023\", \"song_release_year_type\": \"歌曲发行年份类型，字符串，示例：recent\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L111"
+   }
+  },
+  {
+   "id": 512,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_song_table",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/song-table",
+   "description": "查询版权KPI中心歌曲表，按月份区间、业务线、内容来源等维度统计歌曲的版权指标表现，帮分析师快速定位某段时间内版权歌曲的量级、分布与变化趋势，支持按发行年份、CP引入年份、版权方筛选与排序分页查看明细，常用于版权运营复盘、歌曲版权收益与KPI达成情况跟踪。",
+   "param_desc": "{\"mode\": \"统计模式，字符串，必填，示例month\", \"cp_id\": \"版权方ID，整数，示例2001\", \"source\": \"内容来源，字符串，示例qq_music\", \"biz_line\": \"业务线，字符串，示例tme\", \"page_num\": \"页码，整数，从1开始，示例1\", \"end_month\": \"统计结束月份，字符串，格式YYYY-MM，示例2024-06\", \"page_size\": \"每页条数，整数，示例20\", \"sub_cp_id\": \"子版权方ID，整数，示例1001\", \"table_tab\": \"表格标签页类型，字符串，示例overview\", \"sort_fields\": \"排序字段。可选值：tsid、song_name（歌曲名）、artist_name（艺人名）、album_name（专辑名）、release_date（发行日期）、sub_cp_id、sub_cp_name、label_name（厂牌）、track_status、track_own、cp_type、total_usage（总使用量，默认）、total_usage_before（期初使用量）、usage_grow（增量）、usage_grow_rate（增长率）。白名单外的字段会被静默忽略\", \"sort_orders\": \"排序方向字符串，与 sort_fields 一一对应，多个用逗号分隔（如 asc,desc）。可选值：asc（升序）、desc（降序，默认）\", \"start_month\": \"统计起始月份，字符串，格式YYYY-MM，示例2024-01\", \"cp_import_year\": \"CP引入年份，整数，示例2023\", \"song_release_year_type\": \"歌曲发行年份类型筛选，字符串，示例recent\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L177"
+   }
+  },
+  {
+   "id": 506,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_workbench_bizline_month_table",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-month-table",
+   "description": "想看各业务线版权 KPI 的月度表现时用它：按年度和统计口径拉取版权中心业务线月度表，逐月返回收入、结算、分成分成等 KPI 指标，可按业务线进一步筛选。适合做版权业务月度复盘、业务线横向对比、KPI 达成进度追踪与趋势分析，回答“今年各业务线版权 KPI 每月完成多少”“某业务线版权收入月度走势如何”这类问题。",
+   "param_desc": "{\"mode\": \"统计模式/口径，字符串类型，取值示例：\\\"month\\\"（按月口径）、\\\"total\\\"（累计口径）\", \"year\": \"统计年份，整数类型，单位：年，取值示例：2024\", \"biz_line\": \"业务线编号，整数类型，取值示例：1；不传时默认返回全部业务线\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L70"
+   }
+  },
+  {
+   "id": 507,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_workbench_bizline_share",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-share",
+   "description": "想知道今年各业务线在版权KPI里各占多少份额？这个接口按年度和统计口径返回版权KPI工作台中各业务线的份额占比，帮数据分析师对比不同业务线（如TME、抖音等）的版权贡献占比、监控份额同比变化，用于业绩汇报与版权考核拆解。",
+   "param_desc": "{\"mode\": \"统计口径/模式，字符串（string），取值示例：total（汇总）、monthly（按月），用于区分汇总或分月等口径\", \"year\": \"统计年份，整数（integer），取值示例：2024、2025，不传时一般返回最新年度\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L80"
+   }
+  },
+  {
+   "id": 504,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_workbench_overall_month_compare",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/overall-month-compare",
+   "description": "想对比版权KPI整体在各个月份的表现、找出哪个月收入或结算指标明显下滑？这个接口按指定年份和统计口径，返回版权KPI整体月度对比结果，适合做版权业绩复盘、月度趋势对比、同比异常定位和运营看板分析。",
+   "param_desc": "{\"mode\": \"统计口径/对比模式，字符串（string），取值示例：\\\"overall\\\"，用于切换整体或其他维度的对比口径\", \"year\": \"统计年份，整数（integer），取值示例：2024，用于指定需要对比的年度\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L52"
+   }
+  },
+  {
+   "id": 503,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_workbench_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/summary",
+   "description": "查看版权KPI工作台的汇总大盘，按年份与统计模式拉取版权维度的核心KPI聚合结果，用于回答“今年版权KPI完成得怎么样”“版权工作台汇总指标是多少”“DMH版权KPI看板年度概览”等问题，帮助分析师快速掌握版权业务整体表现与目标达成情况。",
+   "param_desc": "{\"mode\": \"统计模式（汇总口径），字符串，用于切换不同的口径/维度，取值示例：all、month\", \"year\": \"统计年份，整数，如 2024 表示取该自然年的版权KPI汇总结果\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L43"
+   }
+  },
+  {
+   "id": 505,
+   "tool_name": "tdc_get_center_data_backend_copyright_kpi_center_kpi_workbench_track_release_play_compare",
+   "http_method": "GET",
+   "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/track-release-play-compare",
+   "description": "对比版权歌曲在发行前后的播放表现，用于评估发行策略效果和歌曲热度爬坡情况。当你需要回答\"这首歌发行后播放量涨了多少\"\"对比今年和去年发行歌曲的首月表现\"\"歌曲发行播放对比\"等问题时，可按年份和对比模式查看发行期播放变化。",
+   "param_desc": "{\"mode\": \"对比模式，字符串（如发行前后对比、同比对比）\", \"year\": \"统计年份，整数（如 2024）\"}",
+   "match": {
+    "file": "CopyrightCenterKpiController.java",
+    "loc": "backend\\CopyrightCenterKpiController.java#L61"
+   }
+  }
+ ]
+}

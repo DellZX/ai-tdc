@@ -1,0 +1,144 @@
+[
+  {
+    "id": 12382,
+    "path": "/center-data/backend/user/email-captcha",
+    "param_desc": {
+      "email": "接收验证码的目标邮箱地址，同时也是 TDC 账号的登录用户名（系统用邮箱验证码登录），必须为合法邮箱格式，示例：analyst@taihe.com，必填；调用后向该邮箱发送 6 位数字验证码，10 分钟内有效，同一邮箱每分钟仅允许发送一次"
+    },
+    "changed": true,
+    "notes": "补邮箱即登录用户名、验证码 6 位数字/10 分钟有效/同邮箱每分钟限发一次的规则"
+  },
+  {
+    "id": 371,
+    "path": "/center-data/backend/user/get",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持空对象"
+  },
+  {
+    "id": 381,
+    "path": "/center-data/backend/user/has-role",
+    "param_desc": {
+      "name": "待核验的角色名称，须与角色管理中已配置的角色名完全一致（按名称精确匹配，角色不存在则返回 has_role=false），可先用角色树接口 GET /center-data/backend/role/query-tree 获取全部可选角色名；现有角色示例：admin（管理员）、normal_user（普通用户）、dmh（数字音乐业务）、show（演出业务）、showstart（秀动业务）、artist（艺人业务）、crawler（采集业务），必填"
+    },
+    "changed": true,
+    "notes": "修正示例角色名为库中真实角色（原 copyright_viewer/report_exporter 不存在），补取值来源与精确匹配语义"
+  },
+  {
+    "id": 372,
+    "path": "/center-data/backend/user/query",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 10",
+      "username": "按用户名筛选后台账号，字符串，模糊匹配（包含即命中），账号用户名即登录邮箱，示例：zhangsan；不传则返回全部账号"
+    },
+    "changed": true,
+    "notes": "page_num/page_size 补默认值，username 补模糊匹配语义与不传返回全部"
+  },
+  {
+    "id": 376,
+    "path": "/center-data/backend/user/query-direct-group-by-id",
+    "param_desc": {
+      "id": "后台账号的用户 ID，整数，必填；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：1024"
+    },
+    "changed": true,
+    "notes": "补充用户 ID 取值来源（user/query 返回的 user_id）"
+  },
+  {
+    "id": 377,
+    "path": "/center-data/backend/user/query-direct-role-by-id",
+    "param_desc": {
+      "id": "后台账号的用户 ID，整数，必填；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一用户 ID 描述并补取值来源"
+  },
+  {
+    "id": 378,
+    "path": "/center-data/backend/user/query-direct-menu-by-id",
+    "param_desc": {
+      "id": "后台账号的用户 ID，整数，必填；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一用户 ID 描述并补取值来源"
+  },
+  {
+    "id": 379,
+    "path": "/center-data/backend/user/query-direct-operation-by-id",
+    "param_desc": {
+      "id": "后台账号的用户 ID，整数，必填；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：1024"
+    },
+    "changed": true,
+    "notes": "统一用户 ID 描述并补取值来源"
+  },
+  {
+    "id": 12385,
+    "path": "/center-data/backend/user/add",
+    "param_desc": {
+      "username": "新账号的登录用户名，必须为合法邮箱格式（系统通过邮箱验证码登录，用户名即登录邮箱），示例：analyst@taihe.com，必填",
+      "password": "新账号的初始登录密码，字符串，选填；不传则账号暂无密码，后续可通过邮箱验证码或管理员按 ID 重置；建议字母+数字+符号组合，示例：Abc@123456",
+      "enabled": "账号是否立即启用，布尔值，必填；true 为启用（创建后即可登录），false 为停用（需启用后才能登录），示例：true"
+    },
+    "changed": true,
+    "notes": "username 明确为邮箱格式登录账号，password 补选填后果（不传则暂无密码），enabled 补启停用语义；新增账号后端会自动加入普通员工用户组"
+  },
+  {
+    "id": 380,
+    "path": "/center-data/backend/user/auth",
+    "param_desc": {
+      "id": "待授权的后台用户 ID，整数，必填；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：1024",
+      "group_ids": "用户组 ID 列表，整数数组；取值来源：用户组树接口 GET /center-data/backend/group/query-tree 各节点的 id；四类权限列表均建议显式传入（传空数组表示清除该类权限，缺省不传可能导致服务端报错），全量覆盖式授权，示例：[1, 2]",
+      "role_ids": "角色 ID 列表，整数数组；取值来源：角色树接口 GET /center-data/backend/role/query-tree 各节点的 id；传空数组表示清除该用户全部直接角色，全量覆盖式授权，示例：[11, 12]",
+      "menu_ids": "菜单 ID 列表，整数数组；取值来源：菜单树接口 GET /center-data/backend/menu/query-tree 各节点的 id；传空数组表示清除该用户全部直连菜单，全量覆盖式授权，示例：[101, 102]",
+      "operation_ids": "操作按钮权限 ID 列表，整数数组；取值来源：操作权限树接口 GET /center-data/backend/operation/query-tree 各节点的 id；传空数组表示清除该用户全部直连操作权限，全量覆盖式授权，示例：[201, 202]"
+    },
+    "changed": true,
+    "notes": "四类 ID 列表补取值来源与全量覆盖语义（不在列表内的旧授权会被移除），id 补取值来源；提示传空数组清权限、缺省可能报错"
+  },
+  {
+    "id": 374,
+    "path": "/center-data/backend/user/disabled-by-ids",
+    "param_desc": {
+      "ids": "待批量停用的后台用户 ID 数组，整数数组，必填，支持一次传入多个 ID；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：[1001, 1002, 1003]"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源，统一格式表述"
+  },
+  {
+    "id": 373,
+    "path": "/center-data/backend/user/enabled-by-ids",
+    "param_desc": {
+      "ids": "待批量恢复启用的后台用户 ID 数组，整数数组，必填，支持一次提交多个 ID；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：[1001, 1002, 1003]"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源，统一格式表述"
+  },
+  {
+    "id": 375,
+    "path": "/center-data/backend/user/remove-by-ids",
+    "param_desc": {
+      "ids": "待批量删除的后台用户 ID 数组，整数数组，必填，支持一次传入多个 ID；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：[1001, 1002, 1003]；删除为物理删除，不可恢复，请先确认"
+    },
+    "changed": true,
+    "notes": "补充 ID 取值来源，并提示为物理删除不可恢复"
+  },
+  {
+    "id": 12383,
+    "path": "/center-data/backend/user/reset-pwd",
+    "param_desc": {
+      "password": "当前登录用户要设置的新密码，字符串，必填；后端不强制校验格式，建议 8-20 位字母+数字+符号组合，示例：Abc@123456；重置成功后当前登录 token 立即失效，需用新密码重新登录"
+    },
+    "changed": true,
+    "notes": "补重置成功后 token 失效需重新登录、后端无格式强校验（原建议 8-20 位保留为建议）"
+  },
+  {
+    "id": 12384,
+    "path": "/center-data/backend/user/reset-pwd-by-id",
+    "param_desc": {
+      "id": "待重置密码的后台用户 ID，整数，必填；取值来源：后台用户列表接口 GET /center-data/backend/user/query 返回中的 user_id 字段，示例：1024",
+      "password": "为该账号设置的新登录密码，字符串，必填；后端不强制校验格式，建议 8-20 位字母+数字+符号组合，示例：Abc@123456"
+    },
+    "changed": true,
+    "notes": "id 补取值来源，password 补后端无格式强校验说明"
+  }
+]

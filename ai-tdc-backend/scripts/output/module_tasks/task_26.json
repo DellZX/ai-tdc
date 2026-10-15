@@ -1,0 +1,141 @@
+{
+ "module": "netease",
+ "controllers": [
+  "NeteaseCrawlerController.java",
+  "NeteasePlatformSearchController.java"
+ ],
+ "tools": [
+  {
+   "id": 554,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_paid_song_lifecycle",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/paid-song-lifecycle",
+   "description": "想了解某首网易云音乐付费歌曲的付费生命周期表现时用这个接口，传入歌曲 ID 和起止日期，即可拉取该付费歌曲在指定时间区间内的生命周期明细数据，用于分析付费曲目从上线、热度爬升到衰退各阶段的走势，评估单曲付费转化与运营节奏，支撑付费曲库选品和投放决策。",
+   "param_desc": "{\"song_id\": \"网易云音乐歌曲唯一标识，字符串，必填，长度上限100字符，取值示例：186016\", \"end_date\": \"统计结束日期，字符串日期，必填，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"start_date\": \"统计起始日期，字符串日期，必填，格式 yyyy-MM-dd，取值示例：2024-01-01\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L83"
+   }
+  },
+  {
+   "id": 552,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_queue_status",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/queue-status",
+   "description": "当网易云音乐榜单更新明显变慢、新歌或评论迟迟不刷新时，用这个接口查看歌曲采集队列里还有多少任务在排队、当前正在抓取的条数、队列是否处于拥堵状态，以及最近一次抓取执行到了哪一步，帮数据分析师判断到底是采集队列积压卡住，还是上游压根没有新歌产出，从而快速定位采集延迟与同步进度的卡点。",
+   "param_desc": "{}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L62"
+   }
+  },
+  {
+   "id": 559,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_real_time_song_sum",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/real-time-song-sum",
+   "description": "查询网易云音乐单曲的实时汇总表现，一次拿到该歌曲当前的播放、收藏、评论等核心热度指标，帮助数据分析师快速判断某首歌在网易云的实时热度水位，用于歌曲宣发效果追踪、竞品歌曲监测和榜单走势复盘。",
+   "param_desc": "{\"song_id\": \"网易云音乐歌曲ID，字符串类型，必填，长度上限100个字符，取值示例：'1901371647'\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L130"
+   }
+  },
+  {
+   "id": 560,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_real_time_song_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/real-time-song-trend",
+   "description": "想知道某首网易云音乐歌曲最近的热度走势、播放量变化和实时排名波动时使用。传入歌曲 ID 即可拉取该曲目的实时趋势曲线，帮助分析师判断歌曲是处于上升期还是衰退期、评估宣发或投放效果，常用于爆款追踪与歌曲表现监控。",
+   "param_desc": "{\"song_id\": \"网易云音乐歌曲的唯一标识 ID，字符串类型，最长 100 字符，取值示例：186016\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L138"
+   }
+  },
+  {
+   "id": 556,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_song_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/song-detail",
+   "description": "当你想了解网易云音乐上一首歌曲的完整档案时，可用它按歌曲 ID 拉取歌曲详情，拿到歌名、歌手、专辑、时长、发行时间、封面等基础字段，用于补全曲库信息、核对版权归属、搭建单曲画像，回答「这首歌是谁唱的、出自哪张专辑、多长时间」这类问题。",
+   "param_desc": "{\"song_id\": \"网易云音乐歌曲的唯一标识 ID，字符串类型，必填，长度上限 100 个字符，取值示例：'347230'、'1901371647'\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L103"
+   }
+  },
+  {
+   "id": 555,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_song_profile",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/song-profile",
+   "description": "当你想了解某首歌曲在网易云音乐上的整体表现时，可用本接口：传入歌曲 ID，即可拿到该曲的播放、收藏、评论等概览指标，帮助分析师快速判断单曲热度与口碑，用于选歌评估、宣发效果复盘和竞品曲目对标。",
+   "param_desc": "{\"song_id\": \"网易云音乐歌曲唯一标识，字符串类型，最长100字符，示例：186016\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L95"
+   }
+  },
+  {
+   "id": 557,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_song_toplist_outer",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/song-toplist-outer",
+   "description": "我在做网易云音乐的歌曲投放复盘或榜单热度追踪时，需要知道某首歌在网易外部榜单（如飙升榜、热歌榜等）上的排名与上榜表现，这个工具能按歌曲 ID 拉取爬虫采集到的外部榜单信息，帮我判断这首歌的榜单热度、排名变化和传播势头，辅助选歌与推广决策。",
+   "param_desc": "{\"song_id\": \"网易云音乐歌曲唯一标识 ID，字符串类型，长度不超过 100 个字符，示例：'186016'\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L111"
+   }
+  },
+  {
+   "id": 558,
+   "tool_name": "tdc_get_center_data_backend_netease_crawler_song_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/crawler/song-trend",
+   "description": "想看一首网易云歌曲的热度走势时用它：传入歌曲 ID 和要观察的指标字段，就能拿到该曲目在爬虫侧的日级趋势序列，用于单曲热度监控、爆款判定、竞品对标、投前选曲和宣发效果复盘，回答“这首歌最近一周涨了没、是哪个指标在拉动”这类问题。",
+   "param_desc": "{\"field\": \"需要拉取的趋势指标字段名，字符串类型，长度上限 100；取值示例：play_count（播放量）、comment_count（评论数），可选值以平台字段字典为准\", \"song_id\": \"网易云歌曲的唯一标识 ID，字符串类型，长度上限 100；取值示例：1901371647\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L119"
+   }
+  },
+  {
+   "id": 765,
+   "tool_name": "tdc_post_center_data_backend_netease_crawler_song_list",
+   "http_method": "POST",
+   "path": "/center-data/backend/netease/crawler/song-list",
+   "description": "当你想从网易云音乐推歌池中筛选目标歌曲、评估某类曲风或语种歌曲的播放热度与互动表现时，可用该接口按曲风、语种、地区、运营标签、发行时间，以及播放指数、自动播放占比、搜索播放占比、评论数、环比等指标区间组合过滤并排序，快速定位高潜推歌与异动曲目，支撑选歌决策与投放复盘。",
+   "param_desc": "{\"areas\": \"地区筛选，字符串数组，示例 [\\\"内地\\\",\\\"港台\\\"]\", \"genres\": \"曲风/流派筛选，字符串数组，示例 [\\\"流行\\\",\\\"摇滚\\\"]\", \"keyword\": \"歌曲或歌手关键词模糊匹配，字符串，示例 \\\"周杰伦\\\"\", \"opp_tags\": \"运营标签筛选，字符串数组，示例 [\\\"重点推歌\\\",\\\"新歌\\\"]\", \"page_num\": \"页码，整数，从1开始，示例 1\", \"languages\": \"语种筛选，字符串数组，示例 [\\\"国语\\\",\\\"英语\\\"]\", \"page_size\": \"每页返回条数，整数，示例 20\", \"order_field\": \"排序字段名，字符串，示例 \\\"play_index7d\\\"\", \"comment_num_end\": \"评论数区间上限，整数，示例 50000\", \"order_direction\": \"排序方向，字符串，asc 升序 / desc 降序，示例 \\\"desc\\\"\", \"play_index7d_end\": \"7日播放指数区间上限，数值，示例 200000\", \"publish_date_end\": \"发行日期区间结束，字符串（YYYY-MM-DD），示例 \\\"2024-06-30\\\"\", \"comment_num_start\": \"评论数区间下限，整数，示例 100\", \"play_index7d_start\": \"7日播放指数区间下限，数值，示例 5000\", \"publish_date_start\": \"发行日期区间起始，字符串（YYYY-MM-DD），示例 \\\"2024-01-01\\\"\", \"play_index1d_qoq_end\": \"1日播放指数环比区间上限，数值（百分比），示例 120\", \"auto_play_index1d_end\": \"自动播放指数（近1日）区间上限，数值，示例 30000\", \"play_index7d_wqoq_end\": \"7日播放指数周环比区间上限，数值（百分比），示例 80\", \"play_index1d_qoq_start\": \"1日播放指数环比区间下限，数值（百分比），示例 -30\", \"auto_play_index1d_start\": \"自动播放指数（近1日）区间下限，数值，示例 500\", \"modified_like_score_end\": \"修正点赞分区间上限，数值，示例 10000\", \"play_index7d_wqoq_start\": \"7日播放指数周环比区间下限，数值（百分比），示例 -20\", \"search_play_index1d_end\": \"搜索播放指数（近1日）区间上限，数值，示例 20000\", \"modified_like_score_start\": \"修正点赞分区间下限，数值，示例 100\", \"search_play_index1d_start\": \"搜索播放指数（近1日）区间下限，数值，示例 200\", \"auto_play_index1d_rate_end\": \"自动播放占比（近1日）区间上限，数值（百分比），示例 60\", \"effective_play_index1d_end\": \"有效播放指数（近1日）区间上限，数值，示例 50000\", \"auto_play_index1d_rate_start\": \"自动播放占比（近1日）区间下限，数值（百分比），示例 10\", \"effective_play_index1d_start\": \"有效播放指数（近1日）区间下限，数值，示例 1000\", \"search_play_index1d_rate_end\": \"搜索播放占比（近1日）区间上限，数值（百分比），示例 40\", \"search_play_index1d_rate_start\": \"搜索播放占比（近1日）区间下限，数值（百分比），示例 5\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L151"
+   }
+  },
+  {
+   "id": 553,
+   "tool_name": "tdc_post_center_data_backend_netease_crawler_trend_index",
+   "http_method": "POST",
+   "path": "/center-data/backend/netease/crawler/trend-index",
+   "description": "想知道网易云音乐上某首歌最近的热度是涨还是跌时用这个接口，按第三方编码拉取爬虫采集的趋势指数序列，能帮你判断歌曲在网易云的热度走势、做榜单监控、对比不同歌曲的上升势头，并复盘宣发投放后的效果变化。",
+   "param_desc": "{\"third_code\": \"第三方内容编码，字符串类型，长度上限100，用于指定要拉取趋势指数的网易云歌曲/内容，示例：'1234567890'\"}",
+   "match": {
+    "file": "NeteaseCrawlerController.java",
+    "loc": "backend\\NeteaseCrawlerController.java#L70"
+   }
+  },
+  {
+   "id": 768,
+   "tool_name": "tdc_get_center_data_backend_netease_platform_search_search",
+   "http_method": "GET",
+   "path": "/center-data/backend/netease/platform-search/search",
+   "description": "当需要核对某首歌曲在网易云音乐上的收录情况时，可用这个能力按歌曲名检索网易平台曲目，返回匹配到的歌曲条目信息，帮助分析师确认歌曲是否已上架网易云、获取平台侧的曲目名称与标识，用于跨平台榜单比对、版权归属核查和宣发覆盖度分析。适合提问“这首歌在网易云能搜到吗”“网易云上这首歌叫什么名字”“某首歌的网易平台收录情况如何”。",
+   "param_desc": "{\"track_name\": \"歌曲名称，字符串，必填，长度上限200字符，取值示例：起风了\"}",
+   "match": {
+    "file": "NeteasePlatformSearchController.java",
+    "loc": "backend\\NeteasePlatformSearchController.java#L47"
+   }
+  }
+ ]
+}

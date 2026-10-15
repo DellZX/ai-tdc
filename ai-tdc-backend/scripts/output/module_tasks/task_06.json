@@ -1,0 +1,263 @@
+{
+ "module": "artist-tools",
+ "controllers": [
+  "ArtistCrawlerController.java",
+  "ArtistFansController.java",
+  "ArtistToolsHeatController.java",
+  "TaiheLabelController.java"
+ ],
+ "tools": [
+  {
+   "id": 937,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_crawler_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/crawler/data",
+   "description": "想核对某个艺人在指定平台的采集结果时用它：输入艺人 ID、平台标识和采集批次号 batchno，即可拉取该批次下这位艺人的采集明细，例如抖音、TME 等平台上的粉丝量、作品数、主页快照，用于排查采集是否成功、比对不同批次差异、为榜单与投放分析做溯源。",
+   "param_desc": "{\"id\": \"艺人唯一标识 ID，整数，须为正数，取值示例：10086\", \"batchno\": \"采集批次号，字符串，由采集任务生成，用于定位某一批采集结果，取值示例：20240520_artist_001\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistCrawlerController.java",
+    "loc": "backend\\ArtistCrawlerController.java#L56"
+   }
+  },
+  {
+   "id": 936,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_crawler_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/crawler/detail",
+   "description": "当你需要核对某位艺人的采集情况时，可通过该接口查看艺人采集任务的详情，包括来源平台、抓取状态与抓取结果，帮助数据分析师排查艺人数据缺失、延迟或重复采集等问题，快速定位异常记录。",
+   "param_desc": "{\"id\": \"艺人采集记录 ID，整数，唯一标识一条艺人采集任务，取正数，示例：1024\"}",
+   "match": {
+    "file": "ArtistCrawlerController.java",
+    "loc": "backend\\ArtistCrawlerController.java#L43"
+   }
+  },
+  {
+   "id": 938,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_crawler_duplicate",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/crawler/duplicate",
+   "description": "用于查询艺人采集结果中的重复记录：给定平台与第三方艺人 ID，判断该艺人是否已被采集过、命中了哪条采集记录，帮助数据分析师做艺人库去重、采集任务校验和重复投放排查，避免同一艺人在多平台被反复抓取导致数据冗余。",
+   "param_desc": "{\"id\": \"采集记录 ID，整数，最小值为 0，用于定位某一条具体采集记录，取值示例：1024；不传则按平台与第三方 ID 匹配\", \"third_id\": \"第三方艺人 ID，字符串，必填，长度上限 255，指该艺人在对应平台上的原始 ID，取值示例：\\\"a1b2c3d4e5\\\"\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistCrawlerController.java",
+    "loc": "backend\\ArtistCrawlerController.java#L48"
+   }
+  },
+  {
+   "id": 935,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_crawler_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/crawler/list",
+   "description": "查询艺人采集任务的清单，可按艺人名称关键词、采集频率开关筛选并分页浏览，用来盘点哪些艺人已被纳入采集范围、核对采集覆盖度与更新节奏，快速定位漏采或未配置采集的艺人，是艺人数据资产巡检与采集任务维护的常用入口。",
+   "param_desc": "{\"keyword\": \"艺人名称或搜索关键词，字符串，最长255字符，示例：周杰伦\", \"page_num\": \"页码，整型，从1开始，取值范围1-100000，示例：1\", \"frequency\": \"采集频率标识，整型，取值0或1（0/1开关，0为单次、1为周期采集），示例：1\", \"page_size\": \"每页返回条数，整型，取值范围1-500，示例：20\"}",
+   "match": {
+    "file": "ArtistCrawlerController.java",
+    "loc": "backend\\ArtistCrawlerController.java#L34"
+   }
+  },
+  {
+   "id": 941,
+   "tool_name": "tdc_post_center_data_backend_artist_tools_crawler_frequency",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-tools/crawler/frequency",
+   "description": "调整指定艺人的爬虫采集频率配置：当分析师发现某位艺人的作品更新抓取不及时，或希望降低冷门艺人的采集资源消耗时，可凭艺人ID修改其采集频率档位（如调高/调低抓取频次），用于控制艺人采集任务的抓取节奏与资源分配，属于艺人采集管理中的频率设置操作。",
+   "param_desc": "{\"id\": \"艺人唯一标识ID，整数类型，必须为正整数，示例：1024\", \"frequency\": \"采集频率档位配置，整数类型，仅可取0或1（最小值0、最大值1），示例：1\"}",
+   "match": {
+    "file": "ArtistCrawlerController.java",
+    "loc": "backend\\ArtistCrawlerController.java#L74"
+   }
+  },
+  {
+   "id": 940,
+   "tool_name": "tdc_post_center_data_backend_artist_tools_crawler_rerun",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-tools/crawler/rerun",
+   "description": "当某位艺人的采集任务失败、中断或数据明显落后时，按艺人 ID 重新触发一次采集，快速补回缺失的艺人资料、作品与榜单表现数据。适合排查采集异常、修复数据缺口、核对采集频率配置的数据分析师使用。",
+   "param_desc": "{\"id\": \"艺人唯一标识 ID，整数，需为正数，例如 123456\", \"frequency\": \"重跑任务的采集频率标识，整数，取值范围 0 到 1，例如 1；不传则按默认频率执行\"}",
+   "match": {
+    "file": "ArtistCrawlerController.java",
+    "loc": "backend\\ArtistCrawlerController.java#L69"
+   }
+  },
+  {
+   "id": 939,
+   "tool_name": "tdc_post_center_data_backend_artist_tools_crawler_save",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-tools/crawler/save",
+   "description": "当需要把某位艺人在 QQ音乐、网易云音乐、微博、抖音等平台的账号 ID 录入采集库时，用这个接口保存艺人基础信息与各平台标识，解决艺人采集任务缺少唯一身份映射、后续榜单与作品数据无法关联的问题。",
+   "param_desc": "{\"id\": \"艺人记录ID，整数，编辑或覆盖已有艺人时传入，示例：1001\", \"qq_id\": \"QQ音乐艺人ID，字符串，最长255字符，示例：0025NhlN2yWrP4\", \"weibo_id\": \"微博艺人ID，字符串，最长18字符，示例：1234567890\", \"douyin_id\": \"抖音艺人ID，字符串，最长255字符，示例：MS4wLjABAAAAxxxx\", \"netease_id\": \"网易云音乐艺人ID，字符串，最长18字符，示例：6452\", \"artist_name\": \"艺人名称，字符串，必填，最长255字符，示例：周杰伦\", \"weibo_topic_id\": \"微博超话/话题ID，字符串，最长255字符，示例：1008081234567890\"}",
+   "match": {
+    "file": "ArtistCrawlerController.java",
+    "loc": "backend\\ArtistCrawlerController.java#L64"
+   }
+  },
+  {
+   "id": 944,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_fans_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/fans/detail",
+   "description": "查询指定创新艺人在某平台的粉丝明细数据，用于粉丝画像分析、核心粉丝识别与名单导出，支持按平台和粉丝ID精确定位。",
+   "param_desc": "{\"fan_id\": \"粉丝ID，字符串类型，长度上限255，用于精确定位某个粉丝，示例：fan_123456\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "ArtistFansController.java",
+    "loc": "backend\\ArtistFansController.java#L38"
+   }
+  },
+  {
+   "id": 945,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_fans_favorite_songs",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/fans/favorite-songs",
+   "description": "作为艺人运营或粉丝数据分析师，想了解某个粉丝收藏了哪些歌曲、偏好什么音乐风格时，可凭粉丝ID调取该粉丝的收藏歌曲清单，并支持导出做粉丝画像与选品参考。适合分析创新艺人粉丝偏好、粉丝分层运营及歌曲推荐策略。",
+   "param_desc": "{\"fan_id\": \"粉丝唯一标识ID，字符串类型，必填，最大长度255字符，示例：123456789\"}",
+   "match": {
+    "file": "ArtistFansController.java",
+    "loc": "backend\\ArtistFansController.java#L45"
+   }
+  },
+  {
+   "id": 943,
+   "tool_name": "tdc_post_center_data_backend_artist_tools_fans_export",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-tools/fans/export",
+   "description": "当数据分析师想摸清某个创新艺人的粉丝盘子时，可以按平台、性别、城市、粉丝等级和关注时间区间筛选出粉丝明细，并直接导出成表格，用于粉丝画像、城市分布、男女比例和增长趋势分析。比如查某艺人女性粉丝占比、某城市粉丝量、某等级粉丝留存，都能用这个粉丝名单导出能力。",
+   "param_desc": "{\"city\": \"粉丝所在城市名称，字符串，最长100个字符，示例 上海\", \"level\": \"粉丝等级，字符串，示例 Lv3\", \"gender\": \"粉丝性别，整数，0=全部/未知、1=男、2=女，取值范围0-2，示例 1\", \"offset\": \"结果偏移量，整数，用于跳过前N条，示例 0\", \"end_date\": \"关注时间结束日期（含当天），日期字符串，格式 YYYY-MM-DD，示例 2024-01-31\", \"page_num\": \"页码，整数，取值范围1-100000，示例 1\", \"artist_id\": \"艺人ID，整数，示例 12345\", \"page_size\": \"每页返回条数，整数，取值范围1-500，示例 50\", \"start_date\": \"关注时间起始日期，日期字符串，格式 YYYY-MM-DD，示例 2024-01-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\", \"end_exclusive\": \"关注时间结束日期（不含该天），日期字符串，格式 YYYY-MM-DD，示例 2024-02-01\", \"message_status\": \"私信/消息触达状态，整数，取值0或1，示例 1\", \"artist_third_id\": \"第三方平台上的艺人ID，字符串，示例 dy_123456\"}",
+   "match": {
+    "file": "ArtistFansController.java",
+    "loc": "backend\\ArtistFansController.java#L64"
+   }
+  },
+  {
+   "id": 942,
+   "tool_name": "tdc_post_center_data_backend_artist_tools_fans_list",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-tools/fans/list",
+   "description": "面向数据分析师，按艺人、平台、性别、城市、粉丝等级、私信状态与日期范围筛选创新艺人的粉丝明细列表，支持分页导出，用于分析粉丝增长、地域分布、性别结构与互动状态，回答“某艺人近30天粉丝集中在哪些城市”“哪个平台粉丝更活跃”等问题。",
+   "param_desc": "{\"city\": \"城市名称，字符串，最大长度100，示例：北京\", \"level\": \"粉丝等级，字符串，示例：3\", \"gender\": \"性别筛选值，整数枚举（0-2），示例：1\", \"offset\": \"偏移量，整数，示例：0\", \"end_date\": \"结束日期，字符串（YYYY-MM-DD），示例：2024-01-31\", \"page_num\": \"页码，整数，范围1-100000，示例：1\", \"artist_id\": \"艺人ID，整数，示例：10086\", \"page_size\": \"每页条数，整数，范围1-500，示例：100\", \"start_date\": \"开始日期，字符串（YYYY-MM-DD），示例：2024-01-01\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\", \"end_exclusive\": \"排他结束日期，字符串（YYYY-MM-DD），示例：2024-02-01\", \"message_status\": \"私信状态筛选值，整数（0-1），示例：1\", \"artist_third_id\": \"第三方艺人ID，字符串，示例：artist_abc123\"}",
+   "match": {
+    "file": "ArtistFansController.java",
+    "loc": "backend\\ArtistFansController.java#L33"
+   }
+  },
+  {
+   "id": 946,
+   "tool_name": "tdc_post_center_data_backend_artist_tools_fans_save",
+   "http_method": "POST",
+   "path": "/center-data/backend/artist-tools/fans/save",
+   "description": "当你要给创新艺人补全或修正粉丝档案时用这个接口，比如按平台 platform_id 与粉丝 fan_id 定位具体粉丝，更新粉丝等级 level、补填手机号 phone 和微信号 wechat，或关联秀动 showstart_id 完成粉丝信息回写，适合运营同学做粉丝资料维护与数据订正。",
+   "param_desc": "{\"level\": \"粉丝等级，字符串，示例：\\\"V1\\\"\", \"phone\": \"粉丝手机号，字符串，最长32字符，示例：\\\"13800000000\\\"\", \"fan_id\": \"粉丝唯一标识，字符串，最长255字符，示例：\\\"fan_123456\\\"\", \"wechat\": \"粉丝微信号，字符串，最长255字符，示例：\\\"wxid_abc123\\\"\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\", \"showstart_id\": \"秀动用户ID，字符串，示例：\\\"100012345\\\"\"}",
+   "match": {
+    "file": "ArtistFansController.java",
+    "loc": "backend\\ArtistFansController.java#L53"
+   }
+  },
+  {
+   "id": 952,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_netease_heat_export",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/netease-heat/export",
+   "description": "面向数据分析师，导出网易云音乐指定艺人的热度趋势明细表（Excel），用于复盘艺人热度涨跌、对比不同周期走势，支撑周报汇报、艺人运营复盘与选品决策。适合提问如“某艺人在网易云的热度趋势如何”“帮我导出艺人热度变化表”。",
+   "param_desc": "{\"artist_id\": \"艺人在平台内的唯一标识，字符串类型，取值示例：\\\"12345678\\\"\"}",
+   "match": {
+    "file": "ArtistToolsHeatController.java",
+    "loc": "backend\\ArtistToolsHeatController.java#L67"
+   }
+  },
+  {
+   "id": 932,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_netease_heat_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/netease-heat/list",
+   "description": "查询网易云音乐平台艺人的热度榜单与热度指数表现，支持按艺人名称、标签、数据来源筛选，并按热度指数、涨幅、增长率区间过滤与排序分页。适合分析师定位近期热度飙升的艺人、对比不同来源的热度差异、追踪某位艺人热度走势，为艺人运营、宣发投放与商务选人提供数据支撑。",
+   "param_desc": "{\"sort\": \"排序方式。可选值：hot_index_desc（热度指数降序，默认）、hot_index_asc（热度指数升序）、index_change_asc（指数变化升序）、index_change_desc（指数变化降序）、index_rate_asc（指数变化率升序）、index_rate_desc（指数变化率降序）、fans（粉丝数降序）、fans_asc（粉丝数升序）。传其他值会报错\", \"tags\": \"艺人标签数组，字符串数组，用于按风格或属性筛选，如[\\\"流行\\\",\\\"摇滚\\\"]，最多20个元素\", \"sources\": \"数据来源ID数组，整数数组，如[1,2]，最多10个元素\", \"grow_max\": \"热度涨幅上限，数值型，用于筛选热度增量不高于该值的艺人，如5000\", \"grow_min\": \"热度涨幅下限，数值型，用于筛选热度增量不低于该值的艺人，如100\", \"page_num\": \"页码，整数，从1开始，最小值为1，如1\", \"rate_max\": \"热度增长率上限，数值型，通常为小数或百分比，如1.5表示150%\", \"rate_min\": \"热度增长率下限，数值型，通常为小数或百分比，如0.25表示25%\", \"index_max\": \"热度指数上限，数值型，用于筛选热度不高于该值的艺人，如50000\", \"index_min\": \"热度指数下限，数值型，用于筛选热度不低于该值的艺人，如1000\", \"page_size\": \"每页返回条数，整数，取值范围1-500，如20\", \"artist_name\": \"艺人名称，字符串，支持按名称检索，如\\\"周杰伦\\\"、\\\"邓紫棋\\\"，长度上限100\", \"source_relation\": \"多个数据来源之间的逻辑关系，字符串，如\\\"and\\\"表示同时满足、\\\"or\\\"表示任一满足\"}",
+   "match": {
+    "file": "ArtistToolsHeatController.java",
+    "loc": "backend\\ArtistToolsHeatController.java#L23"
+   }
+  },
+  {
+   "id": 934,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_netease_heat_play_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/netease-heat/play-data",
+   "description": "当你想了解网易云音乐平台上某位或某批艺人的热度播放表现时，可以调用该能力，按艺人ID批量获取其热度播放量，用于横向对比多位艺人的播放差距、跟踪热度涨跌趋势、支撑选人与推广投放决策。支持一次传入最多500个艺人ID，适合做艺人热度榜、歌单/活动选人复盘与竞品热度监控。",
+   "param_desc": "{\"artist_ids\": \"网易云音乐艺人ID列表，数组类型（元素为字符串），必填，最多500个，示例：[\\\"12345678\\\",\\\"87654321\\\"]\"}",
+   "match": {
+    "file": "ArtistToolsHeatController.java",
+    "loc": "backend\\ArtistToolsHeatController.java#L81"
+   }
+  },
+  {
+   "id": 933,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_netease_heat_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/netease-heat/trend",
+   "description": "想知道某个艺人在网易云音乐上的热度最近是涨还是跌？输入艺人 ID 即可拉取该艺人在网易云的热度趋势曲线，用于追踪新歌上线、综艺影视曝光、翻红事件后的热度爬升与回落，辅助判断宣发投放效果、粉丝活跃度变化和后续榜单潜力，是评估网易系平台艺人表现时的常用分析入口。",
+   "param_desc": "{\"artist_id\": \"网易云音乐艺人唯一标识 ID，字符串类型，必填，取值示例：'1234567'\"}",
+   "match": {
+    "file": "ArtistToolsHeatController.java",
+    "loc": "backend\\ArtistToolsHeatController.java#L59"
+   }
+  },
+  {
+   "id": 947,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_labels_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/labels/list",
+   "description": "查询太合音乐集团旗下的厂牌清单，用于在艺人、歌曲、版权等分析场景中按厂牌维度归类与筛选，快速拿到厂牌名称、厂牌ID等基础信息，支撑厂牌维度的榜单表现、版权归属与内容分发统计。当你想知道太合有哪些厂牌、厂牌目录怎么查、某首歌或某位艺人属于哪个厂牌、如何按厂牌口径统计播放与版权时，都可以调用这个接口先取到厂牌底表。",
+   "param_desc": "{}",
+   "match": {
+    "file": "TaiheLabelController.java",
+    "loc": "backend\\TaiheLabelController.java#L29"
+   }
+  },
+  {
+   "id": 948,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_labels_overview",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/labels/overview",
+   "description": "面向数据分析师的太合厂牌总览查询，可按厂牌名称获取该厂牌的整体资源概览，包括旗下艺人规模、歌曲数量与版权分布等核心指标，帮助快速摸清某个厂牌的体量与结构，适用于厂牌对比分析、艺人归属核查、版权盘点与资源评估等业务场景。",
+   "param_desc": "{\"label\": \"厂牌名称，字符串，必填，长度上限50字符，示例：太合麦田\"}",
+   "match": {
+    "file": "TaiheLabelController.java",
+    "loc": "backend\\TaiheLabelController.java#L34"
+   }
+  },
+  {
+   "id": 950,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_labels_play_artists",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/labels/play-artists",
+   "description": "想知道某个太合厂牌旗下艺人谁最能打、播放量怎么排？这个接口按厂牌拉取该厂牌下的艺人播放榜单，输入厂牌名称或厂牌 ID 即可拿到艺人维度的播放表现，用于厂牌艺人播放排名、厂牌内容表现复盘和艺人热度横向对比分析。",
+   "param_desc": "{\"label\": \"厂牌名称或厂牌ID，字符串，必填，长度上限50字符，取值示例：'太合音乐'、'DMH'\"}",
+   "match": {
+    "file": "TaiheLabelController.java",
+    "loc": "backend\\TaiheLabelController.java#L46"
+   }
+  },
+  {
+   "id": 949,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_labels_play_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/labels/play-summary",
+   "description": "查询太合音乐旗下各厂牌的播放量汇总表现，用于回答「某厂牌播放量多少」「不同厂牌流量谁更高」这类问题。可按厂牌名称筛选，返回该厂牌的播放数据汇总，帮助数据分析师做厂牌维度的播放趋势追踪、厂牌流量对比、内容运营效果复盘与版权曲库价值评估。",
+   "param_desc": "{\"label\": \"厂牌名称，字符串，必填，最长50个字符，取值示例：太合音乐、海蝶音乐\"}",
+   "match": {
+    "file": "TaiheLabelController.java",
+    "loc": "backend\\TaiheLabelController.java#L40"
+   }
+  },
+  {
+   "id": 951,
+   "tool_name": "tdc_get_center_data_backend_artist_tools_labels_play_tracks",
+   "http_method": "GET",
+   "path": "/center-data/backend/artist-tools/labels/play-tracks",
+   "description": "查询太合厂牌旗下曲目的播放数据，支持按厂牌名称筛选并分页拉取曲目级播放量明细，帮助数据分析师评估各厂牌内容表现、对比不同厂牌曲目的播放热度与流量走势，常用于厂牌播放排行、内容运营复盘和版权曲目流量监控等场景。",
+   "param_desc": "{\"label\": \"厂牌名称，字符串，最长50个字符，取值示例：太合音乐\", \"page_num\": \"页码，整数，从1开始，取值范围1-100000，取值示例：1\", \"page_size\": \"每页返回条数，整数，取值范围1-500，取值示例：50\"}",
+   "match": {
+    "file": "TaiheLabelController.java",
+    "loc": "backend\\TaiheLabelController.java#L52"
+   }
+  }
+ ]
+}

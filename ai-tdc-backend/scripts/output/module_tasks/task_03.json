@@ -1,0 +1,20 @@
+{
+ "module": "api-metadata",
+ "controllers": [
+  "ApiMetadataController.java"
+ ],
+ "tools": [
+  {
+   "id": 1002,
+   "tool_name": "tdc_get_center_data_backend_api_metadata_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/api-metadata/list",
+   "description": "当分析师想摸清平台后端到底提供了哪些能力、每个能力挂在什么路径上、用什么 HTTP 方法调用、需要传哪些参数、参数是什么类型、是否必填、默认值是多少时，就用这个工具拉取后端接口的反射元数据清单，并可用路径关键字模糊筛选，快速完成接口盘点、字段核对与对接文档梳理。",
+   "param_desc": "{\"pattern\": \"按接口路径或名称做模糊匹配的筛选模式，字符串，最长200字符，示例：/center-data/user 或 user*\"}",
+   "match": {
+    "file": "ApiMetadataController.java",
+    "loc": "backend\\ApiMetadataController.java#L42"
+   }
+  }
+ ]
+}

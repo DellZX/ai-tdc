@@ -1,0 +1,104 @@
+{
+ "module": "role",
+ "controllers": [
+  "BackendRoleController.java"
+ ],
+ "tools": [
+  {
+   "id": 391,
+   "tool_name": "tdc_get_center_data_backend_role_get_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/role/get-by-id",
+   "description": "想知道某个运营后台角色到底能看哪些数据、菜单权限是怎么配的？这个工具按角色 ID 拉取该角色的详细权限配置，返回数据可见范围与菜单权限清单，方便对比不同角色的权限差异、排查账号权限归属、完成后台角色配置审计与最小权限核查。",
+   "param_desc": "{\"id\": \"角色唯一标识 ID，整数，必填，取值示例：1024\"}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L40"
+   }
+  },
+  {
+   "id": 396,
+   "tool_name": "tdc_get_center_data_backend_role_query_direct_menu_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/role/query-direct-menu-by-id",
+   "description": "想核对某个后台角色到底直属绑定了哪些菜单、排查角色菜单授权异常时，可以调用这个能力，按角色 ID 一次性拿到该角色的直属菜单清单，用于角色菜单权限梳理、菜单授权范围确认与权限审计，省去在后台逐个人工比对，适合运营和权限管理员做角色菜单绑定排查。",
+   "param_desc": "{\"id\": \"后台角色的唯一标识 ID，整型（integer），必填，取值示例：10086\"}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L74"
+   }
+  },
+  {
+   "id": 397,
+   "tool_name": "tdc_get_center_data_backend_role_query_direct_operation_by_id",
+   "http_method": "GET",
+   "path": "/center-data/backend/role/query-direct-operation-by-id",
+   "description": "做 TDC 后台角色权限盘点或权限审计合规检查时，想搞清楚某个角色到底被直接授予了哪些操作权限、这些权限从哪来，可按角色标识拉取该角色直接绑定的操作权限清单，把直接授权和继承授权拆开对比，快速定位越权风险和权限来源说不清的问题。",
+   "param_desc": "{\"id\": \"角色标识，integer 整数类型，TDC 后台角色的唯一 ID，取值示例：1001（必填）\"}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L79"
+   }
+  },
+  {
+   "id": 392,
+   "tool_name": "tdc_get_center_data_backend_role_query_tree",
+   "http_method": "GET",
+   "path": "/center-data/backend/role/query-tree",
+   "description": "拉取 TDC 后台完整的权限角色树，一次性看清全部角色的父子挂载与继承关系，用于排查某个账号到底挂在哪个角色下、账号权限异常、角色挂载错乱与继承链路断点，方便数据分析师做权限审计、越权风险核查和权限配置复盘，不必逐个角色翻配置。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L45"
+   }
+  },
+  {
+   "id": 394,
+   "tool_name": "tdc_post_center_data_backend_role_add",
+   "http_method": "POST",
+   "path": "/center-data/backend/role/add",
+   "description": "当新同事入职需要开通 TDC 后台看板权限，或为新部门搭建层级分明的角色权限树时，用这个接口新建后台角色并挂到指定上级角色下面，解决权限分配混乱、角色归属不清、上级角色缺失导致成员看不到对应看板的问题。运营或分析师可据此自助创建角色，快速完成授权。",
+   "param_desc": "{\"name\": \"新角色名称，字符串，取值示例「华东区运营分析师」；用于后台权限识别与展示，必填\", \"parent_id\": \"所属上级角色的ID，整数，取值示例 1001；决定新角色在权限树中的挂载位置，缺失会导致成员看不到对应看板，必填\", \"description\": \"角色说明，字符串，取值示例「负责华东区看板查看与导出」；便于后续权限审计与角色辨识，可选\"}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L55"
+   }
+  },
+  {
+   "id": 398,
+   "tool_name": "tdc_post_center_data_backend_role_auth",
+   "http_method": "POST",
+   "path": "/center-data/backend/role/auth",
+   "description": "给运营或分析师角色配置看板与报表权限时，想确认某个角色到底能不能看榜单、版权、抖音传播等模块，或需要给新角色一次性开通全部菜单和可执行操作，可以用本工具按角色 ID 全量覆盖式分配可访问菜单与操作权限，快速核对角色权限边界，避免漏配、越权或菜单不可见。",
+   "param_desc": "{\"id\": \"角色ID，整数，必填，取值示例：1024\", \"menu_ids\": \"该角色可访问的菜单ID列表，整数数组，全量覆盖式传入，取值示例：[101,102,205]\", \"operation_ids\": \"该角色可执行的操作权限ID列表，整数数组，全量覆盖式传入，取值示例：[301,302,318]\"}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L85"
+   }
+  },
+  {
+   "id": 395,
+   "tool_name": "tdc_post_center_data_backend_role_edit_by_id",
+   "http_method": "POST",
+   "path": "/center-data/backend/role/edit-by-id",
+   "description": "调整数据平台后台角色的名称、说明或上级归属，解决岗位变动后角色描述过期、权限错配导致成员看不到菜单或误看敏感菜单的问题。当运营或数据分析师反馈「角色看不到菜单」「权限给多了」时，可用角色 ID 修改角色信息，完成后台角色管理与权限治理。",
+   "param_desc": "{\"id\": \"角色 ID，整数类型，必填，取值示例：1024\", \"name\": \"角色名称，字符串类型，必填，取值示例：DMH数据运营\", \"parent_id\": \"上级（父级）角色 ID，整数类型，必填，取值示例：0 表示顶级角色、100 表示挂在某父角色下\", \"description\": \"角色说明/描述文案，字符串类型，非必填，取值示例：负责抖音音乐榜单日常运营与权限审核\"}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L64"
+   }
+  },
+  {
+   "id": 393,
+   "tool_name": "tdc_post_center_data_backend_role_remove_by_ids",
+   "http_method": "POST",
+   "path": "/center-data/backend/role/remove-by-ids",
+   "description": "当后台存在离职人员账号残留、角色停用或权限重复配置时，可一次性按角色 ID 删除多个冗余角色，并同步回收其关联的菜单权限与用户绑定，避免离职账号继续访问榜单、版权、传播等敏感业务。适合做角色权限治理、账号安全审计、离职账号清理与权限回收的分析师批量操作使用。",
+   "param_desc": "{\"ids\": \"要批量删除的角色 ID 列表，数组（array[integer]），非空必填，取值示例：[1001, 1002, 1003]\"}",
+   "match": {
+    "file": "BackendRoleController.java",
+    "loc": "backend\\BackendRoleController.java#L50"
+   }
+  }
+ ]
+}

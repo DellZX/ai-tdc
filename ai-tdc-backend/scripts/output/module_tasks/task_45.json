@@ -1,0 +1,68 @@
+{
+ "module": "showstart-sale",
+ "controllers": [
+  "ShowstartSaleController.java"
+ ],
+ "tools": [
+  {
+   "id": 593,
+   "tool_name": "tdc_get_center_data_backend_showstart_sale_activity_type_tree",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-sale/activity-type-tree",
+   "description": "查询秀动平台演出活动的类型分类树时使用，例如查看音乐节、Livehouse、演唱会等类目的上下级归属关系。数据分析师在做秀动销售数据按活动类型拆解、想看人数或票务销量按类目维度下钻时，可先通过该接口拿到完整的活动类型层级结构，再结合销售指标做分类对比分析。",
+   "param_desc": "{\"parentId\": \"父级活动类型ID，整数类型，用于指定要展开的上级类目节点；取值示例：0（根级）、1001、2056\"}",
+   "match": {
+    "file": "ShowstartSaleController.java",
+    "loc": "backend\\ShowstartSaleController.java#L70"
+   }
+  },
+  {
+   "id": 594,
+   "tool_name": "tdc_get_center_data_backend_showstart_sale_admin_user_all",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-sale/admin-user-all",
+   "description": "想一次性拉取秀动全量票务销售管理员名单时用这个接口，能查清每场演出的票房到底归属哪个销售账号、异常出票怎么排查、销售权限如何梳理，直接支撑票房对账、销售业绩归因和账号权限审计，适合做销售归属与出票链路核对的数据分析师取数。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartSaleController.java",
+    "loc": "backend\\ShowstartSaleController.java#L77"
+   }
+  },
+  {
+   "id": 595,
+   "tool_name": "tdc_get_center_data_backend_showstart_sale_export_show_sale_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-sale/export-show-sale-data",
+   "description": "当需要复盘秀动演出票房与售票情况时，可按日期区间、演出类型、活动经理、下单行为类型筛选并导出秀动销售明细，用于统计各场演出的售票量、成交金额与退款占比，支撑演出销售日报、渠道对账和运营复盘。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串（yyyy-MM-dd），示例：2024-06-30\", \"show_types\": \"演出类型 ID 数组，用于筛选演唱会、音乐节、livehouse 等品类，示例：[1,2]\", \"start_date\": \"统计开始日期，字符串（yyyy-MM-dd），示例：2024-06-01\", \"activity_managers\": \"活动经理（运营负责人）ID 数组，用于按负责人筛选演出，示例：[101,102]\", \"order_behave_type\": \"下单行为类型 ID 数组，用于区分正常购票、退款等行为，示例：[1,2]\"}",
+   "match": {
+    "file": "ShowstartSaleController.java",
+    "loc": "backend\\ShowstartSaleController.java#L83"
+   }
+  },
+  {
+   "id": 592,
+   "tool_name": "tdc_get_center_data_backend_showstart_sale_show_sale_data",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-sale/show-sale-data",
+   "description": "查询秀动（ShowStart）演出的售票销售数据，可按日期区间、演出类型、主办方项目经理、下单行为类型等维度筛选，并支持排序分页，帮助分析师看清各场演出票房、售票量走势与渠道表现，回答\"某段时间秀动演出的销售情况怎么样\"\"哪个演出类型卖得最好\"\"主办方票房排名\"等问题。",
+   "param_desc": "{\"sort\": \"排序方向。仅传精确的 asc 时升序，其余任何值（含 desc）均为降序\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"order_by\": \"排序字段。可选值：activity_id（活动ID）、total_gmv_amount（GMV金额）\", \"page_num\": \"页码，整数，从 1 开始计数，取值示例：1\", \"page_size\": \"每页返回的记录条数，整数，取值示例：20\", \"show_types\": \"演出类型 ID 列表，整数数组，可多选，取值示例：[1,2]\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，取值示例：2024-01-01\", \"activity_managers\": \"活动主办方/项目经理 ID 列表，整数数组，可多选，取值示例：[1001,1002]\", \"order_behave_type\": \"下单行为类型 ID 列表，整数数组，如购票、退票等行为分类，取值示例：[1,2]\"}",
+   "match": {
+    "file": "ShowstartSaleController.java",
+    "loc": "backend\\ShowstartSaleController.java#L52"
+   }
+  },
+  {
+   "id": 591,
+   "tool_name": "tdc_get_center_data_backend_showstart_sale_show_sale_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-sale/show-sale-summary",
+   "description": "查询秀动演出的售票汇总数据，可按日期区间统计票房、订单量、出票数等销售指标，帮分析师掌握票务整体售卖表现，对比不同演出类型和项目经理的销售贡献，定位滞销或热销场次，为巡演排期、票价策略和投放节奏提供依据。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-30\", \"show_types\": \"演出类型 ID 数组，整数数组，用于筛选指定演出类型，示例：[1,2]\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，示例：2024-06-01\", \"activity_managers\": \"项目经理（活动负责人）ID 数组，整数数组，用于筛选指定负责人，示例：[101,102]\", \"order_behave_type\": \"下单行为类型 ID 数组，整数数组，用于筛选指定下单行为，示例：[1,2]\"}",
+   "match": {
+    "file": "ShowstartSaleController.java",
+    "loc": "backend\\ShowstartSaleController.java#L38"
+   }
+  }
+ ]
+}

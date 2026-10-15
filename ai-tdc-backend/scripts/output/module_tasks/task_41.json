@@ -1,0 +1,56 @@
+{
+ "module": "showstart-bi-discovery",
+ "controllers": [
+  "ShowstartBiDiscoveryController.java"
+ ],
+ "tools": [
+  {
+   "id": 880,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_discovery_bpm",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-discovery/bpm",
+   "description": "当你想看某位艺人在秀动平台的热度节奏表现时，可以按艺人 ID 拉取秀动 BI 发现页（discovery）原生迁移的只读 BPM 指标，用于对比不同艺人的曝光节奏、评估演出与推广资源投放效果。",
+   "param_desc": "{\"artist_id\": \"艺人唯一标识，整数类型，正整数，示例：12345\"}",
+   "match": {
+    "file": "ShowstartBiDiscoveryController.java",
+    "loc": "backend\\ShowstartBiDiscoveryController.java#L35"
+   }
+  },
+  {
+   "id": 877,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_discovery_first_stage",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-discovery/first-stage",
+   "description": "用于拉取秀动 BI 发现页第一阶段（first stage）的只读明细，支持按日期区间筛选、指定排序方式并分页取数。适合分析师验证演出在发现首屏的曝光与排序表现、对比不同时间段的展示位变化、核对迁移后原生数据的准确性与覆盖度，例如排查某场演出为何未进入发现页前列、按日期回溯首阶段榜单构成。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例 2024-06-30\", \"page_num\": \"页码，整数，从 1 开始，示例 1\", \"page_size\": \"每页返回条数，整数，取值范围 1-100，示例 50\", \"sort_order\": \"结果排序方式，字符串，长度上限 200 字符，示例 \\\"exposure_desc\\\"\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，示例 2024-06-01\"}",
+   "match": {
+    "file": "ShowstartBiDiscoveryController.java",
+    "loc": "backend\\ShowstartBiDiscoveryController.java#L21"
+   }
+  },
+  {
+   "id": 878,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_discovery_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-discovery/options",
+   "description": "当你在做秀动演出、音乐节、Livehouse 等业务的 BI 分析时，需要先拿到发现页筛选项的可选枚举值（城市、厂牌、演出类型、标签等维度字典），本接口按 kind 返回对应的选项列表，并可用 keyword 模糊匹配快速定位候选值，用于搭建筛选器、规范维度口径或校验埋点标签。",
+   "param_desc": "{\"kind\": \"筛选项类别，字符串枚举，必填，用于指定取哪一类维度的候选值，取值示例：city（城市）、venue（场馆）、tag（标签）\", \"keyword\": \"模糊过滤关键词，字符串，上限 100 字符，示例：\\\"痛仰\\\"，用于按名称搜索匹配的选项\"}",
+   "match": {
+    "file": "ShowstartBiDiscoveryController.java",
+    "loc": "backend\\ShowstartBiDiscoveryController.java#L31"
+   }
+  },
+  {
+   "id": 879,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_discovery_style",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-discovery/style",
+   "description": "按秀动艺人 ID 拉取该艺人在秀动发现页（Discovery）下的风格（Style）分布表现，用于回答「这个艺人的演出风格标签是怎么分布的」「某艺人在秀动上的风格偏好画像如何」这类问题，帮助数据分析师评估艺人曲风定位与平台推荐场景的匹配度，并支撑秀动 BI 原生迁移后的口径核对与横向对比分析。",
+   "param_desc": "{\"artist_id\": \"秀动平台艺人唯一标识，整数（integer），必须为正数，取值示例：1002345\"}",
+   "match": {
+    "file": "ShowstartBiDiscoveryController.java",
+    "loc": "backend\\ShowstartBiDiscoveryController.java#L33"
+   }
+  }
+ ]
+}

@@ -1,0 +1,121 @@
+[
+  {
+    "id": 534,
+    "path": "/center-data/backend/douyin/monitor/mgt/detail/{id}",
+    "param_desc": {
+      "id": "抖音视频 ID（监控对象视频的唯一标识，纯数字），不是监控任务 ID；取值来源：监控视频列表返回的 videoId 字段",
+      "owner_id": "监控归属人（负责人）的用户 ID，必填；取值来源：负责人列表接口返回的 id；非管理员传他人 ID 会被忽略、强制查本人"
+    },
+    "changed": true,
+    "notes": "修正 id 语义（实为抖音视频 ID，原描述误写为监控任务 ID）、补充 owner_id 必填约束、取值来源与权限限制"
+  },
+  {
+    "id": 530,
+    "path": "/center-data/backend/douyin/monitor/mgt/videos",
+    "param_desc": {
+      "page": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 40"
+    },
+    "changed": true,
+    "notes": "补充 page/page_size 默认值（原仅写示例值）"
+  },
+  {
+    "id": 537,
+    "path": "/center-data/backend/douyin/monitor/owners",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，原 param_desc 已为空对象，保持不变"
+  },
+  {
+    "id": 531,
+    "path": "/center-data/backend/douyin/monitor/statistics",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，原 param_desc 已为空对象，保持不变"
+  },
+  {
+    "id": 529,
+    "path": "/center-data/backend/douyin/monitor/videos",
+    "param_desc": {
+      "page": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 40",
+      "status": "监控状态筛选（前端筛选项“监控状态”）：不传或 0=全部、1=监控中、2=已结束、3=视频异常",
+      "owner_id": "监控归属人（负责人）的用户 ID 筛选，可选，取值来源：负责人列表接口返回的 id；0=全部（仅管理员生效）；非管理员该参数被忽略、强制只看本人",
+      "start_time": "视频添加时间（监控创建时间）范围的开始值，格式 yyyy-MM-dd HH:mm:ss，可选，与 end_time 配合使用",
+      "end_time": "视频添加时间（监控创建时间）范围的结束值，格式 yyyy-MM-dd HH:mm:ss，可选",
+      "like_count": "点赞量下限，整数，可选；只返回点赞量大于等于该值的视频（前端筛选项提示“点赞数大于等于”）",
+      "is_rising": "是否只看飙升视频：1=飙升、0=其他，不传查全部",
+      "sort_fields": "排序字段，多个用逗号分隔可多级排序；可用字段（驼峰别名）：likeCount（点赞数）、commentCount（评论数）、collectCount（收藏数）、shareCount（分享/转发数）、bgmUsageCount（BGM使用量）、status（监控状态）、spiking（是否飙升）、createTime（添加时间）；不传默认按 likeCount 降序",
+      "sort_orders": "排序方向，与 sort_fields 一一对应、逗号分隔：asc=升序、desc=降序（默认；非 asc 的取值一律按降序处理）"
+    },
+    "changed": true,
+    "notes": "修正 start_time/end_time 语义（过滤的是视频添加时间/监控创建时间，原误写为发布时间）、补全分页默认值与 owner_id 取值来源及权限限制"
+  },
+  {
+    "id": 536,
+    "path": "/center-data/backend/douyin/monitor/videos/trend/{videoId}",
+    "param_desc": {
+      "videoId": "抖音视频 ID（纯数字），取值来源：监控视频列表返回的 videoId 字段",
+      "start_time": "趋势查询开始时间，格式 yyyy-MM-dd HH:mm:ss，可选；不传默认取该监控的监控开始时间",
+      "end_time": "趋势查询结束时间，格式 yyyy-MM-dd HH:mm:ss，可选；不传默认取该监控的监控结束时间",
+      "owner_id": "监控归属人（负责人）的用户 ID，可选（仅管理员生效，非管理员强制查本人）；取值来源：负责人列表接口返回的 id"
+    },
+    "changed": true,
+    "notes": "修正时间参数格式（统一 yyyy-MM-dd HH:mm:ss，原“可传日期”不准确）并补充默认取监控起止时间、补 videoId 与 owner_id 取值来源"
+  },
+  {
+    "id": 533,
+    "path": "/center-data/backend/douyin/monitor/videos/{id}",
+    "param_desc": {
+      "id": "抖音视频 ID（纯数字），取值来源：监控视频列表返回的 videoId 字段；视频不存在时报“未找到视频”",
+      "owner_id": "监控归属人（负责人）的用户 ID，可选（仅管理员生效，管理员不传则取该视频第一条监控记录的归属人，非管理员强制查本人）；取值来源：负责人列表接口返回的 id"
+    },
+    "changed": true,
+    "notes": "补充 id 取值来源、owner_id 可选性与管理员/本人两种生效条件"
+  },
+  {
+    "id": 532,
+    "path": "/center-data/backend/douyin/monitor/add",
+    "param_desc": {
+      "video_id": "抖音视频 ID，字符串，必填（不传报“videoId 为空”）；通常先用解析抖音链接接口（parse-url）解析分享链接获得",
+      "title": "视频标题/文案，字符串，可选；取值来源：parse-url 返回的 previewTitle",
+      "author_name": "视频作者昵称，字符串，可选；取值来源：parse-url 返回的 authorName",
+      "publish_time": "视频发布时间，格式 yyyy-MM-dd HH:mm:ss，可选；取值来源：parse-url 返回的 createTime",
+      "duration": "视频时长，整数，单位秒，可选；取值来源：parse-url 返回的 duration",
+      "owner_id": "监控归属人（商务负责人）的用户 ID，可选，仅管理员权限可指定（非管理员忽略、监控归属当前登录人）；取值来源：负责人列表接口返回的 id",
+      "description": "视频文案备注，字符串，可选（前端页面要求必填）",
+      "monitor_begin_time": "监控开始时间，格式 yyyy-MM-dd HH:mm:ss，可选（前端默认取整到当前小时）",
+      "monitor_end_time": "监控结束时间，格式 yyyy-MM-dd HH:mm:ss，可选（前端默认为开始时间后推一段时间，最多可选 3 个月内）",
+      "notify_time_type": "提醒时间类型：1=工作时间（默认）、2=全部时间（9:00-24:00）",
+      "increment_thresholds": "增量提醒阈值对象，可选，键为指标、值为阈值数值（增量达到该值即触发提醒）：like（点赞数）、comment（评论数）、collect（收藏数）、share（分享数）、bgm（BGM使用数）；仅值大于 0 的指标生效；前端默认示例点赞增量 500",
+      "total_thresholds": "总量提醒阈值对象，结构同 increment_thresholds（总量达到阈值触发提醒）；前端默认示例点赞总量 3000"
+    },
+    "changed": true,
+    "notes": "请求体键名由驼峰修正为 snake_case（全局 Jackson snake_case，前端按 snake_case 发送，原驼峰键会绑定失败）；删除服务端不使用的 currentOwnerId、notifyType（阈值类型由 increment/total 对象自身决定）；补充各字段与 parse-url 的联动来源"
+  },
+  {
+    "id": 538,
+    "path": "/center-data/backend/douyin/monitor/parse-url",
+    "param_desc": {
+      "url": "抖音分享链接或包含链接的文本，必填；支持 v.douyin.com 短链（服务端自动还原）、含 /video/{视频ID} 或 /note/{视频ID} 的完整链接，解析出视频 ID、标题、作者、发布时间、时长、封面等创建监控所需信息；无法识别时报“URL 无效”"
+    },
+    "changed": true,
+    "notes": "补充缺失的 url 请求体字段（原 param_desc 为空对象，AI 调用时无参可传）"
+  },
+  {
+    "id": 535,
+    "path": "/center-data/backend/douyin/monitor/videos/update",
+    "param_desc": {
+      "video_id": "要更新的抖音视频 ID，字符串，必填；取值来源：监控视频列表返回的 videoId 字段；对应监控不存在时报“未找到监控”",
+      "current_owner_id": "要更新的监控归属人（负责人）的用户 ID，可选，默认当前登录人；管理员可传他人 ID 更新他人监控，非管理员只能更新本人（传他人报“无权限修改他人监控”）；取值来源：监控视频列表返回的 userId 字段",
+      "description": "视频文案备注，字符串，可选",
+      "monitor_begin_time": "监控开始时间，格式 yyyy-MM-dd HH:mm:ss，可选",
+      "monitor_end_time": "监控结束时间，格式 yyyy-MM-dd HH:mm:ss，可选",
+      "notify_time_type": "提醒时间类型：1=工作时间（默认）、2=全部时间（9:00-24:00）",
+      "increment_thresholds": "增量提醒阈值对象，可选，键为指标、值为阈值数值：like（点赞数）、comment（评论数）、collect（收藏数）、share（分享数）、bgm（BGM使用数）；仅值大于 0 的指标生效，不传的对象不更新",
+      "total_thresholds": "总量提醒阈值对象，结构同 increment_thresholds"
+    },
+    "changed": true,
+    "notes": "请求体键名修正为 snake_case；删除服务端 updateById 不读取的 title/author_name/publish_time/duration/owner_id/notify_type 共 6 键（更新接口仅修改监控配置，不更新视频基础信息）；补充 current_owner_id 定位监控的语义"
+  }
+]

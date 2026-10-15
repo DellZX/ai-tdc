@@ -1,0 +1,20 @@
+{
+ "module": "center-data/dmh-victor-whitelist",
+ "controllers": [
+  "DmhVictorController.java"
+ ],
+ "tools": [
+  {
+   "id": 12386,
+   "tool_name": "tdc_post_center_data_dmh_victor_whitelist",
+   "http_method": "POST",
+   "path": "/center-data/dmh-victor-whitelist",
+   "description": "当需要把某首歌曲资产登记到 DMH Victor 授权白名单、打通跨平台分发链路时使用。可提交歌曲资产标识、第三方编码与平台 ID 完成白名单登记，并核对该资产在目标平台的授权状态，常用于版权授权上线前的资质校验、分发渠道开通确认与授权覆盖率统计。",
+   "param_desc": "{\"plat_id\": \"音乐平台ID（Plat枚举体系）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 7=抖音 8=酷我 9=酷狗 12=大麦 18=B站 25=Spotify 26=YouTube 37=咪咕音乐 42=汽水音乐 43=TME；完整43项对照见企业知识库\\\"平台ID对照表\\\"\", \"asset_id\": \"歌曲资产唯一标识，字符串，必填，示例：\\\"ASSET_20240101_001\\\"\", \"third_code\": \"第三方平台/版权方侧编码，字符串，必填，示例：\\\"QQMUSIC_SONG_8899\\\"\"}",
+   "match": {
+    "file": "DmhVictorController.java",
+    "loc": "DmhVictorController.java#L24"
+   }
+  }
+ ]
+}

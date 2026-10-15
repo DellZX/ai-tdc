@@ -1,0 +1,229 @@
+[
+  {
+    "id": 742,
+    "path": "/center-data/backend/dmh-track-data/alert-config",
+    "param_desc": {
+      "tsid": "歌曲唯一标识（DMH 曲目 TSID），必填，最长 64 字符；取值来源：歌曲列表、头部歌曲/飙升歌曲榜单、歌曲详情等接口返回的 tsid 字段；返回该歌曲的单日播放量变化量/变化率预警开关与阈值配置，未关注过时返回空"
+    },
+    "changed": true,
+    "notes": "补充取值来源与未关注时的返回行为"
+  },
+  {
+    "id": 744,
+    "path": "/center-data/backend/dmh-track-data/customize-config",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无查询参数，param_desc 保持空对象"
+  },
+  {
+    "id": 739,
+    "path": "/center-data/backend/dmh-track-data/platform-plays",
+    "param_desc": {
+      "tsid": "歌曲唯一标识（DMH 曲目 TSID），必填，最长 64 字符；取值来源：歌曲列表、头部歌曲/飙升歌曲榜单等接口返回的 tsid 字段",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时默认排除抖音渠道",
+      "start_date": "查询区间起始日期，格式 yyyy-MM-dd，需与 end_date 成对传入（只传一个不生效）；缺省时默认最近 30 天（含当天）",
+      "end_date": "查询区间结束日期，格式 yyyy-MM-dd，需与 start_date 成对传入（只传一个不生效）；缺省时默认最近 30 天（含当天）"
+    },
+    "changed": true,
+    "notes": "删除 data_date（服务端查询 SQL 未引用该参数，传值不影响结果）；补渠道枚举、排除抖音默认行为与日期成对传入规则"
+  },
+  {
+    "id": 732,
+    "path": "/center-data/backend/dmh-track-data/platform-stats",
+    "param_desc": {
+      "start_date": "渠道分布统计区间起始日期，格式 yyyy-MM-dd；与 end_date 都不传时默认按数据最新日期（可先调 workbench-date-meta 接口获取）单日统计，只传其一时按所传日期单日统计；结果附带与前一段等长区间的环比对比",
+      "end_date": "渠道分布统计区间结束日期，格式 yyyy-MM-dd；缺省规则同 start_date（默认数据最新日期单日）",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时统计全部渠道"
+    },
+    "changed": true,
+    "notes": "补默认日期口径（数据最新日期单日）与渠道枚举、不传查全部渠道的行为"
+  },
+  {
+    "id": 734,
+    "path": "/center-data/backend/dmh-track-data/soaring-songs",
+    "param_desc": {
+      "start_date": "飙升统计区间起始日期，格式 yyyy-MM-dd；与 end_date 都不传时默认按数据最新日期单日统计，只传其一时按所传日期单日统计；起止同一天为单日场景（按日环比飙升），跨天为多天场景（按周期变化率飙升）",
+      "end_date": "飙升统计区间结束日期，格式 yyyy-MM-dd；缺省规则同 start_date",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时按个人配置的飙升渠道统计（默认 TME、网易云音乐、AppleMusic、抖音）",
+      "metric": "飙升指标：1=日播变化量（当日播放较前一日增量）、2=日播变化率（当日环比百分比），仅单日场景（起止同一天）生效；多天场景固定使用 3=周期变化率（当前区间较前一段等长区间的涨幅百分比）；传其他值按 1 处理；可选",
+      "limit": "返回条数上限，正整数，默认 10",
+      "change_rate_threshold": "飙升幅度阈值，百分比数值（如 20 表示 20%，不是 0.2）；不传时按个人配置的阈值（默认：日播变化量 8000 次、日播变化率/周期变化率 20）"
+    },
+    "changed": true,
+    "notes": "纠正 change_rate_threshold 单位（百分比值，原『0.5 表示 50%』有误）；补 metric 生效条件、limit 默认值与阈值默认来源"
+  },
+  {
+    "id": 755,
+    "path": "/center-data/backend/dmh-track-data/song-chart",
+    "param_desc": {
+      "tsid": "歌曲唯一标识（DMH 曲目 TSID），必填，最长 64 字符；取值来源：歌曲列表、头部歌曲/飙升歌曲榜单等接口返回的 tsid 字段",
+      "plat_id": "上榜平台筛选，字符串形式的平台 ID（Plat 平台枚举体系，与渠道 sp_id 是两套 ID，勿混用）：all=全部平台（默认）；常用值：1=QQ音乐、3=网易云音乐、6=微博、7=抖音、8=酷我、9=酷狗、14=快手；完整枚举（43 项）：1=QQ音乐 2=DMH 3=网易云音乐 4=秀动 5=Owhat 6=微博 7=抖音 8=酷我 9=酷狗 10=更多票务 11=票牛 12=大麦 13=虾米 14=快手 15=Billboard 16=哟棒 17=百度指数 18=B站 19=小红书 20=芒果TV 21=豆瓣 22=豆瓣电影 23=豆瓣音乐 24=豆瓣Site 25=Spotify 26=YouTube 27=Instagram 28=SoundCloud 29=Facebook 30=iTunes 31=Amazon 32=Deezer 33=LastFM 34=Songkick 35=Chartmetric 36=DMH B2B 37=咪咕音乐 38=TDC 39=千千音乐 40=Urban 41=SSPub CP 42=汽水音乐 43=TME；榜单数据实际以 QQ音乐、网易云音乐、微博、抖音、酷我、酷狗 等平台为主",
+      "chart_id": "榜单 ID，字符串；all=全部榜单（默认）；具体值为 TDC 榜单数据中的榜单标识（如 QQ 音乐部分榜单为 26、27、62），建议先传 all 拿到上榜明细后按返回的 chart_name 区分榜单，无需凭空构造",
+      "start_date": "上榜记录查询起始日期，格式 yyyy-MM-dd，需与 end_date 成对传入；缺省时默认最近 30 天",
+      "end_date": "上榜记录查询结束日期，格式 yyyy-MM-dd，需与 start_date 成对传入；缺省时默认最近 30 天",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 20"
+    },
+    "changed": true,
+    "notes": "plat_id 从源码 Plat 枚举（com.centerdata.model.Plat）取得全量 43 项对照写入描述，替换原『见企业知识库』说法；补 chart_id 默认值、日期默认区间与分页默认值"
+  },
+  {
+    "id": 756,
+    "path": "/center-data/backend/dmh-track-data/song-douyin-usage",
+    "param_desc": {
+      "tsid": "歌曲唯一标识（DMH 曲目 TSID），必填，最长 64 字符；取值来源：歌曲列表、头部歌曲/飙升歌曲榜单等接口返回的 tsid 字段",
+      "start_date": "使用人数统计起始日期，格式 yyyy-MM-dd，需与 end_date 成对传入（只传一个不生效）；缺省时默认最近 30 天（含当天）",
+      "end_date": "使用人数统计结束日期，格式 yyyy-MM-dd，需与 start_date 成对传入（只传一个不生效）；缺省时默认最近 30 天（含当天）"
+    },
+    "changed": true,
+    "notes": "补 tsid 取值来源与日期成对传入、缺省默认最近 30 天的规则"
+  },
+  {
+    "id": 736,
+    "path": "/center-data/backend/dmh-track-data/songs-list",
+    "param_desc": {
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值 1~200，默认 20",
+      "search_type": "关键词匹配字段：songName=歌曲名、artistName=艺人名、albumName=专辑名、tsid=TSID；配合 keyword 使用，可选",
+      "keyword": "搜索关键词，最长 100 字符，按 search_type 指定的字段模糊匹配，可选",
+      "dept_id": "版权部门筛选：1=内容拓展、2=秀动发行、3=版权演出、99=其他；可选",
+      "track_own": "歌曲版权归属筛选：1=自有、2=共享、0=代理；可选",
+      "follow_filter": "关注状态筛选：followed=仅看当前账号已关注的歌曲；不传=全部歌曲；可选",
+      "artist_name": "艺人名模糊筛选，最长 100 字符，可选",
+      "daily_play_min": "区间总播放量下限（统计区间内播放量合计），单位次，可选",
+      "daily_change_min": "区间环比播放量变化量下限（当前区间较前一段等长区间的增量），单位次，可选",
+      "daily_change_max": "区间环比播放量变化量上限，单位次，可选",
+      "change_rate_min": "区间环比变化率下限，百分比数值（如 20 表示 20%），可选",
+      "change_rate_max": "区间环比变化率上限，百分比数值，可选",
+      "start_date": "数据统计区间起始日期，格式 yyyy-MM-dd；与 end_date 都不传时默认按数据最新日期单日统计，只传其一时按所传日期单日统计；可选",
+      "end_date": "数据统计区间结束日期，格式 yyyy-MM-dd；缺省规则同 start_date；可选",
+      "release_start_date": "歌曲发行日期区间起始，格式 yyyy-MM-dd，可选",
+      "release_end_date": "歌曲发行日期区间结束，格式 yyyy-MM-dd，可选",
+      "sort_field": "排序字段：dailyPlay=区间总播放量、dailyChange=区间环比变化量、changeRate=区间环比变化率、releaseDate=发行日期；可选",
+      "sort_order": "排序方向：asc=升序、desc=降序；可选",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时统计全部渠道"
+    },
+    "changed": true,
+    "notes": "纠正 search_type 取值（songName/artistName/albumName/tsid，原示例 song_name 有误）、track_own 语义（版权归属枚举而非自有标识）、daily_play_min 语义（区间总播放量而非日播放量）；补 dept_id/follow_filter/sort_field/sort_order 枚举与分页默认值"
+  },
+  {
+    "id": 735,
+    "path": "/center-data/backend/dmh-track-data/top-artists",
+    "param_desc": {
+      "limit": "返回头部艺人数量上限，正整数，默认 10",
+      "start_date": "头部艺人统计区间起始日期，格式 yyyy-MM-dd；与 end_date 都不传时默认按数据最新日期单日统计，只传其一时按所传日期单日统计",
+      "end_date": "头部艺人统计区间结束日期，格式 yyyy-MM-dd；缺省规则同 start_date",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时统计全部渠道"
+    },
+    "changed": true,
+    "notes": "补 limit 默认值 10、默认日期口径与渠道枚举"
+  },
+  {
+    "id": 733,
+    "path": "/center-data/backend/dmh-track-data/top-songs",
+    "param_desc": {
+      "limit": "返回头部歌曲数量上限，正整数，默认 10",
+      "start_date": "头部歌曲统计区间起始日期，格式 yyyy-MM-dd；与 end_date 都不传时默认按数据最新日期单日统计，只传其一时按所传日期单日统计",
+      "end_date": "头部歌曲统计区间结束日期，格式 yyyy-MM-dd；缺省规则同 start_date",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时统计全部渠道"
+    },
+    "changed": true,
+    "notes": "补 limit 默认值 10、默认日期口径与渠道枚举"
+  },
+  {
+    "id": 737,
+    "path": "/center-data/backend/dmh-track-data/track-detail",
+    "param_desc": {
+      "tsid": "DMH 歌曲唯一标识（TSID），必填，最长 64 字符；取值来源：歌曲列表、头部歌曲/飙升歌曲榜单等接口返回的 tsid 字段；歌曲不存在或无数据权限时报错"
+    },
+    "changed": true,
+    "notes": "补取值来源与错误行为说明"
+  },
+  {
+    "id": 738,
+    "path": "/center-data/backend/dmh-track-data/trend",
+    "param_desc": {
+      "tsid": "DMH 歌曲唯一标识（TSID），必填，最长 64 字符；取值来源：歌曲列表、头部歌曲/飙升歌曲榜单等接口返回的 tsid 字段",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时默认排除抖音渠道",
+      "start_date": "趋势查询起始日期，格式 yyyy-MM-dd，需与 end_date 成对传入（只传一个不生效）；缺省时默认最近 30 天（含当天）",
+      "end_date": "趋势查询结束日期，格式 yyyy-MM-dd，需与 start_date 成对传入（只传一个不生效）；缺省时默认最近 30 天（含当天）"
+    },
+    "changed": true,
+    "notes": "补渠道默认排除抖音、日期成对传入与缺省默认最近 30 天的规则"
+  },
+  {
+    "id": 754,
+    "path": "/center-data/backend/dmh-track-data/workbench-date-meta",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无查询参数，param_desc 保持空对象"
+  },
+  {
+    "id": 731,
+    "path": "/center-data/backend/dmh-track-data/workbench-summary",
+    "param_desc": {
+      "start_date": "数据汇总统计区间起始日期，格式 yyyy-MM-dd；与 end_date 都不传时默认按数据最新日期（可先调 workbench-date-meta 接口获取）单日统计，只传其一时按所传日期单日统计；汇总附带与前一段等长区间的环比对比",
+      "end_date": "数据汇总统计区间结束日期，格式 yyyy-MM-dd；缺省规则同 start_date（默认数据最新日期单日）",
+      "sp_id_arr": "渠道多选筛选，渠道 ID 数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时统计全部渠道"
+    },
+    "changed": true,
+    "notes": "补默认日期口径（数据最新日期单日，可经 workbench-date-meta 获取）与渠道枚举"
+  },
+  {
+    "id": 743,
+    "path": "/center-data/backend/dmh-track-data/alert-config",
+    "param_desc": {
+      "tsid": "DMH 歌曲唯一标识（TSID），必填，最长 64 字符；前置条件：须先关注该歌曲（POST /center-data/backend/dmh-track-data/follow），否则保存报错『请先关注歌曲再设置预警』",
+      "daily_change_enabled": "是否启用单日播放量变化量预警，布尔值：true=开启、false=关闭；可选，不传视为 false",
+      "daily_change_threshold": "单日播放量变化量预警阈值，单位次；如 10000 表示当日播放量较昨日变化达到 10000 次即触发；可选，不传默认 0（不生效）",
+      "daily_change_rate_enabled": "是否启用单日播放量变化率预警，布尔值：true=开启、false=关闭；可选，不传视为 false",
+      "daily_change_rate_threshold": "单日播放量变化率预警阈值，百分比数值（如 30 表示 30%，不是 0.3）；可选，不传默认 0（不生效）"
+    },
+    "changed": true,
+    "notes": "纠正变化率阈值单位（预警按百分比值比较，原『0.3 表示 30%』有误）；补『须先关注歌曲』前置条件与开关默认值"
+  },
+  {
+    "id": 745,
+    "path": "/center-data/backend/dmh-track-data/customize-config",
+    "param_desc": {
+      "summary_metrics": "数据汇总模块展示的指标 ID 列表，最多 4 个：1=歌曲总播放量、2=有播放量歌曲数、3=飙升歌曲数、4=新歌歌曲数、5=新歌播放量；不传默认 [1,2,3,4]",
+      "selected_platforms": "渠道分布模块展示的渠道 ID 列表（SpOrg 渠道体系），最多 4 个：86=TME、112=网易云音乐、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、149=抖音、132=咪咕音乐；不传默认 [86,112,75,149]",
+      "top_songs": "头部歌曲模块配置对象，字段：enabled=是否展示（布尔，默认 true）、platforms=渠道 ID 数组（默认 [86,112] 即 TME/网易云）、limit=展示条数（可选 10/20/30，默认 10）、change_rate_threshold=变化率过滤阈值（百分比数值，如 10 表示仅展示变化率不低于 10% 的歌曲，不传不过滤）",
+      "top_artists": "头部艺人模块配置对象，字段：enabled=是否展示（布尔，默认 true）、platforms=渠道 ID 数组（默认 [86,112]）、limit=展示条数（可选 5/10，默认 5）",
+      "soaring_songs": "飙升歌曲模块配置对象，字段：enabled=是否展示（布尔，默认 true）、platforms=渠道 ID 数组（默认 [86,112,75,149]）、metrics=飙升指标列表（1=日播变化量、2=日播变化率、3=周期变化率，默认 [1,2,3]）、thresholds=各指标阈值对象（键为指标 ID 字符串，1 的阈值单位为次、默认 8000，2/3 为百分比、默认 20）、play_threshold=播放量下限（单位次，不传不过滤）",
+      "number_format": "数字展示方式：0=千分位（默认）、1=万/亿简写"
+    },
+    "changed": true,
+    "notes": "按 CustomizeConfigParam/TopSectionParam/SoaringSectionParam 真实结构重写各模块配置对象（原描述的 sort/period 字段系臆造）；纠正 number_format 取值（0=千分位、1=万/亿简写，原 0/1/2 三档描述有误）"
+  },
+  {
+    "id": 740,
+    "path": "/center-data/backend/dmh-track-data/follow",
+    "param_desc": {
+      "tsid": "DMH 歌曲唯一标识（TSID），必填，最长 64 字符；取值来源：歌曲列表、头部歌曲/飙升歌曲榜单等接口返回的 tsid 字段；已关注时重复调用无副作用（直接成功）"
+    },
+    "changed": true,
+    "notes": "补取值来源与重复关注幂等说明"
+  },
+  {
+    "id": 746,
+    "path": "/center-data/backend/dmh-track-data/trend-download",
+    "param_desc": {
+      "tsid": "DMH 歌曲唯一标识（TSID），必填，最长 64 字符；取值来源：歌曲详情、歌曲列表等接口返回的 tsid 字段",
+      "sp_id_arr": "渠道筛选数组（SpOrg 渠道体系，与榜单平台 plat_id 是两套 ID，勿混用）：86=TME、112=网易云音乐、149=抖音、508=汽水音乐、341=华为音乐、75=AppleMusic、98=Spotify、102=Youtube、132=咪咕音乐；可选，不传时导出默认排除抖音渠道",
+      "start_date": "导出统计区间起始日期，格式 yyyy-MM-dd，需与 end_date 成对传入；缺省时默认导出最近 30 天（含当天）",
+      "end_date": "导出统计区间结束日期，格式 yyyy-MM-dd，需与 start_date 成对传入；缺省时默认导出最近 30 天（含当天）"
+    },
+    "changed": true,
+    "notes": "补渠道枚举与默认排除抖音、日期默认区间；接口为异步导出，返回 task_id，结果文件在任务中心获取"
+  },
+  {
+    "id": 741,
+    "path": "/center-data/backend/dmh-track-data/unfollow",
+    "param_desc": {
+      "tsid": "DMH 歌曲唯一标识（TSID），必填，最长 64 字符；取值来源：歌曲列表、已关注歌曲筛选结果等接口返回的 tsid 字段；未关注时调用无实际效果"
+    },
+    "changed": true,
+    "notes": "补取值来源与未关注时的行为说明"
+  }
+]

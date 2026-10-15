@@ -1,0 +1,80 @@
+{
+ "module": "showstart-bi-behavior",
+ "controllers": [
+  "ShowstartBiBehaviorController.java"
+ ],
+ "tools": [
+  {
+   "id": 891,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_behavior_event_options",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-behavior/event-options",
+   "description": "做秀动演出用户行为分析、搭建购票转化漏斗或配置人群圈选时，先调用该接口拉取秀动 BI 行为事件的可选事件清单，确认有哪些埋点事件（如浏览、下单、分享、收藏）能作为筛选维度，避免手写事件名出错，帮助数据分析师快速对齐演出想看、购票转化等分析口径。",
+   "param_desc": "{}",
+   "match": {
+    "file": "ShowstartBiBehaviorController.java",
+    "loc": "backend\\ShowstartBiBehaviorController.java#L79"
+   }
+  },
+  {
+   "id": 887,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_behavior_events",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-behavior/events",
+   "description": "当你想分析秀动 App 用户行为埋点事件时，调用这个接口可按事件ID、终端、版本、用户、目标对象和日期区间筛选秀动 BI 行为事件明细，支持分页与排序，用于还原用户操作路径、搭建转化漏斗、评估版本与渠道表现。",
+   "param_desc": "{\"user_id\": \"秀动用户ID，整数，正整数，如 123456789\", \"version\": \"客户端版本号，字符串，如 6.8.0，最长200字符\", \"end_date\": \"统计结束日期，日期字符串，格式 yyyy-MM-dd，如 2024-01-31\", \"event_id\": \"行为事件标识或事件名，字符串，如 show_detail_click，最长200字符\", \"page_num\": \"页码，整数，从1开始，最小值1，如 1\", \"terminal\": \"客户端终端类型，字符串，如 ios、android，最长200字符\", \"page_size\": \"每页返回条数，整数，取值范围1-100，如 50\", \"target_id\": \"行为目标对象ID（演出/艺人/场馆等），字符串，最长200字符\", \"sort_field\": \"排序字段。可选值：category（事件分类）、total_user（用户数）、total_device（设备数）；缺省按 total_pv（浏览量）排序\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序）\", \"start_date\": \"统计开始日期，日期字符串，格式 yyyy-MM-dd，如 2024-01-01\"}",
+   "match": {
+    "file": "ShowstartBiBehaviorController.java",
+    "loc": "backend\\ShowstartBiBehaviorController.java#L21"
+   }
+  },
+  {
+   "id": 890,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_behavior_groups",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-behavior/groups",
+   "description": "需要按演出、终端、客户端版本或用户维度查看秀动 BI 行为分组结果时，可用该接口做只读拉取。支持传入演出 event_id、端类型、版本号、用户 ID、目标对象 ID，并用起止日期做时间筛选、分页获取行为分组明细，帮助分析师回答某场演出各渠道的行为分层情况、版本迭代前后用户行为差异、单个用户归属的行为分组等问题。",
+   "param_desc": "{\"user_id\": \"用户 ID，正整数，示例：123456789\", \"version\": \"客户端版本号，字符串，最大长度 200，示例：\\\"5.8.0\\\"\", \"end_date\": \"统计结束日期，日期字符串，格式 yyyy-MM-dd，示例：2024-01-31\", \"event_id\": \"演出/活动 ID，字符串，最大长度 200，示例：\\\"evt_20240101\\\"\", \"page_num\": \"页码，整数，从 1 开始，示例：1\", \"terminal\": \"终端类型标识，字符串，最大长度 200，示例：\\\"ios\\\"\", \"page_size\": \"每页返回条数，整数，取值范围 1-100，示例：20\", \"target_id\": \"目标对象 ID（行为目标/页面/内容），字符串，最大长度 200，示例：\\\"tgt_001\\\"\", \"start_date\": \"统计开始日期，日期字符串，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowstartBiBehaviorController.java",
+    "loc": "backend\\ShowstartBiBehaviorController.java#L65"
+   }
+  },
+  {
+   "id": 889,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_behavior_sources",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-behavior/sources",
+   "description": "想分析秀动演出的用户行为来源渠道分布和变化趋势时可用这个接口，支持按演出、终端、客户端版本、用户、目标对象及日期区间筛选秀动 BI 原生迁移的行为来源明细，帮助数据分析师完成渠道归因、投放效果复盘和演出流量结构对比。",
+   "param_desc": "{\"user_id\": \"用户ID，正整数，示例：100234\", \"version\": \"客户端版本号，字符串，示例：'5.8.0'\", \"end_date\": \"统计结束日期，日期字符串，格式 yyyy-MM-dd，示例：'2024-01-31'\", \"event_id\": \"演出ID，字符串，指定要分析的秀动演出，示例：'1234567890'\", \"page_num\": \"页码，正整数，从 1 开始，示例：1\", \"terminal\": \"终端类型标识，字符串，区分 iOS、安卓、小程序、H5 等来源端，示例：'ios'\", \"page_size\": \"每页返回条数，正整数，取值范围 1-100，示例：20\", \"target_id\": \"目标对象ID，字符串，如页面、活动或内容位标识，示例：'page_001'\", \"start_date\": \"统计开始日期，日期字符串，格式 yyyy-MM-dd，示例：'2024-01-01'\"}",
+   "match": {
+    "file": "ShowstartBiBehaviorController.java",
+    "loc": "backend\\ShowstartBiBehaviorController.java#L51"
+   }
+  },
+  {
+   "id": 888,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_behavior_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-behavior/trend",
+   "description": "查询秀动 BI 行为趋势（原生迁移只读），可按演出 event_id、终端、版本、用户、目标对象和日期区间筛选，返回行为指标按日变化曲线，帮助分析师追踪想看人数、曝光点击等互动走势，定位异常波动、评估活动与投放效果，支持分页拉取。",
+   "param_desc": "{\"user_id\": \"用户 ID，正整数，示例：100234\", \"version\": \"客户端应用版本号，字符串，最长200字符，示例：6.2.0\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例：2024-01-31\", \"event_id\": \"演出/活动 ID，字符串，最长200字符，示例：evt_123456\", \"page_num\": \"页码，整数，最小值1，示例：1\", \"terminal\": \"客户端终端类型，字符串，最长200字符，示例：iOS、Android、H5\", \"page_size\": \"每页返回条数，整数，取值范围1-100，示例：20\", \"target_id\": \"行为指向的目标对象 ID（如艺人、内容、页面），字符串，最长200字符，示例：artist_888\", \"start_date\": \"统计起始日期，字符串，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowstartBiBehaviorController.java",
+    "loc": "backend\\ShowstartBiBehaviorController.java#L37"
+   }
+  },
+  {
+   "id": 892,
+   "tool_name": "tdc_get_center_data_backend_showstart_bi_behavior_versions",
+   "http_method": "GET",
+   "path": "/center-data/backend/showstart-bi-behavior/versions",
+   "description": "面向数据分析师，用于查询秀动 BI 行为埋点的版本清单，解决「某段时间内存在哪些行为版本、指标口径是否发生变更、数据能否溯源对齐」等问题。支持按开始与结束日期过滤，返回指定时间范围内的版本记录，便于排查多版本口径差异、确认数据可用性并支撑 BI 分析前的版本核对。",
+   "param_desc": "{\"end_date\": \"筛选结束日期，字符串类型，格式 yyyy-MM-dd，示例：2024-03-31\", \"start_date\": \"筛选起始日期，字符串类型，格式 yyyy-MM-dd，示例：2024-01-01\"}",
+   "match": {
+    "file": "ShowstartBiBehaviorController.java",
+    "loc": "backend\\ShowstartBiBehaviorController.java#L81"
+   }
+  }
+ ]
+}

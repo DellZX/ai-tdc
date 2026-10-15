@@ -1,0 +1,99 @@
+[
+  {
+    "id": 827,
+    "path": "/center-data/backend/showstart-bi-artist/list",
+    "param_desc": {
+      "artist_id": "艺人ID，对应前端“艺人 ID”筛选框，精确匹配某位秀动艺人，正整数，可选，示例：100234",
+      "artist_name": "艺人名称关键词，对应前端“艺人名”筛选框，不区分大小写的模糊匹配，最长100字符，可选，示例：薛之谦",
+      "session_type": "阵容性质，筛选演出场次是单人还是多人。可选值：1（单人专场）、2（多人拼盘），传其他值会报错，可选",
+      "session_role": "演出身份，筛选艺人在场次中承担的角色。可选值：1（艺人）、2（嘉宾），传其他值会报错，可选",
+      "performer_count": "艺人数筛选，对应前端“艺人数”筛选项，只查单人（单乐队）演出。可选值：仅 1（单人/单乐队），传其他值会报错，可选",
+      "activity_types": "演出类型ID列表，对应前端“演出类型”多选筛选，合法取值来自同模块字典接口 /center-data/backend/showstart-bi-artist/activity-types（按分组返回类型ID与名称），最多100个元素，可选，示例：[1,2]",
+      "start_date": "演出日期区间起点，格式 yyyy-MM-dd，仅在 time_type=session_time 时生效（限定场次开始时间不早于该日），不传默认当年1月1日，可选，示例：2024-01-01",
+      "end_date": "演出日期区间终点，格式 yyyy-MM-dd，仅在 time_type=session_time 时生效（限定场次结束时间不晚于该日），不传默认今天，可选，示例：2024-06-30",
+      "time_type": "时间类型，对应前端“时间类型”筛选项，决定是否按演出日期过滤。可选值：no_time（不限时间，默认，忽略 start_date/end_date）、session_time（按演出时间筛选，需传 start_date/end_date），传其他值会报错",
+      "sort_field": "排序字段。可选值：activity（演出总数）、gmv（销售额，默认）、ticket（门票总数）、regist_time（加入时间）、fans（粉丝数），传其他值会报错",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认），传其他值会报错",
+      "page_num": "页码，整数，从1开始，默认1",
+      "page_size": "每页条数，整数，取值1~100，默认40"
+    },
+    "changed": true,
+    "notes": "修正 artist_id 为可选、time_type 错误示例，补齐 session_type/session_role/performer_count 枚举、日期生效条件与默认值、activity_types 字典来源"
+  },
+  {
+    "id": 830,
+    "path": "/center-data/backend/showstart-bi-artist/activities",
+    "param_desc": {
+      "artist_id": "秀动艺人ID，必填，正整数，查询该艺人的演出活动清单，示例：100234",
+      "artist_name": "艺人名称关键词，不区分大小写的模糊匹配，最长100字符，可选，示例：薛之谦",
+      "session_type": "阵容性质，筛选演出场次是单人还是多人。可选值：1（单人专场）、2（多人拼盘），传其他值会报错，可选",
+      "session_role": "演出身份，筛选艺人在演出中的角色。可选值：1（艺人）、2（嘉宾），传其他值会报错，可选",
+      "performer_count": "艺人数筛选，只查单人（单乐队）演出。可选值：仅 1（单人/单乐队），传其他值会报错，可选",
+      "activity_types": "演出类型ID列表，合法取值来自同模块字典接口 /center-data/backend/showstart-bi-artist/activity-types，最多100个元素，可选，示例：[1,2]",
+      "start_date": "演出日期区间起点，格式 yyyy-MM-dd，始终生效（限定场次开始时间不早于该日），不传默认当年1月1日，可选，示例：2024-01-01",
+      "end_date": "演出日期区间终点，格式 yyyy-MM-dd，始终生效（限定场次结束时间不晚于该日），不传默认今天，可选，示例：2024-06-30",
+      "time_type": "时间类型。可选值：no_time（不限时间，默认）、session_time（演出时间），传其他值会报错；本接口日期区间始终生效，该参数不影响过滤结果，保持默认即可",
+      "sort_field": "排序字段。可选值：activity（演出总数）、gmv（销售额，默认）、ticket（门票总数）、regist_time（加入时间）、fans（粉丝数），传其他值会报错；本接口固定按演出时间倒序返回，该参数不影响排序",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认），传其他值会报错；本接口固定按演出时间倒序返回，该参数不影响排序",
+      "page_num": "页码，整数，从1开始，默认1",
+      "page_size": "每页条数，整数，取值1~100，默认40"
+    },
+    "changed": true,
+    "notes": "修正 session_role/session_type/performer_count 枚举与 time_type 取值，标注日期始终生效、排序参数仅校验不影响结果"
+  },
+  {
+    "id": 831,
+    "path": "/center-data/backend/showstart-bi-artist/activity-summary",
+    "param_desc": {
+      "artist_id": "秀动艺人ID，必填，正整数，统计该艺人的演出活动摘要，示例：1000234",
+      "artist_name": "艺人名称关键词，不区分大小写的模糊匹配，最长100字符，可选，示例：万能青年旅店",
+      "session_type": "阵容性质，筛选演出场次是单人还是多人。可选值：1（单人专场）、2（多人拼盘），传其他值会报错，可选",
+      "session_role": "演出身份，筛选艺人在演出中的角色。可选值：1（艺人）、2（嘉宾），传其他值会报错，可选",
+      "performer_count": "艺人数筛选，只统计单人（单乐队）演出。可选值：仅 1（单人/单乐队），传其他值会报错，可选",
+      "activity_types": "演出类型ID列表，合法取值来自同模块字典接口 /center-data/backend/showstart-bi-artist/activity-types，最多100个元素，可选，示例：[1,2,3]",
+      "start_date": "统计区间起点，格式 yyyy-MM-dd，始终生效（限定场次开始时间不早于该日），不传默认当年1月1日，可选，示例：2024-01-01",
+      "end_date": "统计区间终点，格式 yyyy-MM-dd，始终生效（限定场次结束时间不晚于该日），不传默认今天，可选，示例：2024-12-31",
+      "time_type": "时间类型。可选值：no_time（不限时间，默认）、session_time（演出时间），传其他值会报错；本接口统计区间始终生效，该参数不影响统计结果，保持默认即可",
+      "sort_field": "排序字段。可选值：activity（演出总数）、gmv（销售额，默认）、ticket（门票总数）、regist_time（加入时间）、fans（粉丝数），传其他值会报错；本接口返回汇总统计，该参数不影响结果",
+      "sort_order": "排序方向。可选值：asc（升序）、desc（降序，默认），传其他值会报错；本接口返回汇总统计，该参数不影响结果",
+      "page_num": "页码，整数，从1开始，默认1",
+      "page_size": "每页条数，整数，取值1~100，默认40"
+    },
+    "changed": true,
+    "notes": "修正 time_type 错误示例（原文误写 day/week/month）、session_role/session_type/performer_count 枚举，标注日期始终生效"
+  },
+  {
+    "id": 829,
+    "path": "/center-data/backend/showstart-bi-artist/activity-types",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无参数的字典接口，现值为空对象，保持不变"
+  },
+  {
+    "id": 828,
+    "path": "/center-data/backend/showstart-bi-artist/context",
+    "param_desc": {
+      "artist_id": "秀动BI侧的艺人唯一编号，整数类型，须为正整数，取值示例：1024"
+    },
+    "changed": false,
+    "notes": "现描述已含业务含义、类型、必填与正数约束，保留"
+  },
+  {
+    "id": 832,
+    "path": "/center-data/backend/showstart-bi-artist/fans",
+    "param_desc": {
+      "artist_id": "秀动艺人唯一标识ID，整数类型，正数，取值示例：123456"
+    },
+    "changed": false,
+    "notes": "现描述已含业务含义、类型与正数约束，保留"
+  },
+  {
+    "id": 833,
+    "path": "/center-data/backend/showstart-bi-artist/similar-artists",
+    "param_desc": {
+      "artist_id": "秀动艺人ID，整数类型，必填且为正数，取值示例：100234"
+    },
+    "changed": false,
+    "notes": "现描述已含业务含义、类型、必填与正数约束，保留"
+  }
+]

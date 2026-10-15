@@ -1,0 +1,140 @@
+{
+ "module": "ai-mcp-access",
+ "controllers": [
+  "McpAccessController.java"
+ ],
+ "tools": [
+  {
+   "id": 681,
+   "tool_name": "tdc_get_center_data_backend_ai_mcp_access_admin_summary",
+   "http_method": "GET",
+   "path": "/center-data/backend/ai-mcp-access/admin/summary",
+   "description": "想看 MCP 管理后台当前的运行概况时，用这个接口一次性拿到 AI MCP 接入的总览指标，比如调用次数、活跃接入方数量、成功率等核心统计，帮助数据分析师快速判断 MCP 服务的整体规模与健康度，适合做日常监控、周报汇总和异常排查。",
+   "param_desc": "{}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L89"
+   }
+  },
+  {
+   "id": 683,
+   "tool_name": "tdc_get_center_data_backend_ai_mcp_access_admin_usage",
+   "http_method": "GET",
+   "path": "/center-data/backend/ai-mcp-access/admin/usage",
+   "description": "查询 AI-MCP 工具访问的使用统计，用于分析各 MCP 工具被调用的次数、调用人及时间分布。数据分析师可按邮箱、令牌类型、工具名和日期区间筛选，评估工具使用热度与活跃度，定位高频与闲置工具，为工具优化和权限治理提供依据。",
+   "param_desc": "{\"tool\": \"MCP 工具名称，字符串，用于筛选指定工具的调用记录，示例：tdc_get_center_data\", \"email\": \"调用人邮箱，字符串，用于筛选指定用户的调用记录，示例：user@example.com\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，示例：2025-01-31\", \"page_num\": \"页码，整数，从 1 开始，示例：1\", \"page_size\": \"每页返回条数，整数，示例：20\", \"start_date\": \"统计起始日期，字符串日期，格式 yyyy-MM-dd，示例：2025-01-01\", \"token_type\": \"令牌类型，字符串，区分不同鉴权方式的调用来源，示例：admin\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L103"
+   }
+  },
+  {
+   "id": 682,
+   "tool_name": "tdc_get_center_data_backend_ai_mcp_access_admin_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/ai-mcp-access/admin/users",
+   "description": "查询 TDC 平台 MCP Token 的授权用户名单，可按 Token 类型、邮箱筛出具体账号并分页返回，帮我快速盘点谁开通了 AI-MCP 接入权限、某个邮箱对应哪个 Token 与访问账号、某类 Token 下有多少人在用。常用于权限审计、接入用户盘点与账号归属排查，避免人工逐个核对后台。",
+   "param_desc": "{\"email\": \"用户邮箱，字符串，按邮箱精确匹配用户，取值示例：zhangsan@example.com\", \"page_num\": \"页码，整数，从 1 开始计数，取值示例：1\", \"page_size\": \"每页返回条数，整数，单位：条，取值示例：20\", \"token_type\": \"MCP Token 类型，字符串，用于筛选某一类 Token 的授权用户，取值示例：personal、team（以平台枚举值为准）\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L94"
+   }
+  },
+  {
+   "id": 684,
+   "tool_name": "tdc_get_center_data_backend_ai_mcp_access_admin_users_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/ai-mcp-access/admin/users/detail",
+   "description": "当需要核实某个 MCP 接入账号的身份与权限状态时，可用邮箱直接查该 MCP 用户的详情信息，快速确认账号归属、角色配置与开通情况，帮助解决权限排查、账号对账、接入用户画像分析等业务问题。",
+   "param_desc": "{\"user_email\": \"MCP 用户邮箱，string 类型，用于唯一标识一个接入账号，取值示例：zhangsan@example.com\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L115"
+   }
+  },
+  {
+   "id": 676,
+   "tool_name": "tdc_get_center_data_backend_ai_mcp_access_history",
+   "http_method": "GET",
+   "path": "/center-data/backend/ai-mcp-access/history",
+   "description": "想排查 AI 助手（MCP）接入后各工具被调用的明细吗？这个接口按服务名、工具名、调用状态和起止日期筛选 AI MCP 接入的历史调用记录，支持分页返回，帮你统计各工具的调用量、成功率与失败情况，定位某段时间内调用异常或未被调用的工具，用于 AI 工具使用情况复盘与问题排查。",
+   "param_desc": "{\"tool\": \"工具名称（英文标识），字符串，如 tdc_get_center_data_backend_ai_mcp_access_history，用于筛选单个工具的调用记录\", \"status\": \"调用状态：all=全部（默认） success=成功 error=失败\", \"service\": \"服务名称，字符串，如 ai-mcp、center-data，用于筛选某个服务的接入调用记录\", \"end_date\": \"结束日期，字符串，格式 yyyy-MM-dd，如 2024-05-31\", \"page_num\": \"页码，整数，从 1 开始，如 1\", \"page_size\": \"每页返回条数，整数，如 20，默认常见为 10 或 20\", \"start_date\": \"开始日期，字符串，格式 yyyy-MM-dd，如 2024-05-01\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L54"
+   }
+  },
+  {
+   "id": 677,
+   "tool_name": "tdc_get_center_data_backend_ai_mcp_access_history_detail",
+   "http_method": "GET",
+   "path": "/center-data/backend/ai-mcp-access/history/detail",
+   "description": "查询 AI MCP 接入的调用历史明细，帮数据分析师按工具名和时间点定位某次 AI 工具调用的接入记录、执行状态与耗时，用于排查工具调用异常、核对调用链路、复盘 AI 助手选错工具的问题。",
+   "param_desc": "{\"timestamp\": \"调用发生的时间点，字符串，支持时间戳或时间字符串，取值示例：\\\"2024-06-01 12:00:00\\\"\", \"tool_name\": \"被调用的 AI 工具名称，字符串，取值示例：\\\"tdc_get_center_data_backend_ai_mcp_access_history_detail\\\"\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L67"
+   }
+  },
+  {
+   "id": 675,
+   "tool_name": "tdc_get_center_data_backend_ai_mcp_access_tokens",
+   "http_method": "GET",
+   "path": "/center-data/backend/ai-mcp-access/tokens",
+   "description": "查看 TDC 数据平台 AI MCP 接入 Token 的列表与状态，用于排查 AI 智能助手调用工具时的鉴权失败、Token 过期或权限配置异常，帮助数据分析师确认哪些 MCP 接入凭证仍然有效、分别归属哪个团队或应用，便于日常维护接入凭证。",
+   "param_desc": "{}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L49"
+   }
+  },
+  {
+   "id": 685,
+   "tool_name": "tdc_post_center_data_backend_ai_mcp_access_admin_token_revoke",
+   "http_method": "POST",
+   "path": "/center-data/backend/ai-mcp-access/admin/token/revoke",
+   "description": "当需要封禁或回收某个用户对 MCP 服务的访问权限时，管理员可通过该接口按用户邮箱与业务服务类型撤销其 MCP Token，常用于员工离职、权限变更、异常访问处置等场景，保障 TDC 数据平台接口调用安全。",
+   "param_desc": "{\"user_email\": \"被撤销 MCP Token 的用户邮箱，字符串，必填，取值示例：zhangsan@example.com\", \"service_type\": \"需要撤销权限的业务服务类型，字符串，必填，取值示例：DMH\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L121"
+   }
+  },
+  {
+   "id": 678,
+   "tool_name": "tdc_post_center_data_backend_ai_mcp_access_token_apply",
+   "http_method": "POST",
+   "path": "/center-data/backend/ai-mcp-access/token/apply",
+   "description": "当你想让 AI 助手或 MCP 客户端接入 TDC 数据平台、调用榜单查询与音乐数据类工具时，需要先申请一个可用的访问令牌（access token）。本接口按业务类型签发 AI MCP 接入凭证，解决智能助手调用鉴权、临时授权、多业务线隔离接入的问题，数据分析师在配置 MCP 工具环境时可直接调用。",
+   "param_desc": "{\"service_type\": \"业务类型，字符串枚举，指定要申请接入令牌的业务线或服务，必填，取值示例：tme、dmh（以平台约定枚举为准）\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L74"
+   }
+  },
+  {
+   "id": 679,
+   "tool_name": "tdc_post_center_data_backend_ai_mcp_access_token_regenerate",
+   "http_method": "POST",
+   "path": "/center-data/backend/ai-mcp-access/token/regenerate",
+   "description": "当 AI MCP 接入凭证泄露、过期或需要按服务维度轮换密钥时，帮我重新生成指定服务的 MCP 接入令牌（access token），用于刷新 AI 助手调用平台工具时的鉴权凭证，保障数据访问安全。适用于凭证失效排查、密钥轮换、多服务接入权限管理与上线前鉴权配置等场景。",
+   "param_desc": "{\"service_type\": \"需要重新生成 MCP 接入令牌的服务类型，字符串，必填，取值示例：\\\"center-data\\\"（数据中心服务）\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L79"
+   }
+  },
+  {
+   "id": 680,
+   "tool_name": "tdc_post_center_data_backend_ai_mcp_access_token_revoke",
+   "http_method": "POST",
+   "path": "/center-data/backend/ai-mcp-access/token/revoke",
+   "description": "当 AI 助手接入所用的 MCP 访问令牌需要作废时，可调用本接口撤销指定接入服务类型的令牌，常用于 AI 接入服务下线、密钥泄露应急、权限回收或更换接入方等场景，帮助数据分析师及时切断已失效的 AI 接入通道，避免异常调用与越权访问平台数据。提问示例：怎么把某个 AI MCP 接入的令牌撤销掉。",
+   "param_desc": "{\"service_type\": \"需要撤销令牌的 AI MCP 接入服务类型标识，字符串，须与接入时登记的取值保持一致，如 ai_mcp（必填）\"}",
+   "match": {
+    "file": "McpAccessController.java",
+    "loc": "backend\\McpAccessController.java#L84"
+   }
+  }
+ ]
+}

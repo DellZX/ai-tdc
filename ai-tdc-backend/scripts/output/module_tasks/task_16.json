@@ -1,0 +1,68 @@
+{
+ "module": "dmh-plat-track-white-list",
+ "controllers": [
+  "DmhPlatTrackWhiteListController.java"
+ ],
+ "tools": [
+  {
+   "id": 779,
+   "tool_name": "tdc_delete_center_data_backend_dmh_plat_track_white_list_delete",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/dmh-plat-track-white-list/delete",
+   "description": "当某首歌在 DMH 平台需要整体下架、停止投放或版权到期清理时，用它把该曲目在平台白名单中的所有记录做逻辑删除（is_active 置 0），而不是物理清除，方便回溯与恢复。分析师可用它批量解除白名单占用、核对下架后白名单剩余量，排查为何某首歌仍在白名单内生效等问题。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识（TDC 曲目 ID），字符串类型，必填，最长 64 字符，示例：TS202401010001\"}",
+   "match": {
+    "file": "DmhPlatTrackWhiteListController.java",
+    "loc": "backend\\DmhPlatTrackWhiteListController.java#L91"
+   }
+  },
+  {
+   "id": 776,
+   "tool_name": "tdc_get_center_data_backend_dmh_plat_track_white_list_list",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-plat-track-white-list/list",
+   "description": "想查看 DMH 平台曲目白名单里到底有哪些歌？这个接口按 tsid 聚合分页返回白名单歌曲列表，并自动回填歌名、歌手、专辑等歌曲信息，方便数据分析师核对入库白名单、排查某首歌是否已进入白名单、或按歌曲维度盘点白名单规模。",
+   "param_desc": "{\"tsid\": \"曲目唯一标识 tsid，字符串，最大长度 64 字符，取值示例：'TS1234567890'\", \"album_name\": \"专辑名称，字符串，最大长度 100 字符，用于按专辑筛选白名单，取值示例：'十一月的萧邦'\", \"track_name\": \"歌曲名称，字符串，最大长度 100 字符，用于按歌名筛选白名单，取值示例：'夜曲'\", \"artist_name\": \"歌手/艺人名称，字符串，最大长度 100 字符，用于按歌手筛选白名单，取值示例：'周杰伦'\"}",
+   "match": {
+    "file": "DmhPlatTrackWhiteListController.java",
+    "loc": "backend\\DmhPlatTrackWhiteListController.java#L47"
+   }
+  },
+  {
+   "id": 777,
+   "tool_name": "tdc_get_center_data_backend_dmh_plat_track_white_list_track_info",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh-plat-track-white-list/track-info",
+   "description": "当你在 DMH 平台维护曲目白名单时，想核对某条记录的授权状态、确认某首歌是否已进白名单，或者做编辑页回显，可以用 TSID 精确定位并拉取这条白名单曲目的完整详情，省去逐条翻列表查找。适用于抖音音乐曲目授权、投放白名单配置等场景下的单条明细查询与问题排查。",
+   "param_desc": "{\"tsid\": \"抖音音乐曲目唯一标识 TSID，字符串类型，长度上限 64 个字符，示例：7123456789012345678；合法取值需先从曲目白名单列表接口或曲目搜索接口获取，不可凭空构造\"}",
+   "match": {
+    "file": "DmhPlatTrackWhiteListController.java",
+    "loc": "backend\\DmhPlatTrackWhiteListController.java#L60"
+   }
+  },
+  {
+   "id": 778,
+   "tool_name": "tdc_post_center_data_backend_dmh_plat_track_white_list_save",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-plat-track-white-list/save",
+   "description": "把一首曲目新增或更新到抖音音乐（DMH）平台白名单时使用，可一次性写入 QQ音乐、网易云、酷狗、酷我四个平台的第三方歌曲 ID，并联动黑白名单状态。适合数据分析师处理歌曲跨平台 ID 映射、白名单批量维护、版权放量名单同步等场景。",
+   "param_desc": "{\"tsid\": \"TDC 曲目唯一标识 tsid，字符串，必填，最长 64 字符，示例：TS1234567890\", \"kuwoId\": \"酷我音乐平台第三方歌曲 ID，字符串，最长 64 字符，示例：MUSIC_12345678\", \"kugouId\": \"酷狗音乐平台第三方歌曲 ID，字符串，最长 64 字符，示例：K9H2X3ABCD\", \"neteaseId\": \"网易云音乐平台第三方歌曲 ID，字符串，最长 64 字符，示例：186016\", \"qqMusicId\": \"QQ音乐平台第三方歌曲 ID，字符串，最长 64 字符，示例：0039MnYb0qxYhV\"}",
+   "match": {
+    "file": "DmhPlatTrackWhiteListController.java",
+    "loc": "backend\\DmhPlatTrackWhiteListController.java#L69"
+   }
+  },
+  {
+   "id": 785,
+   "tool_name": "tdc_post_center_data_backend_dmh_plat_track_white_list_save_match_task",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh-plat-track-white-list/save-match-task",
+   "description": "当白名单里的 S 级重点歌曲需要在各大音乐平台上线后自动盯盘时，调用本接口为指定歌曲创建监控任务，并配置 QQ 音乐、网易云、酷狗、酷我的预计上线时间与任务截止时间，解决重点曲目上架进度无法自动跟踪、人工核查成本高的问题。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 TSID，字符串，必填，最长 64 位，示例：T10086A3F2\", \"deadlineTime\": \"监控任务截止时间，字符串（日期时间格式），最长 19 位，示例：2024-06-30 23:59:59\", \"qqOnlineTime\": \"QQ 音乐预计上线时间，字符串（日期时间格式），最长 19 位，示例：2024-06-01 10:00:00\", \"kuwoOnlineTime\": \"酷我音乐预计上线时间，字符串（日期时间格式），最长 19 位，示例：2024-06-01 10:00:00\", \"kugouOnlineTime\": \"酷狗音乐预计上线时间，字符串（日期时间格式），最长 19 位，示例：2024-06-01 10:00:00\", \"neteaseOnlineTime\": \"网易云音乐预计上线时间，字符串（日期时间格式），最长 19 位，示例：2024-06-01 10:00:00\"}",
+   "match": {
+    "file": "DmhPlatTrackWhiteListController.java",
+    "loc": "backend\\DmhPlatTrackWhiteListController.java#L78"
+   }
+  }
+ ]
+}

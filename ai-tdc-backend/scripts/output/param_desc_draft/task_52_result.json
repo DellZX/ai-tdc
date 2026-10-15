@@ -1,0 +1,87 @@
+[
+  {
+    "id": 724,
+    "path": "/center-data/backend/trend-hotspot/baidu/tb",
+    "param_desc": {
+      "period": "统计日期，格式 yyyy-MM-dd，必填，示例：2024-06-01",
+      "rank_hour": "榜单小时档，整数 0~23（整点小时），不传则返回当天全部小时档的榜单，示例：12 表示 12:00 档"
+    },
+    "changed": true,
+    "notes": "去除元数据式描述，补 period 必填性与 rank_hour 取值范围及不传时返回全天榜单的语义"
+  },
+  {
+    "id": 723,
+    "path": "/center-data/backend/trend-hotspot/baidu/web",
+    "param_desc": {
+      "period": "统计日期，格式 yyyy-MM-dd，必填，示例：2025-03-01",
+      "rank_hour": "榜单小时档，整数 0~23（整点小时），不传则返回当天全部小时档的榜单，示例：12 表示 12:00 档"
+    },
+    "changed": true,
+    "notes": "修正 rank_hour 不传时的语义（返回全天各小时档，非“当日汇总/默认时段”），补取值范围 0~23"
+  },
+  {
+    "id": 722,
+    "path": "/center-data/backend/trend-hotspot/douyin/hotspot",
+    "param_desc": {
+      "period": "统计日期，格式 yyyy-MM-dd，必填，示例：2024-06-01",
+      "rank_hour": "榜单整点小时档，整数 0~23，不传则返回当天全部小时档的榜单，示例：12 表示 12:00 档"
+    },
+    "changed": true,
+    "notes": "修正“不传时默认取最新整点档”的说法（实际返回全天各小时档）"
+  },
+  {
+    "id": 729,
+    "path": "/center-data/backend/trend-hotspot/hotspot/detail",
+    "param_desc": {
+      "title": "热搜话题标题，可选，须与热搜列表返回的标题完全一致（精确匹配），示例：某某演唱会",
+      "desc": "热搜话题描述，可选，须与热搜列表返回的描述完全一致（精确匹配），示例：演唱会 门票",
+      "source": "热搜来源平台名称，必填，为中文平台名，取值来源于热搜来源列表接口（hotspot/source-list）返回的 platform_name，示例：微博、抖音",
+      "start_date": "统计起始日期（含当天），格式 yyyy-MM-dd，必填，示例：2024-06-01",
+      "end_date": "统计结束日期（含当天），格式 yyyy-MM-dd，必填，示例：2024-06-30"
+    },
+    "changed": true,
+    "notes": "修正 source 为中文平台名（原英文标识 douyin/weibo/baidu 错误）、title/desc 修正为精确匹配（原“模糊匹配”错误）"
+  },
+  {
+    "id": 728,
+    "path": "/center-data/backend/trend-hotspot/hotspot/list",
+    "param_desc": {
+      "keyword": "搜索关键词，对热搜标题和描述模糊匹配，最长100字符，示例：夏日歌单",
+      "source": "热搜来源平台名称，中文平台名，取值来源于热搜来源列表接口（hotspot/source-list），示例：微博；不传返回全部来源",
+      "start_date": "统计起始日期（含当天），格式 yyyy-MM-dd，必填，示例：2024-06-01",
+      "end_date": "统计结束日期（含当天），格式 yyyy-MM-dd，必填，示例：2024-06-30",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数 1~500，默认 20"
+    },
+    "changed": true,
+    "notes": "source 补取值来源（来源列表接口）与不传返回全部，page_size 补默认值 20 与 1~500 范围，日期补含当天语义"
+  },
+  {
+    "id": 727,
+    "path": "/center-data/backend/trend-hotspot/hotspot/source-list",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无入参，保持空对象"
+  },
+  {
+    "id": 726,
+    "path": "/center-data/backend/trend-hotspot/search/hot",
+    "param_desc": {
+      "platform": "音乐平台，可选值：1（QQ音乐）、3（网易云音乐）、8（酷我音乐）、9（酷狗音乐），必填，传其他值返回空列表",
+      "period": "统计日期，格式 yyyy-MM-dd，必填，示例：2025-03-21",
+      "rank_hour": "榜单整点小时档，整数 0~23，不传则返回当天全部小时档的榜单，示例：10 表示 10:00 档"
+    },
+    "changed": true,
+    "notes": "platform 修正为 1/3/8/9 四个枚举（原“取值范围1-9”错误），rank_hour 补不传时返回全天榜单的语义"
+  },
+  {
+    "id": 725,
+    "path": "/center-data/backend/trend-hotspot/weibo/hot",
+    "param_desc": {
+      "period": "统计日期，格式 yyyy-MM-dd，必填，示例：2024-06-01",
+      "rank_hour": "榜单整点小时档，整数 0~23，不传则返回当天全部小时档的榜单，示例：14 表示 14:00 档"
+    },
+    "changed": true,
+    "notes": "去除“string(date)/integer 类型”元数据式描述，补必填性与 rank_hour 取值范围及不传语义"
+  }
+]

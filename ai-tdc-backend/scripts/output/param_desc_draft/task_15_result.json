@@ -1,0 +1,118 @@
+[
+  {
+    "id": 523,
+    "path": "/center-data/backend/dmh-access/permissions/batch",
+    "param_desc": {
+      "ids": "要删除的 DMH 权限记录 ID 列表，整数数组，必填非空（不传报“请选择要删除的权限”）；取值来源：权限列表接口返回的 id 字段；一条都不存在时报“批量删除失败”"
+    },
+    "changed": true,
+    "notes": "补充取值来源与空列表/无效 ID 的报错行为，去掉 array[integer] 元数据式写法"
+  },
+  {
+    "id": 522,
+    "path": "/center-data/backend/dmh-access/permissions/{id}",
+    "param_desc": {
+      "id": "要删除的 DMH 权限记录 ID，整数；取值来源：权限列表接口返回的 id 字段；记录不存在时报“删除失败”"
+    },
+    "changed": true,
+    "notes": "补充取值来源与记录不存在时的报错行为"
+  },
+  {
+    "id": 519,
+    "path": "/center-data/backend/dmh-access/users/batch-delete",
+    "param_desc": {
+      "emails": "待删除用户的邮箱列表，字符串数组，必填非空；DMH 权限体系以邮箱作为用户标识（即权限用户列表的 user_id 字段），本操作会删除这些用户名下的全部 DMH 权限记录；一个都没删掉时报“批量移除失败”"
+    },
+    "changed": true,
+    "notes": "明确邮箱即 DMH 用户标识（user_id 实际存的是邮箱）、删除范围为该用户全部权限"
+  },
+  {
+    "id": 520,
+    "path": "/center-data/backend/dmh-access/permissions",
+    "param_desc": {
+      "user_id": "要查询的用户标识（实际传用户邮箱），user_id 与 email 二选一必传，服务端优先取 user_id；两者都不传时接口不报错但直接返回空列表",
+      "email": "要查询的用户邮箱，与 user_id 等价（服务端会把 email 并入 user_id 处理），二选一必传，优先级低于 user_id",
+      "entity_type": "权限类型筛选（前端筛选项“权限类型”）：1=管理员、2=子系统(CP)、3=版权客户(SubCP)、4=歌曲(Track)，不传查全部类型",
+      "keyword": "按实体名称或实体 ID 模糊过滤，字符串，可选",
+      "page": "页码，从 0 开始计数（0 表示第 1 页），默认 0",
+      "limit": "每页条数，整数 1~200，默认 20"
+    },
+    "changed": true,
+    "notes": "修正 page 从 0 开始计数（原写从 1 开始会查错页）、补全 entity_type 枚举、标注 user_id/email 二选一且 email 会被并入 user_id 的合并陷阱"
+  },
+  {
+    "id": 526,
+    "path": "/center-data/backend/dmh-access/songs/search",
+    "param_desc": {
+      "keyword": "搜索关键词，必填（不传返回空结果）；按歌名短语、歌曲唯一码(TSID)精确、歌手名匹配，多个关键词用英文逗号/中文逗号分隔（加号可代替空格），多词之间为与关系",
+      "page": "页码，从 0 开始计数（0 表示第 1 页），默认 0",
+      "limit": "每页条数，整数 1~50，默认 20",
+      "user_id": "用户标识（实际传用户邮箱），可选；传入后结果会自动排除该用户已授权过的歌曲，用于挑选可新增授权的曲目"
+    },
+    "changed": true,
+    "notes": "修正 page 从 0 开始计数、补充 keyword 多关键词分隔语法与 user_id（实为邮箱）的排除语义"
+  },
+  {
+    "id": 527,
+    "path": "/center-data/backend/dmh-access/songs/verify/{tsid}",
+    "param_desc": {
+      "tsid": "歌曲的 DMH 唯一码，取值来源：歌曲搜索接口返回的 tsid 字段（建议直接使用搜索结果原值）；唯一码不存在时报“未找到歌曲信息”"
+    },
+    "changed": true,
+    "notes": "补充取值来源与查不到时的报错行为，替换原十六进制示例（无依据）"
+  },
+  {
+    "id": 525,
+    "path": "/center-data/backend/dmh-access/subcp/search",
+    "param_desc": {
+      "keyword": "子 CP 搜索关键词，可选：纯数字时按子 CP ID 检索，非纯数字时按子 CP 名称模糊匹配",
+      "page": "页码，从 0 开始计数（0 表示第 1 页），默认 0",
+      "limit": "每页条数，整数 1~50，默认 20",
+      "user_id": "用户标识（实际传用户邮箱），可选；传入后结果会自动排除该用户已授权的子 CP，用于挑选可新增授权的子 CP"
+    },
+    "changed": true,
+    "notes": "修正 page 从 0 开始计数、补充纯数字按 ID 检索的分支语义与 user_id 排除语义"
+  },
+  {
+    "id": 517,
+    "path": "/center-data/backend/dmh-access/users",
+    "param_desc": {
+      "entity_type": "权限类型筛选（前端筛选项“权限类型”）：1=管理员、2=子系统(CP)、3=版权客户(SubCP)、4=歌曲(Track)，不传查全部类型",
+      "keyword": "搜索关键词，可选：按用户标识（邮箱）、实体名称或实体 ID 匹配；接口一次性返回全部命中用户及其各类权限数量统计，不分页"
+    },
+    "changed": true,
+    "notes": "补全 entity_type 枚举（原“以平台定义为准”）与返回不分页的说明"
+  },
+  {
+    "id": 518,
+    "path": "/center-data/backend/dmh-access/users/search",
+    "param_desc": {
+      "keyword": "搜索关键词，必填；按用户邮箱模糊匹配，长度至少 2 个字符（过短返回空结果）；返回结果即邮箱列表",
+      "limit": "返回条数上限，整数 1~50，默认 20"
+    },
+    "changed": true,
+    "notes": "标注 keyword 必填与最短 2 字符限制、补 limit 默认 20 与上限 50"
+  },
+  {
+    "id": 521,
+    "path": "/center-data/backend/dmh-access/permissions",
+    "param_desc": {
+      "user_id": "被授权用户的邮箱，user_id 与 email 二选一必传，服务端优先取 user_id；两者都为空会报“参数不完整”",
+      "email": "被授权用户的邮箱，与 user_id 等价（服务端把 email 当 user_id 兜底），二选一必传，优先级低于 user_id",
+      "entity_type": "授权的权限类型，必填，正整数：1=管理员、2=子系统(CP)、3=版权客户(SubCP)、4=歌曲(Track)",
+      "entity_ids": "授权实体 ID 列表，字符串数组，必填非空；各类型取值：类型 1 传任意非空占位值即可（服务端统一存为 ALL）；类型 2 传 CP ID（当前支持 23=太合音乐版权、76=秀动发行、24=太合乐人）；类型 3 传子 CP 标识（取值来源：子CP搜索接口返回的 entity_id，形如 CPID-子CPID）；类型 4 传歌曲 TSID（取值来源：歌曲搜索接口返回的 tsid）；用户已存在的相同权限会自动跳过，全部已存在时报“所选权限已全部存在，无需添加”"
+    },
+    "changed": true,
+    "notes": "补全 entity_type 枚举与 entity_ids 各类型取值来源，标注 user_id/email 二选一合并陷阱、类型 1 实体 ID 固定存 ALL 及跳过已存在逻辑"
+  },
+  {
+    "id": 524,
+    "path": "/center-data/backend/dmh-access/users/copy-rights",
+    "param_desc": {
+      "source_email": "权限来源用户的邮箱（被复制的账号），必填；来源账号无任何权限时静默返回不报错",
+      "target_email": "权限接收用户的邮箱（接收复制权限的账号），必填；不能与 source_email 相同（报“不能复制给自己”），目标已有相同权限会自动跳过"
+    },
+    "changed": true,
+    "notes": "补充两邮箱不能相同、重复权限自动跳过、来源无权限时静默处理的规则"
+  }
+]

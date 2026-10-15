@@ -1,0 +1,65 @@
+[
+  {
+    "id": 774,
+    "path": "/center-data/backend/access-statistics/apis",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd（如 2024-06-01）；不传时默认取结束日期往前推 7 天（含首尾共 7 天）；统计区间为 [start_date 00:00, end_date 次日 00:00) 的半开区间，跨度含首尾最多 180 天，结束日期早于开始日期或跨度超限会报错",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd（如 2024-06-30）；不传时默认当天；区间语义与跨度限制同 start_date",
+      "keyword": "接口路径模糊搜索关键词（对接口 path 做包含匹配、不区分大小写），最长 200 字符，如 order；注意传了 api_path 后本参数会被忽略",
+      "api_path": "精确匹配的接口路径，最长 255 字符，如 /center-data/backend/user/get；传入后 keyword 失效，且可查到默认被排除的系统接口（登录/登出/访问统计等自身接口）",
+      "method": "HTTP 请求方法筛选，可选值 GET、POST、PUT、PATCH、DELETE（大小写不敏感），不传则统计全部方法，传其他值会报错",
+      "status_class": "响应状态码分类筛选，可选值 success（成功，即 2xx）、error（出错，即 4xx/5xx）、4xx、5xx（大小写不敏感），不传则统计全部分类，传其他值会报错",
+      "user_id": "调用用户 ID，正整数，如 10086；传入后仅统计该用户的调用，且 include_anonymous 不再生效",
+      "include_anonymous": "是否把匿名（未登录）访问计入统计，布尔值，默认 false；仅在未传 user_id 时生效",
+      "sort_field": "排序字段，可选值 method（请求方法）、api_path（接口路径）、request_count（请求数，默认）、user_count（用户数）、error_count（错误数）、error_rate（错误率）、anonymous_request_count（匿名请求数）、anonymous_request_rate（匿名请求占比）、avg_request_time_seconds（平均耗时秒）、p95_request_time_seconds（P95 耗时秒）、last_access_time（最近访问时间），传其他值会报错",
+      "sort_order": "排序方向，可选值 asc（升序）、desc（降序，默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值范围 1~200，默认 20"
+    },
+    "changed": true,
+    "notes": "修正 status_class 枚举（原示例 2xx 非法，实际为 success/error/4xx/5xx），补全 method 五个枚举，补充日期默认最近 7 天/上限 180 天、keyword 与 api_path 互斥、user_id 与 include_anonymous 互斥说明"
+  },
+  {
+    "id": 772,
+    "path": "/center-data/backend/access-statistics/overview",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd（如 2024-01-01）；不传时默认取结束日期往前推 7 天（含首尾共 7 天）；统计区间为 [start_date 00:00, end_date 次日 00:00) 的半开区间，跨度含首尾最多 180 天，结束日期早于开始日期或跨度超限会报错",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd（如 2024-01-31）；不传时默认当天；区间语义与跨度限制同 start_date",
+      "include_anonymous": "是否把匿名（未登录）访问者计入统计范围，布尔值，true 表示包含、false 表示排除，默认 false"
+    },
+    "changed": true,
+    "notes": "补充日期不传时默认最近 7 天、跨度上限 180 天与半开区间语义，明确 include_anonymous 默认 false"
+  },
+  {
+    "id": 773,
+    "path": "/center-data/backend/access-statistics/pages",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd（如 2024-06-01）；不传时默认取结束日期往前推 7 天（含首尾共 7 天）；统计区间为 [start_date 00:00, end_date 次日 00:00) 的半开区间，跨度含首尾最多 180 天，结束日期早于开始日期或跨度超限会报错",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd（如 2024-06-30）；不传时默认当天；区间语义与跨度限制同 start_date",
+      "keyword": "页面路径模糊搜索关键词（对页面 path 做包含匹配、不区分大小写），最长 200 字符，如 首页",
+      "user_id": "访问用户 ID，正整数，如 10086；传入后仅统计该用户的页面访问，且 include_anonymous 不再生效",
+      "include_anonymous": "是否把匿名（未登录）用户的访问计入统计，布尔值，默认 false；仅在未传 user_id 时生效",
+      "sort_field": "排序字段，可选值 page_path（页面路径）、visit_count（访问量，默认）、user_count（用户数）、page_load_count（页面加载次数）、anonymous_visit_count（匿名访问量）、anonymous_visit_rate（匿名访问占比）、last_access_time（最近访问时间），传其他值会报错",
+      "sort_order": "排序方向，可选值 asc（升序）、desc（降序，默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值范围 1~200，默认 20"
+    },
+    "changed": true,
+    "notes": "补充日期默认最近 7 天/上限 180 天、user_id 传入时 include_anonymous 失效的互斥说明与分页默认值"
+  },
+  {
+    "id": 775,
+    "path": "/center-data/backend/access-statistics/users",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd（如 2024-06-01）；不传时默认取结束日期往前推 7 天（含首尾共 7 天）；统计区间为 [start_date 00:00, end_date 次日 00:00) 的半开区间，跨度含首尾最多 180 天，结束日期早于开始日期或跨度超限会报错",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd（如 2024-06-30）；不传时默认当天；区间语义与跨度限制同 start_date",
+      "keyword": "用户模糊搜索关键词，最长 200 字符，对用户邮箱（不区分大小写包含）或用户 ID（字符串包含）匹配，如 zhangsan 或 10086",
+      "sort_field": "排序字段，可选值 user_id（用户 ID）、user_email（用户邮箱）、page_visit_count（页面访问量，默认）、distinct_page_count（去重页面数）、api_request_count（接口请求数）、distinct_api_count（去重接口数）、last_access_time（最近访问时间），传其他值会报错",
+      "sort_order": "排序方向，可选值 asc（升序）、desc（降序，默认）",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，取值范围 1~200，默认 20"
+    },
+    "changed": true,
+    "notes": "补充日期默认最近 7 天/上限 180 天与分页默认值，明确 keyword 匹配用户邮箱或用户 ID"
+  }
+]

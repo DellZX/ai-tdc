@@ -1,0 +1,225 @@
+[
+  {
+    "id": 516,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/market-share",
+    "param_desc": {
+      "year": "统计年份，整数，如 2024；不传默认当前自然年",
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；不传或传 trend 以外的值均按结算口径统计",
+      "platform": "平台维度：tme（TME）、netease（网易云音乐）、qishui（汽水音乐），值须为小写；不传时一次返回全部三个平台的份额明细"
+    },
+    "changed": true,
+    "notes": "修正 platform 可选值为 tme/netease/qishui（原示例 TME、DMH 会导致返回空对象且值区分大小写），mode 枚举修正为 trend/settlement，补 year 默认当前年"
+  },
+  {
+    "id": 515,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/matrix",
+    "param_desc": {
+      "year": "统计年份，整数，如 2024；必填",
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计，返回 trend_updated_at）、settlement（结算播放口径，按截至最近结算月统计，返回各平台结算截止日）；必填，传 trend 以外的值按结算口径统计",
+      "source": "渠道来源，DMH 渠道 sp_id 的逗号分隔组合，必填；业务明细页固定口径为 86,87,88,89,112,508（TME+网易云音乐+汽水音乐）；常用 sp_id：86/87/88/89（TME 全系）、112（网易云音乐）、508（汽水音乐）、75（AppleMusic）、98（Spotify）、149（抖音）"
+    },
+    "changed": true,
+    "notes": "修正 source 为必填的 sp_id 逗号组合（原示例 tme/douyin 不合法），mode 枚举修正为 trend/settlement，补 year 必填"
+  },
+  {
+    "id": 789,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-daily-trend",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd（如 2024-06-01），必填；固定按 TME 趋势口径返回六类型歌曲占 TME 大盘的日份额",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd（如 2024-06-30），必填，不得早于 start_date"
+    },
+    "changed": true,
+    "notes": "补充区间语义（end_date 不得早于 start_date）与固定趋势口径说明，删去“字符串日期”元数据式表述"
+  },
+  {
+    "id": 834,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-daily-trend",
+    "param_desc": {
+      "start_date": "统计起始日期，格式 yyyy-MM-dd（如 2024-01-01），必填；固定口径返回六类型歌曲的 TME 付费用户播放占比日趋势",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd（如 2024-01-31），必填，不得早于 start_date"
+    },
+    "changed": true,
+    "notes": "补充区间语义与固定付费用户口径说明，删去“string(date) 类型”元数据式表述"
+  },
+  {
+    "id": 835,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/biz-detail/tme-pay-user-min-date",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无入参，保持空 param_desc 不变"
+  },
+  {
+    "id": 513,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/cp-table",
+    "param_desc": {
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；必填，传 trend 以外的值按结算口径统计",
+      "start_month": "查询起始月份，格式 yyyy-MM（如 2024-01）；与 end_month 均不传时默认当前年 1 月至最近一个完整月",
+      "end_month": "查询结束月份，格式 yyyy-MM（如 2024-12）；区间按整月截取，结束月跨年会自动对齐到起始月份所在年",
+      "biz_line": "业务线（前端“业务线”筛选）：1（内容拓展）、2（秀动发行）、3（版权演出）、0（其他）、-1（未匹配，结算口径下走未匹配专用统计）；不传查全部业务线，负责人角色会被限定在自己负责的业务线",
+      "source": "渠道来源（前端“渠道来源”筛选），DMH 渠道 sp_id 的逗号分隔组合：86,87,88,89（TME）、112（网易云音乐）、508（汽水音乐）、75（AppleMusic）、98（Spotify）、149（抖音）；不传查全部渠道",
+      "song_release_year_type": "歌曲发行时间筛选（前端“歌曲发行”筛选）：0（当年入库，发行日期在查询区间内）、-1（当年之前入库，发行日期早于查询起始日）；不传查全部歌曲",
+      "cp_import_year": "CP 引入年份（前端“CP 引入时间”筛选），整数年份，如 2023；不传查全部引入年份",
+      "cp_id": "父 CP（版权方）ID，整数，可通过 detail/cp-options 接口按名称检索获得；传入 sub_cp_id 时必须同时传，否则报错",
+      "sub_cp_id": "子 CP（子版权方）ID，整数，可通过 detail/sub-cp-options 接口按名称检索获得；须与 cp_id 同时传，单独传会报错",
+      "sort_fields": "排序字段，多个用逗号分隔；白名单：cp_name（CP 名）、sub_cp_name（子 CP 名）、total_usage（总使用量）、total_usage_before（期初使用量）、usage_grow（增量）、usage_grow_rate（增长率）；白名单外字段会被静默忽略；不传默认按 total_usage 降序",
+      "sort_orders": "排序方向，与 sort_fields 一一对应、逗号分隔（如 desc,asc）；仅 asc 识别为升序，其余值（含缺省）一律按降序处理",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 20"
+    },
+    "changed": true,
+    "notes": "修正 mode/biz_line/source/song_release_year_type 枚举值与含义（原示例 monthly/TME/新歌等均不合法），补必填性、cp_id 校验关系与分页默认值，删除服务端不使用的 table_tab"
+  },
+  {
+    "id": 686,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/detail/cp-options",
+    "param_desc": {
+      "keyword": "CP（版权方/唱片公司）名称关键词，必填，按名称模糊匹配，如 环球、华纳、索尼；返回 {id,name} 候选列表，id 即后续查询用的 cp_id；传空串返回空列表"
+    },
+    "changed": true,
+    "notes": "补必填性、返回值用途（id 即 cp_id）与空关键词行为，删去“字符串类型”元数据表述"
+  },
+  {
+    "id": 514,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/detail/export",
+    "param_desc": {
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；必填，传 trend 以外的值按结算口径统计",
+      "start_month": "导出起始月份，格式 yyyy-MM（如 2024-01）；与 end_month 均不传时默认当前年 1 月至最近一个完整月",
+      "end_month": "导出结束月份，格式 yyyy-MM（如 2024-06）；区间按整月截取，结束月跨年会自动对齐到起始月份所在年",
+      "biz_line": "业务线（前端“业务线”筛选）：1（内容拓展）、2（秀动发行）、3（版权演出）、0（其他）、-1（未匹配，结算口径下导出未匹配口径数据）；不传导出全部业务线",
+      "source": "渠道来源（前端“渠道来源”筛选），DMH 渠道 sp_id 的逗号分隔组合：86,87,88,89（TME）、112（网易云音乐）、508（汽水音乐）、75（AppleMusic）、98（Spotify）、149（抖音）；不传导出全部渠道",
+      "song_release_year_type": "歌曲发行时间筛选（前端“歌曲发行”筛选）：0（当年入库，发行日期在查询区间内）、-1（当年之前入库，发行日期早于查询起始日）；不传导出全部歌曲",
+      "cp_import_year": "CP 引入年份（前端“CP 引入时间”筛选），整数年份，如 2023；不传导出全部引入年份",
+      "cp_id": "父 CP（版权方）ID，整数，可通过 detail/cp-options 接口按名称检索获得；传入 sub_cp_id 时必须同时传，否则报错",
+      "sub_cp_id": "子 CP（子版权方）ID，整数，可通过 detail/sub-cp-options 接口按名称检索获得；须与 cp_id 同时传，单独传会报错",
+      "table_tab": "导出表类型（前端明细页 tab）：song（歌曲明细表，默认）、cp（CP 明细表）；传 cp 以外的值一律按歌曲明细表导出"
+    },
+    "changed": true,
+    "notes": "修正 mode 为必填枚举、table_tab 可选值修正为 song/cp（原示例 kpi_detail/summary、“1”/“2”均不合法）、source 修正为 sp_id 组合，补区间默认值与 cp_id 校验关系"
+  },
+  {
+    "id": 511,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/detail/owner-points",
+    "param_desc": {
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；必填，传 trend 以外的值按结算口径统计；结算口径下业务线传 -1（未匹配）时返回空",
+      "start_month": "查询起始月份，格式 yyyy-MM（如 2024-01）；与 end_month 均不传时默认当前年 1 月至最近一个完整月",
+      "end_month": "查询结束月份，格式 yyyy-MM（如 2024-06）；区间按整月截取，结束月跨年会自动对齐到起始月份所在年",
+      "biz_line": "业务线（前端“业务线”筛选）：1（内容拓展）、2（秀动发行）、3（版权演出）、0（其他）、-1（未匹配，仅趋势口径返回数据）；不传查全部业务线",
+      "source": "渠道来源（前端“渠道来源”筛选），DMH 渠道 sp_id 的逗号分隔组合：86,87,88,89（TME）、112（网易云音乐）、508（汽水音乐）、75（AppleMusic）、98（Spotify）、149（抖音）；不传查全部渠道",
+      "cp_import_year": "CP 引入年份（前端“CP 引入时间”筛选），整数年份，如 2023；不传查全部引入年份",
+      "cp_id": "父 CP（版权方）ID，整数，可通过 detail/cp-options 接口按名称检索获得；传入 sub_cp_id 时必须同时传，否则报错",
+      "sub_cp_id": "子 CP（子版权方）ID，整数，可通过 detail/sub-cp-options 接口按名称检索获得；须与 cp_id 同时传，单独传会报错",
+      "owner_ids": "业务对接人 ID，多个用逗号分隔（如 12,34）；取值来自 owners 接口返回的对接人列表 id；不传返回全部对接人的月度点位"
+    },
+    "changed": true,
+    "notes": "修正 mode/source/biz_line 枚举（原示例 owner/qq_music/tme 等均不合法）、owner_ids 语义改为业务对接人 ID（取自 owners 接口），删除服务端不使用的 song_release_year_type 与 table_tab"
+  },
+  {
+    "id": 510,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/detail/sub-cp-options",
+    "param_desc": {
+      "keyword": "子 CP（子版权方/内容提供方）名称关键词，必填，按名称模糊匹配，如 华纳、Sony、相信音乐；返回 {id,name} 候选列表，id 即后续查询用的 sub_cp_id；传空串返回空列表"
+    },
+    "changed": true,
+    "notes": "补必填性、返回值用途（id 即 sub_cp_id）与空关键词行为，删去“类型为文本”元数据表述"
+  },
+  {
+    "id": 508,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/detail/totals",
+    "param_desc": {
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；必填，传 trend 以外的值按结算口径统计",
+      "start_month": "查询起始月份，格式 yyyy-MM（如 2024-01）；与 end_month 均不传时默认当前年 1 月至最近一个完整月，返回目标年与去年同区间的逐月对比点位",
+      "end_month": "查询结束月份，格式 yyyy-MM（如 2024-12）；区间按整月截取，结束月跨年会自动对齐到起始月份所在年",
+      "biz_line": "业务线（前端“业务线”筛选）：1（内容拓展）、2（秀动发行）、3（版权演出）、0（其他）、-1（未匹配）；不传查全部业务线，负责人角色会被限定在自己负责的业务线",
+      "source": "渠道来源（前端“渠道来源”筛选），DMH 渠道 sp_id 的逗号分隔组合：86,87,88,89（TME）、112（网易云音乐）、508（汽水音乐）、75（AppleMusic）、98（Spotify）、149（抖音）；不传查全部渠道",
+      "cp_id": "父 CP（版权方）ID，整数，可通过 detail/cp-options 接口按名称检索获得；传入 sub_cp_id 时必须同时传，否则报错",
+      "sub_cp_id": "子 CP（子版权方）ID，整数，可通过 detail/sub-cp-options 接口按名称检索获得；须与 cp_id 同时传，单独传会报错"
+    },
+    "changed": true,
+    "notes": "修正 mode/source/biz_line 枚举与区间默认值（原示例 month/版权采购/近一年均不合法），删除服务端不使用的 song_release_year_type、cp_import_year、table_tab 三个键"
+  },
+  {
+    "id": 509,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/owners",
+    "param_desc": {
+      "mode": "数据口径：trend（趋势播放口径）、settlement（结算播放口径）；必填，传 trend 以外的值按结算口径统计；结算口径下业务线传 -1（未匹配）时直接返回空列表",
+      "biz_line": "业务线（前端“业务线”筛选）：1（内容拓展）、2（秀动发行）、3（版权演出）、0（其他）、-1（未匹配，仅趋势口径返回数据）；不传查全部业务线",
+      "cp_import_year": "CP 引入年份（前端“CP 引入时间”筛选），整数年份，如 2023；用于筛选有播放数据的业务对接人范围",
+      "cp_id": "父 CP（版权方）ID，整数；本接口传入 sub_cp_id 时必须同时传（否则报错），否则可省略",
+      "sub_cp_id": "子 CP（子版权方）ID，整数，可通过 detail/sub-cp-options 接口按名称检索获得；须与 cp_id 同时传；返回的对接人列表按该子 CP 维度过滤"
+    },
+    "changed": true,
+    "notes": "修正 mode/biz_line 枚举，删除服务端不使用的 start_month、end_month、source、song_release_year_type、table_tab 五个键，保留 cp_id 仅用于 sub_cp_id 联动校验"
+  },
+  {
+    "id": 512,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/song-table",
+    "param_desc": {
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；必填，传 trend 以外的值按结算口径统计",
+      "start_month": "查询起始月份，格式 yyyy-MM（如 2024-01）；与 end_month 均不传时默认当前年 1 月至最近一个完整月",
+      "end_month": "查询结束月份，格式 yyyy-MM（如 2024-06）；区间按整月截取，结束月跨年会自动对齐到起始月份所在年",
+      "biz_line": "业务线（前端“业务线”筛选）：1（内容拓展）、2（秀动发行）、3（版权演出）、0（其他）、-1（未匹配，结算口径下走未匹配曲目专用统计）；不传查全部业务线，负责人角色会被限定在自己负责的业务线",
+      "source": "渠道来源（前端“渠道来源”筛选），DMH 渠道 sp_id 的逗号分隔组合：86,87,88,89（TME）、112（网易云音乐）、508（汽水音乐）、75（AppleMusic）、98（Spotify）、149（抖音）；不传查全部渠道",
+      "song_release_year_type": "歌曲发行时间筛选（前端“歌曲发行”筛选）：0（当年入库，发行日期在查询区间内）、-1（当年之前入库，发行日期早于查询起始日）；不传查全部歌曲",
+      "cp_import_year": "CP 引入年份（前端“CP 引入时间”筛选），整数年份，如 2023；不传查全部引入年份",
+      "cp_id": "父 CP（版权方）ID，整数，可通过 detail/cp-options 接口按名称检索获得；传入 sub_cp_id 时必须同时传，否则报错",
+      "sub_cp_id": "子 CP（子版权方）ID，整数，可通过 detail/sub-cp-options 接口按名称检索获得；须与 cp_id 同时传，单独传会报错",
+      "sort_fields": "排序字段，多个用逗号分隔；白名单：tsid、song_name（歌曲名）、artist_name（艺人名）、album_name（专辑名）、release_date（发行日期）、sub_cp_id、sub_cp_name、label_name（厂牌）、track_status、track_own（版权归属类型）、cp_type、total_usage（总使用量）、total_usage_before（期初使用量）、usage_grow（增量）、usage_grow_rate（增长率）；白名单外字段会被静默忽略；不传默认按 total_usage 降序",
+      "sort_orders": "排序方向，与 sort_fields 一一对应、逗号分隔（如 desc,asc）；仅 asc 识别为升序，其余值（含缺省）一律按降序处理",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，默认 20"
+    },
+    "changed": true,
+    "notes": "修正 mode/biz_line/source/song_release_year_type 枚举值与必填性（原示例 month/recent/qq_music 等均不合法），补区间默认值、cp_id 校验关系与分页默认值，删除服务端不使用的 table_tab"
+  },
+  {
+    "id": 506,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-month-table",
+    "param_desc": {
+      "year": "统计年份，整数，如 2024；必填",
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；必填，传 trend 以外的值按结算口径统计",
+      "biz_line": "业务线（工作台业务线页签）：1（内容拓展）、2（秀动发行）、3（版权演出）、0（其他）、-1（未匹配）；不传返回全部业务线的月度汇总，负责人角色会被强制限定在自己负责的业务线"
+    },
+    "changed": true,
+    "notes": "修正 biz_line 可选值枚举（原写“业务线编号 1、默认全部”语义不完整），mode/year 标注必填并补口径含义"
+  },
+  {
+    "id": 507,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/bizline-share",
+    "param_desc": {
+      "year": "统计年份，整数，如 2024；不传默认当前自然年",
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；不传或传 trend 以外的值均按结算口径统计"
+    },
+    "changed": true,
+    "notes": "修正 mode 枚举（原示例 total/monthly 不合法，且不传默认结算而非最新年度口径），补 year 默认当前年"
+  },
+  {
+    "id": 504,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/overall-month-compare",
+    "param_desc": {
+      "year": "统计年份，整数，如 2024；不传默认当前自然年，返回该年 1 月至最近完整月与去年同期的逐月对比点位",
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；不传或传 trend 以外的值均按结算口径统计"
+    },
+    "changed": true,
+    "notes": "修正 mode 枚举（原示例 overall 不合法，实际不传默认结算口径），补 year 默认当前年与统计截至规则"
+  },
+  {
+    "id": 503,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/summary",
+    "param_desc": {
+      "year": "统计年份，整数，如 2024；不传默认当前自然年，国内/海外数据统计至最近一个完整月",
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；不传或传 trend 以外的值均按结算口径统计"
+    },
+    "changed": true,
+    "notes": "修正 mode 枚举（原示例 all/month 不合法，实际仅 trend 为趋势、其余均为结算），补 year 默认当前年"
+  },
+  {
+    "id": 505,
+    "path": "/center-data/backend/copyright-kpi/center-kpi/workbench/track-release-play-compare",
+    "param_desc": {
+      "year": "对比年份，整数，如 2024；不传默认当前自然年，按当年 1 月 1 日为界拆分“当年发行/当年之前发行”两组逐月对比",
+      "mode": "数据口径：trend（趋势播放口径，按播放日志统计）、settlement（结算播放口径，按结算明细统计）；不传或传 trend 以外的值均按结算口径统计"
+    },
+    "changed": true,
+    "notes": "修正 mode 枚举（原示例“发行前后对比、同比对比”无实际取值），补 year 默认当前年与发行拆分边界语义"
+  }
+]

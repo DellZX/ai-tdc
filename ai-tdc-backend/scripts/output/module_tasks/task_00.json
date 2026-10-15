@@ -1,0 +1,56 @@
+{
+ "module": "access-statistics",
+ "controllers": [
+  "AccessStatisticsController.java"
+ ],
+ "tools": [
+  {
+   "id": 774,
+   "tool_name": "tdc_get_center_data_backend_access_statistics_apis",
+   "http_method": "GET",
+   "path": "/center-data/backend/access-statistics/apis",
+   "description": "想搞清楚某个后端接口最近被调用得怎么样？这个工具按时间范围统计后台接口的访问表现，能看调用量、状态码分布、活跃调用用户和具体访问明细，支持按接口路径、请求方法、状态分类和用户筛选，还可选择是否包含匿名访问。适合做接口异常排查、功能使用热度评估和用户调用行为追踪。",
+   "param_desc": "{\"method\": \"HTTP 请求方法，字符串，示例：GET、POST\", \"keyword\": \"模糊搜索关键词，字符串，最大长度200，示例：order\", \"user_id\": \"调用用户 ID，整数（正整数），示例：10086\", \"api_path\": \"接口路径匹配，字符串，最大长度255，示例：/api/v1/order/list\", \"end_date\": \"统计结束日期，字符串（格式 yyyy-MM-dd），示例：2024-06-30\", \"page_num\": \"页码，整数，最小值为1，示例：1\", \"page_size\": \"每页返回条数，整数，取值范围1-200，示例：20\", \"sort_field\": \"排序字段。可选值：method、api_path、request_count（请求数，默认）、user_count、error_count、error_rate、anonymous_request_count、anonymous_request_rate、avg_request_time_seconds（平均耗时秒）、p95_request_time_seconds（P95耗时秒）、last_access_time。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"统计起始日期，字符串（格式 yyyy-MM-dd），示例：2024-06-01\", \"status_class\": \"响应状态码分类，字符串，示例：2xx、4xx、5xx\", \"include_anonymous\": \"是否包含匿名（未登录）访问，布尔值，示例：true\"}",
+   "match": {
+    "file": "AccessStatisticsController.java",
+    "loc": "backend\\AccessStatisticsController.java#L67"
+   }
+  },
+  {
+   "id": 772,
+   "tool_name": "tdc_get_center_data_backend_access_statistics_overview",
+   "http_method": "GET",
+   "path": "/center-data/backend/access-statistics/overview",
+   "description": "想知道某段时间内平台后台的访问量走势和用户活跃规模时，用这个汇总接口按日期区间统计访问次数、独立访客等核心指标，还能选择是否把匿名访问者计入，帮数据分析师快速掌握整体流量水平与环比变化。",
+   "param_desc": "{\"end_date\": \"统计结束日期，字符串日期类型，格式 yyyy-MM-dd，取值示例：2024-01-31\", \"start_date\": \"统计起始日期，字符串日期类型，格式 yyyy-MM-dd，取值示例：2024-01-01\", \"include_anonymous\": \"是否将匿名访问者纳入统计范围，布尔类型，true 表示包含、false 表示排除，取值示例：true\"}",
+   "match": {
+    "file": "AccessStatisticsController.java",
+    "loc": "backend\\AccessStatisticsController.java#L36"
+   }
+  },
+  {
+   "id": 773,
+   "tool_name": "tdc_get_center_data_backend_access_statistics_pages",
+   "http_method": "GET",
+   "path": "/center-data/backend/access-statistics/pages",
+   "description": "查看平台各页面的访问统计数据，按时间段筛选后分页返回每个页面的访问量、访问用户数等指标，支持按访问用户、关键词过滤，并可指定排序字段与升降序，用于分析页面流量分布、找出高访问页面、识别异常流量，以及对比不同时间段页面访问趋势并评估运营活动对页面访问的带动效果。",
+   "param_desc": "{\"keyword\": \"页面名称或路径关键词，字符串，用于模糊匹配筛选，最长 200 字符，如 \\\"首页\\\"\", \"user_id\": \"访问用户 ID，正整数，仅统计该用户相关的页面访问，如 10086\", \"end_date\": \"统计结束日期，字符串日期，格式 yyyy-MM-dd，如 2024-06-30\", \"page_num\": \"页码，整数，从 1 开始，最小值为 1，如 1\", \"page_size\": \"每页返回条数，整数，取值范围 1-200，如 20\", \"sort_field\": \"排序字段。可选值：page_path（页面路径）、visit_count（访问量，默认）、user_count（用户数）、page_load_count（页面加载次数）、anonymous_visit_count（匿名访问量）、anonymous_visit_rate（匿名访问占比）、last_access_time（最近访问时间）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"统计开始日期，字符串日期，格式 yyyy-MM-dd，如 2024-06-01\", \"include_anonymous\": \"是否包含匿名（未登录）用户的访问记录，布尔值，true 为包含，false 为排除\"}",
+   "match": {
+    "file": "AccessStatisticsController.java",
+    "loc": "backend\\AccessStatisticsController.java#L47"
+   }
+  },
+  {
+   "id": 775,
+   "tool_name": "tdc_get_center_data_backend_access_statistics_users",
+   "http_method": "GET",
+   "path": "/center-data/backend/access-statistics/users",
+   "description": "查询 TDC 后台访问统计中的用户访问明细，支持按日期区间、关键词筛选，并可指定排序字段与分页，帮助数据分析师排查某段时间内哪些用户访问了后台、访问频次与活跃分布，用于后台权限审计、用户活跃度分析和运营复盘。",
+   "param_desc": "{\"keyword\": \"关键词模糊匹配，字符串，最大长度200，示例 用户名或手机号\", \"end_date\": \"统计结束日期，字符串，格式 yyyy-MM-dd，示例 2024-06-30\", \"page_num\": \"页码，整数，最小值为1，示例 1\", \"page_size\": \"每页返回条数，整数，最小值1、最大值200，示例 20\", \"sort_field\": \"排序字段。可选值：user_id、user_email、page_visit_count（页面访问量，默认）、distinct_page_count（去重页面数）、api_request_count（接口请求数）、distinct_api_count（去重接口数）、last_access_time（最近访问时间）。传其他值会报错\", \"sort_order\": \"排序方向。可选值：asc（升序）、desc（降序，默认）\", \"start_date\": \"统计起始日期，字符串，格式 yyyy-MM-dd，示例 2024-06-01\"}",
+   "match": {
+    "file": "AccessStatisticsController.java",
+    "loc": "backend\\AccessStatisticsController.java#L92"
+   }
+  }
+ ]
+}

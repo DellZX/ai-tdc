@@ -1,0 +1,47 @@
+[
+  {
+    "id": 570,
+    "path": "/center-data/backend/showstart-bi-activity/show-activity-data",
+    "param_desc": {
+      "page_num": "页码，整数，从1开始，默认1",
+      "page_size": "每页条数，整数，默认40，前端每页档位为40/60/100",
+      "start_date": "筛选区间开始日期，格式 yyyy-MM-dd，需与 end_date 同时传入才生效（只传其中一个不生效），可选，示例：2024-05-01",
+      "end_date": "筛选区间结束日期，格式 yyyy-MM-dd，需与 start_date 同时传入才生效（只传其中一个不生效），可选，示例：2024-05-31",
+      "show_types": "演出类型ID列表，对应前端“演出类型”树形多选，合法取值来自演出类型树接口 /center-data/backend/showstart-sale/activity-type-tree，可选，示例：[33,101]",
+      "activity_id": "秀动演出活动ID，对应前端“演出ID”筛选框，精确匹配单场演出，可选，示例：12345678",
+      "activity_title": "演出名称关键词，对应前端“演出名”筛选框，不区分大小写的模糊匹配，可选，示例：演唱会",
+      "artist_ids": "参演艺人ID列表，合法取值来自艺人模糊检索接口 /center-data/backend/showstart-bi-activity/artist-fuzzy-name，可选，示例：[1001,1002]",
+      "site_ids": "场地ID列表，对应前端“场地名”多选筛选，合法取值来自场地模糊检索接口 /center-data/backend/showstart-bi-activity/site-fuzzy-name，可选，示例：[501,502]",
+      "city_codes": "城市编码列表，对应前端“城市”级联多选（取市级编码），合法取值来自城市树接口 /center-data/backend/showstart-bi-activity/city-tree 中各省下辖市级的 city_code，可选，示例：[110100]",
+      "time_type": "时间筛选口径，对应前端日期筛选的“开演时间/发起时间”选项，决定 start_date/end_date 按哪个时间字段过滤及结果排序。可选值：startTime（开演时间，按场次开始时间筛选并按开演时间倒序）、createTime（发起时间，按活动创建时间筛选并按发起时间倒序）；不传时按发起时间处理",
+      "status": "活动状态列表，对应前端“状态”多选筛选。可选值：0（未提交）、1（等待审核）、2（预售中）、3（活动结束）、4（活动取消）、5（审核未通过），可选，示例：[2,3]"
+    },
+    "changed": true,
+    "notes": "补齐 status 六态枚举、time_type 双口径枚举与排序影响、日期需成对传入的生效条件、各字典参数的取值来源接口"
+  },
+  {
+    "id": 571,
+    "path": "/center-data/backend/showstart-bi-activity/artist-fuzzy-name",
+    "param_desc": {
+      "name": "艺人名称关键词，用于模糊检索秀动平台演出艺人（不区分大小写的包含匹配），返回最多20条候选艺人的ID与名称，可作为 show-activity-data 接口 artist_ids 的取值来源；不传时返回空列表，实际调用时必须传入，示例：周杰伦、五月天"
+    },
+    "changed": true,
+    "notes": "补充返回上限20条、不传返回空列表的生效条件及与 artist_ids 的联动关系"
+  },
+  {
+    "id": 572,
+    "path": "/center-data/backend/showstart-bi-activity/site-fuzzy-name",
+    "param_desc": {
+      "site_name": "场地名称关键词，用于模糊检索秀动演出场地（不区分大小写的包含匹配），按场地活动数量倒序返回最多20个候选场地的ID与名称，可作为 show-activity-data 接口 site_ids 的取值来源；不传时返回空列表，实际调用时必须传入，示例：MAO Livehouse、糖果"
+    },
+    "changed": true,
+    "notes": "补充返回上限20条、不传返回空列表的生效条件及与 site_ids 的联动关系"
+  },
+  {
+    "id": 573,
+    "path": "/center-data/backend/showstart-bi-activity/city-tree",
+    "param_desc": {},
+    "changed": false,
+    "notes": "无参数的字典接口，现值为空对象，保持不变"
+  }
+]

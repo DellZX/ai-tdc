@@ -1,0 +1,94 @@
+{
+ "module": "dmh",
+ "controllers": [
+  "BifaMarketPromoteTrendController.java",
+  "DmhAppleMusicToolsController.java",
+  "DmhNewTrackMonitorController.java"
+ ],
+ "tools": [
+  {
+   "id": 1001,
+   "tool_name": "tdc_get_center_data_backend_dmh_bifa_market_promote_trend",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh/bifa/market-promote-trend",
+   "description": "想追踪营销推广后 TME 云图里歌曲热度的飙升表现？本接口按指定日期返回 DMH 营销场景下云图飙升歌曲的排行榜与趋势明细，支持分页拉取，可用来评估营销投放对歌曲热度的拉升效果、复盘不同档期的推广表现、定位飙升最快的曲目。分析师常问：今天云图飙升榜有哪些歌、某首歌营销后飙升了多少名、某档期 TME 云图飙升趋势怎么走、飙升歌曲名单能不能分页导出。",
+   "param_desc": "{\"mode\": \"统计模式/口径，字符串，必填，用于指定营销飙升的计算维度，示例：daily\", \"page_num\": \"页码，整数，从 1 开始，最大 100000，示例：1\", \"page_size\": \"每页返回条数，整数，取值 1-200，示例：20\", \"target_date\": \"统计日期，字符串格式 yyyy-MM-dd，必填，示例：2025-06-01\"}",
+   "match": {
+    "file": "BifaMarketPromoteTrendController.java",
+    "loc": "backend\\BifaMarketPromoteTrendController.java#L28"
+   }
+  },
+  {
+   "id": 528,
+   "tool_name": "tdc_get_center_data_backend_dmh_apple_music_tools_search",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh/apple-music-tools/search",
+   "description": "查询 Apple Music 平台上的专辑、艺人和单曲信息，支持用专辑名、艺人名、UPC、ISRC、Apple Music ID 等条件精准匹配，返回对应国家的上架曲目结果。适合做苹果渠道曲库核对、海外发行上架确认、UPC/ISRC 匹配查重、单曲专辑物料补全时使用，并可分页翻取全量结果。",
+   "param_desc": "{\"page\": \"页码，从 1 开始，整数，示例：1\", \"limit\": \"每页返回条数，整数，单位：条，示例：20\", \"country\": \"国家或地区站点代码，指定 Apple Music 区域商店，字符串，示例：US、JP\", \"album_id\": \"Apple Music 专辑 ID，字符串，示例：1440935467\", \"track_id\": \"Apple Music 单曲/曲目 ID，字符串，示例：1440935468\", \"album_upc\": \"专辑 UPC 编码（全球通用产品代码，通常 12-13 位数字），字符串，示例：602445813000\", \"artist_id\": \"Apple Music 艺人 ID，字符串，示例：159260351\", \"task_type\": \"任务类型，区分不同的搜索/采集场景，字符串，示例：album_search、track_search\", \"track_isrc\": \"曲目 ISRC 编码（国际标准录音代码，12 位），字符串，示例：USUG12205460\", \"search_type\": \"检索类型/维度，决定按哪类对象搜索，字符串，取值示例：album、artist、track\", \"search_value\": \"检索关键词或 ID 值，需与 search_type 搭配使用，字符串，示例：Taylor Swift\", \"album_name_keyword\": \"专辑名称关键词，模糊匹配，字符串，示例：Midnights\", \"track_name_keyword\": \"曲目名称关键词，字符串，示例：Anti-Hero\", \"track_album_keyword\": \"曲目所属专辑名称关键词，字符串，示例：Midnights\", \"album_artist_keyword\": \"专辑艺人名称关键词，字符串，示例：Taylor Swift\", \"track_artist_keyword\": \"曲目艺人名称关键词，字符串，示例：Taylor Swift\", \"album_tracks_album_id\": \"专辑 ID，用于拉取该专辑下的全部曲目，字符串，示例：1440935467\"}",
+   "match": {
+    "file": "DmhAppleMusicToolsController.java",
+    "loc": "backend\\DmhAppleMusicToolsController.java#L20"
+   }
+  },
+  {
+   "id": 1007,
+   "tool_name": "tdc_delete_center_data_backend_dmh_new_track_monitor_tasks__task_id_",
+   "http_method": "DELETE",
+   "path": "/center-data/backend/dmh/new-track-monitor/tasks/{task_id}",
+   "description": "当数据分析师需要清理或停止某个已创建的新歌监测任务时，可调用本接口按任务 ID 删除该监测任务。适用于 DMH 新歌监测场景下的任务管理，比如新歌上线监测任务重复创建、任务配置有误需要重新建立、或监测周期结束不再需要跟踪时，直接删除对应任务，避免无效任务继续占用监测资源、干扰新歌表现数据的统计与看板展示。删除操作依据唯一任务编号执行，删除后该任务的监测配置和后续采集将一并移除，请确认任务不再需要后再操作。",
+   "param_desc": "{\"task_id\": \"监测任务唯一编号，整数类型，正数，路径参数，取值示例：1024\"}",
+   "match": {
+    "file": "DmhNewTrackMonitorController.java",
+    "loc": "backend\\DmhNewTrackMonitorController.java#L68"
+   }
+  },
+  {
+   "id": 1003,
+   "tool_name": "tdc_get_center_data_backend_dmh_new_track_monitor_platforms",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh/new-track-monitor/platforms",
+   "description": "做新歌监测分析时，想知道 DMH 新歌监测当前覆盖了哪些音乐平台、各平台是否已接入？调用本接口可获取新歌监测的平台列表，用于确认监测范围、按平台筛选后续的新歌上榜与播放表现分析，避免统计口径遗漏或重复。",
+   "param_desc": "{}",
+   "match": {
+    "file": "DmhNewTrackMonitorController.java",
+    "loc": "backend\\DmhNewTrackMonitorController.java#L39"
+   }
+  },
+  {
+   "id": 1004,
+   "tool_name": "tdc_get_center_data_backend_dmh_new_track_monitor_tasks",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh/new-track-monitor/tasks",
+   "description": "当你想查看 DMH 新歌监测里已配置的监测任务清单、确认某首新歌是否被纳入监测、或按平台与展示模式筛选任务时，调用本接口可分页返回监测任务列表，帮助版权与运营同学盘点新歌监测覆盖范围、快速排查漏配或重复配置的监测任务。",
+   "param_desc": "{\"page_num\": \"页码，integer 类型，从 1 开始，取值范围 1-100000，取值示例：1\", \"page_size\": \"每页返回条数，integer 类型，取值范围 1-100，取值示例：20\", \"show_mode\": \"展示模式，string 类型，用于控制任务列表的展示/筛选方式，取值示例：all\", \"platform_id\": \"平台ID（与plat_id同为Plat枚举体系）：1=QQ音乐 3=网易云音乐 4=秀动 7=抖音 12=大麦 25=Spotify 26=YouTube 42=汽水音乐 43=TME；完整对照见企业知识库\\\"平台ID对照表\\\"\"}",
+   "match": {
+    "file": "DmhNewTrackMonitorController.java",
+    "loc": "backend\\DmhNewTrackMonitorController.java#L44"
+   }
+  },
+  {
+   "id": 1005,
+   "tool_name": "tdc_get_center_data_backend_dmh_new_track_monitor_track_info",
+   "http_method": "GET",
+   "path": "/center-data/backend/dmh/new-track-monitor/track-info",
+   "description": "做新歌监测分析时，想按 TSID 查看某首歌曲的基础档案信息，包括歌曲名、演唱歌手、发行时间、专辑、版权归属等，用于新歌入库核对、监测曲目清单确认，以及与榜单表现、抖音传播数据的关联分析。",
+   "param_desc": "{\"tsid\": \"歌曲唯一标识 TSID，字符串类型，长度上限 128 个字符，取值示例：TSID_1234567890\"}",
+   "match": {
+    "file": "DmhNewTrackMonitorController.java",
+    "loc": "backend\\DmhNewTrackMonitorController.java#L57"
+   }
+  },
+  {
+   "id": 1006,
+   "tool_name": "tdc_post_center_data_backend_dmh_new_track_monitor_tasks",
+   "http_method": "POST",
+   "path": "/center-data/backend/dmh/new-track-monitor/tasks",
+   "description": "当你想给刚上线的新歌创建监测任务、持续追踪它在抖音、汽水音乐等平台的播放与传播表现时，可以调用本接口提交 DMH 新歌监测任务并拿到创建结果，方便数据分析师批量配置监测对象、做新歌上线后的热度跟踪与竞品对比。",
+   "param_desc": "{\"tsid\": \"监测对象（歌曲）的唯一标识 tsid，字符串，长度上限 128 字符，取值示例：\\\"TME_12345678\\\"\", \"platform_ids\": \"需要纳入监测的平台 ID 列表，整数数组，可传多个平台编码，取值示例：[1,2]\"}",
+   "match": {
+    "file": "DmhNewTrackMonitorController.java",
+    "loc": "backend\\DmhNewTrackMonitorController.java#L63"
+   }
+  }
+ ]
+}

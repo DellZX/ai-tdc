@@ -1,0 +1,114 @@
+[
+  {
+    "id": 681,
+    "path": "/center-data/backend/ai-mcp-access/admin/summary",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空对象"
+  },
+  {
+    "id": 683,
+    "path": "/center-data/backend/ai-mcp-access/admin/usage",
+    "param_desc": {
+      "email": "调用人邮箱关键字，字符串，模糊匹配，示例：zhangsan；不传则不过滤",
+      "token_type": "Token 类型（调用来源服务），可选值：all(全部，默认)、tdc(TDC MCP)、feishu(TDC-飞书 MCP)，传其他值会报无效的服务类型",
+      "tool": "工具名称关键字，字符串，模糊匹配，示例：tdc_get_center_data_backend_api_query；不传则统计全部工具",
+      "start_date": "统计起始日期，格式 yyyy-MM-dd，示例：2025-01-01；与 end_date 共同构成统计区间（含起止当天），不传则不限时间范围",
+      "end_date": "统计结束日期，格式 yyyy-MM-dd，示例：2025-01-31；统计包含当天，不传则不限时间范围",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100（超过 100 按 100 截断），默认 40"
+    },
+    "changed": true,
+    "notes": "补齐 token_type 可选值（all/tdc/feishu）、email/tool 模糊匹配语义、日期区间含当天与分页默认值"
+  },
+  {
+    "id": 682,
+    "path": "/center-data/backend/ai-mcp-access/admin/users",
+    "param_desc": {
+      "token_type": "Token 类型（服务来源），可选值：all(全部，默认)、tdc(TDC MCP)、feishu(TDC-飞书 MCP)，传其他值会报无效的服务类型",
+      "email": "用户邮箱关键字，字符串，模糊匹配，示例：zhangsan；不传则返回全部授权用户",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100（超过 100 按 100 截断），默认 40"
+    },
+    "changed": true,
+    "notes": "修正 token_type 可选值（原示例 personal/team 错误，实为 tdc/feishu）；补充分页默认值"
+  },
+  {
+    "id": 684,
+    "path": "/center-data/backend/ai-mcp-access/admin/users/detail",
+    "param_desc": {
+      "user_email": "MCP 接入用户的邮箱，字符串，必填，精确匹配；可先调用授权用户查询工具（/center-data/backend/ai-mcp-access/admin/users）获取 user_email"
+    },
+    "changed": true,
+    "notes": "补充精确匹配语义与取值来源"
+  },
+  {
+    "id": 676,
+    "path": "/center-data/backend/ai-mcp-access/history",
+    "param_desc": {
+      "service": "服务类型（接入渠道），可选值：all(全部，默认)、tdc(TDC MCP)、feishu(TDC-飞书 MCP)，传其他值会报无效的服务类型",
+      "tool": "工具名称关键字，字符串，模糊匹配，示例：tdc_get_center_data_backend_api_query；不传则返回全部工具的调用记录",
+      "status": "调用状态，可选值：all(全部，默认)、success(成功)、error(失败)",
+      "start_date": "开始日期，格式 yyyy-MM-dd，示例：2024-05-01；与 end_date 共同构成查询区间（含起止当天），不传则不限时间",
+      "end_date": "结束日期，格式 yyyy-MM-dd，示例：2024-05-31；查询包含当天，不传则不限时间",
+      "page_num": "页码，整数，从 1 开始，默认 1",
+      "page_size": "每页条数，整数，1~100（超过 100 按 100 截断），默认 20"
+    },
+    "changed": true,
+    "notes": "修正 service 可选值（原示例 ai-mcp/center-data 错误，实为 tdc/feishu）；明确 tool 为模糊匹配、日期含当天、page_size 上限 100"
+  },
+  {
+    "id": 677,
+    "path": "/center-data/backend/ai-mcp-access/history/detail",
+    "param_desc": {
+      "timestamp": "调用发生的时间点，字符串，格式 yyyy-MM-dd HH:mm:ss，必填；取自调用历史列表（/center-data/backend/ai-mcp-access/history）返回的 timestamp 字段",
+      "tool_name": "被调用的工具名称，字符串，必填，精确匹配；取自调用历史列表返回的 tool_name 字段；两者组合唯一定位一条调用记录"
+    },
+    "changed": true,
+    "notes": "明确 timestamp 格式为 yyyy-MM-dd HH:mm:ss（原描述“支持时间戳或时间字符串”不准确），补充两参数取值来源"
+  },
+  {
+    "id": 675,
+    "path": "/center-data/backend/ai-mcp-access/tokens",
+    "param_desc": {},
+    "changed": false,
+    "notes": "接口无参数，保持空对象"
+  },
+  {
+    "id": 685,
+    "path": "/center-data/backend/ai-mcp-access/admin/token/revoke",
+    "param_desc": {
+      "user_email": "被撤销 Token 的用户邮箱，字符串，必填，精确匹配；可先调用授权用户查询工具（/center-data/backend/ai-mcp-access/admin/users）获取",
+      "service_type": "要撤销的 Token 服务类型，字符串，必填，可选值：tdc(TDC MCP)、feishu(TDC-飞书 MCP)，传其他值会报无效的服务类型"
+    },
+    "changed": true,
+    "notes": "修正 service_type 可选值（原示例 DMH 错误，实为 tdc/feishu），补充 user_email 取值来源"
+  },
+  {
+    "id": 678,
+    "path": "/center-data/backend/ai-mcp-access/token/apply",
+    "param_desc": {
+      "service_type": "要申请 Token 的服务类型，字符串，必填，可选值：tdc(TDC MCP)、feishu(TDC-飞书 MCP)，传其他值会报无效的服务类型；若该类型已有活跃 Token 会提示改用重新生成接口"
+    },
+    "changed": true,
+    "notes": "修正 service_type 可选值（原示例 tme/dmh 错误，实为 tdc/feishu），补充重复申请约束"
+  },
+  {
+    "id": 679,
+    "path": "/center-data/backend/ai-mcp-access/token/regenerate",
+    "param_desc": {
+      "service_type": "要重新生成 Token 的服务类型，字符串，必填，可选值：tdc(TDC MCP)、feishu(TDC-飞书 MCP)，传其他值会报无效的服务类型；从未申请过 Token 时会失败，需先调用申请接口"
+    },
+    "changed": true,
+    "notes": "修正 service_type 可选值（原示例 center-data 错误，实为 tdc/feishu），补充前置条件"
+  },
+  {
+    "id": 680,
+    "path": "/center-data/backend/ai-mcp-access/token/revoke",
+    "param_desc": {
+      "service_type": "要撤销 Token 的服务类型，字符串，必填，可选值：tdc(TDC MCP)、feishu(TDC-飞书 MCP)，传其他值会报无效的服务类型；撤销的是当前登录用户自己的 Token"
+    },
+    "changed": true,
+    "notes": "修正 service_type 可选值（原示例 ai_mcp 错误，实为 tdc/feishu）"
+  }
+]

@@ -63,9 +63,17 @@
 -- WHERE grant_type = 'role' AND grant_id = 1 ORDER BY 1, 2;
 
 -- ---------------------------------------------------------------------------
--- 6. 初始化：admin 角色（id=1）可见全部表（幂等；新增表元数据后重跑本段即可补齐）
+-- 6. 已初始化的授权（幂等；新增表元数据后重跑本段即可为全部对象补齐新表）
+--    部门 id 对照: 84=临时使用组；角色 id 对照: 1=admin
 -- ---------------------------------------------------------------------------
+-- 6.1 admin 角色（id=1）可见全部表
 INSERT INTO ai_td_table_grant (database_name, table_name, grant_type, grant_id)
 SELECT m.database_name, m.table_name, 'role', 1
+FROM ai_td_table_meta m
+ON CONFLICT (database_name, table_name, grant_type, grant_id) DO NOTHING;
+
+-- 6.2 临时使用组（部门 id=84）可见全部表
+INSERT INTO ai_td_table_grant (database_name, table_name, grant_type, grant_id)
+SELECT m.database_name, m.table_name, 'group', 84
 FROM ai_td_table_meta m
 ON CONFLICT (database_name, table_name, grant_type, grant_id) DO NOTHING;

@@ -1,0 +1,44 @@
+{
+ "module": "auth",
+ "controllers": [
+  "BackendAuthController.java"
+ ],
+ "tools": [
+  {
+   "id": 468,
+   "tool_name": "tdc_get_center_data_backend_auth_query",
+   "http_method": "GET",
+   "path": "/center-data/backend/auth/query",
+   "description": "查看当前登录账号已拥有的权限编码与权限点集合，帮助数据分析师排查 TDC 榜单看板打不开、DMH 数据看板进不去、版权或财务模块按钮点不动、系统提示无权限等问题，快速判断缺失的是菜单权限、按钮权限还是数据权限，明确该找管理员开通哪个权限；也可在调用榜单分析、版权查询等能力前做鉴权前置校验，避免反复试错。",
+   "param_desc": "{}",
+   "match": {
+    "file": "BackendAuthController.java",
+    "loc": "backend\\BackendAuthController.java#L34"
+   }
+  },
+  {
+   "id": 618,
+   "tool_name": "tdc_get_center_data_backend_auth_query_api",
+   "http_method": "GET",
+   "path": "/center-data/backend/auth/query-api",
+   "description": "查某条操作权限绑定了哪些后端接口，用于排查权限越权、接口缺失或权限配置异常。当需要核对权限与接口对应关系、审计授权范围、定位某个权限点为何能访问某些 API 时，可通过权限名称检索关联接口清单。",
+   "param_desc": "{\"name\": \"权限名称，字符串，用于按名称精确或模糊匹配操作权限，示例：\\\"歌曲下架\\\"、\\\"榜单导出\\\"\"}",
+   "match": {
+    "file": "BackendAuthController.java",
+    "loc": "backend\\BackendAuthController.java#L51"
+   }
+  },
+  {
+   "id": 617,
+   "tool_name": "tdc_get_center_data_backend_auth_query_children",
+   "http_method": "GET",
+   "path": "/center-data/backend/auth/query-children",
+   "description": "当你要梳理某个权限下的子权限结构、排查账号为什么看不到某些菜单、或核对角色授权范围时，可以用它按权限名称拉取对应的下级子权限列表，快速还原权限树的层级关系，辅助权限配置核对与授权范围分析。",
+   "param_desc": "{\"name\": \"权限名称，字符串，父级权限的名称，需精确匹配，示例：曲库管理\"}",
+   "match": {
+    "file": "BackendAuthController.java",
+    "loc": "backend\\BackendAuthController.java#L45"
+   }
+  }
+ ]
+}
