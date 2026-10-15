@@ -1,5 +1,6 @@
 package com.aitdc.controller.rag;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -10,8 +11,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aitdc.model.BackendRole;
+import com.aitdc.mapper.BackendRoleMapper;
 import com.aitdc.rag.TableMetaStore;
 import com.aitdc.rag.TableMetaSyncService;
+import com.aitdc.service.permission.DeptGroupService;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -33,7 +37,14 @@ import jakarta.validation.constraints.Size;
  *   <li>POST /rebuild：批量重建向量（异步），进度经 statusText 随响应返回</li>
  *   <li>POST /whitelist：单表白名单开关（写库后即时失效白名单缓存）</li>
  *   <li>GET /domains：域清单</li>
+ *   <li>GET /grants：单表授权明细（部门/角色维度，附授权对象名称）</li>
+ *   <li>POST /grant：新增单表授权（grant_type=group 部门 / role 角色，幂等）</li>
+ *   <li>POST /revoke：删除单条授权（按授权记录 id）</li>
+ *   <li>GET /grant-options：授权下拉数据源（部门树 + 角色清单）</li>
  * </ul>
+ *
+ * <p>表可见性口径：whitelisted=true 为全员基线；whitelisted=false 的表可增量授权给
+ * 指定部门/角色，部门授权沿用知识库"领导可见下属"的向下口径。</p>
  *
  * @author ai-tdc
  * @date 2026-09-23
@@ -45,10 +56,15 @@ public class TableMetaManageController {
 
     private final TableMetaStore tableMetaStore;
     private final TableMetaSyncService syncService;
+    private final DeptGroupService deptGroupService;
+    private final BackendRoleMapper backendRoleMapper;
 
-    public TableMetaManageController(TableMetaStore tableMetaStore, TableMetaSyncService syncService) {
+    public TableMetaManageController(TableMetaStore tableMetaStore, TableMetaSyncService syncService,
+            DeptGroupService deptGroupService, BackendRoleMapper backendRoleMapper) {
         this.tableMetaStore = tableMetaStore;
         this.syncService = syncService;
+        this.deptGroupService = deptGroupService;
+        this.backendRoleMapper = backendRoleMapper;
     }
 
     /** 管理列表：分页 + 筛选，每行含向量状态 has_embedding */
@@ -154,5 +170,63 @@ public class TableMetaManageController {
     @GetMapping("/domains")
     public List<Map<String, Object>> domains() {
         return tableMetaStore.listDomains();
+    }
+
+    /** 单表授权明细：该表已授予的部门/角色列表，附授权对象名称（grant_name） */
+    @GetMapping("/grants")
+    public List<Map<String, Object>> grants(
+            @Size(max = 100) @RequestParam(name = "database") String database,
+            @Size(max = 200) @RequestParam(name = "table") String table) {
+        List<Map<String, Object>> rows = tableMetaStore.listGrants(database, table);
+        Map<Integer, String> deptNames = deptGroupService.getGroupNameMap();
+        Map<Integer, String> roleNames = roleNameMap();
+        for (Map<String, Object> row : rows) {
+            Integer grantId = (Integer) row.get("grant_id");
+            // 部门授权 join 部门名，角色授权 join 角色名；名称查不到时留空由前端兜底
+            boolean isGroup = "group".equals(row.get("grant_type"));
+            row.put("grant_name", isGroup ? deptNames.get(grantId) : roleNames.get(grantId));
+        }
+        return rows;
+    }
+
+    /** 新增单表授权（幂等，重复添加不报错）；grant_type 仅支持 group（部门）/ role（角色） */
+    @PostMapping("/grant")
+    public Map<String, Object> grant(
+            @Size(max = 100) @RequestParam(name = "database") String database,
+            @Size(max = 200) @RequestParam(name = "table") String table,
+            @RequestParam(name = "grant_type") String grantType,
+            @Positive @RequestParam(name = "grant_id") Integer grantId) {
+        if (!"group".equals(grantType) && !"role".equals(grantType)) {
+            throw new IllegalArgumentException("grant_type 仅支持 group（部门）或 role（角色）");
+        }
+        boolean added = tableMetaStore.addGrant(database, table, grantType, grantId);
+        return Map.of("added", added);
+    }
+
+    /** 删除单条授权（按授权记录 id），删除后即时失效可见性缓存 */
+    @PostMapping("/revoke")
+    public Map<String, Object> revoke(@Positive @RequestParam(name = "id") Long id) {
+        int deleted = tableMetaStore.deleteGrant(id);
+        return Map.of("deleted", deleted > 0);
+    }
+
+    /** 授权对象下拉数据源：departments 为部门树（TreeSelect），roles 为角色清单 */
+    @GetMapping("/grant-options")
+    public Map<String, Object> grantOptions() {
+        return Map.of(
+                "departments", deptGroupService.getGroupTree(),
+                "roles", backendRoleMapper.selectAll());
+    }
+
+    /** 角色清单转 id → name 映射，供授权明细回填角色名 */
+    private Map<Integer, String> roleNameMap() {
+        Map<Integer, String> nameMap = new LinkedHashMap<>();
+        List<BackendRole> roles = backendRoleMapper.selectAll();
+        if (roles != null) {
+            for (BackendRole role : roles) {
+                nameMap.put(role.getId(), role.getName());
+            }
+        }
+        return nameMap;
     }
 }

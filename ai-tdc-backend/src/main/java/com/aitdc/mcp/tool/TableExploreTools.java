@@ -7,6 +7,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
+import com.aitdc.context.AuthContextHolder;
 import com.aitdc.rag.TableMetaStore;
 
 /**
@@ -38,20 +39,21 @@ public class TableExploreTools {
     }
 
     @Tool(description = "按自然语言问题检索相关数据表（深度思考模式查数据库的第一步）。"
-            + "基于表元数据（中文描述/业务域/关键词）语义匹配，返回最相关的表及说明。"
+            + "基于表元数据（中文描述/业务域/关键词）语义匹配，返回最相关的表及说明，"
+            + "结果已按当前用户的表权限过滤：检索不到的表视为无权限，需提示用户申请表授权。"
             + "例如：query='最近一个月抖音歌曲播放量' 会返回播放日志类表。"
             + "拿到候选表后用 describeTable 看列结构，再写 SELECT 用 queryDb 执行。"
             + "参数：query（业务问题描述，如：版权结算金额明细）。")
     public String searchTables(@ToolParam(description = "业务问题描述，如：网易云歌手粉丝变化") String query) {
-        return tableMetaStore.searchAsText(query, 5);
+        return tableMetaStore.searchAsText(query, 5, AuthContextHolder.getUserId());
     }
 
-    @Tool(description = "列出对 AI 开放的数据表清单（白名单表）。database 可选 view_data（主查询库，"
+    @Tool(description = "列出对 AI 开放的数据表清单（已按当前用户的表授权过滤）。database 可选 view_data（主查询库，"
             + "含播放日志/榜单/粉丝/演出/抖音监控等业务表）、center_data（DMH 版权结算/歌曲清单等）、"
             + "showstart2（秀动演出 BI：活动热度/搜索/埋点日志）、"
             + "showstart_data / activitycenter / usercenter / ordercenter（秀动演出业务）、"
             + "online（推送数据）、short_url（短链日志），默认 view_data。"
-            + "清单外的表未对 AI 开放，不可查询。")
+            + "清单外的表未对你开放，不可查询，需请用户向管理员申请表授权。")
     public String listDbTables(
             @ToolParam(description = "库名：view_data / center_data / showstart2 / showstart_data / "
                     + "activitycenter / usercenter / ordercenter / online / short_url，默认 view_data", required = false)
@@ -62,21 +64,22 @@ public class TableExploreTools {
                 "SELECT name, comment, total_rows FROM system.tables "
                         + "WHERE database = ? AND name NOT LIKE '.inner%' ORDER BY name", resolved);
 
-        // 表级白名单：元数据已同步时只展示对 AI 开放的表
+        // 用户可见表：元数据已同步时按"whitelisted 基线 ∪ 部门/角色授权"过滤展示
         boolean whitelistActive = tableMetaStore.whitelistActive();
-        java.util.Set<String> whitelist = whitelistActive ? tableMetaStore.whitelistedTables() : null;
+        java.util.Set<String> visibleKeys = whitelistActive
+                ? tableMetaStore.userVisibleTables(AuthContextHolder.getUserId()) : null;
         List<Map<String, Object>> visible = rows;
-        if (whitelist != null) {
+        if (visibleKeys != null) {
             final String db = resolved;
             visible = rows.stream()
-                    .filter(r -> whitelist.contains((db + "." + r.get("name")).toLowerCase()))
+                    .filter(r -> visibleKeys.contains((db + "." + r.get("name")).toLowerCase()))
                     .toList();
         }
 
-        StringBuilder sb = new StringBuilder("库 ").append(resolved).append(" 对 AI 开放的表共 ")
+        StringBuilder sb = new StringBuilder("库 ").append(resolved).append(" 对你开放的表共 ")
                 .append(visible.size()).append(" 张");
-        if (whitelist != null && visible.size() < rows.size()) {
-            sb.append("（全库 ").append(rows.size()).append(" 张，其余未开放）");
+        if (visibleKeys != null && visible.size() < rows.size()) {
+            sb.append("（全库 ").append(rows.size()).append(" 张，其余未授权，如需查询请联系管理员申请表授权）");
         }
         sb.append("：\n");
         for (Map<String, Object> row : visible) {
@@ -94,7 +97,7 @@ public class TableExploreTools {
         return sb.toString();
     }
 
-    @Tool(description = "查看某张表的列结构（列名/类型/注释），仅支持白名单内的表。database 可选 "
+    @Tool(description = "查看某张表的列结构（列名/类型/注释），仅支持已授权的表。database 可选 "
             + "view_data / center_data / showstart2 / showstart_data / activitycenter / usercenter / ordercenter / "
             + "online / short_url，默认 view_data。确定相关表后先用它了解怎么查，"
             + "再写 SELECT 语句用 queryDb 执行。")
@@ -105,11 +108,11 @@ public class TableExploreTools {
             String database) {
         String resolved = dbQueryTools.resolveDatabase(database);
 
-        // 表级白名单：未开放的表直接拒绝，不暴露其存在与结构
-        if (tableMetaStore.whitelistActive() && !tableMetaStore.isWhitelisted(resolved, tableName)) {
-            return "表 " + resolved + "." + tableName + " 不在 AI 授权表清单（白名单）内，禁止查看。"
-                    + "请改用 searchTables 或 listDbTables 从已开放的表中选择；"
-                    + "如确认业务上需要该表，请联系管理员开放。";
+        // 用户可见表：未授权的表直接拒绝，统一引导申请表授权
+        if (tableMetaStore.whitelistActive() && !tableMetaStore.isTableVisible(AuthContextHolder.getUserId(), resolved, tableName)) {
+            return "表 " + resolved + "." + tableName + " 不在你当前的授权范围内，禁止查看。"
+                    + "请改用 searchTables 或 listDbTables 从已授权的表中选择，禁止变造表名硬凑；"
+                    + "如确认业务上需要该表，请告知用户向管理员申请表授权。";
         }
 
         List<Map<String, Object>> rows = dbQueryTools.jdbcFor(resolved).queryForList(

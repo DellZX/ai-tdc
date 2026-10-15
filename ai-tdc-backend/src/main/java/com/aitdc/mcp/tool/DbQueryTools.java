@@ -12,6 +12,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import com.aitdc.context.AuthContextHolder;
 import com.clickhouse.jdbc.ClickHouseDataSource;
 
 /**
@@ -27,9 +28,9 @@ import com.clickhouse.jdbc.ClickHouseDataSource;
  * <ol>
  *   <li>SQL 守卫（应用层）：仅允许单条 SELECT/WITH 语句，黑名单关键词拦截写操作，
  *       无 LIMIT 时强制包一层子查询限行，库前缀白名单校验；</li>
- *   <li>表级白名单：FROM/JOIN 引用的物理表必须在 ai_td_table_meta 的白名单内
- *       （whitelisted=true，60 秒缓存；可用 ai.tdc.dbquery.table-whitelist-enabled 关闭），
- *       表探索工具（searchTables/listDbTables/describeTable）同一套白名单；</li>
+ *   <li>表级授权：FROM/JOIN 引用的物理表必须在当前用户可见范围内
+ *       （whitelisted 基线 ∪ 部门/角色授权，60 秒缓存；可用 ai.tdc.dbquery.table-whitelist-enabled 关闭），
+ *       表探索工具（searchTables/listDbTables/describeTable）同一套可见性口径；</li>
  *   <li>执行约束：maxRows 强制 LIMIT 截断（不下发驱动 setting，见 {@link #executeQuery}）；
  *       执行超时由 ClickHouse 只读账号 profile 端的 max_execution_time 承担；</li>
  *   <li>审计：每次查询由 ToolCallbackEventWrapper 统一落 tool 日志表，白名单拒绝可追溯。</li>
@@ -86,10 +87,10 @@ public class DbQueryTools {
     /** showstart2 库名：唯一部署在独立实例上的库，SQL 路由的分流标识 */
     private static final String SHOWSTART2_DB = "showstart2";
 
-    /** 表级白名单开关：开启后仅允许查询 ai_td_table_meta 中 whitelisted=true 的表 */
+    /** 表级授权开关：开启后仅允许查询当前用户可见的表（whitelisted 基线 ∪ 部门/角色授权） */
     private final boolean tableWhitelistEnabled;
 
-    /** 表元数据仓库：提供白名单集合（60 秒缓存） */
+    /** 表元数据仓库：提供用户可见表集合（60 秒缓存） */
     private final com.aitdc.rag.TableMetaStore tableMetaStore;
 
     /** 主实例数据源：不与主数据源耦合，懒加载。用驱动自带 ClickHouseDataSource 而非 HikariCP，
@@ -139,7 +140,7 @@ public class DbQueryTools {
     public String queryDb(@ToolParam(description = "完整的 SELECT 查询语句，ClickHouse 方言，可跨库用 库名.表名") String sql) {
         // 按库前缀路由实例：showstart2 库在独立实例，AI 无感知
         JdbcTemplate template = routeTemplate(sql);
-        String guarded = guardSql(sql, defaultDbOf(sql));
+        String guarded = guardSql(sql, defaultDbOf(sql), AuthContextHolder.getUserId());
 
         long start = System.currentTimeMillis();
         List<Map<String, Object>> rows = executeQuery(template, guarded);
@@ -320,9 +321,10 @@ public class DbQueryTools {
      *
      * <p>规则：去掉尾部分号后不允许再出现分号（防多语句）；必须 SELECT/WITH 开头；
      * 黑名单关键词拦截写操作；FROM/JOIN 处的库前缀必须在白名单内；无 LIMIT 时包一层子查询强制限行。
-     * defaultDb 为无库前缀表名的归属库（随实例路由变化）。</p>
+     * defaultDb 为无库前缀表名的归属库（随实例路由变化）。
+     * userId 为当前用户（表可见性按"whitelisted 基线 ∪ 部门/角色授权"校验）。</p>
      */
-    private String guardSql(String sql, String defaultDb) {
+    private String guardSql(String sql, String defaultDb, Integer userId) {
         if (sql == null || sql.isBlank()) {
             throw new IllegalArgumentException("SQL 不能为空");
         }
@@ -351,8 +353,8 @@ public class DbQueryTools {
             resolveDbName(m.group(2));
         }
 
-        // 表级白名单校验：FROM/JOIN 引用的所有物理表必须在 AI 授权清单内
-        // （覆盖无库前缀/反引号包裹/子查询内的表；CTE 别名不是物理表，先收集再排除）
+        // 表可见性校验：FROM/JOIN 引用的所有物理表必须在当前用户可见清单内
+        // （whitelisted 基线 ∪ 部门/角色授权；覆盖无库前缀/反引号包裹/子查询内的表；CTE 别名不是物理表，先收集再排除）
         if (tableWhitelistEnabled && tableMetaStore.whitelistActive()) {
             java.util.Set<String> cteNames = extractCteNames(trimmed);
             for (String[] ref : extractTableRefs(trimmed)) {
@@ -361,11 +363,11 @@ public class DbQueryTools {
                     continue;
                 }
                 String db = ref[0] == null ? defaultDb : resolveDbName(ref[0]);
-                if (!tableMetaStore.isWhitelisted(db, table)) {
+                if (!tableMetaStore.isTableVisible(userId, db, table)) {
                     throw new IllegalArgumentException("表 " + db + "." + table
-                            + " 不在 AI 授权表清单（白名单）内，禁止查询。"
-                            + "请用 searchTables/listDbTables 重新选择已开放的表，不要变造表名硬凑；"
-                            + "如确认业务上需要该表，请联系管理员开放。");
+                            + " 不在你当前的授权范围内，禁止查询。"
+                            + "请用 searchTables/listDbTables 重新选择已授权的表，不要变造表名硬凑；"
+                            + "如确认业务上需要该表，请告知用户向管理员申请表授权。");
                 }
             }
         }

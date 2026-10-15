@@ -93,4 +93,28 @@ class ChatSystemPromptServiceTest {
         // (注意: 工具使用说明的能力工具清单合法提及 readSkill, 故断言技能段标记而非工具名)
         assertThat(prompt).doesNotContain("【可用技能】").doesNotContain("禁止凭名称与描述猜测技能内容");
     }
+
+    @Test
+    @DisplayName("普通模式注入能力边界声明: 无数据库直查/联网, 引导申请权限话术")
+    void normalModeDeclaresCapabilityBoundary() {
+        String prompt = promptService.buildSystemPrompt(7, ChatRuntimePreset.standard());
+
+        assertThat(prompt)
+            .contains("【当前会话能力边界")
+            .contains("深度思考专属能力")
+            .contains("申请开通深度思考权限");
+    }
+
+    @Test
+    @DisplayName("深度思考模式注入表权限边界: searchTables 结果即权限集合, 引导申请表授权")
+    void deepResearchDeclaresTablePermissionBoundary() {
+        String prompt = promptService.buildSystemPrompt(7, ChatRuntimePreset.deepResearch());
+
+        assertThat(prompt)
+            .contains("权限边界")
+            .contains("表权限")
+            .contains("申请表授权");
+        // 深度思考不注入普通模式的"未开通"声明
+        assertThat(prompt).doesNotContain("当前会话未开通");
+    }
 }

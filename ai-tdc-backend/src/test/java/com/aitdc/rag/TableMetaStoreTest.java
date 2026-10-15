@@ -34,7 +34,12 @@ class TableMetaStoreTest {
         org.springframework.ai.embedding.EmbeddingModel embeddingModel =
             Mockito.mock(org.springframework.ai.embedding.EmbeddingModel.class);
         when(embeddingModel.embed(anyString())).thenReturn(new float[] {0.1f, 0.2f});
-        store = new TableMetaStore(jdbcTemplate, embeddingModel);
+        // 部门/角色授权依赖用 mock 顶住（用例传 null userId，不会触达 mapper 查询）
+        com.aitdc.service.permission.DeptGroupService deptGroupService =
+            Mockito.mock(com.aitdc.service.permission.DeptGroupService.class);
+        com.aitdc.mapper.BackendUserRoleMapper userRoleMapper =
+            Mockito.mock(com.aitdc.mapper.BackendUserRoleMapper.class);
+        store = new TableMetaStore(jdbcTemplate, embeddingModel, deptGroupService, userRoleMapper);
     }
 
     private Map<String, Object> topRow() {
@@ -60,7 +65,7 @@ class TableMetaStoreTest {
                 Map.of("database_name", "view_data", "table_name", "dmh_track_play_log_day",
                     "business_domain", "播放数据")));
 
-        String output = store.searchAsText(new float[] {0.1f}, 5);
+        String output = store.searchAsText(new float[] {0.1f}, 5, null);
 
         // 查询约束: 小表 hint 也输出, 不再被 is_big_table 拦截
         assertThat(output).contains("查询约束：必须限定use_date范围后聚合，禁止全表扫描");
@@ -78,7 +83,7 @@ class TableMetaStoreTest {
             .thenReturn(List.of(topRow()))
             .thenReturn(List.of());
 
-        String output = store.searchAsText(new float[] {0.1f}, 5);
+        String output = store.searchAsText(new float[] {0.1f}, 5, null);
 
         assertThat(output).doesNotContain("同域提示");
         assertThat(output).contains("查询约束：必须限定use_date范围后聚合");

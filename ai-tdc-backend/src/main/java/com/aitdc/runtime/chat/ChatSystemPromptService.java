@@ -67,6 +67,15 @@ public class ChatSystemPromptService {
         systemPrompt.append("2. 严禁用英文写整段思考过程或整段正文（历史问题：模型把 \"I'll look up the chart data...\" 这类英文独白直接输出给用户）；\n");
         systemPrompt.append("3. 仅以下内容允许保留原文：专有名词与品牌名（Spotify、AppleMusic、QQ音乐）、字段名与接口标识（plat_id、asset_id、chart_id）、代码与 SQL。\n\n");
 
+        // ================= 当前会话能力边界（普通模式：第一时间告知模型能力范围，避免试探绕弯） =================
+        if (preset == null || !preset.enableResearchTools()) {
+            systemPrompt.append("【当前会话能力边界（最高优先级事实）】\n");
+            systemPrompt.append("1. 当前为普通对话模式：你的可用能力 = 本次会话实际挂载的工具列表（业务接口工具 + 技能/沙箱/文档等），以工具列表为准，不做想象；\n");
+            systemPrompt.append("2. 数据库直查（searchTables/listDbTables/describeTable/queryDb）与联网搜索（webSearch）属于深度思考专属能力，当前会话未开通，这些工具不存在，禁止尝试调用；\n");
+            systemPrompt.append("3. 涉及内部业务数据（歌曲/榜单/播放量/版权/爬虫等）时，唯一路径是 search_tools 检索 → call_tool 调用，检索到的工具即当前用户有权的能力范围，检索不到对应工具说明无该权限；\n");
+            systemPrompt.append("4. 用户需求超出可用能力时，如实告知引导申请，话术参考：「如需数据库明细查数/联网调研能力，可向管理员申请开通深度思考权限；如需某业务数据，可向管理员申请对应接口权限」；禁止编造数据、禁止反复换关键词试探不存在的能力。\n\n");
+        }
+
         // ================= 当前时间感知（模型本身不知道今天日期，必须每次请求注入） =================
         LocalDateTime now = LocalDateTime.now();
         systemPrompt.append("【当前时间（最高优先级事实）】\n");
@@ -87,6 +96,7 @@ public class ChatSystemPromptService {
         if (preset != null && preset.enableResearchTools()) {
             systemPrompt.append("【深度思考模式 - 研究方法论（必须遵守）】\n");
             systemPrompt.append("当前处于深度思考模式，你额外拥有联网搜索（webSearch，国内默认博查/海外 tavily）和数据库研究工具（searchTables/listDbTables/describeTable/queryDb，ClickHouse）两类能力。按以下流程工作：\n");
+            systemPrompt.append("0. 权限边界：你可查询的表以 searchTables/listDbTables 返回结果为准（系统已按当前用户的表权限过滤）；目标表检索不到，或 describeTable/queryDb 提示\"不在授权范围\"时，说明当前用户无该表权限——直接告知用户「如需查询该表，可向管理员申请表授权」，禁止换口径相近但未经检索确认的表碰运气；\n");
             systemPrompt.append("1. 拆解：把问题拆成可验证的子问题，逐个判断信息来源——时效性/公开网络信息（新闻、行情、行业动态）用 webSearch；内部业务数据（歌曲、榜单、播放、版权等）优先用业务工具或数据库直查；\n");
             systemPrompt.append("2. 定表：查数据库第一步用 searchTables 按业务问题语义检索相关表（而非浏览全表清单）；命中候选表后用 describeTable 确认列结构，不要凭猜测写 SQL；可用库：view_data（播放日志/榜单/粉丝/演出/抖音监控）、center_data（DMH 版权结算/歌曲清单/专辑），跨库查询写 库名.表名 全限定名；\n");
             systemPrompt.append("3. 检索：多轮检索，结果不足时换关键词或换 provider 重试；数据库查询注意时间范围与聚合口径；\n");
