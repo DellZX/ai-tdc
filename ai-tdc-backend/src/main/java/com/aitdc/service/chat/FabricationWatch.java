@@ -1,5 +1,6 @@
 package com.aitdc.service.chat;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -30,6 +31,15 @@ public class FabricationWatch {
 
     /** 本轮是否发生过伪调用拦截（事件落库标注用）。 */
     private volatile boolean intercepted = false;
+
+    /** 流中零调用检测游标：从该偏移起统计新增文本的大数值（纠偏后重置到新回答起点）。 */
+    private final AtomicInteger zeroCallScanPos = new AtomicInteger();
+
+    /** 流中已累计的大数值个数（纠偏后清零，只统计纠偏后的新回答）。 */
+    private final AtomicInteger significantCount = new AtomicInteger();
+
+    /** 本轮是否已确认发生过真实工具调用（确认后停止流中零调用检测，正常回答不受影响）。 */
+    private final AtomicBoolean toolCalled = new AtomicBoolean(false);
 
     public FabricationWatch(String userMessage, boolean ragInjected) {
         this.userMessage = userMessage;
@@ -66,5 +76,30 @@ public class FabricationWatch {
 
     public void markIntercepted() {
         this.intercepted = true;
+    }
+
+    public AtomicInteger getZeroCallScanPos() {
+        return zeroCallScanPos;
+    }
+
+    public AtomicInteger getSignificantCount() {
+        return significantCount;
+    }
+
+    public boolean isToolCalled() {
+        return toolCalled.get();
+    }
+
+    public void markToolCalled() {
+        toolCalled.set(true);
+    }
+
+    /**
+     * 纠偏重试后重置流中零调用检测状态：游标跳到新回答起点、计数清零，
+     * 只统计纠偏后新增文本（纠偏后的回答同样要过零调用检测）。
+     */
+    public void resetZeroCallStreamScan(int newStartOffset) {
+        zeroCallScanPos.set(newStartOffset);
+        significantCount.set(0);
     }
 }

@@ -77,9 +77,26 @@ public class ChatHistoryService {
     public void saveAssistantMessage(String sessionId, Integer userId, String text,
                                       List<ToolCallRecord> toolCalls, String model, Integer tokens,
                                       String metadata, List<ContentSegment> segments) {
+        saveAssistantMessage(sessionId, userId, text, toolCalls, model, tokens, metadata, segments, null);
+    }
+
+    /**
+     * 保存 AI 助手消息（完整参数）。
+     *
+     * @param digest 工具真实返回摘要（模型专用，落 content.digest 独立字段，
+     *               前端不渲染；下一轮构建 LLM 上下文时拼接到 assistant 消息尾部）
+     */
+    public void saveAssistantMessage(String sessionId, Integer userId, String text,
+                                      List<ToolCallRecord> toolCalls, String model, Integer tokens,
+                                      String metadata, List<ContentSegment> segments, String digest) {
         ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens, metadata);
-        if (record.getContent() != null && segments != null && !segments.isEmpty()) {
-            record.getContent().setSegments(segments);
+        if (record.getContent() != null) {
+            if (segments != null && !segments.isEmpty()) {
+                record.getContent().setSegments(segments);
+            }
+            if (digest != null && !digest.isBlank()) {
+                record.getContent().setDigest(digest);
+            }
         }
         chatHistoryMapper.insert(record);
     }

@@ -25,9 +25,6 @@ public class FabricationGuardProperties {
     /** 纠偏重试的最大次数。检测到伪调用后断流重跑的额度上限，默认 1 次（避免无限循环烧 token）。 */
     private int maxCorrectionRetries = 1;
 
-    /** 纠偏重试轮是否强制 tool_choice=required（逼模型必须发起真实工具调用）。 */
-    private boolean enforceToolChoice = true;
-
     /** 收尾时是否执行 grounding 数字溯源校验（非阻断，只落 grounding_check 事件做指标观测）。 */
     private boolean groundingCheckEnabled = true;
 
@@ -45,14 +42,6 @@ public class FabricationGuardProperties {
 
     public void setMaxCorrectionRetries(int maxCorrectionRetries) {
         this.maxCorrectionRetries = maxCorrectionRetries;
-    }
-
-    public boolean isEnforceToolChoice() {
-        return enforceToolChoice;
-    }
-
-    public void setEnforceToolChoice(boolean enforceToolChoice) {
-        this.enforceToolChoice = enforceToolChoice;
     }
 
     public boolean isGroundingCheckEnabled() {

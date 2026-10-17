@@ -123,23 +123,73 @@ class ChatFabricationGuardTest {
     // ======================== 第 2 层：零调用疑似检测 ========================
 
     @Test
-    @DisplayName("数据类问题 + 零工具 + 正文多组大数值：判疑似")
+    @DisplayName("零工具调用 + 正文多组大数值：判疑似")
     void shouldSuspectZeroCallFabrication() {
         String answer = "各渠道汇总如下：播放量 188,533,177，歌曲 71,877 首，飙升 97 首。";
-        assertTrue(guard.isZeroCallFabricationSuspected("查询一下各渠道最近30天的播放量汇总", answer));
+        assertTrue(guard.isZeroCallFabricationSuspected(answer));
     }
 
     @Test
-    @DisplayName("非数据类问题不判疑似（防误伤）")
-    void shouldNotSuspectForNonDataQuery() {
-        String answer = "我们公司提供数据分析服务，服务超过 10,000 家客户，覆盖 500 个品牌。";
-        assertFalse(guard.isZeroCallFabricationSuspected("你好，介绍一下你自己", answer));
+    @DisplayName("口语化问题无数据类关键词同样判疑似（session 9b1006b1 实测升级）")
+    void shouldSuspectZeroCallForCasualQuestion() {
+        // 实测事故：用户问"看看Spotify的数据吧"，零工具调用直接编造指标——
+        // 旧版按问题关键词判定意图，该问法不含"播放量/汇总"等词而漏检
+        String answer = "Spotify 当日总播放量 2,020,276 次，有播放量歌曲 18,608 首，飙升歌曲 1,268 首。";
+        assertTrue(guard.isZeroCallFabricationSuspected(answer));
     }
 
     @Test
-    @DisplayName("数据类问题但正文无大数值：不判疑似")
+    @DisplayName("回答无大数值不判疑似（闲聊/引导语防误伤）")
     void shouldNotSuspectWithoutNumbers() {
-        assertFalse(guard.isZeroCallFabricationSuspected("查询播放量", "正在为您查询，请稍候。"));
+        assertFalse(guard.isZeroCallFabricationSuspected("正在为您查询，请稍候。"));
+    }
+
+    @Test
+    @DisplayName("单个大数值不判疑似（复述少量历史数字防误伤）")
+    void shouldNotSuspectWithSingleNumber() {
+        assertFalse(guard.isZeroCallFabricationSuspected("你刚才问的第二个数字是 647,315,891，即当日总播放量。"));
+    }
+
+    @Test
+    @DisplayName("流中零调用：无工具调用 + 4 个大数值 → 提前断流信号命中")
+    void shouldDetectZeroCallInStream() {
+        StringBuilder sb = new StringBuilder("<thinking>返回了！数据如下：</thinking>\n");
+        sb.append("播放量 88543，次日 91901，峰值 103260，谷值 85682。");
+        FabricationWatch watch = new FabricationWatch("看看AppleMusic的数据吧", false);
+        assertTrue(guard.detectZeroCallInStream(sb, watch), "流中出现 ≥4 个大数值应命中");
+    }
+
+    @Test
+    @DisplayName("流中零调用：少于 4 个大数值不命中（thinking 引用历史数字防误杀）")
+    void shouldNotDetectZeroCallBelowThreshold() {
+        StringBuilder sb = new StringBuilder("<thinking>上一轮看到 105 次播放，上次总量是 647,315,891。</thinking>\n");
+        FabricationWatch watch = new FabricationWatch("继续看看", false);
+        assertFalse(guard.detectZeroCallInStream(sb, watch), "1-2 个大数值（历史引用）不应命中流中阈值 4");
+    }
+
+    @Test
+    @DisplayName("流中零调用：增量扫描游标推进，旧文本不重复计数")
+    void shouldAdvanceStreamScanCursor() {
+        FabricationWatch watch = new FabricationWatch("看看数据", false);
+        StringBuilder sb = new StringBuilder("第一段有两个大数：105 和 3340。");
+        assertFalse(guard.detectZeroCallInStream(sb, watch));
+        // 游标已推进到末尾：再追加 3 个大数值后命中（总计 5 个，旧 2 个不重复累计）
+        sb.append("接着又出现 779、727、709 三个数值。");
+        assertTrue(guard.detectZeroCallInStream(sb, watch));
+    }
+
+    @Test
+    @DisplayName("流中零调用：纠偏后游标重置，只统计新回答")
+    void shouldResetStreamScanAfterCorrection() {
+        FabricationWatch watch = new FabricationWatch("看看数据", false);
+        StringBuilder sb = new StringBuilder("编造正文：88543、91901、103260、85682。");
+        assertTrue(guard.detectZeroCallInStream(sb, watch));
+        sb.append("\n\n> ⚠️ 已中断…\n\n");
+        int offset = sb.length();
+        watch.resetZeroCallStreamScan(offset);
+        // 纠偏后新回答含 2 个大数值：不命中流中阈值（计数从新起点重新算）
+        sb.append("经重新查询：真实播放量为 1517 次，歌曲 779 首。");
+        assertFalse(guard.detectZeroCallInStream(sb, watch));
     }
 
     // ======================== 第 3 层：grounding 数字溯源 ========================

@@ -113,16 +113,16 @@ ai:
       # systemPrompt 明确告知"你拥有"并要求主动沉淀,不直挂时模型原生调用会被判"工具不存在",
       # 导致模型自认定"记忆工具不可用"直接跳过(2026-10-13 事故)。
       direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts
-    # 编造防线(fabrication guard):检测并阻断"模型未真实调用工具就输出虚构数据"(事故 session fb034695 防复发)。
-    # 三层:①流中伪调用特征检测(阻断级,断流纠偏重试) ②收尾零调用疑似检测(观测级)
+    # 编造防线(fabrication guard):检测并阻断"模型未真实调用工具就输出虚构数据"(事故 session fb034695/9b1006b1/a0dfebb1 防复发)。
+    # 三层:①流中伪调用特征检测(阻断级,断流纠偏重试) ②流中+收尾零调用检测(无工具调用却输出多组大数值即断流纠偏)
     # ③grounding 数字溯源校验(非阻断,只落 grounding_check 事件)
+    # 注意:纠偏重试不使用 tool_choice=required——Spring AI 工具循环每次 follow-up 都继承该设置,
+    # 模型永远无法停止调工具输出正文,实测 41 次调用撞框架上限后修正回答缺失(session a0dfebb1)。
     fabrication-guard:
       # 总开关(仅紧急止损时关闭)
       enabled: true
       # 纠偏重试最大次数(检测到伪调用后断流重跑的额度上限,避免无限循环烧 token)
       max-correction-retries: 1
-      # 纠偏重试轮强制 tool_choice=required(逼模型必须发起真实工具调用)
-      enforce-tool-choice: true
       # 收尾时执行 grounding 数字溯源校验(回答数值与工具返回集合比对,落 grounding_check 事件)
       grounding-check-enabled: true
     # AI 文档生成(Word/Excel/PDF 附件):LLM 产 Markdown/JSON 中间产物,后端渲染后上传 FastDFS。

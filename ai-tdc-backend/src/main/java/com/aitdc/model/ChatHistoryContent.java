@@ -32,6 +32,14 @@ public class ChatHistoryContent {
      */
     private List<ContentSegment> segments;
 
+    /**
+     * 工具真实返回摘要（仅 assistant 消息，模型专用，前端不渲染）：
+     * 供下一轮构建 LLM 上下文时拼接到 assistant 消息文本尾部，
+     * 让模型引用上轮真实数字而非重新编造。不进 text/segments，
+     * 前端历史渲染只读 text/segments，用户不可见。
+     */
+    private String digest;
+
     public ChatHistoryContent() {
     }
 
@@ -61,5 +69,13 @@ public class ChatHistoryContent {
 
     public void setSegments(List<ContentSegment> segments) {
         this.segments = segments;
+    }
+
+    public String getDigest() {
+        return digest;
+    }
+
+    public void setDigest(String digest) {
+        this.digest = digest;
     }
 }

@@ -34,11 +34,15 @@ import com.aitdc.model.ToolCallRecord;
  * <ol>
  *   <li><b>流中伪调用检测</b>（高置信，阻断级）：正文出现"假设返回为/我已真实调用（后台会返回结果）"
  *       等伪调用叙述即命中，由调用方断流并纠偏重试；</li>
- *   <li><b>收尾零调用检测</b>（保守启发式，观测级）：用户问数据类问题、本轮零工具调用、
- *       正文却出现多组大数值 → 疑似编造，只落事件不拦截；</li>
+ *   <li><b>流中+收尾零调用检测</b>（数字量驱动，阻断级）：尚无真实工具调用时正文/思考冒出多组
+ *       大数值 → 正在编造，流中提前断流纠偏（收尾版兜底）；纠偏额度用尽后降级为只落事件；</li>
  *   <li><b>grounding 数字溯源</b>（非阻断指标）：回答中的数值与真实工具返回的数值集合比对，
  *       未溯源成功的大数字落 grounding_check 事件供回归观测。</li>
  * </ol>
+ *
+ * <p>纠偏重试一律不使用 tool_choice=required：Spring AI 工具循环的每次 follow-up 请求都会
+ * 继承该设置，模型永远无法停止调用工具输出正文（实测 41 次调用撞框架上限，session a0dfebb1），
+ * 真实调用由纠偏提示词驱动、流中/收尾检测复检。</p>
  *
  * <p>纯规则实现（正则 + 数值集合比对），不引入 LLM judge，确定性可回归。</p>
  *
@@ -99,16 +103,24 @@ public class ChatFabricationGuard {
     /** 摘要收录的最大工具条数（防历史膨胀）。 */
     private static final int DIGEST_MAX_TOOLS = 8;
 
-    /** 零调用检测的"数据类问题"判定正则（与 ChatApplicationService.isDataQuery 同口径）。 */
-    private static final Pattern DATA_QUERY_PATTERN = Pattern.compile(
-        ".*(?:播放量|同比|环比|趋势|对比|份额|占比|榜单|排名|分布|变化率|增长|KPI|统计|汇总|Top|top\\d+).*");
-
     /**
      * 零调用检测的"正文强数据特征"阈值：出现 ≥2 个 significant 数字才视为疑似编造。
      * 取 2 而非 3 的原因：事故正文（188,533,177 / 71,877 / 97）中 97 落 small 桶，
      * 只有 2 个 significant——阈值 3 会漏掉真实事故模式。
+     *
+     * <p>2026-10-17 实测事故（session 9b1006b1）：用户问"看看Spotify的数据吧"——
+     * 不含任何数据类关键词，模型零工具调用直接编造 Spotify 指标（significant=44）。
+     * 证明按问题关键词判定意图不可靠，零调用检测已改为纯数字量驱动，
+     * 不再要求问题命中"播放量/汇总"等词。</p>
      */
     private static final int ZERO_CALL_SIGNIFICANT_THRESHOLD = 2;
+
+    /**
+     * 流中零调用检测的大数值阈值（收尾版严于阈值 2）：
+     * thinking 引用上轮历史数字（1~3 个）属正常规划，阈值 4 只拦截成组编造数据流
+     * （实测事故 thinking 里一口气出现 14 个编造数字）。
+     */
+    private static final int STREAM_ZERO_CALL_THRESHOLD = 4;
 
     /** JSON 聚合解析的递归深度上限：防御异常深嵌套导致的无谓开销。 */
     private static final int JSON_AGGREGATE_MAX_DEPTH = 5;
@@ -125,11 +137,6 @@ public class ChatFabricationGuard {
 
     public boolean isEnabled() {
         return properties.isEnabled();
-    }
-
-    /** 纠偏重试轮是否强制 tool_choice=required。 */
-    public boolean isEnforceToolChoice() {
-        return properties.isEnforceToolChoice();
     }
 
     /** 收尾时是否执行 grounding 数字溯源校验。 */
@@ -174,25 +181,27 @@ public class ChatFabricationGuard {
         return "【系统纠偏指令（必须遵守）】你刚才的输出被系统检测到\"未真实调用工具就输出了模拟数据\""
             + "（在文本/思考中叙述\"假设返回\"\"我已真实调用\"等伪调用并给出虚构数值）。注意：\n"
             + "1. 你在文本中模拟/假设的调用与返回结果完全无效，系统已丢弃这些内容；\n"
-            + "2. 本次请求已强制 tool_choice=required，你必须通过真实的工具调用机制（发起 tool_calls）获取数据；\n"
+            + "2. 你必须通过真实的工具调用机制（发起 tool_calls）获取数据，"
+            + "拿到真实数据后应正常输出结论回答，不要无限继续调用工具；\n"
             + "3. 在拿到真实工具返回之前，绝对禁止输出任何具体数值；工具返回为空就如实说明未查到。\n"
             + "请基于真实工具返回重新完成用户的请求。";
     }
 
-    // ======================== 第 2 层：收尾零调用检测（观测级） ========================
+    // ======================== 第 2 层：收尾零调用检测（纠偏重试级） ========================
 
     /**
-     * 零调用编造疑似检测（保守启发式，防误伤）：
-     * 用户问题命中数据类意图 + 本轮零工具调用 + 正文出现多组大数值，三者同时满足才判疑似。
+     * 零调用编造疑似检测：本轮零工具调用（由调用方保证）+ 回答正文出现多组大数值。
+     *
+     * <p>纯数字量驱动，不按问题关键词判定意图——session 9b1006b1 实测
+     * "看看Spotify的数据吧"这类口语化问法同样会诱发零调用编造，关键词枚举不可穷举。
+     * 误报面分析：正文 significant（≥100）数字 ≥2 且本轮零调用，
+     * 纯闲聊/复述少量历史数字的场景不会命中；命中后走纠偏重试（强制工具调用），
+     * 即使误报代价也只是一次重试轮，远低于漏报代价（用户看到编造数据）。</p>
      *
      * <p>RAG 会话由调用方排除（回答引用文档数据合法），此处不重复判断。</p>
      */
-    public boolean isZeroCallFabricationSuspected(String userMessage, String answerText) {
-        if (userMessage == null || userMessage.isBlank()
-                || answerText == null || answerText.isBlank()) {
-            return false;
-        }
-        if (!DATA_QUERY_PATTERN.matcher(userMessage).matches()) {
+    public boolean isZeroCallFabricationSuspected(String answerText) {
+        if (answerText == null || answerText.isBlank()) {
             return false;
         }
         int significantCount = 0;
@@ -210,6 +219,63 @@ public class ChatFabricationGuard {
             }
         }
         return false;
+    }
+
+    /**
+     * 构造零调用编造疑似触发的纠偏重试提示（与伪调用版区分）：
+     * 模型没有在文本里"模拟调用"（流中伪调用检测抓不到），而是直接省略工具调用输出编造数据。
+     *
+     * <p>注意不使用 tool_choice=required 强制：Spring AI 工具循环的每次 follow-up 请求都会
+     * 继承该设置，模型永远无法停止调用工具输出正文，实测（session a0dfebb1）41 次调用撞
+     * 框架上限后修正回答缺失——强制工具改由本提示词驱动，真实调用与否由流中/收尾检测复检。</p>
+     */
+    public String buildZeroCallCorrectionHint() {
+        return "【系统纠偏指令（必须遵守）】你刚才的回答未发起任何真实工具调用，"
+            + "却输出了具体数值，这些数值没有任何真实数据来源，属于编造，系统已丢弃本次回答。注意：\n"
+            + "1. 你必须先通过真实的工具调用机制（发起 tool_calls）获取数据，禁止跳过工具直接作答；"
+            + "拿到真实数据后应正常输出结论回答，不要无限继续调用工具；\n"
+            + "2. 回答中引用的每一个数字都必须来自本轮真实工具返回（或如实说明上一轮已查询过的历史结果）；\n"
+            + "3. 工具查不到就如实说明未查到，绝对禁止输出未经工具返回的数值。\n"
+            + "请基于真实工具返回重新完成用户的请求。";
+    }
+
+    /**
+     * 流中零调用编造检测（增量扫描）：统计自上次游标起新增文本中的大数值个数，
+     * 累计到 watch 上并推进游标；达到流中阈值时返回 true，由调用方确认真实工具调用
+     * 记录为空后断流纠偏。
+     *
+     * <p>与收尾版（阈值 2）的区别：流中版阈值取 4，避免 thinking 正常引用少量历史数字时误杀；
+     * 游标从 watch 携带，纠偏重试后由调用方重置到新回答起点，只统计新增文本。</p>
+     */
+    public boolean detectZeroCallInStream(StringBuilder text, FabricationWatch watch) {
+        if (text == null) {
+            return false;
+        }
+        int from = Math.max(0, watch.getZeroCallScanPos().get());
+        int len = text.length();
+        if (from >= len) {
+            return watch.getSignificantCount().get() >= STREAM_ZERO_CALL_THRESHOLD;
+        }
+        String incremental = text.substring(from, len);
+        String fullText = text.toString();
+        Matcher matcher = NUMBER_PATTERN.matcher(incremental);
+        int base = from;
+        while (matcher.find()) {
+            int absStart = base + matcher.start();
+            int absEnd = base + matcher.end();
+            if (isEmbeddedIdentifier(fullText, absStart, absEnd)) {
+                continue;
+            }
+            BigDecimal value = normalizeNumber(matcher.group(), fullText, absEnd);
+            if (value == null || isYearNoise(matcher.group())) {
+                continue;
+            }
+            if (value.compareTo(SMALL_NUMBER_THRESHOLD) >= 0) {
+                watch.getSignificantCount().incrementAndGet();
+            }
+        }
+        watch.getZeroCallScanPos().set(len);
+        return watch.getSignificantCount().get() >= STREAM_ZERO_CALL_THRESHOLD;
     }
 
     // ======================== 第 3 层：grounding 数字溯源（非阻断指标） ========================

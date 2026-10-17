@@ -403,10 +403,10 @@ public class ChatApplicationService {
             requestMessages.add(new org.springframework.ai.chat.messages.SystemMessage(failureHint));
         }
         var promptSpec = client.prompt().messages(requestMessages);
-        // 纠偏重试轮强制 tool_choice=required：逼模型必须发起真实工具调用（未挂工具的会话不强制，避免 API 报错）
-        boolean enforceToolChoice = watch != null && watch.getCorrectionCount().get() > 0
-            && fabricationGuard.isEnforceToolChoice() && !prepared.wrappedTools().isEmpty();
-        applyModelOptions(promptSpec, useFallback, model, thinking, enforceToolChoice);
+        // 注意：纠偏重试不强制 tool_choice=required——Spring AI 工具循环的每次 follow-up
+        // 都继承该设置，模型永远无法停止调用工具输出正文（实测撞 40 次上限，session a0dfebb1），
+        // 真实调用由纠偏提示词驱动、流中/收尾零调用检测复检
+        applyModelOptions(promptSpec, useFallback, model, thinking);
         if (!prepared.wrappedTools().isEmpty()) {
             promptSpec.tools(prepared.wrappedTools().toArray());
         }
@@ -433,9 +433,10 @@ public class ChatApplicationService {
                 }
                 if (chunk != null && !chunk.isEmpty()) {
                     sink.tryEmitNext(chunk);
-                    // P0 流中伪调用检测：正文出现"假设返回为"等伪调用叙述即断流纠偏重试
+                    // P0 流中防线（伪调用 + 零调用）：检测命中即断流纠偏重试
                     if (watch != null && fabricationGuard.isEnabled()
                             && fabricationGuard.hasCorrectionBudget(watch)) {
+                        // ① 流中伪调用检测：正文出现"假设返回为"等伪调用叙述即断流
                         PseudoCallHit hit = fabricationGuard.detectTextualPseudoCall(
                             responseBuilder, watch.getScanOffset().get());
                         if (hit != null && upstreamRef.get() != null) {
@@ -449,12 +450,29 @@ public class ChatApplicationService {
                             watch.getScanOffset().set(
                                 Math.max(0, responseBuilder.length() - ChatFabricationGuard.SCAN_OVERLAP));
                         }
+                        // ② 流中零调用检测：尚无真实工具调用时正文/thinking 已冒出多组大数值
+                        //    → 大概率正在编造（收尾才拦的话编造正文已流式展示几十秒），提前断流；
+                        //    触发时先核实工具记录为空再拦（防误杀正常调过工具的回答）
+                        if (!watch.isToolCalled() && !watch.isRagInjected()
+                                && fabricationGuard.detectZeroCallInStream(responseBuilder, watch)) {
+                            if (chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools()).isEmpty()) {
+                                if (upstreamRef.get() != null) {
+                                    handleZeroCallIntercepted(useFallback, model, thinking, prepared,
+                                        responseBuilder, sessionId, turnId, userId, startedAt, sink,
+                                        upstreamRef, timeline, watch);
+                                    return;
+                                }
+                            } else {
+                                // 已有真实工具调用：置位后不再做流中零调用检测
+                                watch.markToolCalled();
+                            }
+                        }
                     }
                 }
             })
             .doOnComplete(() -> handleCompletion(
                 prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
-                effectiveModel, thinking, lastResponse.get(), timeline, watch
+                effectiveModel, useFallback, model, thinking, lastResponse.get(), timeline, watch, upstreamRef
             ))
             .doOnError(error -> {
                 // 首次失败 → 统一降级到备用模型 qwen3.8-flash 重发（用户无感知）
@@ -483,7 +501,7 @@ public class ChatApplicationService {
     }
 
     /**
-     * 流中伪调用拦截：断开当前上游、下发中断说明、注入纠偏提示后重跑（纠偏轮强制 tool_choice=required）。
+     * 流中伪调用拦截：断开当前上游、下发中断说明、注入纠偏提示后重跑。
      *
      * <p>调用前提：检测命中且上游已注册（upstreamRef 非空）。断开是 cancel 语义，
      * 之后的帧与完成/错误回调均不会触发，重跑由本方法负责发起。</p>
@@ -513,12 +531,12 @@ public class ChatApplicationService {
             upstream.dispose();
         }
 
-        // 下发中断说明；纠偏后的新回答起点之后的文本才是 grounding 的校验对象
-        String notice = "\n\n> ⚠️ 检测到本轮回答未真实调用工具就输出了模拟数据，已中断并强制重新获取真实数据…\n\n";
-        responseBuilder.append(notice);
-        sink.tryEmitNext(notice);
+        // 中断说明不下发 SSE、不进正文（用户无需感知，工程纠偏即可）；
+        // 纠偏后的新回答起点 = 当前正文末尾（编造正文已流式发出不可撤，grounding 只校验新回答）
         watch.setRetryStartOffset(responseBuilder.length());
         watch.getScanOffset().set(Math.max(0, responseBuilder.length() - ChatFabricationGuard.SCAN_OVERLAP));
+        // 流中零调用检测同样只统计纠偏后的新文本
+        watch.resetZeroCallStreamScan(responseBuilder.length());
 
         sessionEventService.logFabricationGuard(sessionId, turnId, userId, "intercepted_retry",
             hit.phrase(), "offset=" + hit.matchStart());
@@ -526,6 +544,52 @@ public class ChatApplicationService {
         attemptStream(1, useFallback, model, thinking, prepared, responseBuilder,
             sessionId, turnId, userId, startedAt, sink, upstreamRef,
             fabricationGuard.buildCorrectionHint(), timeline, watch);
+    }
+
+    /**
+     * 流中零调用拦截：尚无真实工具调用时正文已冒出多组大数值（正在编造），
+     * 断开当前上游、下发中断说明、注入零调用纠偏提示后重跑。
+     *
+     * <p>与伪调用拦截同构；调用前提同（upstreamRef 已注册、工具记录已核实为空）。
+     * 提前到流中拦截的原因：收尾才拦的话编造正文已流式渲染给用户几十秒（session a0dfebb1 实测 6622 字符/35 秒）。</p>
+     */
+    private void handleZeroCallIntercepted(boolean useFallback,
+                                           String model,
+                                           boolean thinking,
+                                           PreparedChatRuntime prepared,
+                                           StringBuilder responseBuilder,
+                                           String sessionId,
+                                           String turnId,
+                                           Integer userId,
+                                           long startedAt,
+                                           Sinks.Many<String> sink,
+                                           java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef,
+                                           TurnTimelineBuilder timeline,
+                                           FabricationWatch watch) {
+        log.warn("Zero-call fabrication detected in stream, intercepting: sessionId={}, turnId={}, significantNumbers={}",
+            sessionId, turnId, watch.getSignificantCount().get());
+        watch.markIntercepted();
+        watch.getCorrectionCount().incrementAndGet();
+
+        // 断开当前上游（cancel：不再有后续帧，完成/错误回调不触发）
+        reactor.core.Disposable upstream = upstreamRef.get();
+        if (upstream != null && !upstream.isDisposed()) {
+            upstream.dispose();
+        }
+
+        // 中断说明不下发 SSE、不进正文（用户无需感知，工程纠偏即可）；
+        // 纠偏后的新回答起点 = 当前正文末尾，检测/校验游标全部跳到新起点
+        watch.setRetryStartOffset(responseBuilder.length());
+        watch.getScanOffset().set(Math.max(0, responseBuilder.length() - ChatFabricationGuard.SCAN_OVERLAP));
+        // 纠偏后的新回答重新计数（若又编造且额度未尽，仍可再拦）
+        watch.resetZeroCallStreamScan(responseBuilder.length());
+
+        sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_intercepted_retry",
+            null, "no tool call while significant numbers appearing in stream, offset=" + responseBuilder.length());
+        // 纠偏重试：沿用当前模型，提示词要求真实调用工具后作答（不强制 required，防撞工具上限）
+        attemptStream(1, useFallback, model, thinking, prepared, responseBuilder,
+            sessionId, turnId, userId, startedAt, sink, upstreamRef,
+            fabricationGuard.buildZeroCallCorrectionHint(), timeline, watch);
     }
 
     /**
@@ -633,11 +697,12 @@ public class ChatApplicationService {
      * <p>timeout 必须在请求级 options 显式设置：2.0.1 中每次新建 builder 时该字段为空，
      * 生效值会回退到 60s 默认值，把全局配置的 3600s 覆盖掉，长耗时推理被读超时掐断。</p>
      *
-     * <p>enforceToolChoice=true 时注入 tool_choice=required（P2-G 纠偏重试轮强制真实工具调用）。</p>
+     * <p>不注入 tool_choice=required：Spring AI 工具循环的每次 follow-up 都会继承该设置，
+     * 模型永远无法停止调用工具输出正文（实测撞 40 次上限，session a0dfebb1）。</p>
      */
     private void applyModelOptions(
             org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec promptSpec,
-            boolean useFallback, String model, boolean thinking, boolean enforceToolChoice) {
+            boolean useFallback, String model, boolean thinking) {
         org.springframework.ai.openai.OpenAiChatOptions.Builder builder =
             org.springframework.ai.openai.OpenAiChatOptions.builder()
                 .timeout(useFallback ? fallbackTimeout : openaiTimeout);
@@ -650,9 +715,6 @@ public class ChatApplicationService {
         if (modelLower.startsWith("deepseek") || modelLower.startsWith("qwen")) {
             builder.extraBody(java.util.Map.of("thinking",
                 java.util.Map.of("type", thinking ? "enabled" : "disabled")));
-        }
-        if (enforceToolChoice) {
-            builder.toolChoice("required");
         }
         // Spring AI 2.0 的 options(...) 泛型要求 ChatOptions.Builder<?>，直接传 builder 而非 builder.build()
         promptSpec.options(builder);
@@ -847,6 +909,13 @@ public class ChatApplicationService {
         );
     }
 
+    /**
+     * 流正常完成的收尾处理：grounding 溯源、零调用编造疑似纠偏重试、工具摘要入历史、落库与事件。
+     *
+     * @param model      实际生效模型名（落库/指标展示口径，降级后为 fallback 模型）
+     * @param useFallback 当前是否运行在备用客户端（零调用纠偏重试保持同一客户端）
+     * @param retryModel 纠偏重试时传给 attemptStream 的模型名（与伪调用重试同语义：沿用当前模型）
+     */
     private void handleCompletion(PreparedChatRuntime prepared,
                                   StringBuilder responseBuilder,
                                   String sessionId,
@@ -855,10 +924,13 @@ public class ChatApplicationService {
                                   long startedAt,
                                   Sinks.Many<String> sink,
                                   String model,
+                                  boolean useFallback,
+                                  String retryModel,
                                   boolean thinking,
                                   org.springframework.ai.chat.model.ChatResponse lastResponse,
                                   TurnTimelineBuilder timeline,
-                                  FabricationWatch watch) {
+                                  FabricationWatch watch,
+                                  java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
@@ -897,21 +969,39 @@ public class ChatApplicationService {
             }
         }
 
-        // 零调用编造疑似检测：数据类意图 + 零工具调用 + 正文多组大数值（RAG 会话排除）
+        // 零调用编造疑似检测（流中版兜底）：流中拦截在前，此处抓漏网
+        // （数字不足流中阈值 4 但 ≥2、或流中检测时工具已执行等场景）。
+        // 零工具调用 + 正文多组大数值 → 下发中断说明并纠偏重试；
+        // RAG 会话排除（回答引用文档数据合法）；纠偏额度用尽后降级为只落事件（防死循环）。
         if (fabricationGuard.isEnabled() && watch != null && !watch.isRagInjected()
-                && fabricationGuard.isZeroCallFabricationSuspected(watch.getUserMessage(), responseBuilder.toString())) {
-            log.warn("Zero-call fabrication suspected: sessionId={}, turnId={}", sessionId, turnId);
+                && toolCalls.isEmpty()
+                && fabricationGuard.isZeroCallFabricationSuspected(responseBuilder.toString())) {
+            if (fabricationGuard.hasCorrectionBudget(watch)) {
+                log.warn("Zero-call fabrication suspected, correcting: sessionId={}, turnId={}", sessionId, turnId);
+                watch.getCorrectionCount().incrementAndGet();
+                // 中断说明不下发 SSE、不进正文（用户无需感知，工程纠偏即可）
+                watch.setRetryStartOffset(responseBuilder.length());
+                // 重置流中零调用扫描状态（纠偏后的新回答重新计数，防旧编造数字残留触发循环拦截）
+                watch.resetZeroCallStreamScan(responseBuilder.length());
+                sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_intercepted_retry",
+                    null, "0 tool calls with significant numbers in answer (final-check), correcting with hint");
+                // 收尾纠偏重试：本轮尚未落库/落 turn_finished，由重跑后的收尾统一落
+                attemptStream(1, useFallback, retryModel, thinking, prepared, responseBuilder,
+                    sessionId, turnId, userId, startedAt, sink, upstreamRef,
+                    fabricationGuard.buildZeroCallCorrectionHint(), timeline, watch);
+                return;
+            }
+            // 纠偏额度用尽仍零调用：放行并落观测事件（不阻断，grounding 已记录可疑样本）
+            log.warn("Zero-call fabrication suspected but correction budget exhausted: sessionId={}, turnId={}",
+                sessionId, turnId);
             sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_suspected",
-                null, "data-query intent with 0 tool calls and significant numbers in answer");
+                null, "0 tool calls with significant numbers in answer, correction budget exhausted");
         }
 
-        // P1-E 工具真实返回摘要入历史：只落库不走 SSE（与结论兜底同模式），
-        // 让下一轮的历史消息里能看到本轮真实数字，编造不再是"阻力最小路径"
+        // P1-E 工具真实返回摘要入历史：落 content.digest 独立字段（模型专用，前端不渲染），
+        // 不再拼进正文/时间线——上一版拼进正文导致用户在回答结尾看到"【系统注：…】"。
+        // 下一轮构建 LLM 上下文时由 ChatRuntimeExecutor 拼接到 assistant 消息尾部，模型仍可见。
         String digestText = fabricationGuard.buildToolCallDigestText(toolCalls);
-        if (digestText != null) {
-            responseBuilder.append(digestText);
-            timeline.appendText(digestText);
-        }
 
         if (!responseBuilder.isEmpty() || !toolCalls.isEmpty()) {
             chatHistoryService.saveAssistantMessage(
@@ -922,9 +1012,11 @@ public class ChatApplicationService {
                 model,
                 trace.total(),
                 chatRuntimeExecutor.toMetadataJson(metrics),
-                timeline.build()
+                timeline.build(),
+                digestText
             );
         }
+        // 事件 content 同步用不含 digest 的用户可见正文（工具明细已在 tool_call_records 里，工程观测不缺）
         sessionEventService.logAssistantMessage(
             sessionId,
             turnId,

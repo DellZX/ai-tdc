@@ -161,6 +161,12 @@ public class ChatRuntimeExecutor {
                 if ("user".equals(item.getRole())) {
                     messages.add(new UserMessage(text));
                 } else if ("assistant".equals(item.getRole())) {
+                    // 工具真实返回摘要（content.digest，模型专用、前端不渲染）拼回消息尾部：
+                    // 让模型看到上轮真实数字，引用历史数据时不编造
+                    String digest = item.getContent().getDigest();
+                    if (digest != null && !digest.isBlank()) {
+                        text = text + "\n\n" + digest;
+                    }
                     messages.add(new AssistantMessage(text));
                 }
             }
