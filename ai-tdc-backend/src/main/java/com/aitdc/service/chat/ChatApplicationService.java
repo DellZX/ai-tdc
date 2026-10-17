@@ -84,6 +84,8 @@ public class ChatApplicationService {
     private final com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor;
     /** 子 agent 运行控制：整轮停止时联动停掉该会话全部运行中的子 agent */
     private final com.aitdc.runtime.chat.SubagentControlService subagentControlService;
+    /** 编造防线：流中伪调用检测/纠偏重试/收尾 grounding 溯源（事故 fb034695 防复发） */
+    private final ChatFabricationGuard fabricationGuard;
     /** 主模型请求级超时：2.0.1 的 OpenAiChatOptions.timeout 若不显式设置，请求级会回退 60s 默认值，
      *  覆盖全局 HTTP 超时配置，导致长耗时推理/工具往返被 60s 读超时掐断（P0 修复点） */
     private final java.time.Duration openaiTimeout;
@@ -101,6 +103,7 @@ public class ChatApplicationService {
                                   SessionEventService sessionEventService,
                                   com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor,
                                   com.aitdc.runtime.chat.SubagentControlService subagentControlService,
+                                  ChatFabricationGuard fabricationGuard,
                                   @org.springframework.beans.factory.annotation.Value("${spring.ai.openai.timeout:3600s}")
                                   java.time.Duration openaiTimeout,
                                   @org.springframework.beans.factory.annotation.Value("${fallback.timeout:3600s}")
@@ -115,6 +118,7 @@ public class ChatApplicationService {
         this.sessionEventService = sessionEventService;
         this.chatHistoryCompactor = chatHistoryCompactor;
         this.subagentControlService = subagentControlService;
+        this.fabricationGuard = fabricationGuard;
         this.openaiTimeout = openaiTimeout;
         this.fallbackTimeout = fallbackTimeout;
     }
@@ -342,9 +346,12 @@ public class ChatApplicationService {
         java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef =
             new java.util.concurrent.atomic.AtomicReference<>();
 
+        // 编造防线监听状态：流中伪调用扫描游标/纠偏额度/grounding 校验起点随链路传递
+        FabricationWatch watch = buildFabricationWatch(prepared);
+
         // 所有模型统一走主客户端(备用客户端仅作失败降级兜底)
         attemptStream(0, false, modelOverride, thinking, prepared, responseBuilder,
-            sessionId, turnId, userId, startedAt, sink, upstreamRef, null, timeline);
+            sessionId, turnId, userId, startedAt, sink, upstreamRef, null, timeline, watch);
 
         // 心跳:每 15s 注入一条 [PING] 帧。模型推理/工具执行期间主链路可能长时间静默,
         // 上层负载/网关会按空闲超时切断 SSE(实测:静默期必掐,持续有数据不掐),
@@ -369,7 +376,9 @@ public class ChatApplicationService {
      * @param useFallback true=备用客户端（qwen3.8-flash），false=主客户端（deepseek-v4.1-flash 默认 + 用户选模型）
      * @param model      模型名；null 表示用客户端默认模型
      * @param thinking   深度思考开关：true=enabled，false=disabled。deepseek/qwen 系请求注入 thinking 参数
-     * @param failureHint 非空时附加的系统提示（降级重试场景：告知上次失败原因，避免备用模型复现同样错误）
+     * @param prepared   已装配的运行时（消息+工具）
+     * @param failureHint 非空时附加的系统提示（降级/纠偏重试场景：告知上次失败原因，避免复现同样错误）
+     * @param watch      编造防线监听状态（流中伪调用检测+纠偏额度+grounding 起点）；null 表示不启用检测
      */
     private void attemptStream(int attemptNo,
                                boolean useFallback,
@@ -384,16 +393,20 @@ public class ChatApplicationService {
                                Sinks.Many<String> sink,
                                java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef,
                                String failureHint,
-                               TurnTimelineBuilder timeline) {
+                               TurnTimelineBuilder timeline,
+                               FabricationWatch watch) {
         ChatClient client = useFallback ? fallbackChatClient : chatClient;
-        // 降级重试时在消息尾部附加失败原因提示（SystemMessage），避免备用模型踩同一个坑
+        // 降级/纠偏重试时在消息尾部附加失败原因提示（SystemMessage），避免模型踩同一个坑
         List<org.springframework.ai.chat.messages.Message> requestMessages = prepared.messages();
         if (failureHint != null && !failureHint.isBlank()) {
             requestMessages = new java.util.ArrayList<>(requestMessages);
             requestMessages.add(new org.springframework.ai.chat.messages.SystemMessage(failureHint));
         }
         var promptSpec = client.prompt().messages(requestMessages);
-        applyModelOptions(promptSpec, useFallback, model, thinking);
+        // 纠偏重试轮强制 tool_choice=required：逼模型必须发起真实工具调用（未挂工具的会话不强制，避免 API 报错）
+        boolean enforceToolChoice = watch != null && watch.getCorrectionCount().get() > 0
+            && fabricationGuard.isEnforceToolChoice() && !prepared.wrappedTools().isEmpty();
+        applyModelOptions(promptSpec, useFallback, model, thinking, enforceToolChoice);
         if (!prepared.wrappedTools().isEmpty()) {
             promptSpec.tools(prepared.wrappedTools().toArray());
         }
@@ -420,11 +433,28 @@ public class ChatApplicationService {
                 }
                 if (chunk != null && !chunk.isEmpty()) {
                     sink.tryEmitNext(chunk);
+                    // P0 流中伪调用检测：正文出现"假设返回为"等伪调用叙述即断流纠偏重试
+                    if (watch != null && fabricationGuard.isEnabled()
+                            && fabricationGuard.hasCorrectionBudget(watch)) {
+                        PseudoCallHit hit = fabricationGuard.detectTextualPseudoCall(
+                            responseBuilder, watch.getScanOffset().get());
+                        if (hit != null && upstreamRef.get() != null) {
+                            handlePseudoCallIntercepted(hit, useFallback, model, thinking, prepared,
+                                responseBuilder, sessionId, turnId, userId, startedAt, sink, upstreamRef,
+                                timeline, watch);
+                            return;
+                        }
+                        if (hit == null) {
+                            // 游标推进（保留重叠窗口防特征词跨帧截断）；命中但上游未就绪时游标不动，下帧重试拦截
+                            watch.getScanOffset().set(
+                                Math.max(0, responseBuilder.length() - ChatFabricationGuard.SCAN_OVERLAP));
+                        }
+                    }
                 }
             })
             .doOnComplete(() -> handleCompletion(
                 prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
-                effectiveModel, thinking, lastResponse.get(), timeline
+                effectiveModel, thinking, lastResponse.get(), timeline, watch
             ))
             .doOnError(error -> {
                 // 首次失败 → 统一降级到备用模型 qwen3.8-flash 重发（用户无感知）
@@ -438,7 +468,7 @@ public class ChatApplicationService {
                     }
                     attemptStream(1, true, FALLBACK_CHAT, thinking, prepared, responseBuilder,
                         sessionId, turnId, userId, startedAt, sink, upstreamRef,
-                        buildFallbackHint(error.getMessage()), timeline);
+                        buildFallbackHint(error.getMessage()), timeline, watch);
                     return;
                 }
                 handleError(prepared, responseBuilder, sessionId, turnId, userId, startedAt, error, sink,
@@ -450,6 +480,67 @@ public class ChatApplicationService {
         activeGenerations.put(sessionId, new ActiveGeneration(
             sessionId, turnId, userId, upstream, sink, responseBuilder, prepared, startedAt, effectiveModel,
             timeline));
+    }
+
+    /**
+     * 流中伪调用拦截：断开当前上游、下发中断说明、注入纠偏提示后重跑（纠偏轮强制 tool_choice=required）。
+     *
+     * <p>调用前提：检测命中且上游已注册（upstreamRef 非空）。断开是 cancel 语义，
+     * 之后的帧与完成/错误回调均不会触发，重跑由本方法负责发起。</p>
+     */
+    private void handlePseudoCallIntercepted(PseudoCallHit hit,
+                                             boolean useFallback,
+                                             String model,
+                                             boolean thinking,
+                                             PreparedChatRuntime prepared,
+                                             StringBuilder responseBuilder,
+                                             String sessionId,
+                                             String turnId,
+                                             Integer userId,
+                                             long startedAt,
+                                             Sinks.Many<String> sink,
+                                             java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef,
+                                             TurnTimelineBuilder timeline,
+                                             FabricationWatch watch) {
+        log.warn("Pseudo-call detected in stream, intercepting: sessionId={}, turnId={}, phrase={}, offset={}",
+            sessionId, turnId, hit.phrase(), hit.matchStart());
+        watch.markIntercepted();
+        watch.getCorrectionCount().incrementAndGet();
+
+        // 断开当前上游（cancel：不再有后续帧，完成/错误回调不触发）
+        reactor.core.Disposable upstream = upstreamRef.get();
+        if (upstream != null && !upstream.isDisposed()) {
+            upstream.dispose();
+        }
+
+        // 下发中断说明；纠偏后的新回答起点之后的文本才是 grounding 的校验对象
+        String notice = "\n\n> ⚠️ 检测到本轮回答未真实调用工具就输出了模拟数据，已中断并强制重新获取真实数据…\n\n";
+        responseBuilder.append(notice);
+        sink.tryEmitNext(notice);
+        watch.setRetryStartOffset(responseBuilder.length());
+        watch.getScanOffset().set(Math.max(0, responseBuilder.length() - ChatFabricationGuard.SCAN_OVERLAP));
+
+        sessionEventService.logFabricationGuard(sessionId, turnId, userId, "intercepted_retry",
+            hit.phrase(), "offset=" + hit.matchStart());
+        // 纠偏重试：沿用当前模型（伪调用非连接故障），纠偏提示让模型明确"文本模拟调用无效"
+        attemptStream(1, useFallback, model, thinking, prepared, responseBuilder,
+            sessionId, turnId, userId, startedAt, sink, upstreamRef,
+            fabricationGuard.buildCorrectionHint(), timeline, watch);
+    }
+
+    /**
+     * 从装配好的消息列表创建编造防线监听状态：
+     * 取最后一条 user 消息做意图判定，消息含 RAG 参考资料时跳过零调用检测（引用文档数据合法）。
+     */
+    private static FabricationWatch buildFabricationWatch(PreparedChatRuntime prepared) {
+        String userText = null;
+        for (org.springframework.ai.chat.messages.Message message : prepared.messages()) {
+            if (message instanceof org.springframework.ai.chat.messages.UserMessage userMessage) {
+                userText = userMessage.getText();
+            }
+        }
+        boolean ragInjected = userText != null && userText.contains("参考资料");
+        return new FabricationWatch(userText, ragInjected);
     }
 
     /**
@@ -537,14 +628,16 @@ public class ChatApplicationService {
      * 把模型名与深度思考开关落到 ChatClient 的请求 options 上。
      *
      * <p>百炼上 deepseek/qwen 系通过 OpenAiChatOptions 的 extraBody 注入 thinking 参数
-     * （{"type":"enabled/disabled"}），与模型选择解耦；其他厂商模型不注入该参数。
+     * （{"type":"enabled/disabled"}），与模型选择解耦；其他厂商模型不注入该参数。</p>
      *
      * <p>timeout 必须在请求级 options 显式设置：2.0.1 中每次新建 builder 时该字段为空，
      * 生效值会回退到 60s 默认值，把全局配置的 3600s 覆盖掉，长耗时推理被读超时掐断。</p>
+     *
+     * <p>enforceToolChoice=true 时注入 tool_choice=required（P2-G 纠偏重试轮强制真实工具调用）。</p>
      */
     private void applyModelOptions(
             org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec promptSpec,
-            boolean useFallback, String model, boolean thinking) {
+            boolean useFallback, String model, boolean thinking, boolean enforceToolChoice) {
         org.springframework.ai.openai.OpenAiChatOptions.Builder builder =
             org.springframework.ai.openai.OpenAiChatOptions.builder()
                 .timeout(useFallback ? fallbackTimeout : openaiTimeout);
@@ -557,6 +650,9 @@ public class ChatApplicationService {
         if (modelLower.startsWith("deepseek") || modelLower.startsWith("qwen")) {
             builder.extraBody(java.util.Map.of("thinking",
                 java.util.Map.of("type", thinking ? "enabled" : "disabled")));
+        }
+        if (enforceToolChoice) {
+            builder.toolChoice("required");
         }
         // Spring AI 2.0 的 options(...) 泛型要求 ChatOptions.Builder<?>，直接传 builder 而非 builder.build()
         promptSpec.options(builder);
@@ -761,7 +857,8 @@ public class ChatApplicationService {
                                   String model,
                                   boolean thinking,
                                   org.springframework.ai.chat.model.ChatResponse lastResponse,
-                                  TurnTimelineBuilder timeline) {
+                                  TurnTimelineBuilder timeline,
+                                  FabricationWatch watch) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
@@ -784,6 +881,36 @@ public class ChatApplicationService {
         appendConclusionFallback(responseBuilder, toolCalls);
         if (responseBuilder.length() > beforeLen) {
             timeline.appendText(responseBuilder.substring(beforeLen));
+        }
+
+        // P0 编造防线收尾（非阻断，只落事件做观测与回归）：
+        // grounding 数字溯源：纠偏重试场景只校验新回答（retryStartOffset 起），未纠偏校验全文
+        int groundingFrom = watch == null ? 0 : watch.getRetryStartOffset();
+        if (fabricationGuard.isEnabled() && fabricationGuard.isGroundingCheckEnabled()) {
+            GroundingResult grounding = fabricationGuard.checkGrounding(
+                responseBuilder.toString(), toolCalls, groundingFrom);
+            sessionEventService.logGroundingCheck(sessionId, turnId, userId, grounding,
+                watch != null && watch.isIntercepted(), groundingFrom);
+            if (grounding.significantSuspiciousCount() > 0) {
+                log.info("Grounding check found suspicious numbers: sessionId={}, turnId={}, significant={}, samples={}",
+                    sessionId, turnId, grounding.significantSuspiciousCount(), grounding.significantSamples());
+            }
+        }
+
+        // 零调用编造疑似检测：数据类意图 + 零工具调用 + 正文多组大数值（RAG 会话排除）
+        if (fabricationGuard.isEnabled() && watch != null && !watch.isRagInjected()
+                && fabricationGuard.isZeroCallFabricationSuspected(watch.getUserMessage(), responseBuilder.toString())) {
+            log.warn("Zero-call fabrication suspected: sessionId={}, turnId={}", sessionId, turnId);
+            sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_suspected",
+                null, "data-query intent with 0 tool calls and significant numbers in answer");
+        }
+
+        // P1-E 工具真实返回摘要入历史：只落库不走 SSE（与结论兜底同模式），
+        // 让下一轮的历史消息里能看到本轮真实数字，编造不再是"阻力最小路径"
+        String digestText = fabricationGuard.buildToolCallDigestText(toolCalls);
+        if (digestText != null) {
+            responseBuilder.append(digestText);
+            timeline.appendText(digestText);
         }
 
         if (!responseBuilder.isEmpty() || !toolCalls.isEmpty()) {

@@ -186,6 +186,9 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                 rawResult != null ? rawResult.length() : 0);
             emitEvent(toolName, "success", null, summary);
             addRecord(toolName, toolInput, summary, "success", durationMs);
+            // fullResult 记录模型实际所见（max-result-chars 截断口径），供 grounding 数字溯源/工具摘要使用；
+            // 仅成功路径记录，失败结果无需溯源
+            records.get(records.size() - 1).setFullResult(truncated);
             logToolTrace(toolName, toolInput, summary, "success", durationMs, null);
             sessionEventService.logToolResult(
                 sessionId, turnId, userId, toolName, "success", summary, durationMs, null

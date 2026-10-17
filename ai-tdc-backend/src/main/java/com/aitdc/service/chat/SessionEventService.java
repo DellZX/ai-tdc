@@ -244,6 +244,41 @@ public class SessionEventService {
         logEvent(sessionId, turnId, userId, "conversation_too_long", payload);
     }
 
+    /**
+     * 记录 grounding 数字溯源校验结果（turn 收尾时写入，非阻断指标）。
+     *
+     * @param result         溯源校验统计
+     * @param intercepted    本轮是否发生过流中伪调用拦截（发生过时溯源口径为纠偏后的新回答）
+     * @param fromOffset     溯源校验起点偏移（未纠偏为 0）
+     */
+    public void logGroundingCheck(String sessionId, String turnId, Integer userId,
+                                  GroundingResult result, boolean intercepted, int fromOffset) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("checked_count", result.checkedCount());
+        payload.put("small_suspicious_count", result.smallSuspiciousCount());
+        payload.put("significant_suspicious_count", result.significantSuspiciousCount());
+        payload.put("significant_samples", result.significantSamples());
+        payload.put("intercepted", intercepted);
+        payload.put("from_offset", fromOffset);
+        logEvent(sessionId, turnId, userId, "grounding_check", payload);
+    }
+
+    /**
+     * 记录编造防线动作事件（流中拦截/纠偏后泄漏/零调用疑似）。
+     *
+     * @param action        动作类型：intercepted_retry / pseudo_call_leaked / zero_call_suspected
+     * @param matchedPhrase 命中的伪调用特征词（零调用疑似时为 null）
+     * @param detail        补充说明（纠偏轮次、拦截位置等）
+     */
+    public void logFabricationGuard(String sessionId, String turnId, Integer userId,
+                                    String action, String matchedPhrase, String detail) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("action", action);
+        payload.put("matched_phrase", matchedPhrase);
+        payload.put("detail", truncate(detail, 1000));
+        logEvent(sessionId, turnId, userId, "fabrication_guard", payload);
+    }
+
     public List<AgentSessionEvent> listBySessionId(String sessionId, int limit) {
         return agentSessionEventMapper.selectBySessionId(sessionId, limit);
     }

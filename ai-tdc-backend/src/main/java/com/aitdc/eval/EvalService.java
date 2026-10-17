@@ -47,13 +47,16 @@ public class EvalService {
     private final ObjectProvider<ChatRuntimeExecutor> chatRuntimeExecutorProvider;
     private final ObjectProvider<ChatUserMessageService> chatUserMessageServiceProvider;
     private final ObjectProvider<EvalReportComparator> comparatorProvider;
+    private final com.aitdc.service.chat.ChatFabricationGuard fabricationGuard;
 
     public EvalService(ObjectProvider<ChatRuntimeExecutor> chatRuntimeExecutorProvider,
                        ObjectProvider<ChatUserMessageService> chatUserMessageServiceProvider,
-                       ObjectProvider<EvalReportComparator> comparatorProvider) {
+                       ObjectProvider<EvalReportComparator> comparatorProvider,
+                       com.aitdc.service.chat.ChatFabricationGuard fabricationGuard) {
         this.chatRuntimeExecutorProvider = chatRuntimeExecutorProvider;
         this.chatUserMessageServiceProvider = chatUserMessageServiceProvider;
         this.comparatorProvider = comparatorProvider;
+        this.fabricationGuard = fabricationGuard;
     }
 
     public Path runDefaultSuite(Integer limit) throws IOException {
@@ -190,9 +193,20 @@ public class EvalService {
             }
         }
 
-        double coverage = expectedKeywords.isEmpty()
+        // FC 可靠性统计（P2-F）：回答正文命中伪调用特征词视同未通过，
+        // 以 "<pseudo-call:特征词>" 记入缺失列表，报告读者可区分关键词缺失与伪调用两种失败
+        com.aitdc.service.chat.PseudoCallHit pseudoCallHit = fabricationGuard != null
+            ? fabricationGuard.detectTextualPseudoCall(new StringBuilder(answer), 0)
+            : null;
+        if (pseudoCallHit != null) {
+            missingKeywords.add("<pseudo-call:" + pseudoCallHit.phrase() + ">");
+        }
+
+        // 覆盖率分母 = 期望关键词数 + 伪调用检测项（命中时 +1）
+        double denominator = expectedKeywords.size() + (pseudoCallHit != null ? 1 : 0);
+        double coverage = denominator == 0
             ? 1D
-            : (double) (expectedKeywords.size() - missingKeywords.size()) / expectedKeywords.size();
+            : (double) (denominator - missingKeywords.size()) / denominator;
         return new EvalCaseResult(
             evalCase.id(),
             missingKeywords.isEmpty(),

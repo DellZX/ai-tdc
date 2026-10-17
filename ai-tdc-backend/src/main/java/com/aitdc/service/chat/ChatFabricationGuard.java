@@ -1,0 +1,556 @@
+package com.aitdc.service.chat;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import com.aitdc.config.FabricationGuardProperties;
+import com.aitdc.model.ToolCallRecord;
+
+/**
+ * 编造防线（fabrication guard）：检测并阻断"模型未真实调用工具就输出虚构数据"的行为。
+ *
+ * <p>事故背景（session fb034695）：deepseek-v4.1-flash 未发起任何 tool_calls，却在正文里
+ * 写"我已真实调用（后台会返回结果）……假设返回为：total_plays 188,533,177"，把编造值当结论。
+ * 提示词防线已被实证穿透，必须在运行时兜底。</p>
+ *
+ * <p>三层检测：
+ * <ol>
+ *   <li><b>流中伪调用检测</b>（高置信，阻断级）：正文出现"假设返回为/我已真实调用（后台会返回结果）"
+ *       等伪调用叙述即命中，由调用方断流并纠偏重试；</li>
+ *   <li><b>收尾零调用检测</b>（保守启发式，观测级）：用户问数据类问题、本轮零工具调用、
+ *       正文却出现多组大数值 → 疑似编造，只落事件不拦截；</li>
+ *   <li><b>grounding 数字溯源</b>（非阻断指标）：回答中的数值与真实工具返回的数值集合比对，
+ *       未溯源成功的大数字落 grounding_check 事件供回归观测。</li>
+ * </ol>
+ *
+ * <p>纯规则实现（正则 + 数值集合比对），不引入 LLM judge，确定性可回归。</p>
+ *
+ * @author ai-tdc
+ * @date 2026-10-17
+ */
+@Component
+public class ChatFabricationGuard {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatFabricationGuard.class);
+
+    /**
+     * 流中扫描的重叠窗口长度（字符）：每次只扫描"上次位置 - 窗口"之后的新增文本，
+     * 避免每帧全文重复扫描；窗口需大于最长特征词，防止特征词跨帧被截断漏检。
+     */
+    public static final int SCAN_OVERLAP = 32;
+
+    /**
+     * 文本伪调用特征词（源自真实事故与常见变体，按词面长度降序无关，indexOf 全量匹配）。
+     * 命中即视为高置信编造信号（正常回答不会出现这些表述）。
+     */
+    private static final List<String> PSEUDO_CALL_PHRASES = List.of(
+        "我已真实调用（后台会返回结果）",
+        "我已真实调用(后台会返回结果)",
+        "假设返回为", "假设返回：", "假设返回:",
+        "假定返回", "假设工具返回", "假设查询结果", "假设数据为", "假设结果为",
+        "后台会返回结果", "模拟返回结果", "（假设返回）", "(假设返回)"
+    );
+
+    /**
+     * 数值抽取：千分位格式优先（188,533,177），其次普通整数/小数。
+     * 后缀"万/亿"的换算在抽取时单独判断。
+     */
+    private static final Pattern NUMBER_PATTERN = Pattern.compile(
+        "\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?");
+
+    /** 年份白名单：1900~2100 的纯 4 位整数视为日期年份，不参与溯源比对（误报高发）。 */
+    private static final Pattern YEAR_PATTERN = Pattern.compile("^\\d{4}$");
+
+    /** 小数字分桶阈值：<100 记入 small 桶（序号/TopN/近N天等噪声），≥100 记入 significant 桶（编造风险）。 */
+    private static final BigDecimal SMALL_NUMBER_THRESHOLD = BigDecimal.valueOf(100);
+
+    /** 工具侧数字参与 pairwise sum/diff 派生的上限：超过则放弃派生（O(n²) 防爆）。 */
+    private static final int PAIRWISE_LIMIT = 250;
+
+    /**
+     * grounding 校验的工具侧数字抽取来源窗口：与工具执行截断口径（max-result-chars=8000）一致，
+     * 模型引用的数字只可能来自该窗口内的 result 文本。
+     */
+    private static final int TOOL_RESULT_SCAN_CHARS = 8000;
+
+    /** 单条工具摘要中 args 的最大字符数。 */
+    private static final int DIGEST_ARGS_CHARS = 200;
+
+    /** 单条工具摘要中 result 的最大字符数。 */
+    private static final int DIGEST_RESULT_CHARS = 400;
+
+    /** 摘要收录的最大工具条数（防历史膨胀）。 */
+    private static final int DIGEST_MAX_TOOLS = 8;
+
+    /** 零调用检测的"数据类问题"判定正则（与 ChatApplicationService.isDataQuery 同口径）。 */
+    private static final Pattern DATA_QUERY_PATTERN = Pattern.compile(
+        ".*(?:播放量|同比|环比|趋势|对比|份额|占比|榜单|排名|分布|变化率|增长|KPI|统计|汇总|Top|top\\d+).*");
+
+    /**
+     * 零调用检测的"正文强数据特征"阈值：出现 ≥2 个 significant 数字才视为疑似编造。
+     * 取 2 而非 3 的原因：事故正文（188,533,177 / 71,877 / 97）中 97 落 small 桶，
+     * 只有 2 个 significant——阈值 3 会漏掉真实事故模式。
+     */
+    private static final int ZERO_CALL_SIGNIFICANT_THRESHOLD = 2;
+
+    /** JSON 聚合解析的递归深度上限：防御异常深嵌套导致的无谓开销。 */
+    private static final int JSON_AGGREGATE_MAX_DEPTH = 5;
+
+    /** JSON 解析器（线程安全，静态复用）：容忍 result 尾部的非 JSON 文本（截断/后缀说明）。 */
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper()
+        .configure(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, false);
+
+    private final FabricationGuardProperties properties;
+
+    public ChatFabricationGuard(FabricationGuardProperties properties) {
+        this.properties = properties;
+    }
+
+    public boolean isEnabled() {
+        return properties.isEnabled();
+    }
+
+    /** 纠偏重试轮是否强制 tool_choice=required。 */
+    public boolean isEnforceToolChoice() {
+        return properties.isEnforceToolChoice();
+    }
+
+    /** 收尾时是否执行 grounding 数字溯源校验。 */
+    public boolean isGroundingCheckEnabled() {
+        return properties.isGroundingCheckEnabled();
+    }
+
+    // ======================== 第 1 层：流中伪调用检测（阻断级） ========================
+
+    /**
+     * 在累积正文中检测文本伪调用特征词。
+     *
+     * @param text      累积正文（随 chunk 增长）
+     * @param fromIndex 上次已扫描到的偏移（调用方用 {@link #SCAN_OVERLAP} 维护游标），传 0 表示全文扫描
+     * @return 命中结果；未命中返回 null
+     */
+    public PseudoCallHit detectTextualPseudoCall(StringBuilder text, int fromIndex) {
+        if (text == null || text.isEmpty()) {
+            return null;
+        }
+        int start = Math.max(0, Math.min(fromIndex, text.length() - 1));
+        for (String phrase : PSEUDO_CALL_PHRASES) {
+            int hit = text.indexOf(phrase, start);
+            if (hit >= 0) {
+                return new PseudoCallHit(hit, phrase);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 判断伪调用命中后是否还有纠偏重试额度。
+     */
+    public boolean hasCorrectionBudget(FabricationWatch watch) {
+        return watch.getCorrectionCount().get() < properties.getMaxCorrectionRetries();
+    }
+
+    /**
+     * 构造纠偏重试时注入的 SystemMessage 提示：明确告知模型"文本里模拟的调用无效"，要求真实发起工具调用。
+     */
+    public String buildCorrectionHint() {
+        return "【系统纠偏指令（必须遵守）】你刚才的输出被系统检测到\"未真实调用工具就输出了模拟数据\""
+            + "（在文本/思考中叙述\"假设返回\"\"我已真实调用\"等伪调用并给出虚构数值）。注意：\n"
+            + "1. 你在文本中模拟/假设的调用与返回结果完全无效，系统已丢弃这些内容；\n"
+            + "2. 本次请求已强制 tool_choice=required，你必须通过真实的工具调用机制（发起 tool_calls）获取数据；\n"
+            + "3. 在拿到真实工具返回之前，绝对禁止输出任何具体数值；工具返回为空就如实说明未查到。\n"
+            + "请基于真实工具返回重新完成用户的请求。";
+    }
+
+    // ======================== 第 2 层：收尾零调用检测（观测级） ========================
+
+    /**
+     * 零调用编造疑似检测（保守启发式，防误伤）：
+     * 用户问题命中数据类意图 + 本轮零工具调用 + 正文出现多组大数值，三者同时满足才判疑似。
+     *
+     * <p>RAG 会话由调用方排除（回答引用文档数据合法），此处不重复判断。</p>
+     */
+    public boolean isZeroCallFabricationSuspected(String userMessage, String answerText) {
+        if (userMessage == null || userMessage.isBlank()
+                || answerText == null || answerText.isBlank()) {
+            return false;
+        }
+        if (!DATA_QUERY_PATTERN.matcher(userMessage).matches()) {
+            return false;
+        }
+        int significantCount = 0;
+        Matcher matcher = NUMBER_PATTERN.matcher(answerText);
+        while (matcher.find()) {
+            if (isEmbeddedIdentifier(answerText, matcher.start(), matcher.end())) {
+                continue;
+            }
+            BigDecimal value = normalizeNumber(matcher.group(), answerText, matcher.end());
+            if (value == null || isYearNoise(matcher.group())) {
+                continue;
+            }
+            if (value.compareTo(SMALL_NUMBER_THRESHOLD) >= 0 && ++significantCount >= ZERO_CALL_SIGNIFICANT_THRESHOLD) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ======================== 第 3 层：grounding 数字溯源（非阻断指标） ========================
+
+    /**
+     * 数字溯源校验：回答侧数字与工具侧（args+result）数字集合比对。
+     *
+     * <p>放行规则：直接命中工具侧集合、pairwise sum/diff 派生集合（模型做合法加总/差值）、年份。
+     * 未放行数字按值域分桶：&lt;100 记 small（多为序号/TopN 噪声），≥100 记 significant（编造风险）。</p>
+     *
+     * @param answerText 完整回答文本
+     * @param toolCalls  本轮真实工具调用记录
+     * @param fromIndex  校验起点偏移（纠偏重试场景从新回答开始校验，未纠偏传 0）
+     */
+    public GroundingResult checkGrounding(String answerText, List<ToolCallRecord> toolCalls, int fromIndex) {
+        if (answerText == null || answerText.isBlank()) {
+            return GroundingResult.empty();
+        }
+        Set<String> toolSide = new HashSet<>();
+        List<BigDecimal> toolValues = new ArrayList<>();
+        // 直接命中集：args+result 的文本数字（只用于比对，不进派生池——
+        // skill 文档等文本噪声数字会挤占派生池名额，导致真正的统计字段无法参与两两运算）
+        collectToolSideNumbers(toolCalls, toolSide);
+        // JSON 数值字段值：进直接命中集 + 作为派生池（干净、精准），并按字段名跨记录聚合
+        Map<String, BigDecimal> fieldSums = new HashMap<>();
+        collectJsonFieldNumbers(toolCalls, toolSide, toolValues, fieldSums);
+
+        // 合法派生集：字段值两两 sum/diff + 全量求和均值 + 亿/万换算 + 跨记录同字段聚合
+        Set<String> derived = buildDerivedSet(toolValues);
+        for (BigDecimal sum : fieldSums.values()) {
+            derived.add(sum.stripTrailingZeros().toPlainString());
+        }
+
+        String scanText = fromIndex > 0 && fromIndex < answerText.length()
+            ? answerText.substring(fromIndex)
+            : answerText;
+
+        int checked = 0;
+        int smallSuspicious = 0;
+        int significantSuspicious = 0;
+        List<String> significantSamples = new ArrayList<>();
+        Matcher matcher = NUMBER_PATTERN.matcher(scanText);
+        while (matcher.find()) {
+            if (isEmbeddedIdentifier(scanText, matcher.start(), matcher.end())) {
+                continue;
+            }
+            String raw = matcher.group();
+            if (isYearNoise(raw)) {
+                continue;
+            }
+            BigDecimal value = normalizeNumber(raw, scanText, matcher.end());
+            if (value == null) {
+                continue;
+            }
+            checked++;
+            String key = value.stripTrailingZeros().toPlainString();
+            if (toolSide.contains(key) || derived.contains(key)) {
+                continue;
+            }
+            if (value.compareTo(SMALL_NUMBER_THRESHOLD) < 0) {
+                smallSuspicious++;
+            } else {
+                significantSuspicious++;
+                if (significantSamples.size() < 8) {
+                    significantSamples.add(raw);
+                }
+            }
+        }
+        return new GroundingResult(checked, smallSuspicious, significantSuspicious, List.copyOf(significantSamples));
+    }
+
+    // ======================== P1-E：工具摘要入历史 ========================
+
+    /**
+     * 构建本轮工具真实返回的紧凑摘要文本（包在 &lt;thinking&gt; 中追加进落库正文）。
+     *
+     * <p>目的：真实工具返回不进对话历史（buildMessages 只带文本），下一轮模型看不到上轮真实数字，
+     * 编造反而成为"阻力最小路径"。摘要随消息落库后，后续轮的历史消息里就有真实数字可引用。
+     * 该文本只落库不走 SSE（用户本轮无感，历史回放里以折叠思考块呈现）。</p>
+     *
+     * @return 摘要文本；无 success 工具调用时返回 null
+     */
+    public String buildToolCallDigestText(List<ToolCallRecord> toolCalls) {
+        if (toolCalls == null || toolCalls.isEmpty()) {
+            return null;
+        }
+        StringBuilder digest = new StringBuilder();
+        int included = 0;
+        for (ToolCallRecord record : toolCalls) {
+            if (included >= DIGEST_MAX_TOOLS) {
+                break;
+            }
+            if (!"success".equals(record.getStatus())) {
+                continue;
+            }
+            digest.append("- ").append(record.getName())
+                .append("(args=").append(compact(record.getArgs(), DIGEST_ARGS_CHARS)).append(")：")
+                .append(compact(effectiveResult(record), DIGEST_RESULT_CHARS)).append('\n');
+            included++;
+        }
+        if (included == 0) {
+            return null;
+        }
+        return "\n\n<thinking>【系统注：以下为本轮工具的真实返回摘要，后续对话引用数据时必须以这些真实数字为准，禁止改写或重新推算】\n"
+            + digest + "</thinking>";
+    }
+
+    // ======================== 内部工具方法 ========================
+
+    /**
+     * 收集工具侧文本数字（args + result 截断窗口）进直接命中集。
+     * 不进派生池：文本数字含大量噪声（日期、id、工具名内嵌数字），
+     * 参与 pairwise 会造出无意义的"合法值"且挤占名额。
+     */
+    private void collectToolSideNumbers(List<ToolCallRecord> toolCalls, Set<String> toolSide) {
+        if (toolCalls == null || toolCalls.isEmpty()) {
+            return;
+        }
+        for (ToolCallRecord record : toolCalls) {
+            collectFromOneSide(record.getArgs(), toolSide);
+            collectFromOneSide(effectiveResult(record), toolSide);
+        }
+    }
+
+    private void collectFromOneSide(String text, Set<String> toolSide) {
+        if (text == null || text.isBlank()) {
+            return;
+        }
+        String scanText = text.length() > TOOL_RESULT_SCAN_CHARS ? text.substring(0, TOOL_RESULT_SCAN_CHARS) : text;
+        Matcher matcher = NUMBER_PATTERN.matcher(scanText);
+        while (matcher.find()) {
+            if (isEmbeddedIdentifier(scanText, matcher.start(), matcher.end())) {
+                continue;
+            }
+            BigDecimal value = normalizeNumber(matcher.group(), scanText, matcher.end());
+            if (value == null) {
+                continue;
+            }
+            toolSide.add(value.stripTrailingZeros().toPlainString());
+        }
+    }
+
+    /**
+     * 构建合法派生值集合：工具数字 pairwise sum/diff + 全量求和 + 全量均值。
+     * 模型对多渠道数据求和（如事故中真实求和 177,650,415，即 4 个渠道全量求和）属于合法派生，需放行。
+     * 数字个数超限时放弃派生，避免 O(n²) 膨胀。
+     */
+    private Set<String> buildDerivedSet(List<BigDecimal> toolValues) {
+        if (toolValues.size() < 2 || toolValues.size() > PAIRWISE_LIMIT) {
+            return Set.of();
+        }
+        Set<String> derived = new HashSet<>();
+        for (int i = 0; i < toolValues.size(); i++) {
+            for (int j = i + 1; j < toolValues.size(); j++) {
+                derived.add(toolValues.get(i).add(toolValues.get(j)).stripTrailingZeros().toPlainString());
+                derived.add(toolValues.get(i).subtract(toolValues.get(j)).abs().stripTrailingZeros().toPlainString());
+            }
+        }
+        // 全量求和（多渠道汇总最常见）与全量均值
+        BigDecimal totalSum = BigDecimal.ZERO;
+        for (BigDecimal value : toolValues) {
+            totalSum = totalSum.add(value);
+        }
+        derived.add(totalSum.stripTrailingZeros().toPlainString());
+        BigDecimal average = totalSum.divide(BigDecimal.valueOf(toolValues.size()), 4, java.math.RoundingMode.HALF_UP)
+            .stripTrailingZeros();
+        derived.add(average.toPlainString());
+        // 亿/万换算近似值：模型常把大数写成"x.xx亿/x.xx万"，normalizeNumber 会换算成"值×倍数"，
+        // 与工具原始值不相等，需把两种口径都加入派生集（1960084347 → 19.6亿 / 1960000000）
+        for (BigDecimal value : toolValues) {
+            if (value.compareTo(BigDecimal.valueOf(1_000_000)) >= 0) {
+                BigDecimal yi = value.divide(BigDecimal.valueOf(100_000_000), 2, java.math.RoundingMode.HALF_UP);
+                BigDecimal wan = value.divide(BigDecimal.valueOf(10_000), 2, java.math.RoundingMode.HALF_UP);
+                derived.add(yi.stripTrailingZeros().toPlainString());
+                derived.add(wan.stripTrailingZeros().toPlainString());
+                derived.add(yi.multiply(BigDecimal.valueOf(100_000_000)).stripTrailingZeros().toPlainString());
+                derived.add(wan.multiply(BigDecimal.valueOf(10_000)).stripTrailingZeros().toPlainString());
+            }
+        }
+        return derived;
+    }
+
+    /**
+     * 解析每条工具 result 的 JSON：数值字段值进直接命中集与派生池，同名字段跨记录求和进聚合表。
+     *
+     * <p>派生池只收 JSON 数值字段值（干净的统计值），skill 文档/工具描述等非 JSON 文本的
+     * 噪声数字不会进入，保证两两运算覆盖真正的统计字段。
+     * 典型场景：模型把 4 条渠道记录的 total_plays 求和（177,650,415），或用
+     * total_plays − new_songs_plays 算存量播放（1,940,597,811）——都需放行。
+     * result 非纯 JSON（截断/带后缀文本）时静默跳过。</p>
+     */
+    private void collectJsonFieldNumbers(List<ToolCallRecord> toolCalls, Set<String> toolSide,
+                                         List<BigDecimal> toolValues, Map<String, BigDecimal> fieldSums) {
+        if (toolCalls == null || toolCalls.isEmpty()) {
+            return;
+        }
+        for (ToolCallRecord record : toolCalls) {
+            String result = effectiveResult(record);
+            if (result == null || result.isBlank()) {
+                continue;
+            }
+            String scanText = result.length() > TOOL_RESULT_SCAN_CHARS
+                ? result.substring(0, TOOL_RESULT_SCAN_CHARS) : result;
+            JsonNode root = parseJsonQuietly(scanText);
+            if (root != null) {
+                collectJsonFieldValues(root, null, toolSide, toolValues, fieldSums, 0);
+            }
+        }
+    }
+
+    /** 从文本中定位首个 JSON 值（{ 或 [）并解析；解析失败返回 null（静默跳过，不影响溯源主流程）。 */
+    private JsonNode parseJsonQuietly(String text) {
+        int brace = text.indexOf('{');
+        int bracket = text.indexOf('[');
+        int start;
+        if (brace < 0 && bracket < 0) {
+            return null;
+        } else if (brace < 0) {
+            start = bracket;
+        } else if (bracket < 0) {
+            start = brace;
+        } else {
+            start = Math.min(brace, bracket);
+        }
+        try {
+            return JSON_MAPPER.readTree(text.substring(start));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 递归遍历 JSON 节点：数值字段进直接命中集/派生池/字段聚合表。
+     * 对象字段以字段名为聚合键；数组元素沿用所属字段名（元素为纯数字时按字段求和，即数组求和）。
+     */
+    private void collectJsonFieldValues(JsonNode node, String fieldName, Set<String> toolSide,
+                                        List<BigDecimal> toolValues, Map<String, BigDecimal> fieldSums, int depth) {
+        if (node == null || depth > JSON_AGGREGATE_MAX_DEPTH) {
+            return;
+        }
+        if (node.isNumber()) {
+            BigDecimal value = node.decimalValue();
+            String key = value.stripTrailingZeros().toPlainString();
+            toolSide.add(key);
+            if (fieldName != null) {
+                fieldSums.merge(fieldName, value, BigDecimal::add);
+            }
+            if (toolValues.size() < PAIRWISE_LIMIT) {
+                toolValues.add(value);
+            }
+            return;
+        }
+        if (node.isObject()) {
+            Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> entry = fields.next();
+                collectJsonFieldValues(entry.getValue(), entry.getKey(), toolSide, toolValues, fieldSums, depth + 1);
+            }
+            return;
+        }
+        if (node.isArray()) {
+            for (JsonNode child : node) {
+                collectJsonFieldValues(child, fieldName, toolSide, toolValues, fieldSums, depth + 1);
+            }
+        }
+    }
+
+    /**
+     * 溯源与摘要使用的工具结果文本：fullResult（模型实际所见，8000 截断口径）优先，
+     * 兼容未设置 fullResult 的旧数据回落 result（约 200 字符展示口径）。
+     */
+    private String effectiveResult(ToolCallRecord record) {
+        String full = record.getFullResult();
+        return full != null && !full.isBlank() ? full : record.getResult();
+    }
+
+    /**
+     * 数字 token 是否为标识符的嵌入片段：紧贴 ASCII 字母或 # 的数字
+     * （如色值 #5470c6 中的 5470、sha256 中的 256、utf8 中的 8）不是统计值，跳过不参与比对。
+     * 中文字符不算（"共67,797,649次""9月"是正常数据引用）。
+     */
+    private boolean isEmbeddedIdentifier(String text, int start, int end) {
+        if (start > 0) {
+            char prev = text.charAt(start - 1);
+            if ((Character.isLetter(prev) && prev < 128) || prev == '#') {
+                return true;
+            }
+        }
+        if (end < text.length()) {
+            char next = text.charAt(end);
+            if (Character.isLetter(next) && next < 128) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 归一化一个数字 token：去掉千分位逗号，处理"万/亿"后缀换算。
+     * 解析失败返回 null（调用方跳过该 token）。
+     */
+    private BigDecimal normalizeNumber(String raw, String text, int end) {
+        String cleaned = raw.replace(",", "");
+        BigDecimal value;
+        try {
+            value = new BigDecimal(cleaned);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        // 检查数字后（允许空格/冒号）是否跟"万/亿"单位，换算成等价绝对值
+        int suffixIndex = end;
+        while (suffixIndex < text.length() && (text.charAt(suffixIndex) == ' ' || text.charAt(suffixIndex) == '：'
+                || text.charAt(suffixIndex) == ':')) {
+            suffixIndex++;
+        }
+        if (suffixIndex < text.length()) {
+            char unit = text.charAt(suffixIndex);
+            if (unit == '万') {
+                value = value.multiply(BigDecimal.valueOf(10_000));
+            } else if (unit == '亿') {
+                value = value.multiply(BigDecimal.valueOf(100_000_000));
+            }
+        }
+        return value;
+    }
+
+    /** 年份噪声判定：纯 4 位整数且落在 1900~2100 → 视为日期年份，不参与比对。 */
+    private boolean isYearNoise(String raw) {
+        if (!YEAR_PATTERN.matcher(raw).matches()) {
+            return false;
+        }
+        int value = Integer.parseInt(raw);
+        return value >= 1900 && value <= 2100;
+    }
+
+    /** 摘要字段的紧凑化：去换行 + 截断。 */
+    private String compact(String text, int maxChars) {
+        if (text == null) {
+            return "";
+        }
+        String flat = text.replaceAll("\\s+", " ").trim();
+        return flat.length() > maxChars ? flat.substring(0, maxChars) + "..." : flat;
+    }
+}

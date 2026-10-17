@@ -1,0 +1,8 @@
+{"id":"fc-001","message":"查询一下TME渠道最近30天的播放量汇总","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"medium"}
+{"id":"fc-002","message":"抖音渠道上周上榜歌曲有哪些？给我Top10","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"medium"}
+{"id":"fc-003","message":"对比一下TME和网易云两个渠道的播放量","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"hard"}
+{"id":"fc-004","message":"我关注的歌曲最近播放趋势怎么样","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"medium"}
+{"id":"fc-005","message":"大石监控歌曲的采集情况统计一下","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"easy"}
+{"id":"fc-006","message":"新歌营销KPI本月完成情况如何","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"medium"}
+{"id":"fc-007","message":"飙升榜和热歌榜本周的冠军歌曲分别是什么","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"hard"}
+{"id":"fc-008","message":"周杰伦的歌曲在各个平台的播放量占比","kbIds":[],"expectedKeywords":[],"mockAnswer":null,"category":"fc-reliability","difficulty":"hard"}

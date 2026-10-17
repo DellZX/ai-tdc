@@ -1,5 +1,7 @@
 package com.aitdc.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 /**
  * 工具调用记录（精简版，只保留前端展示与历史回放需要的字段）。
  *
@@ -17,8 +19,17 @@ public class ToolCallRecord {
     /** 入参 JSON 字符串 */
     private String args;
 
-    /** 返回结果 JSON 字符串（可能截断） */
+    /** 返回结果 JSON 字符串（展示口径，截断到约 200 字符） */
     private String result;
+
+    /**
+     * 返回结果的完整口径（模型实际所见，与 max-result-chars 截断一致）。
+     *
+     * <p>仅供后端内部使用（grounding 数字溯源 / 工具摘要入历史），
+     * 序列化时排除，避免 chat_history 与前端工具卡片膨胀。</p>
+     */
+    @JsonIgnore
+    private String fullResult;
 
     /** 调用状态：running/success/error */
     private String status;
@@ -51,6 +62,14 @@ public class ToolCallRecord {
 
     public void setResult(String result) {
         this.result = result;
+    }
+
+    public String getFullResult() {
+        return fullResult;
+    }
+
+    public void setFullResult(String fullResult) {
+        this.fullResult = fullResult;
     }
 
     public String getStatus() {
