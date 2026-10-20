@@ -24,14 +24,17 @@ import org.springframework.web.client.RestClient;
 /**
  * 模型目录服务（阿里云百炼单源）。
  *
- * <p>动态拉取百炼 {@code GET {base-url}/models}（约 250+ 个模型），经三层筛选后
- * 输出五家厂商各最新 1-2 个对话模型（共约 10 个）：</p>
+ * <p>动态拉取百炼 {@code GET {base-url}/models}（约 180 个模型），经筛选后输出
+ * 七家厂商各自最新发布的对话模型（共约 22 个）：</p>
  * <ol>
- *   <li>厂家白名单：deepseek / qwen / glm / kimi / MiniMax 五组前缀正则；</li>
- *   <li>关键词黑名单：剔除向量/视觉/语音/翻译/代码等专用模型、日期快照、
- *       参数量标注版（8b/a95b/2.4t）、preview、latest 与内部测试模型；</li>
- *   <li>版本排序：每厂家解析版本号取最高版本代，最多保留 {@value #KEEP_PER_PROVIDER} 个
- *       （不足时从次高版本补位）。厂商发布新模型后自动进入下拉，无需改代码。</li>
+ *   <li>厂家白名单：DeepSeek / 通义千问 / GLM / Kimi / MiniMax / Step(阶跃) / MiMo(小米)
+ *       七组前缀正则，GLM/Kimi/MiniMax 同时接受官方渠道前缀（ZHIPU/、kimi/、MiniMax/）；</li>
+ *   <li>黑名单剔除：向量/视觉/语音/翻译/代码基础设施等专用模型、qwen 日期快照、
+ *       参数量标注版、latest 别名、内部测试模型；DeepSeek/Kimi/Step 三家按
+ *       allowPattern 豁免黑名单，用于放开日期快照（-1017）、code/preview 变体；</li>
+ *   <li>排序保留：每厂家按「版本代降序 → 裸名优先于日期快照 → 上线时间降序」排序，
+ *       保留该厂商配置的最新 N 个（{@link ProviderModelRule} 中 keep 字段）。
+ *       厂商发布新模型后自动进入下拉，无需改代码；同规格裸名与渠道版重复时保留裸名。</li>
  * </ol>
  *
  * <p>结果内存缓存 10 分钟；拉取失败回退到内置兜底列表，保证下拉始终可用。</p>
@@ -51,48 +54,16 @@ public class ModelCatalogService {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(10);
 
-    /** 每家厂商最多保留的模型个数 */
-    private static final int KEEP_PER_PROVIDER = 2;
-
-    /** 厂家识别规则（LinkedHashMap 保序，DeepSeek 在前为默认厂商）：provider -> 含版本捕获组的前缀正则 */
-    private static final Map<String, Pattern> PROVIDER_PREFIX_PATTERNS;
-
-    /** 厂家展示名前缀：provider -> label 前缀 */
-    private static final Map<String, String> PROVIDER_LABEL_PREFIX;
-
-    /** label 拼装时从模型名剥离的厂家品牌前缀（小写比较）：provider -> 品牌串 */
-    private static final Map<String, String> PROVIDER_STRIP_PREFIX;
-
-    static {
-        Map<String, Pattern> patterns = new LinkedHashMap<>();
-        patterns.put("DeepSeek", Pattern.compile("^deepseek-v(\\d+(\\.\\d+)?)"));
-        patterns.put("通义千问", Pattern.compile("^qwen(\\d+(\\.\\d+)?)"));
-        patterns.put("智谱GLM", Pattern.compile("^glm-(\\d+(\\.\\d+)?)"));
-        patterns.put("Kimi", Pattern.compile("^kimi-k(\\d+(\\.\\d+)?)"));
-        patterns.put("MiniMax", Pattern.compile("^MiniMax/MiniMax-M(\\d+(\\.\\d+)?)"));
-        PROVIDER_PREFIX_PATTERNS = java.util.Collections.unmodifiableMap(patterns);
-
-        Map<String, String> labels = new LinkedHashMap<>();
-        labels.put("DeepSeek", "DeepSeek");
-        labels.put("通义千问", "Qwen");
-        labels.put("智谱GLM", "GLM");
-        labels.put("Kimi", "Kimi");
-        labels.put("MiniMax", "MiniMax");
-        PROVIDER_LABEL_PREFIX = java.util.Collections.unmodifiableMap(labels);
-
-        Map<String, String> strips = new LinkedHashMap<>();
-        strips.put("DeepSeek", "deepseek");
-        strips.put("通义千问", "qwen");
-        strips.put("智谱GLM", "glm");
-        strips.put("Kimi", "kimi");
-        strips.put("MiniMax", "minimax/minimax");
-        PROVIDER_STRIP_PREFIX = java.util.Collections.unmodifiableMap(strips);
-    }
+    /**
+     * 厂家识别规则（LinkedHashMap 保序，DeepSeek 在前为默认厂商）。
+     * prefixPattern 必须含一个版本号捕获组；keep 为该厂商下拉保留个数。
+     */
+    private static final Map<String, ProviderModelRule> PROVIDER_RULES;
 
     /**
-     * 黑名单：专用类模型（向量/视觉/语音/翻译/代码/长文本/联网研究等）、日期快照、
+     * 黑名单：专用类模型（向量/视觉/语音/翻译/长文本/联网研究等）、qwen 日期快照、
      * 参数量标注开源版（qwen3-8b / -a95b / -2.4t）、preview、latest 别名、内部测试模型。
-     * 注意 MiniMax 的渠道前缀 MiniMax/ 不可被 '/' 整体排除。
+     * DeepSeek/Kimi/Step 通过各自 allowPattern 豁免本名单以放开快照与 code/preview 变体。
      */
     private static final Pattern BLACKLIST = Pattern.compile(
             "embedding|rerank|vl|omni|audio|asr|tts|ocr|vision|image|video|speech|realtime"
@@ -100,21 +71,37 @@ public class ModelCatalogService {
             + "|preview|-latest|-\\d{4}-\\d{2}-\\d{2}$|-\\d{8}$|-\\d{4}$"
             + "|-\\d+(\\.\\d+)?b(-|$)|-a\\d+b|-\\d+(\\.\\d+)?t-|sre-|test-");
 
+    /** 日期快照后缀（用于排序时让裸名排在快照前）：-1017 / -20260226 / -2026-02-26 */
+    private static final Pattern DATE_SUFFIX = Pattern.compile(
+            "-\\d{4}$|-\\d{8}$|-\\d{4}-\\d{2}-\\d{2}$");
+
     /** 同版本代内的档位排序（越小越靠前）：旗舰 max > pro > plus > turbo > flash > 其他 */
     private static final List<String> TIER_ORDER = List.of("-max", "-pro", "-plus", "-turbo", "-flash");
 
-    /** 内置兜底列表：百炼拉取失败时使用（2026-09 实测可用的 10 个模型） */
+    /** 内置兜底列表：百炼拉取失败时使用（2026-10 实测可用的各厂商最新模型） */
     private static final List<ChatModelVo> DEFAULT_MODELS = List.of(
             ChatModelVo.of("deepseek-v4.1-flash", "DeepSeek-v4.1-flash", "DeepSeek"),
+            ChatModelVo.of("deepseek-v4.1-flash-1017", "DeepSeek-v4.1-flash-1017", "DeepSeek"),
             ChatModelVo.of("deepseek-v4-pro", "DeepSeek-v4-pro", "DeepSeek"),
+            ChatModelVo.of("deepseek-v4-pro-0813", "DeepSeek-v4-pro-0813", "DeepSeek"),
             ChatModelVo.of("qwen3.8-max", "Qwen-3.8-max", "通义千问"),
             ChatModelVo.of("qwen3.8-flash", "Qwen-3.8-flash", "通义千问"),
+            ChatModelVo.of("qwen3.7-max", "Qwen-3.7-max", "通义千问"),
+            ChatModelVo.of("glm-5.3-prime", "GLM-5.3-prime", "智谱GLM"),
+            ChatModelVo.of("ZHIPU/GLM-5.3-FlashX", "GLM-5.3-FlashX", "智谱GLM"),
             ChatModelVo.of("glm-5.3", "GLM-5.3", "智谱GLM"),
-            ChatModelVo.of("glm-5.2", "GLM-5.2", "智谱GLM"),
+            ChatModelVo.of("ZHIPU/GLM-5.3-Flash", "GLM-5.3-Flash", "智谱GLM"),
             ChatModelVo.of("kimi-k3", "Kimi-k3", "Kimi"),
-            ChatModelVo.of("kimi-k2.6", "Kimi-k2.6", "Kimi"),
+            ChatModelVo.of("kimi/kimi-k2.8-preview", "Kimi-k2.8-preview", "Kimi"),
+            ChatModelVo.of("kimi-k2.7-code", "Kimi-k2.7-code", "Kimi"),
+            ChatModelVo.of("kimi/kimi-k2.7-code-highspeed", "Kimi-k2.7-code-highspeed", "Kimi"),
             ChatModelVo.of("MiniMax/MiniMax-M3", "MiniMax-M3", "MiniMax"),
-            ChatModelVo.of("MiniMax/MiniMax-M2.7", "MiniMax-M2.7", "MiniMax"));
+            ChatModelVo.of("MiniMax/MiniMax-M2.7", "MiniMax-M2.7", "MiniMax"),
+            ChatModelVo.of("MiniMax-M2.5", "MiniMax-M2.5", "MiniMax"),
+            ChatModelVo.of("stepfun/step-5-preview", "Step-5-preview", "阶跃Step"),
+            ChatModelVo.of("stepfun/step-3.7-flash", "Step-3.7-flash", "阶跃Step"),
+            ChatModelVo.of("xiaomi/mimo-v2.6-pro-ultraspeed", "MiMo-v2.6-pro-ultraspeed", "小米MiMo"),
+            ChatModelVo.of("xiaomi/mimo-v2.5-pro", "MiMo-v2.5-pro", "小米MiMo"));
 
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
@@ -127,6 +114,42 @@ public class ModelCatalogService {
 
     private volatile List<ChatModelVo> cachedModels;
     private volatile long cachedAt;
+
+    static {
+        Map<String, ProviderModelRule> rules = new LinkedHashMap<>();
+        // DeepSeek：豁免黑名单以放开日期快照（-1017 / -0813 / -0731），裸名与快照一并展示
+        rules.put("DeepSeek", new ProviderModelRule("DeepSeek",
+                Pattern.compile("^deepseek-v(\\d+(\\.\\d+)?)"),
+                Pattern.compile("^deepseek"), "DeepSeek", 4,
+                Pattern.compile("^deepseek-v\\d")));
+        // 通义千问：仅放数字版本系，qwen-max/plus/flash 经典款与日期快照维持黑名单/正则排除
+        rules.put("通义千问", new ProviderModelRule("通义千问",
+                Pattern.compile("^qwen(\\d+(\\.\\d+)?)"),
+                Pattern.compile("^qwen"), "Qwen", 3, null));
+        // 智谱GLM：接受 ZHIPU/ 渠道前缀（5.3-Flash / 5.3-FlashX 仅渠道版在售）
+        rules.put("智谱GLM", new ProviderModelRule("智谱GLM",
+                Pattern.compile("^(?i:(?:ZHIPU/)?glm)-(\\d+(\\.\\d+)?)"),
+                Pattern.compile("^(?i:(?:zhipu/)?glm)"), "GLM", 4, null));
+        // Kimi：豁免黑名单以放开 code / preview 系变体，接受 kimi/ 渠道前缀
+        rules.put("Kimi", new ProviderModelRule("Kimi",
+                Pattern.compile("^(?:kimi/)?kimi-k(\\d+(\\.\\d+)?)"),
+                Pattern.compile("^(?:kimi/)?kimi"), "Kimi", 4,
+                Pattern.compile("^kimi")));
+        // MiniMax：接受 MiniMax/ 渠道前缀，speech 语音系列由黑名单排除
+        rules.put("MiniMax", new ProviderModelRule("MiniMax",
+                Pattern.compile("^(?:MiniMax/)?MiniMax-M(\\d+(\\.\\d+)?)"),
+                Pattern.compile("^(?:MiniMax/)?MiniMax"), "MiniMax", 3, null));
+        // 阶跃Step：豁免黑名单以放开 step-5-preview
+        rules.put("阶跃Step", new ProviderModelRule("阶跃Step",
+                Pattern.compile("^stepfun/step-(\\d+(\\.\\d+)?)"),
+                Pattern.compile("^stepfun/step"), "Step", 2,
+                Pattern.compile("^stepfun/step")));
+        // 小米MiMo
+        rules.put("小米MiMo", new ProviderModelRule("小米MiMo",
+                Pattern.compile("^xiaomi/mimo-v(\\d+(\\.\\d+)?)"),
+                Pattern.compile("^xiaomi/mimo"), "MiMo", 2, null));
+        PROVIDER_RULES = java.util.Collections.unmodifiableMap(rules);
+    }
 
     public ModelCatalogService() {
         // 与项目内其他类保持一致：直接自建 ObjectMapper（Spring Boot 4 默认 Jackson 3，无 Jackson 2 bean）
@@ -151,13 +174,13 @@ public class ModelCatalogService {
             return cached;
         }
 
-        List<String> allIds = fetchBailianModelIds();
-        if (allIds.isEmpty()) {
+        Map<String, Long> allModels = fetchBailianModels();
+        if (allModels.isEmpty()) {
             log.warn("Bailian model catalog fetch failed, falling back to built-in default models");
             return List.copyOf(DEFAULT_MODELS);
         }
 
-        List<ChatModelVo> merged = filterAndPick(allIds);
+        List<ChatModelVo> merged = filterAndPick(allModels);
         if (merged.isEmpty()) {
             log.warn("Bailian model catalog filtered to empty, falling back to built-in default models");
             return List.copyOf(DEFAULT_MODELS);
@@ -169,67 +192,89 @@ public class ModelCatalogService {
     }
 
     /**
-     * 三层筛选主流程：厂家分组 → 黑名单剔除 → 版本排序每厂家取最新。
+     * 三层筛选主流程：厂家分组 → 黑名单/豁免判定 + 同规格去重 → 版本与上线时间排序每厂家取最新。
      *
-     * @param allIds 百炼 /models 返回的全部模型 ID
+     * @param allModels 百炼 /models 返回的 模型ID -> 上线时间戳（epoch 秒）
      * @return 分厂家排序后的最终模型列表
      */
-    private List<ChatModelVo> filterAndPick(List<String> allIds) {
-        // 按厂家分组并解析版本号（LinkedHashMap 保持 DeepSeek 在前的输出顺序）
-        Map<String, List<String>> candidates = new LinkedHashMap<>();
+    private List<ChatModelVo> filterAndPick(Map<String, Long> allModels) {
+        // 按厂家分组（LinkedHashMap 保持 DeepSeek 在前的输出顺序）；同厂家按剥前缀后的规格名去重
+        Map<String, Map<String, String>> candidates = new LinkedHashMap<>();
         Map<String, Double> versions = new LinkedHashMap<>();
-        for (String id : allIds) {
-            if (BLACKLIST.matcher(id).find()) {
+        for (Map.Entry<String, Long> entry : allModels.entrySet()) {
+            String id = entry.getKey();
+            ProviderModelRule rule = matchRule(id);
+            if (rule == null) {
                 continue;
             }
-            for (Map.Entry<String, Pattern> rule : PROVIDER_PREFIX_PATTERNS.entrySet()) {
-                Matcher m = rule.getValue().matcher(id);
-                if (m.find()) {
-                    candidates.computeIfAbsent(rule.getKey(), k -> new ArrayList<>()).add(id);
-                    versions.put(id, Double.parseDouble(m.group(1)));
-                    break;
-                }
+            String remainder = rule.getStripPattern().matcher(id).replaceFirst("");
+            Map<String, String> providerIds = candidates.computeIfAbsent(
+                    rule.getProvider(), k -> new LinkedHashMap<>());
+            String existed = providerIds.get(remainder);
+            // 同规格裸名与渠道版重复（如 glm-5.3 与 ZHIPU/GLM-5.3）时保留裸名（不含 '/' 的一方）
+            if (existed == null || (existed.contains("/") && !id.contains("/"))) {
+                providerIds.put(remainder, id);
+                versions.put(id, parseVersion(rule, id));
             }
         }
 
         List<ChatModelVo> result = new ArrayList<>();
-        for (String provider : candidates.keySet()) {
-            List<String> picked = pickLatest(candidates.get(provider), versions);
+        for (Map.Entry<String, Map<String, String>> entry : candidates.entrySet()) {
+            ProviderModelRule rule = PROVIDER_RULES.get(entry.getKey());
+            List<String> picked = pickLatest(entry.getValue().values(), versions, allModels, rule.getKeep());
             for (String id : picked) {
-                result.add(ChatModelVo.of(id, buildLabel(provider, id), provider));
+                result.add(ChatModelVo.of(id, buildLabel(rule, id), rule.getProvider()));
             }
         }
         return result;
     }
 
-    /**
-     * 每厂家取最新版本代的模型，最多 {@value #KEEP_PER_PROVIDER} 个；不足时从次高版本补位。
-     * 同版本代内按档位排序（max/pro/plus/turbo/flash），保证旗舰与快速版都保留。
-     */
-    private List<String> pickLatest(List<String> ids, Map<String, Double> versions) {
-        List<String> sorted = new ArrayList<>(ids);
-        sorted.sort(Comparator
-                .comparing((String id) -> versions.get(id), Comparator.reverseOrder())
-                .thenComparingInt(this::tierRank));
-
-        double topVersion = versions.get(sorted.get(0));
-        List<String> picked = new ArrayList<>();
-        for (String id : sorted) {
-            if (picked.size() >= KEEP_PER_PROVIDER) {
-                break;
-            }
-            if (versions.get(id) == topVersion) {
-                picked.add(id);
+    /** 按 PROVIDER_RULES 顺序匹配厂家规则：先判黑名单豁免，再判黑名单，最后匹配前缀正则 */
+    private ProviderModelRule matchRule(String id) {
+        for (ProviderModelRule rule : PROVIDER_RULES.values()) {
+            if (rule.getPrefixPattern().matcher(id).find()) {
+                Pattern allow = rule.getAllowPattern();
+                boolean allowed = allow != null && allow.matcher(id).find();
+                if (!allowed && BLACKLIST.matcher(id).find()) {
+                    return null;
+                }
+                return rule;
             }
         }
-        // 最高版本代不足额时，从次高版本补位
+        return null;
+    }
+
+    /** 从规则正则的捕获组解析版本号（如 4.1 -> 4.1），解析失败按 0 处理排最后 */
+    private double parseVersion(ProviderModelRule rule, String id) {
+        Matcher m = rule.getPrefixPattern().matcher(id);
+        try {
+            return m.find() ? Double.parseDouble(m.group(1)) : 0d;
+        } catch (NumberFormatException e) {
+            return 0d;
+        }
+    }
+
+    /**
+     * 每厂家取最新发布的模型，最多 keep 个。排序规则：版本代降序 → 裸名优先于日期快照
+     * （裸名默认指向最新 checkpoint，做默认选中更稳）→ 档位排序（max 旗舰在 flash 前）
+     * → 上线时间降序（新发布的能力更强）。
+     */
+    private List<String> pickLatest(Iterable<String> ids, Map<String, Double> versions,
+                                    Map<String, Long> createdByIds, int keep) {
+        List<String> sorted = new ArrayList<>();
+        ids.forEach(sorted::add);
+        sorted.sort(Comparator
+                .comparing((String id) -> versions.get(id), Comparator.reverseOrder())
+                .thenComparingInt(id -> DATE_SUFFIX.matcher(id).find() ? 1 : 0)
+                .thenComparingInt(this::tierRank)
+                .thenComparing(id -> createdByIds.getOrDefault(id, 0L), Comparator.reverseOrder()));
+
+        List<String> picked = new ArrayList<>();
         for (String id : sorted) {
-            if (picked.size() >= KEEP_PER_PROVIDER) {
+            if (picked.size() >= keep) {
                 break;
             }
-            if (versions.get(id) < topVersion) {
-                picked.add(id);
-            }
+            picked.add(id);
         }
         return picked;
     }
@@ -246,27 +291,25 @@ public class ModelCatalogService {
     }
 
     /**
-     * 展示名拼装：剥离厂家品牌前缀，统一为「展示前缀-模型后缀」。
-     * 例：deepseek-v4.1-flash → DeepSeek-v4.1-flash；qwen3.8-max → Qwen-3.8-max；
-     * MiniMax/MiniMax-M3 → MiniMax-M3。
+     * 展示名拼装：剥厂家品牌前缀，统一为「展示前缀-模型后缀」。
+     * 例：deepseek-v4.1-flash-1017 → DeepSeek-v4.1-flash-1017；
+     * ZHIPU/GLM-5.3-FlashX → GLM-5.3-FlashX；stepfun/step-5-preview → Step-5-preview。
      */
-    private String buildLabel(String provider, String modelId) {
-        String strip = PROVIDER_STRIP_PREFIX.get(provider);
-        String lower = modelId.toLowerCase();
-        int idx = lower.indexOf(strip);
-        String remainder = idx >= 0 ? modelId.substring(idx + strip.length()) : modelId;
+    private String buildLabel(ProviderModelRule rule, String modelId) {
+        String remainder = rule.getStripPattern().matcher(modelId).replaceFirst("");
         // qwen3.8-max 剥离后为 "3.8-max"（无横杠），统一补齐
         if (!remainder.startsWith("-")) {
             remainder = "-" + remainder;
         }
-        return PROVIDER_LABEL_PREFIX.get(provider) + remainder;
+        return rule.getLabelPrefix() + remainder;
     }
 
     /**
-     * 拉取百炼模型 ID 列表（OpenAI 兼容 GET {base-url}/models）。
-     * 失败只记 warn 返回空列表，由调用方走兜底。
+     * 拉取百炼模型列表（OpenAI 兼容 GET {base-url}/models）。
+     *
+     * @return 模型ID -> 上线时间戳（epoch 秒），保持接口返回顺序；失败只记 warn 返回空 Map，由调用方走兜底
      */
-    private List<String> fetchBailianModelIds() {
+    private Map<String, Long> fetchBailianModels() {
         try {
             String body = restClient.get()
                     .uri(stripTrailingSlash(bailianBaseUrl) + "/models")
@@ -275,19 +318,19 @@ public class ModelCatalogService {
                     .body(String.class);
 
             JsonNode data = objectMapper.readTree(body).path("data");
-            List<String> ids = new ArrayList<>();
+            Map<String, Long> models = new LinkedHashMap<>();
             if (data.isArray()) {
                 for (JsonNode item : data) {
                     String id = item.path("id").asText("");
                     if (!id.isBlank()) {
-                        ids.add(id);
+                        models.put(id, item.path("created").asLong(0L));
                     }
                 }
             }
-            return ids;
+            return models;
         } catch (Exception e) {
             log.warn("Failed to fetch model catalog from Bailian: {}", e.getMessage());
-            return List.of();
+            return Map.of();
         }
     }
 
