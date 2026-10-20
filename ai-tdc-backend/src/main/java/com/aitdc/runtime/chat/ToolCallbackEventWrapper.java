@@ -18,7 +18,11 @@ import com.aitdc.context.ChatContextHolder;
 import com.aitdc.model.ToolCallRecord;
 import com.aitdc.service.chat.SessionEventService;
 import com.aitdc.service.mcp.McpToolLogService;
+import com.aitdc.util.ControlCharSanitizer;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import reactor.core.publisher.Sinks;
 
@@ -178,7 +182,10 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         try {
             // 认证上下文注入已移入 invokeWithTimeout 的执行线程内（见该方法注释）
             String rawResult = invokeWithTimeout(toolInput, toolName);
-            String truncated = truncateResult(rawResult);
+            // 防线清洗：移除 NUL/不可见控制字符（如残留二进制流），
+            // 防止回传模型/落库 jsonb/text 时因 \u0000 报错
+            rawResult = ControlCharSanitizer.sanitize(rawResult);
+            String truncated = truncateResult(rawResult, toolName);
             long durationMs = System.currentTimeMillis() - startedAt;
             String summary = buildSummary(truncated);
             log.info("Tool result: {}, status: success, length: {}/{}",
@@ -252,10 +259,14 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     }
 
     /**
-     * 截断工具结果，超过阈值时追加截断提示。
-     * 截断后模型能从提示中知道结果被裁剪，会主动调整查询策略（如分页、缩小范围）。
+     * 截断工具结果，超过全局预算时返回带结构化元信息的截断结果。
+     *
+     * <p>截断显式告知（2026-10-20 事故防复发）：JSON 响应截断时解析原文提取
+     * total/列表长度/可用字段清单，包装为合法 JSON（partial_result 存截断原文），
+     * 模型据此知道数据不完整并可带 fields 参数裁剪重试；此前静默 substring 导致
+     * 模型误把半截列表当全量算排名。非 JSON 文本沿用追加提示的旧模式。</p>
      */
-    private String truncateResult(String result) {
+    private String truncateResult(String result, String toolName) {
         if (result == null) {
             return null;
         }
@@ -263,7 +274,86 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         if (result.length() <= max) {
             return result;
         }
-        return result.substring(0, max) + toolProperties.getTruncationNotice();
+        String head = result.substring(0, max);
+        String structured = buildTruncatedJson(result, head);
+        if (structured != null) {
+            return structured;
+        }
+        return head + toolProperties.getTruncationNotice();
+    }
+
+    /**
+     * 把超长 JSON 结果包装为带截断元信息的合法 JSON：
+     * partial_result 字符串字段存截断原文，另附 total/列表长度/可用字段清单与重试引导。
+     * 解析失败（非 JSON 结果）返回 null，由调用方退回纯文本截断提示。
+     */
+    private String buildTruncatedJson(String fullResult, String head) {
+        try {
+            JsonNode root = objectMapper.readTree(fullResult);
+            if (!root.isObject()) {
+                return null;
+            }
+            ObjectNode wrapped = objectMapper.createObjectNode();
+            wrapped.put("truncated", true);
+            wrapped.put("total_chars", fullResult.length());
+
+            // 业务总数：center-data 主流响应为 {code, msg, data:{total, list}}
+            JsonNode totalNode = root.path("data").path("total");
+            if (totalNode.isNumber()) {
+                wrapped.put("data_total", totalNode.asInt());
+            }
+
+            // 列表长度与首元素字段清单：模型据此知道完整数据规模、可传 fields 精准裁剪重试
+            JsonNode listNode = findObjectArrayList(root);
+            if (listNode != null && listNode.size() > 0) {
+                wrapped.put("list_size", listNode.size());
+                JsonNode first = listNode.get(0);
+                if (first.isObject()) {
+                    ArrayNode fields = wrapped.putArray("available_fields");
+                    first.fieldNames().forEachRemaining(fields::add);
+                }
+            }
+
+            wrapped.put("hint", "结果超过字符预算已截断，partial_result 仅为开头片段。"
+                + "可传 fields 参数只保留需要的字段后重试以获取完整列表，或收窄查询条件/按维度拆分查询");
+            wrapped.put("partial_result", head);
+            return objectMapper.writeValueAsString(wrapped);
+        } catch (Exception e) {
+            // 非 JSON（纯文本/HTML 等）无法提取元信息，退回纯文本截断提示
+            return null;
+        }
+    }
+
+    /** 查找结果中元素为对象的数组节点：优先 data.list，其次顶层 list，最后递归查找 */
+    private JsonNode findObjectArrayList(JsonNode root) {
+        JsonNode candidate = root.path("data").path("list");
+        if (candidate.isArray() && candidate.size() > 0 && candidate.get(0).isObject()) {
+            return candidate;
+        }
+        candidate = root.path("list");
+        if (candidate.isArray() && candidate.size() > 0 && candidate.get(0).isObject()) {
+            return candidate;
+        }
+        return findObjectArrayDeep(root, 0);
+    }
+
+    /** 深度优先找第一个元素为对象的数组节点（限深 4 层，防大 JSON 全树深遍历） */
+    private JsonNode findObjectArrayDeep(JsonNode node, int depth) {
+        if (node == null || depth > 4) {
+            return null;
+        }
+        if (node.isArray()) {
+            return node.size() > 0 && node.get(0).isObject() ? node : null;
+        }
+        if (node.isObject()) {
+            for (JsonNode child : node) {
+                JsonNode hit = findObjectArrayDeep(child, depth + 1);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -289,6 +379,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
      */
     private String handleToolFailure(String toolName, String toolInput, String errorCode,
                                      String errorMessage, long durationMs) {
+        // 下游异常消息可能带控制字符（如响应体片段），落库前同样清洗
+        errorMessage = ControlCharSanitizer.sanitize(errorMessage);
         String errorJson = buildErrorJson(toolName, errorCode, errorMessage);
         emitEvent(toolName, "error", null, errorMessage);
         addRecord(toolName, toolInput, errorMessage, "error", durationMs);

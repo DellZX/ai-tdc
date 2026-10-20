@@ -9,6 +9,7 @@ import com.aitdc.model.ChatHistory;
 import com.aitdc.model.ChatHistoryContent;
 import com.aitdc.model.ContentSegment;
 import com.aitdc.model.ToolCallRecord;
+import com.aitdc.util.ControlCharSanitizer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -89,6 +90,14 @@ public class ChatHistoryService {
     public void saveAssistantMessage(String sessionId, Integer userId, String text,
                                       List<ToolCallRecord> toolCalls, String model, Integer tokens,
                                       String metadata, List<ContentSegment> segments, String digest) {
+        // B 方案落库兜底：PG 的 jsonb/text 拒绝 \u0000（2026-10-20 事故，工具二进制
+        // 混入 toolCalls 导致整轮回复落库失败）。所有入库字段统一清洗控制字符。
+        text = ControlCharSanitizer.sanitize(text);
+        metadata = ControlCharSanitizer.sanitize(metadata);
+        digest = ControlCharSanitizer.sanitize(digest);
+        sanitizeToolCalls(toolCalls);
+        sanitizeSegments(segments);
+
         ChatHistory record = buildRecord(sessionId, "assistant", userId, text, toolCalls, model, tokens, metadata);
         if (record.getContent() != null) {
             if (segments != null && !segments.isEmpty()) {
@@ -99,6 +108,30 @@ public class ChatHistoryService {
             }
         }
         chatHistoryMapper.insert(record);
+    }
+
+    /** 清洗工具调用记录的展示字段（原地修改，后续事件表写入同样受益） */
+    private void sanitizeToolCalls(List<ToolCallRecord> toolCalls) {
+        if (toolCalls == null) {
+            return;
+        }
+        for (ToolCallRecord record : toolCalls) {
+            record.setName(ControlCharSanitizer.sanitize(record.getName()));
+            record.setArgs(ControlCharSanitizer.sanitize(record.getArgs()));
+            record.setResult(ControlCharSanitizer.sanitize(record.getResult()));
+            record.setFullResult(ControlCharSanitizer.sanitize(record.getFullResult()));
+        }
+    }
+
+    /** 清洗时间线段落：文本段与段内工具调用记录 */
+    private void sanitizeSegments(List<ContentSegment> segments) {
+        if (segments == null) {
+            return;
+        }
+        for (ContentSegment segment : segments) {
+            segment.setText(ControlCharSanitizer.sanitize(segment.getText()));
+            sanitizeToolCalls(segment.getToolCalls());
+        }
     }
 
     /**

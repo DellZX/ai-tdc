@@ -21,6 +21,7 @@ import com.aitdc.dto.PermittedApiSnapshot;
 import com.aitdc.dto.ToolRegistryEntry;
 import com.aitdc.mcp.tool.DynamicApiToolCallback;
 import com.aitdc.model.HttpMethod;
+import com.aitdc.service.document.ChatAttachmentService;
 
 /**
  * 动态工具服务：运行时完全只读 PG 注册中心（ai_td_tool_registry）。
@@ -55,16 +56,19 @@ public class DynamicToolService {
     private final TdcApiClient tdcApiClient;
     private final ApiMetadataService apiMetadataService;
     private final ToolRegistryStore toolRegistryStore;
+    private final ChatAttachmentService attachmentService;
 
     /** userId -> 权限快照（带加载时间戳，读取时做 TTL 判定） */
     private final Map<Integer, PermittedApiSnapshot> permittedSnapshotCache = new ConcurrentHashMap<>();
 
     public DynamicToolService(TdcApiClient tdcApiClient,
                                ApiMetadataService apiMetadataService,
-                               ToolRegistryStore toolRegistryStore) {
+                               ToolRegistryStore toolRegistryStore,
+                               ChatAttachmentService attachmentService) {
         this.tdcApiClient = tdcApiClient;
         this.apiMetadataService = apiMetadataService;
         this.toolRegistryStore = toolRegistryStore;
+        this.attachmentService = attachmentService;
     }
 
     /**
@@ -205,6 +209,6 @@ public class DynamicToolService {
         List<ApiParamMetadata> paramMetadata =
                 metadata == null || metadata.params() == null ? List.of() : metadata.params();
         return new DynamicApiToolCallback(entry, httpMethod, tdcApiClient, paramMetadata,
-            entry.getParamDesc());
+            entry.getParamDesc(), attachmentService);
     }
 }

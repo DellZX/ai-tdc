@@ -1,18 +1,24 @@
 package com.aitdc.client;
 
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.aitdc.context.AuthContextHolder;
+import com.aitdc.dto.ToolApiResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -29,6 +35,14 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 @Component
 public class TdcApiClient {
+
+    /** Content-Disposition 中 filename*=UTF-8''xxx 形式（RFC 5987，优先解析） */
+    private static final Pattern FILENAME_STAR_PATTERN =
+            Pattern.compile("filename\\*=(?:UTF-8|utf-8)''([^;]+)");
+
+    /** Content-Disposition 中 filename="xxx" 或 filename=xxx 形式 */
+    private static final Pattern FILENAME_PLAIN_PATTERN =
+            Pattern.compile("filename=\"?([^\";]+)\"?");
 
     private final RestClient restClient;
 
@@ -196,6 +210,88 @@ public class TdcApiClient {
             .headers(this::forwardAuthHeaders)
             .retrieve()
             .body(String.class);
+    }
+
+    /**
+     * 工具链统一交换入口：按 content-type 把响应区分为 JSON 文本与文件流。
+     *
+     * <p>背景（2026-10-20 事故）：export 类接口响应 xlsx 字节流，此前按 String 解码
+     * 后塞进工具结果，\u0000 混入导致 chat_history（jsonb）落库失败、整轮回复丢失。
+     * 本方法在字节层面分流：JSON/文本按 UTF-8 解码走原链路；
+     * 文件流保留原始字节，由调用方上传 FastDFS 后回传下载 URL。</p>
+     *
+     * @param path        接口路径（含 /center-data 前缀或相对路径）
+     * @param method      自研 HttpMethod 枚举
+     * @param queryParams query 参数（GET/DELETE 用，可为 null）
+     * @param body        请求体（POST/PUT 用，可为 null）
+     * @return 文本或文件流响应载体
+     */
+    public ToolApiResponse exchangeForTool(com.aitdc.model.HttpMethod method,
+                                           String path, Map<String, String> queryParams, Object body) {
+        boolean withQuery = queryParams != null && !queryParams.isEmpty();
+        String url = withQuery ? buildUrl(path, queryParams) : baseUrl + path;
+
+        RestClient.RequestBodySpec spec = restClient.method(method.getSpringHttpMethod())
+            .uri(URI.create(url))
+            .headers(this::forwardAuthHeaders);
+        // 请求体仅 POST/PUT/PATCH 携带，与原 get/post/put/delete 行为对齐
+        if (body != null && method.getSpringHttpMethod() != org.springframework.http.HttpMethod.GET
+                && method.getSpringHttpMethod() != org.springframework.http.HttpMethod.DELETE) {
+            spec.body(body);
+        }
+
+        ResponseEntity<byte[]> entity = spec.retrieve().toEntity(byte[].class);
+        byte[] raw = entity.getBody();
+        MediaType contentType = entity.getHeaders().getContentType();
+
+        if (isTextResponse(contentType)) {
+            return ToolApiResponse.ofText(raw == null ? null : new String(raw, StandardCharsets.UTF_8));
+        }
+        return ToolApiResponse.ofFile(raw, contentType == null ? null : contentType.toString(),
+            resolveFileName(entity.getHeaders(), contentType, path));
+    }
+
+    /**
+     * 判断响应是否为可按文本处理的类型：JSON（含 +json 后缀）与 text/*。
+     * 其余（octet-stream/excel/pdf/zip 等）一律按文件流处理。
+     * content-type 缺失时按 JSON 文本兜底（与原 String 解码行为一致）。
+     */
+    private boolean isTextResponse(MediaType contentType) {
+        if (contentType == null) {
+            return true;
+        }
+        if (MediaType.APPLICATION_JSON.isCompatibleWith(contentType)) {
+            return true;
+        }
+        String subtype = contentType.getSubtype();
+        if (subtype != null && subtype.endsWith("+json")) {
+            return true;
+        }
+        return "text".equalsIgnoreCase(contentType.getType());
+    }
+
+    /**
+     * 解析下载文件名：Content-Disposition 的 filename*（RFC 5987）优先，
+     * 其次 filename=；都缺失时用接口路径尾段 + 时间戳兜底。
+     */
+    private String resolveFileName(HttpHeaders headers, MediaType contentType, String path) {
+        String disposition = headers.getFirst(HttpHeaders.CONTENT_DISPOSITION);
+        if (disposition != null) {
+            Matcher star = FILENAME_STAR_PATTERN.matcher(disposition);
+            if (star.find()) {
+                return URLDecoder.decode(star.group(1), StandardCharsets.UTF_8);
+            }
+            Matcher plain = FILENAME_PLAIN_PATTERN.matcher(disposition);
+            if (plain.find()) {
+                return plain.group(1);
+            }
+        }
+        // 兜底：路径尾段 + 时间戳，扩展名由调用方按 content-type 单独推断
+        String tail = path.substring(path.lastIndexOf('/') + 1);
+        if (tail.isEmpty() || tail.contains("{")) {
+            tail = "export";
+        }
+        return tail + "_" + System.currentTimeMillis();
     }
 
     /**

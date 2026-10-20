@@ -23,8 +23,12 @@ public class ToolExecutionProperties {
     /** 单次工具调用超时时间（毫秒），超时返回结构化错误，避免整条流卡死。默认 30 秒。 */
     private long callTimeoutMs = 30_000L;
 
-    /** 工具结果最大字符数，超过则截断并追加提示。默认 8000 字符（约 2000 token）。 */
-    private int maxResultChars = 8_000;
+    /**
+     * 工具结果最大字符数，超过则截断并追加提示。全局 50000（约 1.2 万 token）：
+     * 明细列表类接口（无分页、百余条全字段 JSON）一次性全量返回，避免静默截断
+     * 导致模型拿半截数据算错（2026-10-20 事故）；偶发超限由结构化截断元信息兜底。
+     */
+    private int maxResultChars = 50_000;
 
     /** 工具结果截断时追加的提示语，让模型知道结果被截断。 */
     private String truncationNotice = "\n\n[注：工具返回结果较长，已截断，如需完整数据请缩小查询范围或分页查询]";

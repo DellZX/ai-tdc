@@ -59,7 +59,9 @@ public class ToolCallMetaTool implements ToolCallback {
 
                 ObjectNode params = MAPPER.createObjectNode();
                 params.put("type", "object");
-                params.put("description", "查询参数或请求体参数键值对");
+                params.put("description", "查询参数或请求体参数键值对。"
+                    + "可选键 fields：字段裁剪数组（如 [\"track_name\",\"curr_est_rev\"]），"
+                    + "返回结果超长被截断时传它让列表元素仅保留所需字段后重试");
                 params.put("additionalProperties", true);
                 properties.set("params", params);
 

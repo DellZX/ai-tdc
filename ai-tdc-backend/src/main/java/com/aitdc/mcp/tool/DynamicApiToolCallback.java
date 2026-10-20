@@ -2,20 +2,30 @@ package com.aitdc.mcp.tool;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
 import com.aitdc.client.TdcApiClient;
+import com.aitdc.context.AuthContextHolder;
+import com.aitdc.context.ChatContextHolder;
 import com.aitdc.dto.ApiEndpointMetadata;
 import com.aitdc.dto.ApiParamMetadata;
+import com.aitdc.dto.ToolApiResponse;
 import com.aitdc.dto.ToolRegistryEntry;
+import com.aitdc.model.ChatAttachment;
 import com.aitdc.model.HttpMethod;
+import com.aitdc.service.document.ChatAttachmentService;
+import com.aitdc.util.ControlCharSanitizer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -42,6 +52,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  */
 public class DynamicApiToolCallback implements ToolCallback {
 
+    private static final Logger log = LoggerFactory.getLogger(DynamicApiToolCallback.class);
+
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     /** 匹配 {paramName} 形式的路径参数 */
@@ -50,10 +62,17 @@ public class DynamicApiToolCallback implements ToolCallback {
     /** 匹配单段通配 *（仅作为路径参数占位，非 ** 多段） */
     private static final Pattern WILDCARD_SEGMENT_PATTERN = Pattern.compile("/\\*([^/]|$)");
 
+    /** 接口返回文件的保存大小上限（20MB），超限不上传直接报错 */
+    private static final int MAX_FILE_BYTES = 20 * 1024 * 1024;
+
+    /** 附件下载相对路径模板（对齐 DocumentTools，走后端代理接口鉴权下载） */
+    private static final String DOWNLOAD_URL_TEMPLATE = "/ai-tdc/chat/attachments/%d/download";
+
     private final Integer apiId;
     private final String path;
     private final HttpMethod httpMethod;
     private final TdcApiClient tdcApiClient;
+    private final ChatAttachmentService attachmentService;
     private final String toolName;
     private final String toolDescription;
     private final String inputSchema;
@@ -75,10 +94,21 @@ public class DynamicApiToolCallback implements ToolCallback {
     public DynamicApiToolCallback(ToolRegistryEntry entry, HttpMethod httpMethod,
             TdcApiClient tdcApiClient, List<ApiParamMetadata> paramMetadata,
             Map<String, String> paramDesc) {
+        this(entry, httpMethod, tdcApiClient, paramMetadata, paramDesc, null);
+    }
+
+    /**
+     * 完整构造器：attachmentService 用于把 export 类接口的文件流响应保存为会话附件。
+     * 传 null 时（部分测试/无文档场景）文件流响应返回错误 JSON 兜底，不中断调用链。
+     */
+    public DynamicApiToolCallback(ToolRegistryEntry entry, HttpMethod httpMethod,
+            TdcApiClient tdcApiClient, List<ApiParamMetadata> paramMetadata,
+            Map<String, String> paramDesc, ChatAttachmentService attachmentService) {
         this.apiId = entry.getApiId();
         this.path = entry.getPath();
         this.httpMethod = httpMethod;
         this.tdcApiClient = tdcApiClient;
+        this.attachmentService = attachmentService;
         this.paramMetadata = paramMetadata == null ? List.of() : paramMetadata;
         this.paramDesc = paramDesc == null ? Map.of() : paramDesc;
         String toolName = entry.getToolName();
@@ -135,6 +165,10 @@ public class DynamicApiToolCallback implements ToolCallback {
                 });
             }
 
+            // 提取 fields 字段裁剪声明（通用参数，不透传给下游接口）：
+            // 兼容 schema 规范格式顶层 fields 与扁平/call_tool 模式 params 内 fields
+            List<String> fields = extractFields(inputNode, params);
+
             // 提取路径参数值：优先从 pathParams 对象取，没有则从扁平 params 取
             Map<String, String> pathParamValues = new HashMap<>();
             JsonNode pathParamsNode = inputNode.path("pathParams");
@@ -154,33 +188,219 @@ public class DynamicApiToolCallback implements ToolCallback {
             // 渲染路径：把 {id} 或 * 替换为实际值
             String renderedPath = renderPath(normalizePath(path), pathParamValues);
 
-            String result;
-            if (httpMethod == HttpMethod.GET) {
-                result = tdcApiClient.get(renderedPath, toQueryParams(params));
-            } else if (httpMethod == HttpMethod.POST) {
-                // body 保留 JSON 结构:数组/对象原样传给 center-data,不再拍平成字符串
-                Object body = params.isEmpty() ? Map.of() : params;
-                result = tdcApiClient.post(renderedPath, body);
-            } else if (httpMethod == HttpMethod.PUT) {
-                Object body = params.isEmpty() ? Map.of() : params;
-                result = tdcApiClient.put(renderedPath, body);
-            } else if (httpMethod == HttpMethod.DELETE) {
-                Map<String, String> queryParams = toQueryParams(params);
-                if (queryParams.isEmpty()) {
-                    result = tdcApiClient.delete(renderedPath);
-                } else {
-                    result = tdcApiClient.delete(renderedPath, queryParams);
-                }
-            } else {
-                // 其他方法（HEAD/PATCH/OPTIONS）暂不支持，统一走 POST 兜底
-                Object body = params.isEmpty() ? Map.of() : params;
-                result = tdcApiClient.post(renderedPath, body);
+            // 统一交换：content-type 分流，JSON 文本走原链路，文件流保存为附件回传下载 URL
+            ToolApiResponse response = callEndpoint(renderedPath, params);
+            if (response.file()) {
+                return saveFileResponse(response);
             }
 
+            String result = response.text();
+            // 文本兜底清洗：移除 NUL/控制字符，防下游 jsonb/text 落库失败
+            result = result == null ? null : ControlCharSanitizer.sanitize(result);
+            // fields 投影：模型显式声明所需字段时，对返回 JSON 的列表元素做字段过滤，
+            // 大幅缩减结果体积（等价于让模型按需"点菜"，规避全局字符预算截断）
+            result = applyFieldsProjection(result, fields);
             return result != null ? result : "{\"error\": \"无返回数据\"}";
         } catch (Exception e) {
             // 错误归一化由 ToolCallbackEventWrapper 处理，这里抛 RuntimeException 即可
             throw new RuntimeException("调用接口失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 提取 fields 字段裁剪声明，并从透传参数中剔除（fields 是 ai-tdc 工具层通用参数，
+     * center-data 接口不认识它，透传会造成多余 query/body 参数）。
+     *
+     * <p>兼容三种传法：顶层 fields（直挂规范格式）、params 内 fields（扁平格式/
+     * call_tool 元工具模式）、逗号分隔字符串。空/非法声明返回 null 表示不裁剪。</p>
+     */
+    private List<String> extractFields(JsonNode inputNode, Map<String, Object> params) {
+        JsonNode fieldsNode = inputNode.path("fields");
+        if (fieldsNode.isMissingNode() && params.containsKey("fields")) {
+            // params 内声明：先取出再从透传参数移除
+            Object raw = params.remove("fields");
+            fieldsNode = OBJECT_MAPPER.valueToTree(raw);
+        }
+        if (!fieldsNode.isArray() && !fieldsNode.isTextual()) {
+            return null;
+        }
+        List<String> fields = new ArrayList<>();
+        if (fieldsNode.isTextual()) {
+            // 逗号分隔字符串兜底：模型偶尔传 "a,b" 而非数组
+            for (String part : fieldsNode.asText().split(",")) {
+                if (!part.isBlank()) {
+                    fields.add(part.trim());
+                }
+            }
+        } else {
+            fieldsNode.forEach(item -> {
+                String name = item.asText(null);
+                if (name != null && !name.isBlank()) {
+                    fields.add(name.trim());
+                }
+            });
+        }
+        return fields.isEmpty() ? null : fields;
+    }
+
+    /**
+     * 对返回 JSON 做 fields 投影：递归遍历所有"元素为对象"的数组，元素仅保留声明字段
+     * （保持原键序），其余结构（code/msg/data.total/stat 汇总等）原样保留。
+     *
+     * <p>解析失败或未声明 fields 时原样返回，投影永不破坏调用链。</p>
+     */
+    private String applyFieldsProjection(String result, List<String> fields) {
+        if (result == null || fields == null || fields.isEmpty()) {
+            return result;
+        }
+        try {
+            JsonNode root = OBJECT_MAPPER.readTree(result);
+            projectNode(root, new HashSet<>(fields));
+            return OBJECT_MAPPER.writeValueAsString(root);
+        } catch (Exception e) {
+            log.warn("fields projection failed, return raw result: {}", e.getMessage());
+            return result;
+        }
+    }
+
+    /** 递归投影：数组元素为对象时仅保留 fields 声明的键；对象/数组继续下钻 */
+    private void projectNode(JsonNode node, Set<String> fields) {
+        if (node == null) {
+            return;
+        }
+        if (node.isArray()) {
+            for (JsonNode item : node) {
+                if (item.isObject()) {
+                    retainFields(item, fields);
+                } else {
+                    projectNode(item, fields);
+                }
+            }
+            return;
+        }
+        if (node.isObject()) {
+            node.forEach(child -> projectNode(child, fields));
+        }
+    }
+
+    /** 原地移除对象中不在保留清单内的字段（含嵌套结构一并裁掉） */
+    private void retainFields(JsonNode objectNode, Set<String> fields) {
+        List<String> toRemove = new ArrayList<>();
+        objectNode.fieldNames().forEachRemaining(name -> {
+            if (!fields.contains(name)) {
+                toRemove.add(name);
+            }
+        });
+        ((ObjectNode) objectNode).remove(toRemove);
+    }
+
+    /**
+     * 按注册中心的 HTTP 方法发起统一交换。
+     *
+     * <p>参数形态与原 get/post/put/delete 分支一致：GET/DELETE 走 query 拍平，
+     * POST/PUT 走原始 params 对象保留 JSON 结构（空对象传 Map.of() 兜底），
+     * 其余方法（HEAD/PATCH/OPTIONS）统一 POST 兜底。</p>
+     */
+    private ToolApiResponse callEndpoint(String renderedPath, Map<String, Object> params) {
+        return switch (httpMethod) {
+            case GET -> tdcApiClient.exchangeForTool(HttpMethod.GET, renderedPath,
+                toQueryParams(params), null);
+            case POST -> tdcApiClient.exchangeForTool(HttpMethod.POST, renderedPath,
+                null, params.isEmpty() ? Map.of() : params);
+            case PUT -> tdcApiClient.exchangeForTool(HttpMethod.PUT, renderedPath,
+                null, params.isEmpty() ? Map.of() : params);
+            case DELETE -> tdcApiClient.exchangeForTool(HttpMethod.DELETE, renderedPath,
+                toQueryParams(params), null);
+            default -> tdcApiClient.exchangeForTool(HttpMethod.POST, renderedPath,
+                null, params.isEmpty() ? Map.of() : params);
+        };
+    }
+
+    /**
+     * 保存文件流响应为会话附件并回传下载元数据（C 方案）。
+     *
+     * <p>export 类接口的字节流不再塞给模型（模型读不懂且 \u0000 会炸历史落库），
+     * 而是上传 FastDFS + 写 ai_td_chat_attachment，回传 attachment_id/download_url，
+     * 模型在回答里给用户可点击的下载链接。</p>
+     */
+    private String saveFileResponse(ToolApiResponse response) {
+        if (attachmentService == null) {
+            return "{\"error\": \"接口返回文件流但附件服务不可用，无法保存\"}";
+        }
+        if (response.bytes() == null || response.bytes().length == 0) {
+            return "{\"error\": \"接口返回空文件\"}";
+        }
+        if (response.bytes().length > MAX_FILE_BYTES) {
+            return "{\"error\": \"接口返回文件超过 20MB 上限，未保存，请缩小查询范围后重试\"}";
+        }
+        try {
+            String fileName = withExtension(response);
+            String fileType = resolveFileType(response);
+            Integer ctxUserId = AuthContextHolder.getUserId();
+            ChatAttachment attachment = attachmentService.saveAttachment(fileName, fileType,
+                response.bytes(), ChatContextHolder.getSessionId(), ChatContextHolder.getTurnId(),
+                ctxUserId == null ? null : ctxUserId.longValue());
+            return buildFileResultJson(attachment, response.bytes().length);
+        } catch (Exception e) {
+            // 保存失败不中断调用链：返回结构化错误让模型感知并重试或换路径
+            log.error("Save tool file response failed: path={}, size={}", path,
+                response.bytes() == null ? 0 : response.bytes().length, e);
+            ObjectNode node = OBJECT_MAPPER.createObjectNode();
+            node.put("error", "文件保存失败: " + e.getMessage());
+            return node.toString();
+        }
+    }
+
+    /**
+     * 文件名补扩展名：Content-Disposition 解析名无后缀时按 content-type 推断补齐，
+     * 保证前端展示与 FastDFS 存储扩展名可读。
+     */
+    private String withExtension(ToolApiResponse response) {
+        String name = response.fileName();
+        String ext = resolveFileType(response);
+        if (name != null && name.lastIndexOf('.') >= 0) {
+            return name;
+        }
+        return (name == null || name.isBlank() ? "export" : name) + "." + ext;
+    }
+
+    /** 推断文件类型：content-type 映射优先（xlsx/pdf/docx/zip），兜底 bin */
+    private String resolveFileType(ToolApiResponse response) {
+        String ct = response.contentType();
+        if (ct != null) {
+            String lower = ct.toLowerCase();
+            if (lower.contains("spreadsheetml.sheet")) {
+                return "xlsx";
+            }
+            if (lower.contains("ms-excel")) {
+                return "xls";
+            }
+            if (lower.contains("pdf")) {
+                return "pdf";
+            }
+            if (lower.contains("wordprocessingml")) {
+                return "docx";
+            }
+            if (lower.contains("zip")) {
+                return "zip";
+            }
+        }
+        return "bin";
+    }
+
+    /** 构造文件响应结果 JSON：字段口径对齐 DocumentTools.buildResultJson */
+    private String buildFileResultJson(ChatAttachment attachment, int fileSize) {
+        try {
+            ObjectNode node = OBJECT_MAPPER.createObjectNode();
+            node.put("attachment_id", attachment.getId());
+            node.put("file_name", attachment.getFileName());
+            node.put("file_type", attachment.getFileType());
+            node.put("file_size", fileSize);
+            node.put("download_url", String.format(DOWNLOAD_URL_TEMPLATE, attachment.getId()));
+            node.put("message", "接口返回文件已保存为附件，可直接下载");
+            return OBJECT_MAPPER.writeValueAsString(node);
+        } catch (Exception e) {
+            return "{\"message\": \"文件已保存\"}";
         }
     }
 
@@ -449,6 +669,18 @@ public class DynamicApiToolCallback implements ToolCallback {
         }
 
         schema.set("properties", properties);
+
+        // fields 通用参数：字段裁剪声明（数组元素仅保留声明字段），工具层统一支持，
+        // 用于结果超长时精简返回（schema additionalProperties=false 须显式声明模型才可见）
+        ObjectNode fieldsProp = OBJECT_MAPPER.createObjectNode();
+        fieldsProp.put("type", "array");
+        fieldsProp.put("description",
+            "可选。字段裁剪列表：返回 JSON 中所有列表元素仅保留这些字段（如 [\"track_name\",\"curr_est_rev\"]），"
+                + "结果超长时先传此参数精简再重试，非列表结构（total/stat 等汇总）不受影响");
+        ObjectNode fieldsItems = OBJECT_MAPPER.createObjectNode();
+        fieldsItems.put("type", "string");
+        fieldsProp.set("items", fieldsItems);
+        properties.set("fields", fieldsProp);
 
         // pathParams 有则必填，params 可选（某些接口无 query/body 参数）
         ArrayNode required = OBJECT_MAPPER.createArrayNode();
