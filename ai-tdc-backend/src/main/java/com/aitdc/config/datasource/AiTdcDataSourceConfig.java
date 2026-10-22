@@ -71,6 +71,7 @@ public class AiTdcDataSourceConfig {
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Page*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Fab*.xml")));
         locations.addAll(List.of(resolver.getResources("classpath:mapper/Requirement*.xml")));
+        locations.addAll(List.of(resolver.getResources("classpath:mapper/Bridge*.xml")));
         factory.setMapperLocations(locations.toArray(new Resource[0]));
         factory.setTypeAliasesPackage("com.aitdc.model");
         return factory.getObject();

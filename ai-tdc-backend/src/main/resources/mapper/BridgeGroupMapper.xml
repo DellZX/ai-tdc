@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- AI 建群记录表（单表），namespace 与 BridgeGroupMapper 接口全限定名一致 -->
+<mapper namespace="com.aitdc.mapper.BridgeGroupMapper">
+
+    <resultMap id="BaseResultMap" type="com.aitdc.model.BridgeGroup">
+        <id column="id" property="id"/>
+        <result column="session_id" property="sessionId"/>
+        <result column="chat_id" property="chatId"/>
+        <result column="group_name" property="groupName"/>
+        <result column="fab_action_key" property="fabActionKey"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, session_id, chat_id, group_name, fab_action_key, status, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.BridgeGroup"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO ai_td_bridge_group (session_id, chat_id, group_name, fab_action_key, status)
+        VALUES (#{sessionId}, #{chatId}, #{groupName}, #{fabActionKey}, #{status})
+    </insert>
+
+    <!-- 满 7 天仍存续：发到期提醒 -->
+    <select id="selectRemindDue" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM ai_td_bridge_group
+        WHERE status = 0
+          AND created_at &lt;= now() - interval '7 days'
+        ORDER BY created_at ASC
+    </select>
+
+    <!-- 满 10 天且已提醒：自动解散 -->
+    <select id="selectDissolveDue" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM ai_td_bridge_group
+        WHERE status = 1
+          AND created_at &lt;= now() - interval '10 days'
+        ORDER BY created_at ASC
+    </select>
+
+    <!-- 仅从存续推进：0 行受影响说明已被并发处理，不再发提醒 -->
+    <update id="markReminded">
+        UPDATE ai_td_bridge_group
+        SET status = 1, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id} AND status = 0
+    </update>
+
+    <update id="markDissolved">
+        UPDATE ai_td_bridge_group
+        SET status = 2, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id} AND status = 1
+    </update>
+</mapper>

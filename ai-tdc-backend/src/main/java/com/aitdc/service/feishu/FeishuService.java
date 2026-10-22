@@ -385,4 +385,33 @@ public class FeishuService {
         return sendMessage("chat_id", chatId, "text",
             objectMapper.valueToTree(Map.of("text", text)).toString());
     }
+
+    /**
+     * 解散群聊（到期自动解散用）。
+     *
+     * <p>飞书要求解散者为群主或群管理员——本应用建群时机器人即为群主。
+     * 需要开放平台 im:chat 权限；群已被手动解散时飞书返回非 0 错误码，原样抛出由调用方定夺。</p>
+     *
+     * @param chatId 群 chat_id
+     */
+    public void dissolveGroup(String chatId) {
+        String token = getTenantAccessToken();
+        try {
+            String resp = feishuRestClient.delete()
+                .uri("/open-apis/im/v1/chats/{chatId}", chatId)
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "解散飞书群失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            log.info("飞书群已解散: chat_id={}", chatId);
+        } catch (Exception e) {
+            log.error("解散飞书群失败: chat_id={}", chatId, e);
+            throw new IllegalStateException("解散飞书群失败: " + e.getMessage(), e);
+        }
+    }
 }

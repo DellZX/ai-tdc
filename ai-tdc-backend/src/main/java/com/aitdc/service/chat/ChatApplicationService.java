@@ -75,6 +75,9 @@ public class ChatApplicationService {
     private final ChatClient chatClient;
     /** 备用模型客户端（百炼 qwen3.8-flash）：主模型失败时自动降级 */
     private final ChatClient fallbackChatClient;
+
+    /** 模型目录服务：降级时动态解析备用模型（模型下线自动跟随列表换代） */
+    private final ModelCatalogService modelCatalogService;
     private final ChatHistoryService chatHistoryService;
     private final ChatRuntimeExecutor chatRuntimeExecutor;
     private final ChatUserMessageService chatUserMessageService;
@@ -104,6 +107,7 @@ public class ChatApplicationService {
                                   com.aitdc.runtime.chat.ChatHistoryCompactor chatHistoryCompactor,
                                   com.aitdc.runtime.chat.SubagentControlService subagentControlService,
                                   ChatFabricationGuard fabricationGuard,
+                                  ModelCatalogService modelCatalogService,
                                   @org.springframework.beans.factory.annotation.Value("${spring.ai.openai.timeout:3600s}")
                                   java.time.Duration openaiTimeout,
                                   @org.springframework.beans.factory.annotation.Value("${fallback.timeout:3600s}")
@@ -119,6 +123,7 @@ public class ChatApplicationService {
         this.chatHistoryCompactor = chatHistoryCompactor;
         this.subagentControlService = subagentControlService;
         this.fabricationGuard = fabricationGuard;
+        this.modelCatalogService = modelCatalogService;
         this.openaiTimeout = openaiTimeout;
         this.fallbackTimeout = fallbackTimeout;
     }
@@ -485,9 +490,19 @@ public class ChatApplicationService {
                         responseBuilder.append(notice);
                         sink.tryEmitNext(notice);
                     }
-                    attemptStream(1, true, FALLBACK_CHAT, thinking, prepared, responseBuilder,
+                    // 降级提示 = 失败原因 + 本轮已执行工具进度：
+                    // 主模型可能死在工具已真实执行之后（建群/查数），而重发历史不含本轮工具结果，
+                    // 备用模型看不到这些事实会从头重来甚至重复执行副作用（实测重复建群）
+                    String fallbackHint = buildFallbackHint(error.getMessage());
+                    String progressHint = buildTurnProgressHint(prepared);
+                    if (!progressHint.isBlank()) {
+                        fallbackHint = fallbackHint == null ? progressHint : fallbackHint + progressHint;
+                    }
+                    // 备用模型动态解析：从模型列表选 flash 模型（写死模型名会随厂商下线失效），
+                    // 解析失败由 resolveFallbackModelName 回退写死的 FALLBACK_CHAT 兜底
+                    attemptStream(1, true, resolveFallbackModelName(model), thinking, prepared, responseBuilder,
                         sessionId, turnId, userId, startedAt, sink, upstreamRef,
-                        buildFallbackHint(error.getMessage()), timeline, watch);
+                        fallbackHint, timeline, watch);
                     return;
                 }
                 handleError(prepared, responseBuilder, sessionId, turnId, userId, startedAt, error, sink,
@@ -641,6 +656,53 @@ public class ChatApplicationService {
             : "请避免触发同样的错误。";
         return "上一次模型调用因错误中断：" + detail + "。" + toolGuidance
             + "请基于已有信息继续完成用户的请求。";
+    }
+
+    /**
+     * 解析降级备用模型：模型迭代快，写死的备用模型名会随厂商下线失效——
+     * 从模型列表动态选 flash 模型（异厂商/qwen 系优先，详见 ModelCatalogService.resolveFallbackModel），
+     * 列表不可用且无候选时维持写死的 FALLBACK_CHAT 兜底。
+     */
+    private String resolveFallbackModelName(String primaryModel) {
+        String resolved = modelCatalogService.resolveFallbackModel(primaryModel);
+        return resolved != null && !resolved.isBlank() ? resolved : FALLBACK_CHAT;
+    }
+
+    /**
+     * 构造降级重试时的"本轮已完成动作"提示（拼在 buildFallbackHint 之后）。
+     *
+     * <p>重发的历史只含轮次开始前的消息，本轮流式中已执行的工具调用与结果
+     * 都在 Spring AI 内部循环里、不进历史——备用模型看不到这些事实。
+     * 此处从工具包装器收集本轮调用记录注入 SystemMessage，
+     * 让备用模型基于已发生的事实继续回答（如"群已建好：xxx"），而非重复调用副作用工具。</p>
+     */
+    private String buildTurnProgressHint(PreparedChatRuntime prepared) {
+        List<com.aitdc.model.ToolCallRecord> records =
+            chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
+        if (records.isEmpty()) {
+            return "";
+        }
+
+        StringBuilder progress = new StringBuilder(
+            "\n\n此外，本轮对话中以下工具已真实执行完毕（副作用已发生，结果可信）：");
+        boolean hasFinished = false;
+        for (com.aitdc.model.ToolCallRecord record : records) {
+            // running 状态的调用未完成，不注入以免误导备用模型
+            if ("running".equals(record.getStatus())) {
+                continue;
+            }
+            hasFinished = true;
+            progress.append("\n- ").append(record.getName())
+                .append("[").append(record.getStatus()).append("]");
+            if (record.getResult() != null && !record.getResult().isBlank()) {
+                progress.append("：").append(record.getResult());
+            }
+        }
+        if (!hasFinished) {
+            return "";
+        }
+        progress.append("\n请基于以上已完成动作直接组织回答（例如群已建则直接告知群名），不要重复调用这些工具。");
+        return progress.toString();
     }
 
     /**

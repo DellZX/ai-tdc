@@ -5,6 +5,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +15,9 @@ import org.springframework.stereotype.Component;
 
 import com.aitdc.context.AuthContextHolder;
 import com.aitdc.context.ChatContextHolder;
+import com.aitdc.mapper.BridgeGroupMapper;
 import com.aitdc.mapper.FabActionMapper;
+import com.aitdc.model.BridgeGroup;
 import com.aitdc.model.FabAction;
 import com.aitdc.service.feishu.FeishuService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -44,13 +47,24 @@ public class HumanBridgeTools {
 
     private static final Logger log = LoggerFactory.getLogger(HumanBridgeTools.class);
 
+    /** 会话级建群幂等记录（sessionId → 已建群名）：一个会话只允许建一个咨询群。
+     * 建群是不可逆副作用，主模型失败降级备用模型等重试路径会原样重发工具调用，
+     * 在工具层拦截一次覆盖所有重试路径，避免重复建群 */
+    private static final Map<String, String> BRIDGED_SESSIONS = new ConcurrentHashMap<>();
+
+    /** 幂等记录上限：超出整表清理（记录仅 sessionId+群名，防极端内存泄漏即可） */
+    private static final int BRIDGED_SESSIONS_MAX = 500;
+
     private final FeishuService feishuService;
     private final FabActionMapper fabActionMapper;
+    private final BridgeGroupMapper bridgeGroupMapper;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public HumanBridgeTools(FeishuService feishuService, FabActionMapper fabActionMapper) {
+    public HumanBridgeTools(FeishuService feishuService, FabActionMapper fabActionMapper,
+                            BridgeGroupMapper bridgeGroupMapper) {
         this.feishuService = feishuService;
         this.fabActionMapper = fabActionMapper;
+        this.bridgeGroupMapper = bridgeGroupMapper;
     }
 
     @Tool(description = "创建飞书咨询群并把相关人员拉到一起（唯一建群出口，找人流程专用）。"
@@ -73,8 +87,16 @@ public class HumanBridgeTools {
             // 上下文：提问用户（同时进群）与功能点 key（定位目标人配置）
             String userEmail = AuthContextHolder.getUserEmail();
             String fabActionKey = ChatContextHolder.getFabActionKey();
+            String sessionId = ChatContextHolder.getSessionId();
             if (userEmail == null) {
                 return buildErrorJson("会话上下文缺失，无法确定提问用户");
+            }
+
+            // 会话级幂等：本会话已成功建过群时不再二次建群（模型重复调用/降级重试均命中此处）
+            String bridgedGroup = sessionId != null ? BRIDGED_SESSIONS.get(sessionId) : null;
+            if (bridgedGroup != null) {
+                log.info("Bridge dedup hit: sessionId={}, existingGroup={}", sessionId, bridgedGroup);
+                return buildDedupJson(bridgedGroup);
             }
 
             // 读功能点配置：目标人邮箱（后端权威，AI 不经手）
@@ -112,6 +134,29 @@ public class HumanBridgeTools {
 
             log.info("Human bridge group created: group={}, user={}, targets={}, chatId={}",
                     groupName, userEmail, targetEmails, chatId);
+
+            // 记录幂等键：此后本会话再调用建群工具一律返回该群，不再新建
+            if (sessionId != null) {
+                if (BRIDGED_SESSIONS.size() >= BRIDGED_SESSIONS_MAX) {
+                    BRIDGED_SESSIONS.clear();
+                }
+                BRIDGED_SESSIONS.put(sessionId, groupName);
+            }
+
+            // 落库群生命周期记录（7 天到期提醒 / 10 天自动解散）：
+            // 入库失败不影响建群结果（群已建成），只告警提示人工补录
+            try {
+                BridgeGroup bridgeGroup = new BridgeGroup();
+                bridgeGroup.setSessionId(sessionId);
+                bridgeGroup.setChatId(chatId);
+                bridgeGroup.setGroupName(groupName);
+                bridgeGroup.setFabActionKey(fabActionKey);
+                bridgeGroup.setStatus(BridgeGroup.STATUS_ACTIVE);
+                bridgeGroupMapper.insert(bridgeGroup);
+            } catch (Exception dbEx) {
+                log.error("Bridge group record insert failed (提醒/解散将缺失): group={}, chatId={}",
+                        groupName, chatId, dbEx);
+            }
             return buildResultJson(groupName, targetEmails);
         } catch (Exception e) {
             log.error("Bridge to human failed: {}", e.getMessage(), e);
@@ -203,6 +248,21 @@ public class HumanBridgeTools {
             return objectMapper.writeValueAsString(node);
         } catch (Exception ignored) {
             return "{\"bridged\":true,\"group_name\":\"" + groupName + "\"}";
+        }
+    }
+
+    /** 幂等命中结果：告知模型本会话已建过群，直接复述群名、禁止再次建群 */
+    private String buildDedupJson(String groupName) {
+        try {
+            ObjectNode node = objectMapper.createObjectNode();
+            node.put("bridged", true);
+            node.put("duplicated", true);
+            node.put("group_name", groupName);
+            node.put("message", "本会话此前已创建过咨询群：" + groupName
+                    + "，请勿再次建群，直接把该群名告知用户并引导其到群里继续提问");
+            return objectMapper.writeValueAsString(node);
+        } catch (Exception ignored) {
+            return "{\"bridged\":true,\"duplicated\":true,\"group_name\":\"" + groupName + "\"}";
         }
     }
 

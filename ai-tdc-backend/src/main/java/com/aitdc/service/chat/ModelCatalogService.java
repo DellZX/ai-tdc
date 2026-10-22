@@ -305,6 +305,53 @@ public class ModelCatalogService {
     }
 
     /**
+     * 解析动态备用模型（主模型降级用）。
+     *
+     * <p>模型迭代快，写死的备用模型名会随厂商下线而失效。备用模型与主模型同走百炼渠道，
+     * 因此直接从当前可用列表（实时筛选，10 分钟缓存，失败走内置兜底列表）中选一个
+     * flash 轻量模型：排除主模型自身后，按优先级取第一个——异厂商优先（主模型所在
+     * 厂商整体故障时仍有备份）→ qwen 系优先（长期实测工具调用稳定）→ 列表顺序。</p>
+     *
+     * @param primaryModel 当前主模型名（排除自身与判定厂商用），可为 null
+     * @return 备用模型 id；列表中无可用 flash 候选时返回 null（调用方走写死兜底）
+     */
+    public String resolveFallbackModel(String primaryModel) {
+        List<ChatModelVo> models = listModels();
+
+        // 主模型厂商：从列表反查（列表筛选口径与厂商标注同源，查不到视为厂商未知=异厂商处理）
+        String primaryProvider = null;
+        if (primaryModel != null && !primaryModel.isBlank()) {
+            for (ChatModelVo model : models) {
+                if (primaryModel.equals(model.getModelId())) {
+                    primaryProvider = model.getProvider();
+                    break;
+                }
+            }
+        }
+
+        String candidate = null;
+        int candidateScore = Integer.MAX_VALUE;
+        for (ChatModelVo model : models) {
+            String id = model.getModelId();
+            if (id == null || id.isBlank() || id.equals(primaryModel)
+                    || !id.toLowerCase().contains("flash")) {
+                continue;
+            }
+            // 评分：异厂商 0 / 同厂商 10，qwen 系再减 1（同分取列表靠前者）
+            int score = (primaryProvider != null && primaryProvider.equals(model.getProvider()) ? 10 : 0)
+                    + (id.toLowerCase().startsWith("qwen") ? 0 : 1);
+            if (score < candidateScore) {
+                candidateScore = score;
+                candidate = id;
+            }
+        }
+        if (candidate != null) {
+            log.info("Fallback model resolved: primary={}, fallback={}", primaryModel, candidate);
+        }
+        return candidate;
+    }
+
+    /**
      * 拉取百炼模型列表（OpenAI 兼容 GET {base-url}/models）。
      *
      * @return 模型ID -> 上线时间戳（epoch 秒），保持接口返回顺序；失败只记 warn 返回空 Map，由调用方走兜底
