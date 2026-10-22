@@ -227,6 +227,11 @@ feishu:
   root-folder-token: UMITfHNeXlfP3GdkepXceBJCnmg
   notify-email: fanzongxuan@taihe.com
   base-url: https://open.feishu.cn
+  # 需求单多维表格(submit_requirement 工具写入目标)
+  # 表格「AI-TDC 需求审批表」由本应用(cli_a636c2889f92d00b)自建并持有,fanzongxuan 已授编辑权限
+  bitable:
+    requirement-app-token: OhO1bDDqDa0yyOsgihEciy1snoc
+    requirement-table-id: tblDUEbefmhjb7PZ
   template-id-map:
     chart: AAqhuYyIoNmuQ
     soar: AAqhucu3rIvt3

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.PageApiRelMapper">
+
+    <resultMap id="pageApiRelResultMap" type="com.aitdc.model.PageApiRel">
+        <id property="id" column="id"/>
+        <result property="pageRoute" column="page_route"/>
+        <result property="apiPath" column="api_path"/>
+        <result property="httpMethod" column="http_method"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, page_route, api_path, http_method, is_deleted, created_at, updated_at
+    </sql>
+
+    <select id="selectByRoute" resultMap="pageApiRelResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_page_api_rel
+        WHERE page_route = #{pageRoute}
+          AND is_deleted = 0
+        ORDER BY api_path
+    </select>
+
+    <select id="selectAll" resultMap="pageApiRelResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_page_api_rel
+        WHERE is_deleted = 0
+        ORDER BY page_route, api_path
+    </select>
+
+    <update id="softDeleteByRoute">
+        UPDATE ai_td_page_api_rel
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE page_route = #{pageRoute}
+          AND is_deleted = 0
+    </update>
+
+    <insert id="insert" parameterType="com.aitdc.model.PageApiRel">
+        INSERT INTO ai_td_page_api_rel (page_route, api_path, http_method, is_deleted, created_at, updated_at)
+        VALUES (#{pageRoute}, #{apiPath}, #{httpMethod}, 0, NOW(), NOW())
+        ON CONFLICT (page_route, api_path, http_method) WHERE is_deleted = 0 DO NOTHING
+    </insert>
+
+    <select id="countByRoute" resultType="int">
+        SELECT COUNT(*)
+        FROM ai_td_page_api_rel
+        WHERE page_route = #{pageRoute}
+          AND is_deleted = 0
+    </select>
+
+</mapper>

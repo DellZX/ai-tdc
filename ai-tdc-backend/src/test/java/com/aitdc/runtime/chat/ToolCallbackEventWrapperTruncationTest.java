@@ -73,7 +73,7 @@ class ToolCallbackEventWrapperTruncationTest {
             sessionEventService, mcpToolLogService, toolProperties, concurrencyLimiter,
             (SubagentControlService) null,
             new ToolCallGovernance(new AtomicInteger(0), new java.util.concurrent.ConcurrentHashMap<>()),
-            null, 0, "session-test", "turn-test", null, null, null);
+            null, 0, "session-test", "turn-test", null, null, null, null);
     }
 
     /** 构造 center-data 主流响应结构的大 JSON */
@@ -247,7 +247,7 @@ class ToolCallbackEventWrapperTruncationTest {
             (Sinks.Many<String>) null, MAPPER, sessionEventService, mcpToolLogService,
             toolProperties, concurrencyLimiter, (SubagentControlService) null,
             new ToolCallGovernance(new AtomicInteger(0), new java.util.concurrent.ConcurrentHashMap<>()),
-            "sa-test01", 8, "session-test", "turn-test", null, null, null);
+            "sa-test01", 8, "session-test", "turn-test", null, null, null, null);
 
         // 依次调用 5 次（参数各不相同，避免命中缓存），第 5 次 used=5 < warn=6 不提示
         String fifth = null;

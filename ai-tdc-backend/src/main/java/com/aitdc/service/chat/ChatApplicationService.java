@@ -294,7 +294,8 @@ public class ChatApplicationService {
             SecurityContextHolder.getContext().getAuthentication(),
             preset,
             resolveSkillMention(request),
-            request.pageRoute()
+            request.pageRoute(),
+            request.fabActionKey()
         );
     }
 

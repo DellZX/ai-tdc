@@ -235,7 +235,8 @@ public class ChatRuntimeExecutor {
                 request.turnId(),
                 request.token(),
                 request.userEmail(),
-                request.userId()
+                request.userId(),
+                request.fabActionKey()
             ));
         }
 
@@ -278,7 +279,8 @@ public class ChatRuntimeExecutor {
                 request.turnId(),
                 request.token(),
                 request.userEmail(),
-                request.userId()
+                request.userId(),
+                null
             ),
             request.sessionId(),
             request.turnId(),

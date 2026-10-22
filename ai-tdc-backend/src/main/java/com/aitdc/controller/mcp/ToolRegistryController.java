@@ -4,20 +4,27 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aitdc.dto.PageApiRelSaveRequest;
 import com.aitdc.dto.ToolRegistryEntry;
+import com.aitdc.model.PageApiRel;
+import com.aitdc.service.chat.PageApiRelService;
 import com.aitdc.service.mcp.DynamicToolService;
 import com.aitdc.service.mcp.ToolRegistryAiService;
 import com.aitdc.service.mcp.ToolRegistryService;
 import com.aitdc.service.mcp.ToolRegistryStore;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -52,15 +59,18 @@ public class ToolRegistryController {
     private final ToolRegistryStore registryStore;
     private final DynamicToolService dynamicToolService;
     private final ToolRegistryAiService aiService;
+    private final PageApiRelService pageApiRelService;
 
     public ToolRegistryController(ToolRegistryService registryService,
             ToolRegistryStore registryStore,
             DynamicToolService dynamicToolService,
-            ToolRegistryAiService toolRegistryAiService) {
+            ToolRegistryAiService toolRegistryAiService,
+            PageApiRelService pageApiRelService) {
         this.registryService = registryService;
         this.registryStore = registryStore;
         this.dynamicToolService = dynamicToolService;
         this.aiService = toolRegistryAiService;
+        this.pageApiRelService = pageApiRelService;
     }
 
     /** 管理列表：分页 + 筛选，每行含向量状态 has_embedding */
@@ -142,5 +152,42 @@ public class ToolRegistryController {
     public Map<String, Object> cacheRefresh() {
         dynamicToolService.invalidateAllCache();
         return Map.of("cleared", true);
+    }
+
+    // ==================== 页面接口映射（工具管理页「页面接口映射」Tab） ====================
+
+    /** 页面接口映射列表：全部活跃映射（前端按 page_route 分组展示） */
+    @GetMapping("/page-api-rel/list")
+    public List<Map<String, Object>> pageApiRelList() {
+        return pageApiRelService.listAll().stream()
+            .map(rel -> Map.<String, Object>of(
+                "id", rel.getId(),
+                "page_route", rel.getPageRoute(),
+                "api_path", rel.getApiPath(),
+                "http_method", rel.getHttpMethod()))
+            .toList();
+    }
+
+    /** 全量覆盖某页面的映射（软删旧行后插入新行，事务内完成） */
+    @PostMapping("/page-api-rel/save")
+    public Map<String, Object> pageApiRelSave(@Valid @RequestBody PageApiRelSaveRequest param) {
+        List<PageApiRel> records = param.apis().stream()
+            .map(item -> {
+                PageApiRel rel = new PageApiRel();
+                rel.setApiPath(item.apiPath());
+                rel.setHttpMethod(item.httpMethod());
+                return rel;
+            })
+            .toList();
+        pageApiRelService.replaceRoute(param.pageRoute(), records);
+        return Map.of("saved", records.size());
+    }
+
+    /** 删除某页面全部映射（逻辑删除） */
+    @DeleteMapping("/page-api-rel/delete")
+    public Map<String, Object> pageApiRelDelete(@NotBlank @Size(max = 200)
+            @RequestParam(name = "page_route") String pageRoute) {
+        pageApiRelService.deleteRoute(pageRoute);
+        return Map.of("deleted", true);
     }
 }

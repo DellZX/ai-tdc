@@ -29,6 +29,37 @@ public class FeishuConfig {
     private String notifyEmail;
     private String baseUrl = "https://open.feishu.cn";
     private Map<String, String> templateIdMap;
+    /** 多维表格配置（需求单写入目标） */
+    private Bitable bitable = new Bitable();
+
+    /**
+     * 飞书多维表格配置。
+     *
+     * <p>需求/缺陷提交（submit_requirement 工具）的落表目标；
+     * 未配置时需求提交工具返回引导性错误，不影响其他飞书能力。</p>
+     */
+    public static class Bitable {
+        /** 需求单多维表格 app_token */
+        private String requirementAppToken;
+        /** 需求单多维表格 table_id */
+        private String requirementTableId;
+
+        public String getRequirementAppToken() {
+            return requirementAppToken;
+        }
+
+        public void setRequirementAppToken(String requirementAppToken) {
+            this.requirementAppToken = requirementAppToken;
+        }
+
+        public String getRequirementTableId() {
+            return requirementTableId;
+        }
+
+        public void setRequirementTableId(String requirementTableId) {
+            this.requirementTableId = requirementTableId;
+        }
+    }
 
     @Bean("feishuRestClient")
     public RestClient feishuRestClient() {
@@ -83,5 +114,13 @@ public class FeishuConfig {
 
     public void setTemplateIdMap(Map<String, String> templateIdMap) {
         this.templateIdMap = templateIdMap;
+    }
+
+    public Bitable getBitable() {
+        return bitable;
+    }
+
+    public void setBitable(Bitable bitable) {
+        this.bitable = bitable;
     }
 }

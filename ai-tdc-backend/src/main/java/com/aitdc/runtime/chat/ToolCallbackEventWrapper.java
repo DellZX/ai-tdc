@@ -74,6 +74,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private final String bearerToken;
     private final String userEmail;
     private final Integer userId;
+    // 悬浮球功能点 key：human_bridge 等工具据此定位功能点配置（随会话上下文注入）
+    private final String fabActionKey;
     // 并发限流生效后，同一 wrapper 的 call() 可能在多线程并发进入，必须用线程安全容器
     private final List<ToolCallRecord> records = java.util.Collections.synchronizedList(new ArrayList<>());
     // 硬上限拒后短路标志：本 wrapper 首次返回 tool_call_limit 错误后置位，
@@ -88,9 +90,9 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                                     ToolCallGovernance governance,
                                     String sessionId, String turnId,
                                     String bearerToken, String userEmail,
-                                    Integer userId) {
+                                    Integer userId, String fabActionKey) {
         this(delegate, sink, objectMapper, sessionEventService, mcpToolLogService, toolProperties,
-            concurrencyLimiter, null, governance, null, 0, sessionId, turnId, bearerToken, userEmail, userId);
+            concurrencyLimiter, null, governance, null, 0, sessionId, turnId, bearerToken, userEmail, userId, fabActionKey);
     }
 
     /** 完整构造：子 agent 的工具包装器传 agentId 与独立调用上限；主 agent 工具用上面的短构造 */
@@ -103,7 +105,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                                     String agentId, int maxToolCallsOverride,
                                     String sessionId, String turnId,
                                     String bearerToken, String userEmail,
-                                    Integer userId) {
+                                    Integer userId, String fabActionKey) {
         this.delegate = delegate;
         this.sink = sink;
         this.objectMapper = objectMapper;
@@ -120,6 +122,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         this.bearerToken = bearerToken;
         this.userEmail = userEmail;
         this.userId = userId;
+        this.fabActionKey = fabActionKey;
     }
 
     @Override
@@ -466,6 +469,10 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         }
         if (turnId != null) {
             ChatContextHolder.setTurnId(turnId);
+        }
+        // 悬浮球功能点上下文：human_bridge 等工具据此定位功能点配置
+        if (fabActionKey != null) {
+            ChatContextHolder.setFabActionKey(fabActionKey);
         }
     }
 
