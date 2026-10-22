@@ -217,7 +217,7 @@ public class ChatRuntimeExecutor {
         List<ToolCallback> wrappedTools = new ArrayList<>();
         // 每轮共享一个调用计数器：所有 wrapper 自增同一份，支撑单轮工具调用数软/硬上限治理
         java.util.concurrent.atomic.AtomicInteger turnCallCount = new java.util.concurrent.atomic.AtomicInteger();
-        List<ToolCallback> resolved = chatToolRegistry.resolveTools(request.authentication(), preset);
+        List<ToolCallback> resolved = chatToolRegistry.resolveTools(request.authentication(), preset, request.pageRoute());
         for (var callback : resolved) {
             wrappedTools.add(new ToolCallbackEventWrapper(
                 callback,
@@ -227,12 +227,16 @@ public class ChatRuntimeExecutor {
                 mcpToolLogService,
                 toolProperties,
                 toolConcurrencyLimiter,
+                null,
                 turnCallCount,
+                null,
+                0,
                 request.sessionId(),
                 request.turnId(),
                 request.token(),
                 request.userEmail(),
-                request.userId()
+                request.userId(),
+                request.fabActionKey()
             ));
         }
 
@@ -273,7 +277,8 @@ public class ChatRuntimeExecutor {
                 request.turnId(),
                 request.token(),
                 request.userEmail(),
-                request.userId()
+                request.userId(),
+                null
             ),
             request.sessionId(),
             request.turnId(),

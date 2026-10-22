@@ -82,9 +82,41 @@ public class DynamicToolService {
             return List.of();
         }
 
-        Integer userId = extractUserId(authentication);
+        PermittedApiSnapshot snapshot = getPermittedSnapshot(authentication);
+        // 逐条构建 callback（注册中心描述/param_desc 已在 callback 构造时注入，无需包装层）
+        return buildCallbacks(snapshot.entries());
+    }
 
-        // 快照带 TTL 读取：userId 不可解析时退化为实时计算（不缓存）
+    /**
+     * 为当前用户生成「页面关联接口」的动态工具回调：在用户有权限的条目里
+     * 过滤出 path 命中页面映射集合的条目（页面级接口定位直挂）。
+     *
+     * @param authentication 当前认证信息
+     * @param apiPaths 页面映射解析出的接口 path 集合；空集合返回空列表
+     * @return 页面关联且用户有权限的条目对应 ToolCallback 列表
+     */
+    public List<ToolCallback> getToolCallbacksForUserByPaths(Authentication authentication,
+                                                             Set<String> apiPaths) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || apiPaths == null || apiPaths.isEmpty()) {
+            return List.of();
+        }
+
+        PermittedApiSnapshot snapshot = getPermittedSnapshot(authentication);
+        List<ToolRegistryEntry> pageEntries = new ArrayList<>();
+        for (ToolRegistryEntry entry : snapshot.entries()) {
+            if (apiPaths.contains(entry.getPath())) {
+                pageEntries.add(entry);
+            }
+        }
+        return buildCallbacks(pageEntries);
+    }
+
+    /**
+     * 读取用户权限快照（带 5 分钟 TTL）：userId 不可解析时退化为实时计算（不缓存）。
+     */
+    private PermittedApiSnapshot getPermittedSnapshot(Authentication authentication) {
+        Integer userId = extractUserId(authentication);
         PermittedApiSnapshot snapshot = userId == null ? null : permittedSnapshotCache.get(userId);
         if (snapshot != null && isSnapshotExpired(snapshot)) {
             permittedSnapshotCache.remove(userId);
@@ -97,10 +129,13 @@ public class DynamicToolService {
                 permittedSnapshotCache.put(userId, snapshot);
             }
         }
+        return snapshot;
+    }
 
-        // 逐条构建 callback（注册中心描述/param_desc 已在 callback 构造时注入，无需包装层）
-        List<ToolCallback> callbacks = new ArrayList<>(snapshot.entries().size());
-        for (ToolRegistryEntry entry : snapshot.entries()) {
+    /** 逐条构建 callback（http_method 非法等异常条目跳过） */
+    private List<ToolCallback> buildCallbacks(List<ToolRegistryEntry> entries) {
+        List<ToolCallback> callbacks = new ArrayList<>(entries.size());
+        for (ToolRegistryEntry entry : entries) {
             ToolCallback callback = buildCallback(entry);
             if (callback != null) {
                 callbacks.add(callback);

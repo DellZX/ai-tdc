@@ -9,6 +9,7 @@ import org.mockito.Mockito;
 
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
+import com.aitdc.service.chat.PageApiRelService;
 import com.aitdc.service.chat.PageContextService;
 import com.aitdc.service.reflection.AgentMemoryService;
 import com.aitdc.service.userprofile.UserProfileService;
@@ -40,7 +41,8 @@ class ChatSystemPromptServiceTest {
             skillService,
             Mockito.mock(UserProfileService.class),
             Mockito.mock(AgentMemoryService.class),
-            Mockito.mock(PageContextService.class));
+            Mockito.mock(PageContextService.class),
+            Mockito.mock(PageApiRelService.class));
     }
 
     /** 构造一个带正文的 global 技能 */

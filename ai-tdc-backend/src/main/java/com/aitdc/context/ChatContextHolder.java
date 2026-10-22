@@ -15,6 +15,8 @@ public final class ChatContextHolder {
 
     private static final ThreadLocal<String> SESSION_ID = new ThreadLocal<>();
     private static final ThreadLocal<String> TURN_ID = new ThreadLocal<>();
+    /** 悬浮球功能点 key：human_bridge 等会话工具据此定位功能点配置（如建群目标人） */
+    private static final ThreadLocal<String> FAB_ACTION_KEY = new ThreadLocal<>();
 
     private ChatContextHolder() {}
 
@@ -24,8 +26,12 @@ public final class ChatContextHolder {
     public static void setTurnId(String turnId) { TURN_ID.set(turnId); }
     public static String getTurnId() { return TURN_ID.get(); }
 
+    public static void setFabActionKey(String fabActionKey) { FAB_ACTION_KEY.set(fabActionKey); }
+    public static String getFabActionKey() { return FAB_ACTION_KEY.get(); }
+
     public static void clear() {
         SESSION_ID.remove();
         TURN_ID.remove();
+        FAB_ACTION_KEY.remove();
     }
 }

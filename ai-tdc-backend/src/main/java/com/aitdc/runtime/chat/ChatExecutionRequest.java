@@ -24,6 +24,7 @@ import com.aitdc.model.ChatHistory;
  * @param preset          本次运行时预设
  * @param skill           用户 @技能 名（null 表示未指定）
  * @param pageRoute       悬浮球携带的前端当前路由（null 表示非悬浮球/未传）
+ * @param fabActionKey    悬浮球功能点 key（human_bridge 会话建群时定位目标人配置；null 表示非功能点入口）
  */
 public record ChatExecutionRequest(
         String sessionId,
@@ -37,7 +38,8 @@ public record ChatExecutionRequest(
         Authentication authentication,
         ChatRuntimePreset preset,
         String skill,
-        String pageRoute) {
+        String pageRoute,
+        String fabActionKey) {
 
     /**
      * 兼容老调用方：不带 historySummary 的构造器。
@@ -46,7 +48,7 @@ public record ChatExecutionRequest(
                                 List<ChatHistory> history,
                                 Integer userId, String userEmail, String token,
                                 Authentication authentication, ChatRuntimePreset preset) {
-        this(sessionId, turnId, message, history, null, userId, userEmail, token, authentication, preset, null, null);
+        this(sessionId, turnId, message, history, null, userId, userEmail, token, authentication, preset, null, null, null);
     }
 
     /**
@@ -56,6 +58,6 @@ public record ChatExecutionRequest(
                                 List<ChatHistory> history, String historySummary,
                                 Integer userId, String userEmail, String token,
                                 Authentication authentication, ChatRuntimePreset preset) {
-        this(sessionId, turnId, message, history, historySummary, userId, userEmail, token, authentication, preset, null, null);
+        this(sessionId, turnId, message, history, historySummary, userId, userEmail, token, authentication, preset, null, null, null);
     }
 }

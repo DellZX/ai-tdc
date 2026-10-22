@@ -25,6 +25,9 @@ public class CurrentUserService {
     /** 部门知识库管理权限码：创建/管理部门可见的知识库 */
     public static final String KB_DEPARTMENT_PERMISSION = "ai-tdc:kb-department";
 
+    /** 悬浮球功能点管理权限码：动态增删改悬浮球环形功能点（admin 默认拥有） */
+    public static final String FAB_MANAGE_PERMISSION = "ai-tdc:fab-manage";
+
     /** center-data admin 角色固定 role_id=1（backend_role 初始化数据，全环境一致） */
     private static final int ADMIN_ROLE_ID = 1;
 

@@ -18,8 +18,10 @@ import org.springframework.stereotype.Service;
 import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.mcp.tool.DbQueryTools;
 import com.aitdc.mcp.tool.DocumentTools;
+import com.aitdc.mcp.tool.HumanBridgeTools;
 import com.aitdc.mcp.tool.TableExploreTools;
 import com.aitdc.mcp.tool.PlatformDictTools;
+import com.aitdc.mcp.tool.RequirementTools;
 import com.aitdc.mcp.tool.SandboxTools;
 import com.aitdc.mcp.tool.SkillTools;
 import com.aitdc.mcp.tool.ToolCallMetaTool;
@@ -27,6 +29,7 @@ import com.aitdc.mcp.tool.ToolCatalog;
 import com.aitdc.mcp.tool.ToolSearchMetaTool;
 import com.aitdc.mcp.tool.UserProfileMemoryTools;
 import com.aitdc.mcp.tool.WebSearchTools;
+import com.aitdc.service.chat.PageApiRelService;
 import com.aitdc.service.mcp.DynamicToolService;
 import com.aitdc.service.mcp.ToolRegistryStore;
 
@@ -52,6 +55,9 @@ public class ChatToolRegistry {
     private final ToolExecutionProperties toolProperties;
     private final ToolRegistryStore toolRegistryStore;
     private final EmbeddingModel embeddingModel;
+    private final RequirementTools requirementTools;
+    private final HumanBridgeTools humanBridgeTools;
+    private final PageApiRelService pageApiRelService;
 
     public ChatToolRegistry(SkillTools skillTools,
                             SandboxTools sandboxTools,
@@ -64,7 +70,10 @@ public class ChatToolRegistry {
                             DynamicToolService dynamicToolService,
                             ToolExecutionProperties toolProperties,
                             ToolRegistryStore toolRegistryStore,
-                            EmbeddingModel embeddingModel) {
+                            EmbeddingModel embeddingModel,
+                            RequirementTools requirementTools,
+                            HumanBridgeTools humanBridgeTools,
+                            PageApiRelService pageApiRelService) {
         this.skillTools = skillTools;
         this.sandboxTools = sandboxTools;
         this.webSearchTools = webSearchTools;
@@ -77,13 +86,26 @@ public class ChatToolRegistry {
         this.toolProperties = toolProperties;
         this.toolRegistryStore = toolRegistryStore;
         this.embeddingModel = embeddingModel;
+        this.requirementTools = requirementTools;
+        this.humanBridgeTools = humanBridgeTools;
+        this.pageApiRelService = pageApiRelService;
+    }
+
+    /**
+     * 按预设装配聊天工具（无页面路由的兼容入口）。
+     */
+    public List<ToolCallback> resolveTools(Authentication authentication, ChatRuntimePreset preset) {
+        return resolveTools(authentication, preset, null);
     }
 
     /**
      * 按预设装配聊天工具（Hybrid 分层挂载）。
      *
-     * <p>两层结构：
+     * <p>三层结构：
      * <ol>
+     *   <li><b>页面直挂层</b>：携带页面路由且该路由配置了接口映射时，
+     *       当前用户有权限的页面关联接口直接挂载真实 schema，模型无需检索即可
+     *       原生调用（页面级接口定位，最优先）；</li>
      *   <li><b>直挂层</b>：{@code ai.tdc.tool.direct-mount-tools} 白名单内的高频静态工具
      *       直接挂载真实 schema，模型可原生调用，省一轮 search_tools 交互；</li>
      *   <li><b>元工具层</b>：白名单外的全部工具（含动态权限工具）通过
@@ -91,7 +113,8 @@ public class ChatToolRegistry {
      * </ol>
      * 直挂工具同时保留在目录中，call_tool 仍可按名调用（双通道幂等）。</p>
      */
-    public List<ToolCallback> resolveTools(Authentication authentication, ChatRuntimePreset preset) {
+    public List<ToolCallback> resolveTools(Authentication authentication, ChatRuntimePreset preset,
+                                           String pageRoute) {
         List<ToolCallback> staticCallbacks =
             preset.enableStaticTools() ? collectStaticCallbacks() : List.of();
 
@@ -101,12 +124,26 @@ public class ChatToolRegistry {
             staticCallbacks = concat(staticCallbacks, collectResearchCallbacks());
         }
 
+        // 需求提交工具（submit_requirement）仅需求澄清（requirement-mining）预设挂载，
+        // 该会话工具面刻意收窄为单一出口，防止澄清 agent 乱跑
+        if (preset.enableRequirementTools()) {
+            staticCallbacks = concat(staticCallbacks, collectRequirementCallbacks());
+        }
+
+        // 人工桥接工具（bridge_to_human）仅找人（human-bridge）预设挂载，同样是单一出口
+        if (preset.enableHumanBridgeTools()) {
+            staticCallbacks = concat(staticCallbacks, collectHumanBridgeCallbacks());
+        }
+
         List<ToolCallback> dynamicCallbacks =
             preset.enableDynamicTools() && authentication != null
                 ? dynamicToolService.getToolCallbacksForUser(authentication)
                 : List.of();
 
-        if (staticCallbacks.isEmpty() && dynamicCallbacks.isEmpty()) {
+        // 页面关联接口（用户权限过滤后）直挂：页面级接口定位，模型优先使用
+        List<ToolCallback> pageCallbacks = collectPageCallbacks(authentication, preset, pageRoute);
+
+        if (staticCallbacks.isEmpty() && dynamicCallbacks.isEmpty() && pageCallbacks.isEmpty()) {
             return List.of();
         }
 
@@ -119,16 +156,50 @@ public class ChatToolRegistry {
         // 目录仍包含全部工具（含直挂），长尾工具靠元工具检索调用
         ToolCatalog catalog = new ToolCatalog(staticCallbacks, dynamicCallbacks, descriptionOverrides);
 
-        log.debug("resolveTools: preset={}, directMount={}, catalogSize={}, dynamic={}",
+        log.debug("resolveTools: preset={}, pageRoute={}, pageMount={}, directMount={}, catalogSize={}, dynamic={}",
             preset.name(),
+            pageRoute,
+            pageCallbacks.size(),
             directMountCallbacks.stream().map(c -> c.getToolDefinition().name()).toList(),
             catalog.size(), dynamicCallbacks.size());
 
-        List<ToolCallback> tools = new ArrayList<>(directMountCallbacks.size() + 2);
+        List<ToolCallback> tools = new ArrayList<>(
+            pageCallbacks.size() + directMountCallbacks.size() + 3);
+        // 页面关联接口最先直挂：与用户当前所在页面最相关，优先于通用高频工具
+        tools.addAll(pageCallbacks);
         tools.addAll(directMountCallbacks);
+        // 需求提交工具强制直挂：需求澄清会话的唯一出口，不依赖直挂白名单配置，
+        // 保证模型无需 search_tools 检索即可原生调用（双通道幂等：目录里同时保留）
+        if (preset.enableRequirementTools()) {
+            tools.addAll(collectRequirementCallbacks());
+        }
+        // 人工桥接工具强制直挂（同上：找人会话的唯一出口）
+        if (preset.enableHumanBridgeTools()) {
+            tools.addAll(collectHumanBridgeCallbacks());
+        }
         tools.add(new ToolSearchMetaTool(catalog, toolRegistryStore, embeddingModel));
         tools.add(new ToolCallMetaTool(catalog));
         return tools;
+    }
+
+    /**
+     * 收集页面关联接口直挂回调：路由 → 映射 path 集合 → 用户权限过滤后构建。
+     *
+     * <p>仅动态工具预设挂载（预设收窄的会话如需求澄清/找人刻意不引入业务接口）；
+     * 页面回调已包含在全量动态回调里，目录无需重复收录。</p>
+     */
+    private List<ToolCallback> collectPageCallbacks(Authentication authentication,
+                                                    ChatRuntimePreset preset,
+                                                    String pageRoute) {
+        if (pageRoute == null || pageRoute.isBlank()
+                || !preset.enableDynamicTools() || authentication == null) {
+            return List.of();
+        }
+        Set<String> apiPaths = pageApiRelService.resolveApiPaths(pageRoute);
+        if (apiPaths.isEmpty()) {
+            return List.of();
+        }
+        return dynamicToolService.getToolCallbacksForUserByPaths(authentication, apiPaths);
     }
 
     /** 不可变列表拼接（研究工具追加到静态工具末尾） */
@@ -172,6 +243,16 @@ public class ChatToolRegistry {
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dbQueryTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(tableExploreTools)));
         return callbacks;
+    }
+
+    /** 收集需求提交工具回调（submit_requirement 单工具），仅需求澄清预设挂载 */
+    private List<ToolCallback> collectRequirementCallbacks() {
+        return Arrays.asList(ToolCallbacks.from(requirementTools));
+    }
+
+    /** 收集人工桥接工具回调（bridge_to_human 单工具），仅找人预设挂载 */
+    private List<ToolCallback> collectHumanBridgeCallbacks() {
+        return Arrays.asList(ToolCallbacks.from(humanBridgeTools));
     }
 
     /**

@@ -72,7 +72,7 @@ class ToolCallbackEventWrapperTruncationTest {
         return new ToolCallbackEventWrapper(delegate, (Sinks.Many<String>) null, MAPPER,
             sessionEventService, mcpToolLogService, toolProperties, concurrencyLimiter,
             (SubagentControlService) null, new AtomicInteger(0),
-            null, 0, "session-test", "turn-test", null, null, null);
+            null, 0, "session-test", "turn-test", null, null, null, null);
     }
 
     /** 构造 center-data 主流响应结构的大 JSON */

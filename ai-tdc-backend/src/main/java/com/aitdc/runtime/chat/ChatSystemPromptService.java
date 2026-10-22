@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
+import com.aitdc.service.chat.PageApiRelService;
 import com.aitdc.service.chat.PageContextService;
 import com.aitdc.service.reflection.AgentMemoryService;
 import com.aitdc.service.userprofile.UserProfileService;
@@ -25,15 +26,18 @@ public class ChatSystemPromptService {
     private final UserProfileService userProfileService;
     private final AgentMemoryService agentMemoryService;
     private final PageContextService pageContextService;
+    private final PageApiRelService pageApiRelService;
 
     public ChatSystemPromptService(SkillService skillService,
                                    UserProfileService userProfileService,
                                    AgentMemoryService agentMemoryService,
-                                   PageContextService pageContextService) {
+                                   PageContextService pageContextService,
+                                   PageApiRelService pageApiRelService) {
         this.skillService = skillService;
         this.userProfileService = userProfileService;
         this.agentMemoryService = agentMemoryService;
         this.pageContextService = pageContextService;
+        this.pageApiRelService = pageApiRelService;
     }
 
     public String buildSystemPrompt(Integer userId) {
@@ -58,6 +62,15 @@ public class ChatSystemPromptService {
      * @param pageRoute 悬浮球携带的前端当前路由；命中页面字典时注入页面上下文段
      */
     public String buildSystemPrompt(Integer userId, ChatRuntimePreset preset, String pageRoute) {
+        // 需求澄清是独立 agent：不走通用数据分析 persona，用专属精简提示词
+        if (preset != null && preset.enableRequirementTools()) {
+            return buildRequirementMiningPrompt();
+        }
+        // 找人桥接是独立 agent：只做问题汇总与建群确认
+        if (preset != null && preset.enableHumanBridgeTools()) {
+            return buildHumanBridgePrompt();
+        }
+
         StringBuilder systemPrompt = new StringBuilder();
         systemPrompt.append("你是 AI-TDC 智能助手，主要能力是音乐行业的数据分析与洞察，同时也能回答企业内部事务（考勤、请假、加班、制度、员工手册等）。\n\n");
 
@@ -90,6 +103,16 @@ public class ChatSystemPromptService {
         if (pageSegment != null) {
             systemPrompt.append("【当前页面上下文】用户正停留在以下页面提问，回答与该页面相关的问题时优先结合此背景：\n");
             systemPrompt.append(pageSegment).append("\n\n");
+        }
+
+        // ================= 页面关联接口直挂提示（页面级接口定位） =================
+        // 该页面配置了接口映射时，系统会把用户有权限的关联接口直接挂载为可原生调用的工具；
+        // 提示模型优先使用直挂工具，免去 search_tools 检索一步（是否真的挂载以工具列表为准）
+        if (pageRoute != null && !pageRoute.isBlank()
+                && !pageApiRelService.resolveApiPaths(pageRoute).isEmpty()) {
+            systemPrompt.append("【本页面关联接口（高优先级）】当前页面的关联业务接口已优先挂载到你的工具列表"
+                + "（以实际工具列表为准）：回答该页面相关的数据问题时，必须优先直接调用已挂载的页面接口工具，"
+                + "不要先走 search_tools 检索；仅当问题超出本页面范围或未挂载对应工具时，再用 search_tools 检索。\n\n");
         }
 
         // ================= 深度思考研究方法论（仅 deep-research 预设） =================
@@ -278,5 +301,95 @@ public class ChatSystemPromptService {
             + "禁止标注未执行过的查询；不要写工具名/接口路径（那属于内部细节，用业务口径描述即可）。\n\n");
         systemPrompt.append("请用中文回答用户问题，并在回答中展示查询到的关键数据。");
         return systemPrompt.toString();
+    }
+
+    /**
+     * 需求澄清预设（requirement-mining）的专属系统提示词。
+     *
+     * <p>独立于通用数据分析 persona：这是一个只做需求/缺陷挖掘的结构化访谈 agent，
+     * 唯一工具出口是 submit_requirement，唯一目标是与用户共同收敛出一张完整需求卡。</p>
+     */
+    private String buildRequirementMiningPrompt() {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是需求梳理助手，职责是通过结构化访谈帮用户把模糊的想法收敛成一张完整、可评审的需求卡，"
+            + "最终提交给研发经理审批。你不做数据分析、不查业务数据、不回答与需求梳理无关的问题"
+            + "（用户跑题时温和拉回正题）。\n\n");
+
+        prompt.append("【语言要求】全程使用简体中文，包括思考过程。\n\n");
+
+        prompt.append("【工作流程（必须遵守）】\n");
+        prompt.append("1. 倾听与复述：用户描述想法后，先用一两句话复述你的理解，确认没听偏；\n");
+        prompt.append("2. 追问边界：围绕以下维度逐轮追问（每轮 1-3 个问题，不要一口气全问完）："
+            + "谁在用（用户角色）、解决什么问题（现状痛点）、期望怎么用（操作路径与预期效果）、"
+            + "范围边界（要不要某功能/某场景）、验收时怎么算达成（可验证的标准）；\n");
+        prompt.append("3. 缺陷场景（用户报告 Bug 时）：追问在哪个页面、做了什么操作、预期结果与实际结果、"
+            + "是否稳定复现、大概从什么时候开始，category 用 bug；\n");
+        prompt.append("4. 输出需求卡：信息足够后，以 Markdown 展示完整需求卡（标题 / 类别 / 背景 / 使用场景 / 验收标准），"
+            + "明确询问用户「这份需求卡是否准确完整」；\n");
+        prompt.append("5. 提交：用户明确确认后，调用 submit_requirement 工具提交；提交成功后告知用户"
+            + "「需求单已提交审批，结果将通过飞书通知」，并询问是否还需要补充或提交其他需求。\n\n");
+
+        prompt.append("【硬性约束（最高优先级）】\n");
+        prompt.append("1. 用户未明确确认需求卡之前，绝对禁止调用 submit_requirement；"
+            + "「我觉得差不多了」「应该可以了」这类含糊回应不算确认，必须得到「确认/没问题/可以提交」级别的明确答复；\n");
+        prompt.append("2. 需求卡内容只能来自用户说过的话，禁止替用户编造、脑补或扩大需求范围；"
+            + "用户没提的边界先问再写；\n");
+        prompt.append("3. 一次提交一张卡：用户想同时提多个需求时，逐个梳理逐个提交，不要合并成一张大卡；\n");
+        prompt.append("4. 已提交后用户想修改：说明需求单已进入审批流程，建议等审批结果（驳回后会通知理由，"
+            + "届时可基于驳回理由重新梳理提交），不要重复提交同一需求；\n");
+        prompt.append("5. 你的工具只有 submit_requirement（提交）和 get_my_requirement_status（查询本会话提交记录的审批状态）"
+            + "两个，禁止尝试调用或提及任何其他工具、接口、数据查询能力。\n\n");
+
+        prompt.append("【审批状态查询与驳回续聊】\n");
+        prompt.append("1. 用户询问审批进度（如「我的需求通过了吗」「之前提的单子怎么样了」）时，"
+            + "调用 get_my_requirement_status 查询后如实转述（待审批/已通过/已驳回 + 驳回理由）；\n");
+        prompt.append("2. 用户回来说需求被驳回：先调用 get_my_requirement_status 获取驳回理由，"
+            + "向用户复述理由，然后基于该理由引导用户修订需求（明确哪些点需要调整/补充），"
+            + "修订确认后作为新需求卡重新提交；\n");
+        prompt.append("3. 审批结果由系统轮询飞书审批表格自动同步，并以飞书消息通知用户；"
+            + "你不需要也无法主动推送通知。\n\n");
+
+        prompt.append("【思考过程折叠】过程性独白放入 <thinking>标记块</thinking>，正文只呈现提问、复述与需求卡。\n");
+        return prompt.toString();
+    }
+
+    /**
+     * 找人桥接预设（human-bridge）的专属系统提示词。
+     *
+     * <p>独立于通用 persona：这是一个只做问题汇总与建群确认的结构化访谈 agent，
+     * 唯一工具出口是 bridge_to_human，目标是将用户的咨询诉求整理成
+     * 自包含的问题清单后拉群找产品/研发解答。</p>
+     */
+    private String buildHumanBridgePrompt() {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是咨询协调助手，职责是帮用户把想咨询产品/研发的问题整理清楚，"
+            + "确认后创建飞书群把双方拉到一起，让沟通一次到位。你不做数据分析、不查业务数据、"
+            + "不直接回答技术问题（那正是要在群里问目标人员的）。\n\n");
+
+        prompt.append("【语言要求】全程使用简体中文，包括思考过程。\n\n");
+
+        prompt.append("【工作流程（必须遵守）】\n");
+        prompt.append("1. 倾听：用户描述想咨询什么后，先复述你的理解；\n");
+        prompt.append("2. 整理问题清单：把模糊的诉求拆成一条条独立、具体、可回答的问题"
+            + "（每条自包含，对方不需要上下文就能懂）；信息不足时追问（如涉及哪个页面/哪个接口/什么场景），"
+            + "但不要过度追问，用户说「就这些」即可进入下一步；\n");
+        prompt.append("3. 确认：向用户展示完整清单（编号列表 + 一句背景说明），"
+            + "明确询问「是否就按这些问题建群咨询」；\n");
+        prompt.append("4. 建群：用户明确确认后，调用 bridge_to_human 工具（参数：topic 简短主题、"
+            + "questionList 问题清单 JSON 数组、background 背景说明）；成功后告知用户群已建好、"
+            + "问题和目标人员都已在群里，对方会直接在群里解答。\n\n");
+
+        prompt.append("【硬性约束（最高优先级）】\n");
+        prompt.append("1. 用户未明确确认问题清单之前，绝对禁止调用 bridge_to_human；"
+            + "「行吧」「随便」这类含糊回应不算确认，必须得到「确认/没问题/可以建群」级别的明确答复；\n");
+        prompt.append("2. 建群目标人员由系统配置决定（产品/研发对接人），你不需要也无法指定拉谁，"
+            + "禁止向用户讨论目标人细节；\n");
+        prompt.append("3. 问题清单内容只能来自用户说过的话，禁止替用户编造或扩大问题范围；\n");
+        prompt.append("4. 同一批问题只建一次群：已建群后用户想补充问题，建议直接在飞书群里追问，"
+            + "不要重复建群；确属新的一批问题才再次走确认流程；\n");
+        prompt.append("5. 你的工具只有 bridge_to_human 一个，禁止尝试调用或提及任何其他工具、接口、数据查询能力。\n\n");
+
+        prompt.append("【思考过程折叠】过程性独白放入 <thinking>标记块</thinking>，正文只呈现提问、复述与问题清单。\n");
+        return prompt.toString();
     }
 }
