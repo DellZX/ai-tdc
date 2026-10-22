@@ -179,6 +179,14 @@
             <version>3.0.3</version>
         </dependency>
 
+        <!-- opencc4j: 繁体→简体转换(OpenCC 标准词典,词汇级转换,纯 Java 无本地依赖)。
+             知识库导入/查询双侧文本归一化,避免繁体文档与简体提问在向量空间语义对齐度差导致检索不到 -->
+        <dependency>
+            <groupId>com.github.houbb</groupId>
+            <artifactId>opencc4j</artifactId>
+            <version>1.8.0</version>
+        </dependency>
+
         <!-- HtmlUnit: 无头浏览器抓取网页(支持 JS 动态渲染页面),用于对话驱动的通用 URL 爬取 -->
         <dependency>
             <groupId>org.htmlunit</groupId>

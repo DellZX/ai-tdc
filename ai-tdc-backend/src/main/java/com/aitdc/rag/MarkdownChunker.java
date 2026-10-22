@@ -10,7 +10,9 @@ import java.util.List;
  * <ol>
  *   <li>如果 headingAware=true：按 Markdown 标题行（# / ## / ### ...）切段，
  *       每段带上所属标题路径作为 heading 元信息。</li>
- *   <li>每段如果 &lt;= chunkSize，直接成一块；如果 &gt; chunkSize，按句子切分，
+ *   <li>每段内的连续 {@code |} 开头行视为 Markdown 表格原子块：表格不参与句子切分，
+ *       保证行列结构完整；超长表格按行分片并重复表头。</li>
+ *   <li>普通文本段如果 &lt;= chunkSize，直接成一块；如果 &gt; chunkSize，按句子切分，
  *       累积到接近 chunkSize 时成一块。</li>
  *   <li>相邻块之间保留 overlap 字符，避免句子被切断导致语义丢失。</li>
  *   <li>单块硬上限 maxSize，防止超长段落打爆 embedding token。</li>
@@ -126,14 +128,85 @@ public final class MarkdownChunker {
 
     /**
      * 对一个 section（无标题或单标题段）做切块，带 overlap。
+     *
+     * <p>表格感知：连续 {@code |} 开头的行视为 Markdown 表格原子块，与普通文本
+     * 分段后各自切块——表格不参与句子切分，保证行列结构完整、不与正文混切；
+     * 无表格的 section 走原句切分路径，与历史行为一致（零回归）。</p>
      */
     private void splitSection(String section, String heading, int sectionOffset, List<Chunk> result) {
         String trimmed = section.trim();
         if (trimmed.isEmpty()) return;
 
+        List<Segment> segments = splitTableSegments(trimmed);
+
+        // 无表格:保持原有句切分行为
+        if (segments.size() == 1 && !segments.get(0).table()) {
+            splitSentences(trimmed, heading, sectionOffset, result);
+            return;
+        }
+
+        // 有表格:表格块与文本块分别切块,偏移按段内位置累加(仅元信息用途,trim 带来毫级偏差可接受)
+        int cursor = 0;
+        for (Segment segment : segments) {
+            if (segment.table()) {
+                splitTableBlock(segment.text(), heading, sectionOffset + cursor, result);
+            } else {
+                splitSentences(segment.text(), heading, sectionOffset + cursor, result);
+            }
+            cursor += segment.text().length();
+        }
+    }
+
+    /** section 内部分段：表格块（原子处理）或普通文本块 */
+    private record Segment(String text, boolean table) {
+    }
+
+    /**
+     * 把 section 文本按行分组为分段序列：连续 {@code |} 开头的行归为一个表格块，
+     * 其余行归为文本块，保持原文行序。
+     */
+    private static List<Segment> splitTableSegments(String text) {
+        List<Segment> segments = new ArrayList<>();
+        List<String> textBuf = new ArrayList<>();
+        List<String> tableBuf = new ArrayList<>();
+        for (String line : text.split("\n", -1)) {
+            if (line.trim().startsWith("|")) {
+                // 表格行:先收尾累积中的文本段
+                flushSegment(textBuf, segments, false);
+                tableBuf.add(line);
+            } else {
+                // 普通行:先收尾累积中的表格块
+                flushSegment(tableBuf, segments, true);
+                textBuf.add(line);
+            }
+        }
+        flushSegment(textBuf, segments, false);
+        flushSegment(tableBuf, segments, true);
+        return segments;
+    }
+
+    /** 把缓冲的行收敛为一个分段（全空白段丢弃），buf 清空后复用 */
+    private static void flushSegment(List<String> buf, List<Segment> segments, boolean table) {
+        if (buf.isEmpty()) {
+            return;
+        }
+        String text = String.join("\n", buf).trim();
+        buf.clear();
+        if (!text.isEmpty()) {
+            segments.add(new Segment(text, table));
+        }
+    }
+
+    /**
+     * 普通文本按句子切分累积（原 splitSection 的句子逻辑，抽出供表格分段复用）。
+     */
+    private void splitSentences(String text, String heading, int offset, List<Chunk> result) {
+        String trimmed = text.trim();
+        if (trimmed.isEmpty()) return;
+
         // 短段直接成一块
         if (trimmed.length() <= chunkSize) {
-            result.add(new Chunk(trimmed, heading, sectionOffset, sectionOffset + trimmed.length()));
+            result.add(new Chunk(trimmed, heading, offset, offset + trimmed.length()));
             return;
         }
 
@@ -149,7 +222,7 @@ public final class MarkdownChunker {
             // 单句超 maxSize：硬切
             if (sentenceLen > maxSize) {
                 if (current.length() > 0) {
-                    emitChunk(current, heading, sectionOffset + currentStart, result);
+                    emitChunk(current, heading, offset + currentStart, result);
                     current.setLength(0);
                 }
                 for (int i = 0; i < sentenceLen; i += chunkSize) {
@@ -157,8 +230,8 @@ public final class MarkdownChunker {
                     result.add(new Chunk(
                         sentence.substring(i, end),
                         heading,
-                        sectionOffset + cursor + i,
-                        sectionOffset + cursor + end
+                        offset + cursor + i,
+                        offset + cursor + end
                     ));
                 }
                 cursor += sentenceLen;
@@ -168,7 +241,7 @@ public final class MarkdownChunker {
 
             // 累积到 chunkSize，触发切块
             if (current.length() + sentenceLen > chunkSize && current.length() > 0) {
-                emitChunk(current, heading, sectionOffset + currentStart, result);
+                emitChunk(current, heading, offset + currentStart, result);
                 // overlap：保留尾部 overlap 字符作为下一块的开头
                 if (overlap > 0 && current.length() > overlap) {
                     String tail = current.substring(current.length() - overlap);
@@ -183,7 +256,68 @@ public final class MarkdownChunker {
             cursor += sentenceLen;
         }
         if (current.length() > 0) {
-            emitChunk(current, heading, sectionOffset + currentStart, result);
+            emitChunk(current, heading, offset + currentStart, result);
+        }
+    }
+
+    /**
+     * 表格块切块：不超 maxSize 时整块成 chunk（行列结构完整，向量化保留全表上下文）；
+     * 超 maxSize 按数据行分片，每片重复"表头行 + 分隔行"，保证每片脱离上下文仍可读。
+     */
+    private void splitTableBlock(String table, String heading, int offset, List<Chunk> result) {
+        String trimmed = table.trim();
+
+        // 短表格整块成块
+        if (trimmed.length() <= maxSize) {
+            result.add(new Chunk(trimmed, heading, offset, offset + trimmed.length()));
+            return;
+        }
+
+        String[] lines = trimmed.split("\n", -1);
+
+        // 表头 = 第 1 行 + Markdown 分隔行（形如 | --- | --- |），分片时重复携带
+        String header = "";
+        int dataStart = 0;
+        if (lines.length >= 2 && lines[1].trim().matches("^\\|[\\s:\\-|]+\\|$")) {
+            header = lines[0] + "\n" + lines[1] + "\n";
+            dataStart = 2;
+        }
+
+        StringBuilder current = new StringBuilder(header);
+        int currentStart = offset;
+        int consumed = 0;
+
+        for (int i = dataStart; i < lines.length; i++) {
+            String line = lines[i];
+
+            // 单行超 maxSize：先收尾当前块，再对该行硬切
+            if (line.length() > maxSize) {
+                if (current.length() > header.length()) {
+                    emitChunk(current, heading, currentStart, result);
+                }
+                int lineStart = offset + consumed;
+                consumed += line.length() + 1;
+                for (int j = 0; j < line.length(); j += maxSize) {
+                    int end = Math.min(j + maxSize, line.length());
+                    result.add(new Chunk(line.substring(j, end), heading, lineStart + j, lineStart + end));
+                }
+                current = new StringBuilder(header);
+                currentStart = offset + consumed;
+                continue;
+            }
+
+            // 累积到 maxSize 触发分片（当前块除表头外已有数据行才切，避免出现纯表头块）
+            if (current.length() + line.length() + 1 > maxSize && current.length() > header.length()) {
+                emitChunk(current, heading, currentStart, result);
+                current = new StringBuilder(header);
+                currentStart = offset + consumed;
+            }
+            current.append(line).append('\n');
+            consumed += line.length() + 1;
+        }
+
+        if (current.length() > header.length()) {
+            emitChunk(current, heading, currentStart, result);
         }
     }
 

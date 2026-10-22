@@ -191,6 +191,13 @@ ai:
         model: qwen3-vl-plus
         # 并发转写线程数
         concurrency: 4
+        # PDF 表格 VLM 兜底:无线表格页/扫描页整页渲染送 VLM 转写。
+        # 默认关闭:启发式误报(歌词/清单类短行密集页)会消耗 VLM 额度,确认需要后再打开
+        pdf-table:
+          vlm-fallback:
+            enabled: false
+            # 单文档兜底转写页数上限,防止 VLM 成本失控
+            max-pages: 10
 
 # 本地固定密码登录,方便调试
 ai-tdc:

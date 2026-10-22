@@ -115,6 +115,19 @@ public class ImageUnderstandingService {
     }
 
     /**
+     * 整页 PNG 转写（PDF 表格 VLM 兜底入口）：把整页渲染出的 PNG 转写为文字。
+     *
+     * <p>供无线表格页/扫描页兜底使用：与单图转写共用重试与截断逻辑，
+     * 转写失败返回失败占位文本，由调用方决定是否采用（失败保持原文本，不阻断导入）。</p>
+     *
+     * @param pagePng 整页渲染出的 PNG 字节
+     * @return 转写文本
+     */
+    public String transcribePagePng(byte[] pagePng) {
+        return transcribe(new EmbeddedImage(pagePng, "image/png"));
+    }
+
+    /**
      * 单图转写：最多重试 {@value MAX_RETRIES} 次，全失败返回失败占位文本。
      */
     private String transcribe(EmbeddedImage image) {

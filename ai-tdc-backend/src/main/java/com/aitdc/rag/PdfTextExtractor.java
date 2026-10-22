@@ -60,18 +60,40 @@ public class PdfTextExtractor {
     }
 
     /**
-     * 从输入流中提取 PDF 文本 + 内嵌图片。
+     * 从输入流中提取 PDF 文本 + 内嵌图片（无 VLM 页面兜底）。
+     */
+    public static String extractWithImages(InputStream in, List<EmbeddedImage> imageSink) throws IOException {
+        return extractWithImages(in, imageSink, null, 0);
+    }
+
+    /**
+     * PDF 页面 VLM 兜底转写回调：把整页渲染出的 PNG 转写为文字（无线表格/扫描页兜底）。
+     */
+    public interface PageFallbackTranscriber {
+        String transcribe(byte[] pagePng);
+    }
+
+    /**
+     * 从输入流中提取 PDF 文本 + 内嵌图片 + 表格 Markdown。
      *
      * <p>逐页抽取文本，页内图片在页尾插入 {@code 【图N】} 占位符（N 为全局序号，
      * 全局唯一所以不会被页眉页脚频次清理误删）；图片字节追加到 {@code imageSink}，
      * 与占位符序号一一对应。{@code imageSink} 为 null 时退化为纯文本提取。</p>
      *
-     * @param in        PDF 输入流（会被完整读入内存）
-     * @param imageSink 图片收集容器，null 表示不收集图片
-     * @return 提取出的文本（含图片占位符）；若无法提取返回空字符串
+     * <p>表格处理：逐页用 {@link PdfTableExtractor} 检测有格线表格，命中的页面把表格转成
+     * Markdown 并剔除表格区散行后重组页文本；无表格页面走常规 PDFTextStripper 路径。
+     * {@code pageFallback} 非空时，对"整页无文本（扫描页）或疑似无线表格"的页面整页渲染成图
+     * 送 VLM 转写（受 {@code maxFallbackPages} 限量），VLM 结果整页替换原文本。</p>
+     *
+     * @param in               PDF 输入流（会被完整读入内存）
+     * @param imageSink        图片收集容器，null 表示不收集图片
+     * @param pageFallback     页面 VLM 兜底转写回调，null 表示不启用
+     * @param maxFallbackPages 单文档兜底转写页数上限（防 VLM 成本失控）
+     * @return 提取出的文本（含图片占位符与 Markdown 表格）；若无法提取返回空字符串
      * @throws IOException 读取失败时抛出
      */
-    public static String extractWithImages(InputStream in, List<EmbeddedImage> imageSink) throws IOException {
+    public static String extractWithImages(InputStream in, List<EmbeddedImage> imageSink,
+                                           PageFallbackTranscriber pageFallback, int maxFallbackPages) throws IOException {
         // PDFBox 3.x 要求 byte[]，统一读入内存（员工手册级别 PDF 体积可控）
         byte[] bytes = in.readAllBytes();
         if (bytes.length == 0) {
@@ -87,15 +109,26 @@ public class PdfTextExtractor {
             stripper.setParagraphEnd("");
             stripper.setLineSeparator("\n");
             Set<String> seen = new HashSet<>();
+            int[] fallbackBudget = {maxFallbackPages};
             int pageCount = document.getNumberOfPages();
             for (int page = 1; page <= pageCount; page++) {
-                stripper.setStartPage(page);
-                stripper.setEndPage(page);
-                String pageText = stripper.getText(document);
+                PDPage pdPage = document.getPage(page - 1);
+                // 有格线表格的页面:表格转 Markdown + 表格区散行剔除,替代常规整页抽取
+                List<PdfTableExtractor.PdfTable> tables = PdfTableExtractor.extractTables(pdPage);
+                String pageText;
+                if (tables.isEmpty()) {
+                    stripper.setStartPage(page);
+                    stripper.setEndPage(page);
+                    pageText = stripper.getText(document);
+                } else {
+                    pageText = PdfTableExtractor.assembleMixedPageText(pdPage, tables);
+                }
+                // VLM 页面兜底(可选):扫描页/疑似无线表格页整页转写
+                pageText = applyPageFallback(document, page, pageText, pageFallback, fallbackBudget);
                 if (pageText != null && !pageText.isBlank()) {
                     text.append(pageText.trim()).append('\n');
                 }
-                appendPageImages(document.getPage(page - 1), imageSink, seen, text);
+                appendPageImages(pdPage, imageSink, seen, text);
             }
         } catch (IOException e) {
             // PDFBox 解析失败时返回空字符串而非抛异常，避免上传接口直接 500
@@ -103,6 +136,32 @@ public class PdfTextExtractor {
             return "";
         }
         return normalizeChapters(text.toString().trim());
+    }
+
+    /**
+     * 页面 VLM 兜底：本页文本为空（扫描页）或疑似无线表格页时，整页渲染成 PNG 送转写。
+     * 转写成功则整页替换原文本，失败或预算耗尽保持原样，不阻断导入。
+     */
+    private static String applyPageFallback(PDDocument document, int pageNo, String pageText,
+                                            PageFallbackTranscriber fallback, int[] budget) {
+        if (fallback == null || budget[0] <= 0) {
+            return pageText;
+        }
+        boolean suspect = pageText == null || pageText.isBlank()
+                || PdfTableExtractor.looksLikeBorderlessTable(pageText);
+        if (!suspect) {
+            return pageText;
+        }
+        byte[] png = PdfTableExtractor.renderPagePng(document, pageNo - 1);
+        if (png == null) {
+            return pageText;
+        }
+        String transcribed = fallback.transcribe(png);
+        if (transcribed == null || transcribed.isBlank()) {
+            return pageText;
+        }
+        budget[0]--;
+        return transcribed;
     }
 
     /**
@@ -221,8 +280,14 @@ public class PdfTextExtractor {
         String noHeaderFooter = removeHeaderFooterLines(noTail);
         // 5. 连续重复行去重（PDF 文本流交错导致跨页句子输出两次）
         String noDup = dedupConsecutiveLines(noHeaderFooter);
-        // 6. 章标题行转 Markdown 二级标题，触发 MarkdownChunker 标题感知切段
-        return noDup.replaceAll("(?m)^(第[一二三四五六七八九十百零]+章\\s*[^\\n]+)$", "## $1");
+        // 6. 章标题行转 Markdown 二级标题，触发 MarkdownChunker 标题感知切段；
+        //    负向前瞻排除表格行——表格单元格内容可能以"第X章"开头，不能被改成标题
+        return noDup.replaceAll("(?m)^(?!\\|)(第[一二三四五六七八九十百零]+章\\s*[^\\n]+)$", "## $1");
+    }
+
+    /** 是否 Markdown 表格行：normalizeChapters 的清理步骤对表格行一律跳过，防止破坏表格结构 */
+    private static boolean isTableRow(String line) {
+        return line != null && line.trim().startsWith("|");
     }
 
     /**
@@ -237,6 +302,10 @@ public class PdfTextExtractor {
         String[] lines = text.split("\n", -1);
         Map<String, Integer> freq = new HashMap<>();
         for (String line : lines) {
+            // 表格行不参与频次统计：跨页表格的表头行会重复出现，统计无意义
+            if (isTableRow(line)) {
+                continue;
+            }
             String t = line.trim();
             if (!t.isEmpty() && t.length() <= HEADER_FOOTER_MAX_LEN) {
                 freq.merge(t, 1, Integer::sum);
@@ -244,6 +313,11 @@ public class PdfTextExtractor {
         }
         StringBuilder sb = new StringBuilder(text.length());
         for (String line : lines) {
+            // 表格行不删除：短表头行跨页重复出现时会被误判为页眉页脚，删了会破坏表格结构
+            if (isTableRow(line)) {
+                sb.append(line).append('\n');
+                continue;
+            }
             String t = line.trim();
             if (!t.isEmpty() && t.length() <= HEADER_FOOTER_MAX_LEN
                     && freq.getOrDefault(t, 0) >= HEADER_FOOTER_MIN_REPEAT) {
@@ -263,6 +337,13 @@ public class PdfTextExtractor {
         StringBuilder sb = new StringBuilder(text.length());
         String prev = null;
         for (String line : lines) {
+            // 表格行不去重：数据表存在连续相同行（重复表头/相同数值），删除会丢数据；
+            // 同时重置 prev，防止表格两侧的重复正文行被跨表误删
+            if (isTableRow(line)) {
+                sb.append(line).append('\n');
+                prev = null;
+                continue;
+            }
             String t = line.trim();
             if (t.isEmpty()) {
                 sb.append(line).append('\n');

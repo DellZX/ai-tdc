@@ -86,6 +86,15 @@ public class RagService {
     /** 图片转写服务提供器：enabled=false 时不注册该 Bean，此处用 ObjectProvider 兜底 */
     private final ObjectProvider<ImageUnderstandingService> imageUnderstandingProvider;
 
+    /** 繁体→简体归一化唯一入口（导入/查询/重索引三侧共用，对简体幂等） */
+    private final ChineseTextNormalizer chineseTextNormalizer;
+
+    /** PDF 页面 VLM 兜底开关：开启后扫描页/疑似无线表格页整页渲染送 VLM 转写 */
+    private final boolean pdfVlmFallbackEnabled;
+
+    /** 单文档 VLM 兜底页数上限，防止 VLM 成本失控 */
+    private final int pdfVlmFallbackMaxPages;
+
     /** ai_td_kb 新列惰性补列是否已确认（避免每次请求重复执行 ALTER） */
     private volatile boolean kbSchemaChecked = false;
 
@@ -98,7 +107,10 @@ public class RagService {
                       RagChunkProperties chunkProperties,
                       CurrentUserService currentUserService,
                       DeptGroupService deptGroupService,
-                      ObjectProvider<ImageUnderstandingService> imageUnderstandingProvider) {
+                      ObjectProvider<ImageUnderstandingService> imageUnderstandingProvider,
+                      ChineseTextNormalizer chineseTextNormalizer,
+                      @org.springframework.beans.factory.annotation.Value("${ai.tdc.rag.pdf-table.vlm-fallback.enabled:false}") boolean pdfVlmFallbackEnabled,
+                      @org.springframework.beans.factory.annotation.Value("${ai.tdc.rag.pdf-table.vlm-fallback.max-pages:10}") int pdfVlmFallbackMaxPages) {
         this.embeddingModel = embeddingModel;
         this.vectorStore = vectorStore;
         this.chatClient = chatClient;
@@ -110,6 +122,9 @@ public class RagService {
         this.currentUserService = currentUserService;
         this.deptGroupService = deptGroupService;
         this.imageUnderstandingProvider = imageUnderstandingProvider;
+        this.chineseTextNormalizer = chineseTextNormalizer;
+        this.pdfVlmFallbackEnabled = pdfVlmFallbackEnabled;
+        this.pdfVlmFallbackMaxPages = pdfVlmFallbackMaxPages;
         log.info("[RAG] Chunker 初始化: chunkSize={}, overlap={}, headingAware={}, maxSize={}",
             chunkProperties.getSize(), chunkProperties.getOverlap(),
             chunkProperties.isHeadingAware(), chunkProperties.getMaxSize());
@@ -331,10 +346,12 @@ public class RagService {
         String content;
         List<EmbeddedImage> images = new ArrayList<>();
         if (lname.endsWith(".pdf")) {
+            // 转写服务未启用时不收集图片（不插占位符，与历史纯文本行为一致）；
+            // 页面 VLM 兜底默认关闭，开启后扫描页/无线表格页整页渲染送转写。
             // PDF 解析失败时返回空字符串，由下方兜底提示
-            content = understanding == null
-                    ? PdfTextExtractor.extract(file.getInputStream())
-                    : PdfTextExtractor.extractWithImages(file.getInputStream(), images);
+            content = PdfTextExtractor.extractWithImages(file.getInputStream(),
+                    understanding == null ? null : images,
+                    buildPageFallback(understanding), pdfVlmFallbackMaxPages);
             if (content == null || content.isBlank()) {
                 return "PDF 文本提取失败（可能是扫描件或加密 PDF），请上传 TXT/Markdown 版本";
             }
@@ -347,6 +364,17 @@ public class RagService {
             }
         }
         return uploadTextToKb(kbId, ownerId, fillImageDescriptions(content, images, understanding), filename);
+    }
+
+    /**
+     * 构建 PDF 页面 VLM 兜底转写器：配置开关开启且转写服务可用时，对扫描页/疑似无线表格页
+     * 整页渲染送 VLM 转写；否则返回 null，走纯文本 + 格线表格提取路径。
+     */
+    private PdfTextExtractor.PageFallbackTranscriber buildPageFallback(ImageUnderstandingService understanding) {
+        if (!pdfVlmFallbackEnabled || understanding == null) {
+            return null;
+        }
+        return understanding::transcribePagePng;
     }
 
     /**
@@ -382,6 +410,8 @@ public class RagService {
 
     @Transactional
     public String uploadTextToKb(Long kbId, int ownerId, String content, String filename) {
+        // 导入侧繁→简归一化（幂等）：统一简体入库，保证与简体查询在向量空间语义对齐
+        content = chineseTextNormalizer.toSimple(content);
         if (kbId == null) {
             return uploadText(content, filename);
         }
@@ -494,6 +524,8 @@ public class RagService {
         if (query == null || query.isBlank()) {
             return RagRetrievalResult.empty();
         }
+        // 查询侧繁→简归一化（幂等）：繁体提问转简体后与简体库向量对齐
+        query = chineseTextNormalizer.toSimple(query);
         // 1. embedding
         float[] q;
         try {
@@ -716,6 +748,8 @@ public class RagService {
     }
 
     public String uploadText(String content, String filename) {
+        // 导入侧繁→简归一化（幂等）：旧接口直连路径；被 uploadTextToKb 委托时重复转换无害
+        content = chineseTextNormalizer.toSimple(content);
         List<Chunk> chunks = chunker.split(content);
         if (chunks.isEmpty()) {
             return "文件内容为空,未入库";
@@ -857,16 +891,18 @@ public class RagService {
         if (rows.isEmpty()) {
             return 0;
         }
-        // content 入库时已带【标题】前缀，重灌时原样 embed，不再二次拼接
+        // content 入库时已带【标题】前缀，重灌时做繁→简归一化（content+heading 同步转换）；
+        // fileName 不转：它是幂等删除 deleteByKbIdAndFileName 的匹配键，转换会导致同名清理失效、旧数据残留
         List<TextDocument> docs = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             Map<String, String> metadata = new LinkedHashMap<>();
             metadata.put("source", row.get("source") == null ? "unknown" : String.valueOf(row.get("source")));
             metadata.put("chunk_index", String.valueOf(toInt(row.get("chunk_index"))));
-            metadata.put("heading", row.get("heading") == null ? "" : String.valueOf(row.get("heading")));
+            metadata.put("heading", chineseTextNormalizer.toSimple(
+                    row.get("heading") == null ? "" : String.valueOf(row.get("heading"))));
             metadata.put("start_offset", String.valueOf(toInt(row.get("start_offset"))));
             metadata.put("end_offset", String.valueOf(toInt(row.get("end_offset"))));
-            docs.add(TextDocument.of(String.valueOf(row.get("content")), metadata));
+            docs.add(TextDocument.of(chineseTextNormalizer.toSimple(String.valueOf(row.get("content"))), metadata));
         }
         applyEmbeddings(docs, embedInBatches(docs.stream().map(TextDocument::content).toList()));
         vectorStore.deleteByKbAndFileName(kbId, fileName);
