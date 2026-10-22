@@ -2,9 +2,9 @@
 -- AI-TDC API 权限注册脚本（生产环境在 center_data 库执行，幂等，可重复执行）
 --
 -- 执行顺序（严格按步骤，同表 SQL 各只有一处，无散落）：
---   第 0 步  遗留数据清理（music 下线 / 通配符 API / scheduler 已删模块）
---   第 1 步  backend_operation        操作表：根节点 + 13 个模块（含 2 个纯权限码）
---   第 2 步  backend_api              接口表：全部 83 个接口一次性插入
+--   第 0 步  遗留数据清理（music 下线 / 通配符 API / scheduler 已删模块 / workflow 已删接口）
+--   第 1 步  backend_operation        操作表：根节点 + 15 个模块（含 2 个纯权限码）
+--   第 2 步  backend_api              接口表：全部 103 个接口一次性插入
 --   第 3 步  backend_auth             权限挂点表：operation 需要（type=2），API 不需要
 --   第 4 步  backend_api_operation    接口-操作关联表：按 URL 前缀一次刷全
 --   第 5 步  backend_role_auth        角色绑定表：admin 绑全部 + 清理误绑
@@ -70,8 +70,26 @@ WHERE operation_id = (SELECT id FROM backend_operation WHERE name = 'ai-tdc:sche
 
 DELETE FROM backend_operation WHERE name = 'ai-tdc:scheduler';
 
+-- 0.5 清理已删除的 workflow 接口（DataAnalysisController 仅剩 data-analysis/agents，workflow/run 代码已不存在）
+DELETE bao
+FROM backend_api_operation bao
+JOIN backend_api a ON a.id = bao.api_id
+WHERE a.pattern = '/ai-tdc/agent/workflow/run' AND a.http_method_id = 3;
+
+DELETE FROM backend_api
+WHERE pattern = '/ai-tdc/agent/workflow/run' AND http_method_id = 3;
+
+-- 0.6 清理 table-meta 早期遗留接口（big-tables/status/sync 代码均已不存在，2026-10-22 与测试库核对确认）
+DELETE bao
+FROM backend_api_operation bao
+JOIN backend_api a ON a.id = bao.api_id
+WHERE a.pattern IN ('/ai-tdc/table-meta/big-tables', '/ai-tdc/table-meta/status', '/ai-tdc/table-meta/sync');
+
+DELETE FROM backend_api
+WHERE pattern IN ('/ai-tdc/table-meta/big-tables', '/ai-tdc/table-meta/status', '/ai-tdc/table-meta/sync');
+
 -- ============================================================================
--- 第 1 步：backend_operation 操作表（根节点 + 13 个模块，全项目仅此两处插入）
+-- 第 1 步：backend_operation 操作表（根节点 + 15 个模块，全项目仅此两处插入）
 -- ============================================================================
 -- 1.1 根节点
 INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
@@ -97,34 +115,37 @@ JOIN (
     SELECT 'ai-tdc:skills',       'AI-TDC 技能市场模块'             UNION ALL
     SELECT 'ai-tdc:tool-trace',   'AI-TDC 工具调用追踪模块'         UNION ALL
     SELECT 'ai-tdc:kb-enterprise', 'AI-TDC 企业知识库管理权限（创建/管理全公司可见库）' UNION ALL
-    SELECT 'ai-tdc:kb-department', 'AI-TDC 部门知识库管理权限（创建/管理部门挂载库）'
+    SELECT 'ai-tdc:kb-department', 'AI-TDC 部门知识库管理权限（创建/管理部门挂载库）' UNION ALL
+    SELECT 'ai-tdc:fab',           'AI-TDC 悬浮球功能点模块' UNION ALL
+    SELECT 'ai-tdc:tool-registry', 'AI-TDC 工具注册中心模块'
 ) m
 WHERE r.name = 'ai-tdc'
 ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 
 -- ============================================================================
--- 第 2 步：backend_api 接口表（全部 83 个接口，全项目仅此一处插入）
+-- 第 2 步：backend_api 接口表（全部 103 个接口，全项目仅此一处插入）
 --   唯一键 (pattern, http_method_id)，同 pattern 不同 HTTP 方法各占一行
 -- ============================================================================
 INSERT INTO backend_api (pattern, http_method_id, description, created_at, updated_at)
--- === chat 对话模块（13 个） ===
+-- === chat 对话模块（15 个） ===
 SELECT '/ai-tdc/chat/send', 3, '对话消息流式发送 (SSE)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/stop', 3, '停止一轮进行中的对话生成', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/active-generations', 1, '查询当前用户进行中的对话生成列表（停止按钮状态）', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/models', 1, '对话模型列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/history', 1, '历史消息列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/sessions', 1, '会话列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/sessions/locate', 1, '定位会话', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/sessions/{sessionId}', 6, '删除会话 (路径参数)', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/chat/sessions/{sessionId}/read', 3, '上报会话已读水位 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/trace/{sessionId}', 1, '会话调用链 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/replay', 3, '会话回放', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/fork', 3, '会话分叉', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/context/usage', 1, '上下文用量查询', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/context/compact', 3, '上下文压缩', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/chat/attachments/{id}/download', 1, '附件下载 (路径参数)', NOW(), NOW() UNION ALL
--- === agent 智能体模块（3 个） ===
+-- === agent 智能体模块（2 个） ===
 SELECT '/ai-tdc/agent/data-analysis', 3, '数据分析 (SSE)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/agent/agents', 1, '智能体列表', NOW(), NOW() UNION ALL
-SELECT '/ai-tdc/agent/workflow/run', 3, '工作流执行', NOW(), NOW() UNION ALL
 -- === mcp 工具模块（4 个） ===
 SELECT '/ai-tdc/mcp/tools', 1, 'MCP 工具列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/mcp/tool-logs', 1, 'MCP 工具日志列表', NOW(), NOW() UNION ALL
@@ -190,7 +211,7 @@ SELECT '/ai-tdc/skills/{id}/install', 3, '安装技能 (路径参数)', NOW(), N
 SELECT '/ai-tdc/skills/{id}/uninstall', 3, '卸载技能 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills/{id}/files', 1, '技能文件列表 (路径参数)', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/skills/{id}/download', 1, '技能下载 (路径参数)', NOW(), NOW() UNION ALL
--- === table-meta 表元数据模块（8 个，AI 数据库管理页） ===
+-- === table-meta 表元数据模块（12 个，AI 数据库管理页） ===
 SELECT '/ai-tdc/table-meta/manage/list', 1, '表元数据分页列表', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/manage/detail', 1, '表元数据详情', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/manage/update', 3, '更新表元数据可维护字段', NOW(), NOW() UNION ALL
@@ -199,6 +220,27 @@ SELECT '/ai-tdc/table-meta/manage/regenerate', 3, '单表重新生成元数据�
 SELECT '/ai-tdc/table-meta/manage/rebuild', 3, '批量重建表元数据向量', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/manage/whitelist', 3, '单表白名单开关', NOW(), NOW() UNION ALL
 SELECT '/ai-tdc/table-meta/manage/domains', 1, '业务域清单', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/grants', 1, '表授权列表（按库/表筛选）', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/grant', 3, '新增表授权（授予用户/组/角色查询权限）', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/revoke', 3, '撤销表授权', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/table-meta/manage/grant-options', 1, '表授权可选项（用户/组/角色清单）', NOW(), NOW() UNION ALL
+-- === fab 悬浮球功能点模块（4 个） ===
+SELECT '/ai-tdc/fab/actions', 1, '悬浮球功能点展示列表（登录即可见）', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/fab/actions/all', 1, '悬浮球功能点全量列表（含隐藏项，管理用）', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/fab/actions', 3, '新增悬浮球功能点（需 fab-manage 权限）', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/fab/actions/{id}', 6, '删除悬浮球功能点 (路径参数，需 fab-manage 权限)', NOW(), NOW() UNION ALL
+-- === tool-registry 工具注册中心模块（11 个，AI 工具管理页） ===
+SELECT '/ai-tdc/tool-registry/list', 1, '工具注册表分页列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/detail', 1, '工具详情', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/update', 3, '人工维护工具描述/关键词/参数说明', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/sync-dynamic', 3, '手动触发动态工具同步（自 center-data backend_api）', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/ai-generate', 3, 'AI 生成/补全工具描述与参数说明', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/rebuild-embeddings', 3, '重建工具检索向量', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/search-test', 1, '工具检索试跑（验证描述/关键词效果）', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/cache-refresh', 3, '刷新工具缓存', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/page-api-rel/list', 1, '页面-接口关联列表', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/page-api-rel/save', 3, '保存页面-接口关联', NOW(), NOW() UNION ALL
+SELECT '/ai-tdc/tool-registry/page-api-rel/delete', 6, '删除页面-接口关联', NOW(), NOW() UNION ALL
 -- === tool-trace 工具追踪模块（1 个） ===
 SELECT '/ai-tdc/tool-trace/stats', 1, '工具调用统计', NOW(), NOW()
 ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
@@ -234,6 +276,8 @@ JOIN backend_operation o ON (
     OR (o.name = 'ai-tdc:reflection'   AND a.pattern LIKE '/ai-tdc/reflection/%')
     OR (o.name = 'ai-tdc:table-meta'   AND a.pattern LIKE '/ai-tdc/table-meta/%')
     OR (o.name = 'ai-tdc:skills'       AND (a.pattern = '/ai-tdc/skills' OR a.pattern LIKE '/ai-tdc/skills/%'))
+    OR (o.name = 'ai-tdc:fab'          AND a.pattern LIKE '/ai-tdc/fab/%')
+    OR (o.name = 'ai-tdc:tool-registry' AND a.pattern LIKE '/ai-tdc/tool-registry/%')
     OR (o.name = 'ai-tdc:tool-trace'   AND a.pattern LIKE '/ai-tdc/tool-trace/%')
 )
 ON DUPLICATE KEY UPDATE updated_at = NOW();
@@ -270,8 +314,9 @@ WHERE ba.type = 2
 
 -- ============================================================================
 -- 第 6 步：验证查询（执行后人工核对）
---   查询1 期望：13 行（13 个模块，含 2 个纯权限码），每行 auth_id 非空且 admin_bound=1
+--   查询1 期望：15 行（15 个模块，含 2 个纯权限码），每行 auth_id 非空且 admin_bound=1
 --   查询2 期望：0 行（无未关联操作的接口）
+--   查询3 期望：103 行（接口总数与代码一致）
 -- ============================================================================
 
 -- 6.1 操作 → auth 挂点 → admin 绑定 全链核对
@@ -290,3 +335,6 @@ FROM backend_api a
 LEFT JOIN backend_api_operation bao ON bao.api_id = a.id
 LEFT JOIN backend_operation o ON o.id = bao.operation_id
 WHERE a.pattern LIKE '/ai-tdc/%' AND o.id IS NULL;
+
+-- 6.3 接口总数核对（期望 103）
+SELECT COUNT(*) AS api_count FROM backend_api WHERE pattern LIKE '/ai-tdc/%';

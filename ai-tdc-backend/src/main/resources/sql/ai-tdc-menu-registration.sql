@@ -23,7 +23,7 @@
 SET @ai_parent_id = (SELECT id FROM backend_menu WHERE name = 'AI' AND parent_id = 0 LIMIT 1);
 
 -- ============================================================================
--- 第 1 步：backend_menu 菜单表（5 个子菜单，全项目仅此一处插入）
+-- 第 1 步：backend_menu 菜单表（6 个子菜单，全项目仅此一处插入）
 --   position 从 5 开始；8 号位留空属定时任务已删除
 -- ============================================================================
 INSERT INTO backend_menu (parent_id, name, path, icon, is_leaf, position, description)
@@ -82,7 +82,8 @@ DELETE FROM backend_menu WHERE path = '/ai/tdc/scheduler';
 
 -- ============================================================================
 -- 第 5 步：验证查询
---   期望：5 行菜单 + 每行各有 1 条 type=1 auth + admin_bound=1
+--   期望：6 行 ai-tdc 子菜单 + 每行各有 1 条 type=1 auth + admin_bound=1
+--   （parent 下若挂有其他业务菜单会一并查出，核对 path 前缀 /ai/tdc/ 即可）
 -- ============================================================================
 SELECT bm.id, bm.parent_id, bm.name, bm.path, bm.icon, bm.position,
        ba.id AS auth_id,
