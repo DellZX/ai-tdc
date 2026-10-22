@@ -14,6 +14,7 @@
         <result property="errorMsg" column="error_msg"/>
         <result property="sessionId" column="session_id"/>
         <result property="turnId" column="turn_id"/>
+        <result property="agentId" column="agent_id"/>
         <result property="isDeleted" column="is_deleted"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
@@ -21,16 +22,16 @@
 
     <sql id="allColumns">
         id, tool_name, input_params, output_result, status, duration_ms,
-        caller, error_msg, session_id, turn_id, is_deleted, created_at, updated_at
+        caller, error_msg, session_id, turn_id, agent_id, is_deleted, created_at, updated_at
     </sql>
 
     <insert id="insert" parameterType="com.aitdc.model.McpToolLog" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_mcp_tool_log
             (tool_name, input_params, output_result, status, duration_ms,
-             caller, error_msg, session_id, turn_id, is_deleted, created_at, updated_at)
+             caller, error_msg, session_id, turn_id, agent_id, is_deleted, created_at, updated_at)
         VALUES
             (#{toolName}, #{inputParams}, #{outputResult}, #{status}, #{durationMs},
-             #{caller}, #{errorMsg}, #{sessionId}, #{turnId}, 0, NOW(), NOW())
+             #{caller}, #{errorMsg}, #{sessionId}, #{turnId}, #{agentId}, 0, NOW(), NOW())
     </insert>
 
     <select id="selectList" resultMap="mcpToolLogResultMap">

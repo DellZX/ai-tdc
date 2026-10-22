@@ -50,10 +50,11 @@ public class McpToolLogService {
      * @param errorMsg      错误信息（失败时）
      * @param sessionId     所属会话ID（可为 null）
      * @param turnId        所属轮次ID（可为 null）
+     * @param agentId       所属子 agent id（主 agent 调用为 null）
      */
     public void log(String toolName, String inputParams, String outputResult,
                     String status, Long durationMs, String caller, String errorMsg,
-                    String sessionId, String turnId) {
+                    String sessionId, String turnId, String agentId) {
         ensureTurnColumns();
         McpToolLog record = new McpToolLog();
         record.setToolName(toolName);
@@ -65,6 +66,7 @@ public class McpToolLogService {
         record.setErrorMsg(errorMsg);
         record.setSessionId(sessionId);
         record.setTurnId(turnId);
+        record.setAgentId(agentId);
         try {
             mcpToolLogMapper.insert(record);
         } catch (Exception error) {
@@ -73,11 +75,20 @@ public class McpToolLogService {
     }
 
     /**
+     * 记录一次工具调用（兼容重载）：无 agent 归因的调用点复用（主 agent / 非会话上下文）。
+     */
+    public void log(String toolName, String inputParams, String outputResult,
+                    String status, Long durationMs, String caller, String errorMsg,
+                    String sessionId, String turnId) {
+        log(toolName, inputParams, outputResult, status, durationMs, caller, errorMsg, sessionId, turnId, null);
+    }
+
+    /**
      * 记录一次工具调用（兼容重载）：无会话/轮次上下文的旧调用点复用，忽略依据绑定。
      */
     public void log(String toolName, String inputParams, String outputResult,
                     String status, Long durationMs, String caller, String errorMsg) {
-        log(toolName, inputParams, outputResult, status, durationMs, caller, errorMsg, null, null);
+        log(toolName, inputParams, outputResult, status, durationMs, caller, errorMsg, null, null, null);
     }
 
     /**
@@ -91,10 +102,11 @@ public class McpToolLogService {
     }
 
     /**
-     * 惰性自愈：为 ai_td_mcp_tool_log 补齐 session_id / turn_id 列。
+     * 惰性自愈：为 ai_td_mcp_tool_log 补齐 session_id / turn_id / agent_id 列。
      *
-     * <p>老库由旧 DDL 建成，不含这两列；此处用 ADD COLUMN IF NOT EXISTS 幂等补齐，
-     * 保证写入/查询不因缺列而失败，也兼容新建库（DDL 已含列，IF NOT EXISTS 跳过）。</p>
+     * <p>老库由旧 DDL 建成，不含这几列；此处用 ADD COLUMN IF NOT EXISTS 幂等补齐，
+     * 保证写入/查询不因缺列而失败，也兼容新建库（DDL 已含列，IF NOT EXISTS 跳过）。
+     * agent_id 用于主/子 agent 调用精确归因（2026-10-21 事故排查时只能靠错误文案反推）。</p>
      */
     private void ensureTurnColumns() {
         if (turnColumnsReady.get()) {
@@ -105,6 +117,8 @@ public class McpToolLogService {
                 "ALTER TABLE ai_td_mcp_tool_log ADD COLUMN IF NOT EXISTS session_id VARCHAR(128)");
             aiTdcJdbcTemplate.execute(
                 "ALTER TABLE ai_td_mcp_tool_log ADD COLUMN IF NOT EXISTS turn_id VARCHAR(64)");
+            aiTdcJdbcTemplate.execute(
+                "ALTER TABLE ai_td_mcp_tool_log ADD COLUMN IF NOT EXISTS agent_id VARCHAR(32)");
             aiTdcJdbcTemplate.execute(
                 "CREATE INDEX IF NOT EXISTS idx_mcp_turn ON ai_td_mcp_tool_log (turn_id)");
             turnColumnsReady.set(true);

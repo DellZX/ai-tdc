@@ -32,18 +32,41 @@ public class FabricationWatch {
     /** 本轮是否发生过伪调用拦截（事件落库标注用）。 */
     private volatile boolean intercepted = false;
 
-    /** 流中零调用检测游标：从该偏移起统计新增文本的大数值（纠偏后重置到新回答起点）。 */
+    /**
+     * 流中零调用检测扫描基线：检测从该偏移起对累积文本全量重扫（v3，非增量推进）。
+     * 初始为 0（全文），纠偏重试后由调用方重置到新回答起点。
+     */
     private final AtomicInteger zeroCallScanPos = new AtomicInteger();
 
-    /** 流中已累计的大数值个数（纠偏后清零，只统计纠偏后的新回答）。 */
+    /** 流中已累计的大数值个数（v3 起为"剥离 thinking 后的绝对值"，每帧全量重算替换）。 */
     private final AtomicInteger significantCount = new AtomicInteger();
 
     /** 本轮是否已确认发生过真实工具调用（确认后停止流中零调用检测，正常回答不受影响）。 */
     private final AtomicBoolean toolCalled = new AtomicBoolean(false);
 
+    /**
+     * 历史溯源数字集（归一化后的字符串集合）：从本轮之前的历史消息（user+assistant）提取。
+     * 零调用检测时数字命中该集合 → 视为引用历史真实数据，豁免编造计数；
+     * 查无出处的新数字才计入拦截判定（2026-10-21 事故：第三轮纯总结被误拦后引发全量重查）。
+     */
+    private volatile java.util.Set<String> historyNumbers = java.util.Set.of();
+
     public FabricationWatch(String userMessage, boolean ragInjected) {
         this.userMessage = userMessage;
         this.ragInjected = ragInjected;
+    }
+
+    public java.util.Set<String> getHistoryNumbers() {
+        return historyNumbers;
+    }
+
+    public void setHistoryNumbers(java.util.Set<String> historyNumbers) {
+        this.historyNumbers = historyNumbers != null ? historyNumbers : java.util.Set.of();
+    }
+
+    /** 数字（归一化字符串）是否能在历史消息中溯源到出处 */
+    public boolean isGroundedInHistory(String normalizedNumber) {
+        return historyNumbers.contains(normalizedNumber);
     }
 
     public String getUserMessage() {
@@ -95,8 +118,8 @@ public class FabricationWatch {
     }
 
     /**
-     * 纠偏重试后重置流中零调用检测状态：游标跳到新回答起点、计数清零，
-     * 只统计纠偏后新增文本（纠偏后的回答同样要过零调用检测）。
+     * 纠偏重试后重置流中零调用检测状态：基线跳到新回答起点、计数清零。
+     * v3 全量重扫模式下，后续每帧从新基线整体重扫，纠偏前的内容不再参与计数。
      */
     public void resetZeroCallStreamScan(int newStartOffset) {
         zeroCallScanPos.set(newStartOffset);

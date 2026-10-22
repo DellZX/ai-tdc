@@ -71,7 +71,8 @@ class ToolCallbackEventWrapperTruncationTest {
         });
         return new ToolCallbackEventWrapper(delegate, (Sinks.Many<String>) null, MAPPER,
             sessionEventService, mcpToolLogService, toolProperties, concurrencyLimiter,
-            (SubagentControlService) null, new AtomicInteger(0),
+            (SubagentControlService) null,
+            new ToolCallGovernance(new AtomicInteger(0), new java.util.concurrent.ConcurrentHashMap<>()),
             null, 0, "session-test", "turn-test", null, null, null);
     }
 
@@ -149,5 +150,114 @@ class ToolCallbackEventWrapperTruncationTest {
         String result = buildWrapper("tool_other").call("{}");
 
         assertThat(result).isEqualTo(smallJson);
+    }
+
+    // ======================== 2026-10-21 事故改造回归 ========================
+
+    @Test
+    @DisplayName("turn 内同参数短路缓存：第二次相同入参不执行下游，直接返回缓存 + 提示")
+    void shouldReturnCachedResultForRepeatedCall() {
+        Mockito.when(delegate.call(Mockito.anyString())).thenReturn("{\"plays\":67797649}");
+
+        ToolCallbackEventWrapper wrapper = buildWrapper("tool_query");
+        String first = wrapper.call("{\"id\":1}");
+        String second = wrapper.call("{\"id\":1}");
+
+        // 下游只执行一次（同参数重复调用被短路）
+        Mockito.verify(delegate, Mockito.times(1)).call(Mockito.anyString());
+        assertThat(second).contains("67797649").contains("相同参数");
+        assertThat(first).doesNotContain("相同参数");
+    }
+
+    @Test
+    @DisplayName("缓存 key 规范化：JSON 字段顺序不同但语义相同 → 命中缓存（2026-10-22 实测 miss 复现）")
+    void shouldReturnCachedResultForSameParamsWithDifferentFieldOrder() {
+        Mockito.when(delegate.call(Mockito.anyString())).thenReturn("{\"plays\":5211623}");
+
+        ToolCallbackEventWrapper wrapper = buildWrapper("trend");
+        // 实测场景：模型第一次 tsid 在前，第二次 end_date 在前，字段顺序不同
+        String first = wrapper.call(
+            "{\"tsid\":\"T10038997741\",\"sp_id_arr\":[86],\"start_date\":\"2024-06-01\",\"end_date\":\"2024-06-30\"}");
+        String second = wrapper.call(
+            "{\"end_date\":\"2024-06-30\",\"sp_id_arr\":[86],\"start_date\":\"2024-06-01\",\"tsid\":\"T10038997741\"}");
+
+        // 语义相同 → 缓存命中，下游只执行一次
+        Mockito.verify(delegate, Mockito.times(1)).call(Mockito.anyString());
+        assertThat(second).contains("5211623").contains("相同参数");
+    }
+
+    @Test
+    @DisplayName("缓存 key 规范化：数组顺序不同（语义不同）→ 不命中缓存，正常执行下游")
+    void shouldNotShareCacheWhenArrayOrderDiffers() {
+        Mockito.when(delegate.call(Mockito.anyString())).thenReturn("{\"plays\":100}");
+
+        ToolCallbackEventWrapper wrapper = buildWrapper("trend");
+        String first = wrapper.call("{\"sp_id_arr\":[86,112]}");
+        String second = wrapper.call("{\"sp_id_arr\":[112,86]}");
+
+        // 数组顺序是语义的一部分：不同顺序不共享缓存
+        Mockito.verify(delegate, Mockito.times(2)).call(Mockito.anyString());
+        assertThat(second).doesNotContain("相同参数");
+    }
+
+    @Test
+    @DisplayName("硬上限拒后短路：首次拒绝后后续调用不再计数/落库，返回同一错误")
+    void shouldShortCircuitAfterHardLimitRejected() {
+        toolProperties.setMaxToolCallsPerTurn(1);
+        Mockito.when(delegate.call(Mockito.anyString())).thenReturn("{\"plays\":100}");
+
+        ToolCallbackEventWrapper wrapper = buildWrapper("tool_query");
+        String first = wrapper.call("{\"id\":1}");
+        String rejected = wrapper.call("{\"id\":2}");
+        String rejectedAgain = wrapper.call("{\"id\":3}");
+
+        assertThat(first).contains("plays");
+        assertThat(rejected).contains("tool_call_limit").contains("已达上限");
+        // 拒后短路：第二次被拒调用不再落日志（首次拒绝落 1 条，后续直接返回）
+        Mockito.verify(mcpToolLogService, Mockito.times(1))
+            .log(Mockito.anyString(), Mockito.anyString(), Mockito.anyString(),
+                Mockito.eq("error"), Mockito.anyLong(), Mockito.any(), Mockito.any(),
+                Mockito.any(), Mockito.any(), Mockito.any());
+        assertThat(rejectedAgain).contains("tool_call_limit");
+    }
+
+    @Test
+    @DisplayName("子 agent 软提醒联动 override：小上限时在 3/4 处触发收尾提示")
+    void shouldAppendSoftNoticeDerivedFromOverride() {
+        // 子 agent 上限 8 → 软提醒阈值 8*3/4=6：第 6 次调用结果应带收尾提示
+        Mockito.when(delegate.getToolDefinition()).thenReturn(new ToolDefinition() {
+            @Override
+            public String name() {
+                return "tool_query";
+            }
+
+            @Override
+            public String description() {
+                return "test tool";
+            }
+
+            @Override
+            public String inputSchema() {
+                return "{}";
+            }
+        });
+        Mockito.when(delegate.call(Mockito.anyString())).thenReturn("{\"plays\":100}");
+
+        ToolCallbackEventWrapper wrapper = new ToolCallbackEventWrapper(delegate,
+            (Sinks.Many<String>) null, MAPPER, sessionEventService, mcpToolLogService,
+            toolProperties, concurrencyLimiter, (SubagentControlService) null,
+            new ToolCallGovernance(new AtomicInteger(0), new java.util.concurrent.ConcurrentHashMap<>()),
+            "sa-test01", 8, "session-test", "turn-test", null, null, null);
+
+        // 依次调用 5 次（参数各不相同，避免命中缓存），第 5 次 used=5 < warn=6 不提示
+        String fifth = null;
+        for (int i = 1; i <= 5; i++) {
+            fifth = wrapper.call("{\"id\":" + i + "}");
+        }
+        // 第 6 次 used=6 = warn(8*3/4) → 触发软提醒
+        String sixth = wrapper.call("{\"id\":6}");
+
+        assertThat(fifth).doesNotContain("尽快汇总");
+        assertThat(sixth).contains("尽快汇总").contains("6/8");
     }
 }

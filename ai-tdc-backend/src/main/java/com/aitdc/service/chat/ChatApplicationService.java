@@ -595,8 +595,10 @@ public class ChatApplicationService {
     /**
      * 从装配好的消息列表创建编造防线监听状态：
      * 取最后一条 user 消息做意图判定，消息含 RAG 参考资料时跳过零调用检测（引用文档数据合法）。
+     * 同时构建历史溯源数字集（user+assistant 消息全部数字），零调用检测 v2 据此豁免
+     * "跨轮引用历史真实数据"的合法总结（2026-10-21 事故：纯总结轮被误拦引发全量重查）。
      */
-    private static FabricationWatch buildFabricationWatch(PreparedChatRuntime prepared) {
+    private FabricationWatch buildFabricationWatch(PreparedChatRuntime prepared) {
         String userText = null;
         for (org.springframework.ai.chat.messages.Message message : prepared.messages()) {
             if (message instanceof org.springframework.ai.chat.messages.UserMessage userMessage) {
@@ -604,7 +606,9 @@ public class ChatApplicationService {
             }
         }
         boolean ragInjected = userText != null && userText.contains("参考资料");
-        return new FabricationWatch(userText, ragInjected);
+        FabricationWatch watch = new FabricationWatch(userText, ragInjected);
+        watch.setHistoryNumbers(fabricationGuard.buildHistoryNumberSet(prepared.messages()));
+        return watch;
     }
 
     /**
@@ -652,10 +656,13 @@ public class ChatApplicationService {
         }
         String reason = null;
         try {
-            // finish_reason 通常在 Generation 元信息里（OpenAI 客户端）
+            // finish_reason 通常在 Generation 元信息里（OpenAI 客户端）。
+            // 2026-10-22 修复：此前只记录白名单内的值，百炼/DeepSeek 返回的其他可读值
+            // （大小写变体或厂商自定义）被静默丢弃，导致库里 finish_reason 全为 null、
+            // 中断/截断无法归因；观测字段应无条件记录原始值
             org.springframework.ai.chat.metadata.ChatGenerationMetadata genMeta = response.getResult() == null
                 ? null : response.getResult().getMetadata();
-            if (genMeta != null && reasons.contains(genMeta.getFinishReason())) {
+            if (genMeta != null && genMeta.getFinishReason() != null && !genMeta.getFinishReason().isBlank()) {
                 reason = genMeta.getFinishReason();
             }
         } catch (Exception ignored) {
@@ -675,11 +682,6 @@ public class ChatApplicationService {
         }
         return new ModelTraceInfo(reason, prompt, completion, total);
     }
-
-    /** 记录一条可复用的 finish_reason 可读值集合（仅用于判断 length 截断，不用判重） */
-    private static final java.util.Set<String> reasons = java.util.Set.of(
-        "stop", "length", "tool_calls", "content_filter", "function_call", "length_exceeded"
-    );
 
     /** 模型调用诊断元信息（不可变传输对象） */
     private record ModelTraceInfo(String reason, Integer prompt, Integer completion, Integer total) {
@@ -956,11 +958,12 @@ public class ChatApplicationService {
         }
 
         // P0 编造防线收尾（非阻断，只落事件做观测与回归）：
-        // grounding 数字溯源：纠偏重试场景只校验新回答（retryStartOffset 起），未纠偏校验全文
+        // grounding 数字溯源：纠偏重试场景只校验新回答（retryStartOffset 起），未纠偏校验全文；
+        // 历史溯源集并入命中集，跨轮引用历史真实数据不算可疑样本
         int groundingFrom = watch == null ? 0 : watch.getRetryStartOffset();
         if (fabricationGuard.isEnabled() && fabricationGuard.isGroundingCheckEnabled()) {
             GroundingResult grounding = fabricationGuard.checkGrounding(
-                responseBuilder.toString(), toolCalls, groundingFrom);
+                responseBuilder.toString(), toolCalls, groundingFrom, watch);
             sessionEventService.logGroundingCheck(sessionId, turnId, userId, grounding,
                 watch != null && watch.isIntercepted(), groundingFrom);
             if (grounding.significantSuspiciousCount() > 0) {
@@ -975,7 +978,7 @@ public class ChatApplicationService {
         // RAG 会话排除（回答引用文档数据合法）；纠偏额度用尽后降级为只落事件（防死循环）。
         if (fabricationGuard.isEnabled() && watch != null && !watch.isRagInjected()
                 && toolCalls.isEmpty()
-                && fabricationGuard.isZeroCallFabricationSuspected(responseBuilder.toString())) {
+                && fabricationGuard.isZeroCallFabricationSuspected(responseBuilder.toString(), watch)) {
             if (fabricationGuard.hasCorrectionBudget(watch)) {
                 log.warn("Zero-call fabrication suspected, correcting: sessionId={}, turnId={}", sessionId, turnId);
                 watch.getCorrectionCount().incrementAndGet();
@@ -1164,6 +1167,18 @@ public class ChatApplicationService {
         }
         sessionEventService.logTurnFinished(
             sessionId, generation.turnId(), generation.userId(), "cancelled", null, "user_stopped");
+        // 显式停止事件：之前只 complete 不发事件，前端表现为"回答戛然而止"静默断流，
+        // 无法区分正常结束与用户停止（2026-10-21 事故轮次 b3646c33 即此表现）。
+        // 先发 stop:{json} 再 [DONE]/complete，与 error 路径协议对齐，前端据此展示"已停止"状态
+        try {
+            var stopNode = ERROR_MAPPER.createObjectNode();
+            stopNode.put("type", "user_stopped");
+            stopNode.put("message", "已手动停止生成");
+            generation.sink().tryEmitNext("stop:" + stopNode);
+        } catch (Exception ignored) {
+            // 事件发送失败不影响停止主流程
+        }
+        generation.sink().tryEmitNext("[DONE]");
         generation.sink().tryEmitComplete();
         log.info("Generation stopped by user: sessionId={}, turnId={}", sessionId, generation.turnId());
         return true;

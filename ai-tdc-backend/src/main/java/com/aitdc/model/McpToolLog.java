@@ -22,6 +22,8 @@ public class McpToolLog {
     private String sessionId;
     /** 所属轮次ID（用于依据绑定：定位到具体一轮对话，与 session_event/chat_history 关联） */
     private String turnId;
+    /** 所属子 agent id（主 agent 调用为 null；用于主/子 agent 调用精确归因，2026-10-21 事故排查缺口） */
+    private String agentId;
     private Integer isDeleted;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -104,6 +106,14 @@ public class McpToolLog {
 
     public void setTurnId(String turnId) {
         this.turnId = turnId;
+    }
+
+    public String getAgentId() {
+        return agentId;
+    }
+
+    public void setAgentId(String agentId) {
+        this.agentId = agentId;
     }
 
     public Integer getIsDeleted() {

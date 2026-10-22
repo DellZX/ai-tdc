@@ -61,9 +61,9 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private final ToolConcurrencyLimiter concurrencyLimiter;
     // 子 agent 运行控制注册表：子 agent 工具在每个调用边界检查是否被用户手动终止（主 agent 工具可为 null）
     private final SubagentControlService subagentControlService;
-    // 单轮共享的工具调用计数器：同一轮创建的所有 wrapper 共用一份，
-    // 用于软上限（提示收尾）与硬上限（拒绝执行）治理
-    private final java.util.concurrent.atomic.AtomicInteger turnCallCount;
+    // 单轮共享的调用治理上下文：计数器（agent 级独立）+ 同参数结果缓存（turn 级共享），
+    // 用于软上限（提示收尾）与硬上限（拒绝执行）治理，以及重复调用短路
+    private final ToolCallGovernance governance;
     // 本 wrapper 所属的子 agent id（主 agent 的工具为 null）；事件流据此把工具调用归到对应子 agent 卡片
     private final String agentId;
     // 单轮硬上限覆盖值：子 agent 的工具用独立的小上限（如 20），0=用全局 maxToolCallsPerTurn
@@ -76,17 +76,21 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private final Integer userId;
     // 并发限流生效后，同一 wrapper 的 call() 可能在多线程并发进入，必须用线程安全容器
     private final List<ToolCallRecord> records = java.util.Collections.synchronizedList(new ArrayList<>());
+    // 硬上限拒后短路标志：本 wrapper 首次返回 tool_call_limit 错误后置位，
+    // 后续调用直接返回同一条错误（不 increment、不落库、不进事件流），
+    // 消除模型被拒后同毫秒连发 N 次调用造成的空转与日志噪声（2026-10-21 事故实测 3 连发）
+    private volatile boolean limitRejected = false;
 
     public ToolCallbackEventWrapper(ToolCallback delegate, Sinks.Many<String> sink,
                                     ObjectMapper objectMapper, SessionEventService sessionEventService,
                                     McpToolLogService mcpToolLogService, ToolExecutionProperties toolProperties,
                                     ToolConcurrencyLimiter concurrencyLimiter,
-                                    java.util.concurrent.atomic.AtomicInteger turnCallCount,
+                                    ToolCallGovernance governance,
                                     String sessionId, String turnId,
                                     String bearerToken, String userEmail,
                                     Integer userId) {
         this(delegate, sink, objectMapper, sessionEventService, mcpToolLogService, toolProperties,
-            concurrencyLimiter, null, turnCallCount, null, 0, sessionId, turnId, bearerToken, userEmail, userId);
+            concurrencyLimiter, null, governance, null, 0, sessionId, turnId, bearerToken, userEmail, userId);
     }
 
     /** 完整构造：子 agent 的工具包装器传 agentId 与独立调用上限；主 agent 工具用上面的短构造 */
@@ -95,7 +99,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                                     McpToolLogService mcpToolLogService, ToolExecutionProperties toolProperties,
                                     ToolConcurrencyLimiter concurrencyLimiter,
                                     SubagentControlService subagentControlService,
-                                    java.util.concurrent.atomic.AtomicInteger turnCallCount,
+                                    ToolCallGovernance governance,
                                     String agentId, int maxToolCallsOverride,
                                     String sessionId, String turnId,
                                     String bearerToken, String userEmail,
@@ -108,7 +112,7 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         this.toolProperties = toolProperties;
         this.concurrencyLimiter = concurrencyLimiter;
         this.subagentControlService = subagentControlService;
-        this.turnCallCount = turnCallCount;
+        this.governance = governance;
         this.agentId = agentId;
         this.maxToolCallsOverride = maxToolCallsOverride;
         this.sessionId = sessionId;
@@ -127,25 +131,41 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     public String call(String toolInput) {
         String toolName = getToolDefinition().name();
         long startedAt = System.currentTimeMillis();
+        int hardLimit = maxToolCallsOverride > 0 ? maxToolCallsOverride : toolProperties.getMaxToolCallsPerTurn();
+        // 拒后短路：首次硬上限拒绝后，后续调用不再 increment/落库/进事件流，直接返回同一条错误，
+        // 让模型立刻拿到"最终结果"停止重试（避免被拒调用继续空耗模型推理轮次）
+        if (limitRejected) {
+            return buildErrorJson(toolName, "tool_call_limit", buildHardLimitMessage(hardLimit));
+        }
+        // turn 内同参数短路缓存：命中直接返回上次成功结果，不 increment、不落库、不执行下游，
+        // 消除模型被拒后重试/失败重查/多子 agent 并行查同一数据的重复消耗（2026-10-21 事故实测同参数 121 次）
+        String cacheKey = buildCacheKey(toolName, toolInput);
+        String cached = governance.getCachedResult(cacheKey);
+        if (cached != null) {
+            log.info("Tool call hit turn cache: {}, agentId={}", toolName, agentId);
+            emitEvent(toolName, "cached", toolInput, "[本轮内相同参数调用，已直接返回上次结果]");
+            return cached + "\n\n[系统提示：本轮内已有相同参数调用，上方为上次结果，请勿重复调用相同参数]";
+        }
         // 单轮调用计数：先自增再判断，超过硬上限直接拒绝执行（不占并发额度、不触发下游），
         // 强制模型基于已有结果收尾，避免模型自驱无限循环推理导致超长静默直到流超时。
         // 子 agent 的工具用独立的小上限（maxToolCallsOverride），与主 agent 的全局上限分开计数
-        int used = turnCallCount.incrementAndGet();
-        int hardLimit = maxToolCallsOverride > 0 ? maxToolCallsOverride : toolProperties.getMaxToolCallsPerTurn();
+        int used = governance.callCount().incrementAndGet();
         if (hardLimit > 0 && used > hardLimit) {
-            String msg = agentId != null
-                ? "该子任务工具调用已达上限（" + hardLimit + "次），请立即汇总已有信息输出最终结果"
-                : "本轮工具调用已达上限（" + hardLimit + "次），请立即基于已获取的信息直接给出最终回答，不要再调用任何工具";
+            String msg = buildHardLimitMessage(hardLimit);
             log.warn("Tool call hard limit reached: {}, agentId={}, used={}", toolName, agentId, used);
+            limitRejected = true;
             return handleToolFailure(toolName, toolInput, "tool_call_limit", msg,
                 System.currentTimeMillis() - startedAt);
         }
-        // 子 agent 已被用户手动终止：不再执行后续工具，立即把终止状态回传
+        // 子 agent 已被用户手动终止：不再执行后续工具，立即把终止状态回传。
+        // 文案必须明确"最终状态 + 禁止再调工具"，否则模型把终止当成单次工具失败，
+        // 继续换别的工具重试，导致停止后几十秒仍在涌出终止错误（2026-10-21 事故 30 秒 13 条）
         if (agentId != null && subagentControlService != null
                 && subagentControlService.isStopped(sessionId, agentId)) {
             log.info("Subagent stopped by user, abort tool call: agentId={}, tool={}", agentId, toolName);
             return handleToolFailure(toolName, toolInput, "agent_stopped",
-                "该子任务已被用户手动终止", System.currentTimeMillis() - startedAt);
+                "该子任务已被用户手动终止，此为最终状态，禁止再次调用任何工具，请立即输出：任务已终止",
+                System.currentTimeMillis() - startedAt);
         }
         log.info("Tool called: {}, agentId={}, input: {}", toolName, agentId, toolInput);
         sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
@@ -196,6 +216,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             // fullResult 记录模型实际所见（max-result-chars 截断口径），供 grounding 数字溯源/工具摘要使用；
             // 仅成功路径记录，失败结果无需溯源
             records.get(records.size() - 1).setFullResult(truncated);
+            // 成功结果写入 turn 级缓存：同参数的后续调用（含其他子 agent）直接短路返回
+            governance.putCachedResult(cacheKey, truncated);
             logToolTrace(toolName, toolInput, summary, "success", durationMs, null);
             sessionEventService.logToolResult(
                 sessionId, turnId, userId, toolName, "success", summary, durationMs, null
@@ -361,15 +383,27 @@ public class ToolCallbackEventWrapper implements ToolCallback {
      *
      * <p>软上限到硬上限之间的每次调用都持续提醒（提示很短，token 开销可忽略），
      * 模型对持续性提醒的收敛响应明显好于一次性提醒。仅追加正文，不动事件流与调用记录。</p>
+     *
+     * <p>2026-10-21 事故修复：软/硬上限都必须取"本 wrapper 实际生效的硬上限"派生，
+     * 而非全局配置值——子 agent 用 override 小上限（如 30）时，旧逻辑取全局 warn=45，
+     * 计数到 30 就被硬拒，软提醒永远不触发，模型全程没有收尾压力直接撞死（20 次超限的主因）。
+     * 软上限 = 实际硬上限 * 3/4（向下取整），保证子 agent 也有约 1/4 的收尾缓冲。</p>
      */
     private String appendSoftLimitNotice(String result, int used) {
-        int warn = toolProperties.getToolCallWarnThreshold();
-        int hard = toolProperties.getMaxToolCallsPerTurn();
+        int hard = maxToolCallsOverride > 0 ? maxToolCallsOverride : toolProperties.getMaxToolCallsPerTurn();
+        int warn = hard * 3 / 4;
         if (result == null || hard <= 0 || used < warn || used > hard) {
             return result;
         }
         return result + "\n\n[系统提示：本轮工具调用已用 " + used + "/" + hard
             + " 次，请尽快汇总已有信息给出最终回答，避免继续调用工具]";
+    }
+
+    /** 硬上限拒绝文案：按 agent 维度区分，并明确"禁止再调工具、直接输出最终回答" */
+    private String buildHardLimitMessage(int hardLimit) {
+        return agentId != null
+            ? "该子任务工具调用已达上限（" + hardLimit + "次），此错误为最终结果，禁止再次调用任何工具，请立即汇总已有信息输出最终结果"
+            : "本轮工具调用已达上限（" + hardLimit + "次），此错误为最终结果，禁止再次调用任何工具，请立即基于已获取的信息直接给出最终回答";
     }
 
     /**
@@ -452,14 +486,64 @@ public class ToolCallbackEventWrapper implements ToolCallback {
     private void logToolTrace(String toolName, String toolInput, String outputResult,
                               String status, long durationMs, String errorMessage) {
         String caller = userEmail != null ? userEmail : (userId == null ? null : String.valueOf(userId));
-        // 传入 session/turn，把工具完整执行日志与某轮对话关联，供"依据绑定"排查
+        // 传入 session/turn + agentId（子 agent 调用非空），把工具完整执行日志与某轮对话关联，
+        // 并支持主/子 agent 调用精确归因（2026-10-21 事故排查缺口），供"依据绑定"排查
         mcpToolLogService.log(toolName, toolInput, outputResult, status, durationMs, caller, errorMessage,
-            sessionId, turnId);
+            sessionId, turnId, agentId);
     }
 
     private String buildSummary(String result) {
         if (result == null) return null;
         return result.length() > 200 ? result.substring(0, 200) + "..." : result;
+    }
+
+    /**
+     * 构建 turn 缓存 key：JSON 参数先规范化（对象键按字典序递归排序）再拼接。
+     *
+     * <p>直接用原始 toolInput 拼接时，模型重新生成的同参数调用 JSON 字段顺序往往不同
+     * （实测 2026-10-22：{"tsid":...,"sp_id_arr":...} vs {"end_date":...,"tsid":...}），
+     * 字符串不等 → 缓存 miss → 同参数仍真实执行下游。规范化后语义相同的参数命中同一 key。
+     * 非 JSON 输入（解析失败）退回原始字符串，行为与旧版一致。</p>
+     */
+    private String buildCacheKey(String toolName, String toolInput) {
+        try {
+            JsonNode node = objectMapper.readTree(toolInput);
+            if (node != null && node.isObject()) {
+                return toolName + "\n" + canonicalJson(node);
+            }
+        } catch (Exception ignored) {
+            // 非 JSON 输入退回原始字符串拼接
+        }
+        return toolName + "\n" + toolInput;
+    }
+
+    /** 递归规范化 JSON 树：对象键按字典序排序，数组保持原序（顺序本身是语义）。 */
+    private String canonicalJson(JsonNode node) {
+        if (node.isObject()) {
+            List<String> names = new ArrayList<>();
+            node.fieldNames().forEachRemaining(names::add);
+            java.util.Collections.sort(names);
+            StringBuilder sb = new StringBuilder("{");
+            for (int i = 0; i < names.size(); i++) {
+                if (i > 0) {
+                    sb.append(',');
+                }
+                String name = names.get(i);
+                sb.append(name).append(':').append(canonicalJson(node.get(name)));
+            }
+            return sb.append('}').toString();
+        }
+        if (node.isArray()) {
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < node.size(); i++) {
+                if (i > 0) {
+                    sb.append(',');
+                }
+                sb.append(canonicalJson(node.get(i)));
+            }
+            return sb.append(']').toString();
+        }
+        return node.toString();
     }
 
     private void emitEvent(String toolName, String status, String args, String result) {

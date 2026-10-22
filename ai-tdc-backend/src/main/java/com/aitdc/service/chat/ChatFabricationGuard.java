@@ -190,31 +190,86 @@ public class ChatFabricationGuard {
     // ======================== 第 2 层：收尾零调用检测（纠偏重试级） ========================
 
     /**
-     * 零调用编造疑似检测：本轮零工具调用（由调用方保证）+ 回答正文出现多组大数值。
+     * 构建历史溯源数字集：从本轮之前的对话消息（user + assistant）提取全部归一化数字。
      *
-     * <p>纯数字量驱动，不按问题关键词判定意图——session 9b1006b1 实测
-     * "看看Spotify的数据吧"这类口语化问法同样会诱发零调用编造，关键词枚举不可穷举。
-     * 误报面分析：正文 significant（≥100）数字 ≥2 且本轮零调用，
-     * 纯闲聊/复述少量历史数字的场景不会命中；命中后走纠偏重试（强制工具调用），
-     * 即使误报代价也只是一次重试轮，远低于漏报代价（用户看到编造数据）。</p>
+     * <p>2026-10-21 事故防复发：旧零调用检测只看"本轮零调用 + 正文多组大数字"，
+     * 不看历史上下文——第三轮纯总结（正文全是前两轮已查到的历史数值）必然命中，
+     * 被误拦后模型把纠偏指令理解为"历史数据不可信"全量重查 16 首歌打满上限。
+     * 数字溯源（attribution，业界 grounded generation / citation 同思路）后：
+     * 引用历史真实数据 → 豁免；查无出处的新数字 → 才计入编造判定，
+     * "上一轮查过 A 类、本轮问 B 类直接编数字"的漏网场景仍能拦住。</p>
+     *
+     * <p>assistant 消息含 P1-E 落库的工具摘要（&lt;thinking&gt; 块内真实工具返回数字），
+     * 历史数字天然包含"上轮工具真实返回"，无需单独拉工具日志。SystemMessage 不参与
+     * （系统提示词里的规则数字如"8000 截断""30 秒"会污染豁免面）。</p>
+     */
+    public Set<String> buildHistoryNumberSet(List<org.springframework.ai.chat.messages.Message> messages) {
+        if (messages == null || messages.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> numbers = new HashSet<>();
+        for (org.springframework.ai.chat.messages.Message message : messages) {
+            if (!(message instanceof org.springframework.ai.chat.messages.UserMessage)
+                    && !(message instanceof org.springframework.ai.chat.messages.AssistantMessage)) {
+                continue;
+            }
+            collectFromOneSide(message.getText(), numbers);
+        }
+        return numbers;
+    }
+
+    /**
+     * 剔除思考块文本：移除闭合与未闭合尾部的思考块（兼容 &lt;think&gt; 与 &lt;thinking&gt; 两种标签，
+     * 项目工具摘要/模型输出实际使用 &lt;thinking&gt;）。
+     *
+     * <p>思考草稿常含估算/盘算数字（合法规划行为），溯源匹配不上会误触零调用拦截；
+     * 零调用检测只针对最终正文。标签大小写与多余空白均容忍。</p>
+     */
+    String stripThinkingBlocks(String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        String stripped = text.replaceAll("(?is)<\\s*think(?:ing)?\\s*>.*?<\\s*/\\s*think(?:ing)?\\s*>", "");
+        stripped = stripped.replaceAll("(?is)<\\s*think(?:ing)?\\s*>.*", "");
+        return stripped;
+    }
+
+    /**
+     * 零调用编造疑似检测（v2 数字溯源版）：本轮零工具调用（由调用方保证）
+     * + 回答正文出现多组<b>无法从历史消息溯源</b>的大数值。
+     *
+     * <p>与旧版的区别：数字先查历史溯源集，命中（引用上轮真实结果/摘要）则豁免；
+     * 只有"查无出处的新数字"达到阈值才判编造。跨轮总结与 B 类新数据编造两类场景同时正确。</p>
      *
      * <p>RAG 会话由调用方排除（回答引用文档数据合法），此处不重复判断。</p>
      */
-    public boolean isZeroCallFabricationSuspected(String answerText) {
+    public boolean isZeroCallFabricationSuspected(String answerText, FabricationWatch watch) {
         if (answerText == null || answerText.isBlank()) {
             return false;
         }
+        String visibleText = stripThinkingBlocks(answerText);
+        if (visibleText.isBlank()) {
+            return false;
+        }
         int significantCount = 0;
-        Matcher matcher = NUMBER_PATTERN.matcher(answerText);
+        Matcher matcher = NUMBER_PATTERN.matcher(visibleText);
         while (matcher.find()) {
-            if (isEmbeddedIdentifier(answerText, matcher.start(), matcher.end())) {
+            if (isEmbeddedIdentifier(visibleText, matcher.start(), matcher.end())) {
                 continue;
             }
-            BigDecimal value = normalizeNumber(matcher.group(), answerText, matcher.end());
+            BigDecimal value = normalizeNumber(matcher.group(), visibleText, matcher.end());
             if (value == null || isYearNoise(matcher.group())) {
                 continue;
             }
-            if (value.compareTo(SMALL_NUMBER_THRESHOLD) >= 0 && ++significantCount >= ZERO_CALL_SIGNIFICANT_THRESHOLD) {
+            if (value.compareTo(SMALL_NUMBER_THRESHOLD) < 0) {
+                continue;
+            }
+            // 历史溯源豁免：数字能在历史消息（含上轮工具摘要）中找到出处 → 合法引用
+            String key = value.stripTrailingZeros().toPlainString();
+            if (watch != null && watch.isGroundedInHistory(key)) {
+                continue;
+            }
+            if (++significantCount >= ZERO_CALL_SIGNIFICANT_THRESHOLD) {
                 return true;
             }
         }
@@ -225,57 +280,71 @@ public class ChatFabricationGuard {
      * 构造零调用编造疑似触发的纠偏重试提示（与伪调用版区分）：
      * 模型没有在文本里"模拟调用"（流中伪调用检测抓不到），而是直接省略工具调用输出编造数据。
      *
+     * <p>2026-10-21 事故修复：旧提示只说"必须真实调用工具"，模型把纠偏理解为
+     * "历史数据不可信"，把已查过的 16 首歌全部重查一遍打满上限。新提示明确
+     * "历史数据可直接引用、禁止重复查询"，只对缺失部分补查。</p>
+     *
      * <p>注意不使用 tool_choice=required 强制：Spring AI 工具循环的每次 follow-up 请求都会
-     * 继承该设置，模型永远无法停止调用工具输出正文，实测（session a0dfebb1）41 次调用撞
-     * 框架上限后修正回答缺失——强制工具改由本提示词驱动，真实调用与否由流中/收尾检测复检。</p>
+     * 继承该设置，模型永远无法停止调用工具输出正文（实测 session a0dfebb1 撞上限）。</p>
      */
     public String buildZeroCallCorrectionHint() {
-        return "【系统纠偏指令（必须遵守）】你刚才的回答未发起任何真实工具调用，"
-            + "却输出了具体数值，这些数值没有任何真实数据来源，属于编造，系统已丢弃本次回答。注意：\n"
-            + "1. 你必须先通过真实的工具调用机制（发起 tool_calls）获取数据，禁止跳过工具直接作答；"
+        return "【系统纠偏指令（必须遵守）】你刚才的回答中有具体数值无法追溯到任何真实数据来源"
+            + "（既不在历史对话/工具摘要里，也没有本轮工具返回），属于编造，系统已丢弃本次回答。注意：\n"
+            + "1. 历史对话与工具摘要中已包含的真实数据，直接引用作答即可，禁止重新调用工具查询已查过的内容；\n"
+            + "2. 只有历史数据中不存在的部分，才通过真实的工具调用机制（发起 tool_calls）补查；"
             + "拿到真实数据后应正常输出结论回答，不要无限继续调用工具；\n"
-            + "2. 回答中引用的每一个数字都必须来自本轮真实工具返回（或如实说明上一轮已查询过的历史结果）；\n"
-            + "3. 工具查不到就如实说明未查到，绝对禁止输出未经工具返回的数值。\n"
-            + "请基于真实工具返回重新完成用户的请求。";
+            + "3. 回答中引用的每一个数字都必须来自历史对话/工具摘要（如实引用）或本轮真实工具返回；\n"
+            + "4. 工具查不到就如实说明未查到，绝对禁止输出任何无来源的数值。\n"
+            + "请重新完成用户的请求。";
     }
 
     /**
-     * 流中零调用编造检测（增量扫描）：统计自上次游标起新增文本中的大数值个数，
-     * 累计到 watch 上并推进游标；达到流中阈值时返回 true，由调用方确认真实工具调用
-     * 记录为空后断流纠偏。
+     * 流中零调用编造检测（v3 全量重扫）：从扫描基线（纠偏起点）起对当前累积文本
+     * <b>整体</b>做 thinking 剥离后重新计数，绝对值替换 watch 上的计数；
+     * 达到流中阈值时返回 true，由调用方确认真实工具调用记录为空后断流纠偏。
      *
-     * <p>与收尾版（阈值 2）的区别：流中版阈值取 4，避免 thinking 正常引用少量历史数字时误杀；
-     * 游标从 watch 携带，纠偏重试后由调用方重置到新回答起点，只统计新增文本。</p>
+     * <p>2026-10-22 实测修复（v2 增量剥离的跨帧 bug）：
+     * 增量模式下 {@code <thinking>} 开始标签落在已扫描帧、数字落在当前帧时，
+     * 对增量片段剥离匹配不到开始标签，思考内的规划数字（如"约22个月""sp_id 86/112/149"）
+     * 被误计数触发误拦——纠偏后模型输出纯思考无工具调用，任务实际未完成。
+     * 全量重扫保证思考块标签只要出现在基线之后就能被完整剥离；
+     * 成本可控（正文 KB~几十 KB 量级，每帧正则扫描亚毫秒级）。</p>
+     *
+     * <p>与收尾版（阈值 2）的区别：流中版阈值取 4；基线由 watch 携带，
+     * 纠偏重试后由调用方重置到新回答起点。历史溯源豁免同收尾版。</p>
      */
     public boolean detectZeroCallInStream(StringBuilder text, FabricationWatch watch) {
         if (text == null) {
             return false;
         }
-        int from = Math.max(0, watch.getZeroCallScanPos().get());
-        int len = text.length();
-        if (from >= len) {
+        int scanBase = Math.max(0, watch.getZeroCallScanPos().get());
+        if (scanBase >= text.length()) {
             return watch.getSignificantCount().get() >= STREAM_ZERO_CALL_THRESHOLD;
         }
-        String incremental = text.substring(from, len);
-        String fullText = text.toString();
-        Matcher matcher = NUMBER_PATTERN.matcher(incremental);
-        int base = from;
+        String visible = stripThinkingBlocks(text.substring(scanBase));
+        int count = 0;
+        Matcher matcher = NUMBER_PATTERN.matcher(visible);
         while (matcher.find()) {
-            int absStart = base + matcher.start();
-            int absEnd = base + matcher.end();
-            if (isEmbeddedIdentifier(fullText, absStart, absEnd)) {
+            if (isEmbeddedIdentifier(visible, matcher.start(), matcher.end())) {
                 continue;
             }
-            BigDecimal value = normalizeNumber(matcher.group(), fullText, absEnd);
+            BigDecimal value = normalizeNumber(matcher.group(), visible, matcher.end());
             if (value == null || isYearNoise(matcher.group())) {
                 continue;
             }
-            if (value.compareTo(SMALL_NUMBER_THRESHOLD) >= 0) {
-                watch.getSignificantCount().incrementAndGet();
+            if (value.compareTo(SMALL_NUMBER_THRESHOLD) < 0) {
+                continue;
             }
+            // 历史溯源豁免：引用历史真实数据（含上轮工具摘要）不计入编造计数
+            String key = value.stripTrailingZeros().toPlainString();
+            if (watch.isGroundedInHistory(key)) {
+                continue;
+            }
+            count++;
         }
-        watch.getZeroCallScanPos().set(len);
-        return watch.getSignificantCount().get() >= STREAM_ZERO_CALL_THRESHOLD;
+        // 绝对值替换（非累加）：与剥离后的可见正文保持一致，thinking 数字不再残留
+        watch.getSignificantCount().set(count);
+        return count >= STREAM_ZERO_CALL_THRESHOLD;
     }
 
     // ======================== 第 3 层：grounding 数字溯源（非阻断指标） ========================
@@ -283,14 +352,17 @@ public class ChatFabricationGuard {
     /**
      * 数字溯源校验：回答侧数字与工具侧（args+result）数字集合比对。
      *
-     * <p>放行规则：直接命中工具侧集合、pairwise sum/diff 派生集合（模型做合法加总/差值）、年份。
+     * <p>放行规则：直接命中工具侧集合、pairwise sum/diff 派生集合（模型做合法加总/差值）、
+     * 年份，以及历史溯源集（v2 新增：跨轮引用历史真实数据合法）。
      * 未放行数字按值域分桶：&lt;100 记 small（多为序号/TopN 噪声），≥100 记 significant（编造风险）。</p>
      *
      * @param answerText 完整回答文本
      * @param toolCalls  本轮真实工具调用记录
      * @param fromIndex  校验起点偏移（纠偏重试场景从新回答开始校验，未纠偏传 0）
+     * @param watch      编造防线监听状态（提供历史溯源数字集；可为 null，null 时无历史豁免）
      */
-    public GroundingResult checkGrounding(String answerText, List<ToolCallRecord> toolCalls, int fromIndex) {
+    public GroundingResult checkGrounding(String answerText, List<ToolCallRecord> toolCalls, int fromIndex,
+                                          FabricationWatch watch) {
         if (answerText == null || answerText.isBlank()) {
             return GroundingResult.empty();
         }
@@ -299,6 +371,11 @@ public class ChatFabricationGuard {
         // 直接命中集：args+result 的文本数字（只用于比对，不进派生池——
         // skill 文档等文本噪声数字会挤占派生池名额，导致真正的统计字段无法参与两两运算）
         collectToolSideNumbers(toolCalls, toolSide);
+        // 历史溯源集并入直接命中集：跨轮引用历史真实数据（含上轮工具摘要）不算可疑样本，
+        // 否则纯总结轮的 grounding 事件全是误报噪声（2026-10-21 事故后回归观测会被淹没）
+        if (watch != null) {
+            toolSide.addAll(watch.getHistoryNumbers());
+        }
         // JSON 数值字段值：进直接命中集 + 作为派生池（干净、精准），并按字段名跨记录聚合
         Map<String, BigDecimal> fieldSums = new HashMap<>();
         collectJsonFieldNumbers(toolCalls, toolSide, toolValues, fieldSums);

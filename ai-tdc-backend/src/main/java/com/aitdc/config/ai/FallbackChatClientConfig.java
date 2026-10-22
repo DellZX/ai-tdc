@@ -55,8 +55,10 @@ public class FallbackChatClientConfig {
         OpenAIClient syncClient = asyncClient.sync();
 
         // 备用模型:qwen3.8-flash(百炼实测可调,与主模型 deepseek-v4.1-flash 不同厂商互为备份)
+        // maxTokens 与主模型对齐:不设时百炼默认 4096,长报告会被中途截断(实测 32768 两模型均接受)
         OpenAiChatOptions defaultOptions = OpenAiChatOptions.builder()
                 .model("qwen3.8-flash")
+                .maxTokens(32768)
                 .build();
 
         OpenAiChatModel chatModel = OpenAiChatModel.builder()

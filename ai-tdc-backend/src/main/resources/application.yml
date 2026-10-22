@@ -31,6 +31,10 @@ spring:
         options:
           # 主模型(实测百炼上调用与旧 deepseek-v4-flash 同系)
           model: deepseek-v4.1-flash
+          # 单次回复输出上限(含 reasoning tokens):不设时百炼默认 4096,
+          # 长报告(月度走势汇总等,实测正文 1.7 万字符+思考)会在中途被截断,
+          # 表现为 content 尾部突断、<thinking> 标签未闭合、正文被前端折叠吞掉
+          max-tokens: 32768
         # 2.0.1 中 chat 级 timeout 默认 60s(非空,优先级高于 spring.ai.openai.timeout),必须显式覆盖,
         # 否则自省等长耗时阻塞调用(实测 ~110s)会被 60s callTimeout 掐断
         timeout: 3600s
@@ -94,13 +98,17 @@ ai:
       # 注意:调整上面两个上限后需删除对应 Redis key(ai_tdc:tool:semaphore:*)或重启全部实例才生效
       permit-lease-ms: 60000
       # 单轮对话工具调用数软上限:达到后给模型追加"尽快收尾"提示,引导模型收敛总结
-      tool-call-warn-threshold: 30
+      # 比例约定:软上限 = 硬上限 * 3/4(60*0.75=45),保留 15 次收尾缓冲
+      tool-call-warn-threshold: 45
       # 单轮对话工具调用数硬上限:超过后拒绝执行并强制模型基于已有结果收尾(0=不限制)
-      max-tool-calls-per-turn: 40
+      # 2026-10-21 事故调整:16 首歌分批回本测算实测单轮 41 次(2~3 接口/首)打满旧值 40,
+      # 交付阶段 generateExcelDocument 被拒导致整轮白干;60 覆盖 20 首歌以内批量任务,仍远低于失控案例 86 次
+      max-tool-calls-per-turn: 60
       # 子 agent(agent-as-tool)治理:单轮允许派生的子任务数上限
       max-subagents-per-turn: 4
       # 单个子 agent 的工具调用次数上限(与主 agent 的硬上限分开计数,0=不限制)
-      subagent-max-tool-calls: 20
+      # 子任务等价一次完整调研(1~2 首歌×多平台×长区间分批),2026-10-21 事故中 20 次明显不够
+      subagent-max-tool-calls: 30
       # 子 agent 编排工具整体超时(毫秒):等全部并行子 agent 跑完,远超普通工具 30s
       subagent-timeout-ms: 600000
       # Hybrid 分层挂载:直接挂载真实 schema 的能力工具白名单(工具名 = @Tool 方法名)。

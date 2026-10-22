@@ -215,8 +215,11 @@ public class ChatRuntimeExecutor {
                                                              ChatRuntimePreset preset,
                                                              Sinks.Many<String> sink) {
         List<ToolCallback> wrappedTools = new ArrayList<>();
-        // 每轮共享一个调用计数器：所有 wrapper 自增同一份，支撑单轮工具调用数软/硬上限治理
+        // 每轮共享治理上下文：主 agent 计数器 + turn 级同参数结果缓存（主/子 agent 共享缓存）
         java.util.concurrent.atomic.AtomicInteger turnCallCount = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.ConcurrentHashMap<String, String> turnResultCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+        ToolCallGovernance governance = new ToolCallGovernance(turnCallCount, turnResultCache);
         List<ToolCallback> resolved = chatToolRegistry.resolveTools(request.authentication(), preset);
         for (var callback : resolved) {
             wrappedTools.add(new ToolCallbackEventWrapper(
@@ -227,7 +230,7 @@ public class ChatRuntimeExecutor {
                 mcpToolLogService,
                 toolProperties,
                 toolConcurrencyLimiter,
-                turnCallCount,
+                governance,
                 request.sessionId(),
                 request.turnId(),
                 request.token(),
@@ -239,7 +242,7 @@ public class ChatRuntimeExecutor {
         // agent-as-tool：子 agent 编排工具挂进主 agent 工具列表，是否派生由模型自主判断。
         // 无可用工具的会话（空工具集）派子 agent 没有意义，不挂载
         if (!resolved.isEmpty()) {
-            wrappedTools.add(buildSubagentDispatchTool(request, sink, resolved));
+            wrappedTools.add(buildSubagentDispatchTool(request, sink, resolved, turnResultCache));
         }
         return wrappedTools;
     }
@@ -250,13 +253,15 @@ public class ChatRuntimeExecutor {
      */
     private SubagentDispatchTool buildSubagentDispatchTool(ChatExecutionRequest request,
                                                            Sinks.Many<String> sink,
-                                                           List<ToolCallback> rawTools) {
+                                                           List<ToolCallback> rawTools,
+                                                           java.util.concurrent.ConcurrentHashMap<String, String> turnResultCache) {
         return new SubagentDispatchTool(
             chatClient,
             toolProperties,
             subagentControlService,
             rawTools,
-            // 子 agent 工具包装器工厂：与主 agent 共用依赖，但带 agentId（事件归卡）与独立调用上限
+            // 子 agent 工具包装器工厂：与主 agent 共用依赖，但带 agentId（事件归卡）与独立调用上限；
+            // 结果缓存沿用 turn 级共享（同参数查询跨子 agent 也命中）
             (delegate, agentId, subCallCounter) -> new ToolCallbackEventWrapper(
                 delegate,
                 sink,
@@ -266,7 +271,7 @@ public class ChatRuntimeExecutor {
                 toolProperties,
                 toolConcurrencyLimiter,
                 subagentControlService,
-                subCallCounter,
+                new ToolCallGovernance(subCallCounter, turnResultCache),
                 agentId,
                 toolProperties.getSubagentMaxToolCalls(),
                 request.sessionId(),
