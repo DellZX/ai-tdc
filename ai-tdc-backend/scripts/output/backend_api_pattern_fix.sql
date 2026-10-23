@@ -1,25 +1,32 @@
 -- =====================================================================
--- backend_api.pattern 通配符规范化:  * -> {参数名}
--- 与本地代码 Controller 的 @PathVariable 参数名逐一核对对齐(2026-10-10)
+-- backend_api.pattern 通配符规范化(线上精确版):  * -> {参数名}
+-- 适用库: 线上 center_data(service-centerservice-pro-mysql01.taihe.site:3316)
+-- 线上实际核对(2026-10-23): 带 * 的行共 10 条, 全部为 center-data 老接口
+--   (qr 5 + home/quick-links 2 + ai-agents 3);
+--   ai-tdc 25 条接口在线上均为规范写法注册/由① api-registration.sql 新注册,
+--   不存在 * 行, 原 pattern_fix 中 ai-tdc 25 条对线上全部空跑, 已整组移除。
+--   (ai-tdc 25 条已于 2026-10-10 在测试库执行完毕;
+--    本文件全部 10 条 + 6 条描述精修已于 2026-10-23 在测试库执行完毕并复核全库 * = 0,
+--    测试库重跑本文件全空跑, 无害; 仅剩线上库待执行)
+-- 与本地代码 Controller 的 @PathVariable 参数名逐一核对对齐(2026-10-23 复核)
+-- 附带: ai-agents 6 条描述精修(3 条随 pattern 修正同行, 3 条无参行单独)
 -- 目的: 让 /backend/api-metadata/list 反射元数据能按 pattern 精确命中,
 --       动态工具 schema 输出真实参数名(替代 __wildcard_0)与精确参数定义
 -- 执行库: center_data(MySQL, backend_api 表; 注意不是 Java 包名 centerdata)
--- 定位方式(2026-10-22 改写): WHERE 旧 pattern(带 *)+ http_method_id,
---       禁止按 id(线上库 id 与测试库不一致)。测试库已于 2026-10-10 执行,
---       线上从未执行过,旧行仍是 * 写法可精确命中;若某行线上已是新写法则
---       该条空跑,无害。ai-tdc 12 条在线上为规范写法新注册,天然空跑。
--- 使用方式: ① 先跑"执行前核对"确认存在 * 写法行(测试库基线为 30 行)
+-- 定位方式: WHERE 旧 pattern(带 *)+ http_method_id, 禁止按 id;
+--       幂等, 若某行已是新写法则该条空跑, 无害。
+-- 使用方式: ① 先跑"执行前核对"(期望 10 行; 若多于 10 行, 见文末附注 1)
 --           ② 执行 UPDATE 块  ③ 跑"执行后验证"
 -- =====================================================================
 
--- ---------- 执行前核对(应返回 30 行 * 写法行,以线上实际为准; ai-tdc 新注册行不含 *) ----------
+-- ---------- 执行前核对(线上期望 10 行; 若出现 ai-tdc / 其他前缀的 * 行, 见附注 1) ----------
 SELECT id, http_method_id, pattern
 FROM backend_api
 WHERE pattern LIKE '%*%'
-ORDER BY id;
+ORDER BY pattern, http_method_id;
 
 -- =====================================================================
--- 一、center-data 快链接口(5 条)  来源: QrController.java
+-- 一、center-data qr 快链接口(5 条)  来源: QrController.java
 -- =====================================================================
 -- QrController.java:98  @GetMapping("links/{id}")
 UPDATE backend_api SET pattern = '/center-data/backend/qr/links/{id}', updated_at = NOW() WHERE pattern = '/center-data/backend/qr/links/*' AND http_method_id = 1;
@@ -33,105 +40,38 @@ UPDATE backend_api SET pattern = '/center-data/backend/qr/links/{id}/shares', up
 UPDATE backend_api SET pattern = '/center-data/backend/qr/links/{id}/analytics', updated_at = NOW() WHERE pattern = '/center-data/backend/qr/links/*/analytics' AND http_method_id = 1;
 
 -- =====================================================================
--- 二、ai-tdc mcp / user-profile(2 条)
+-- 二、center-data home/quick-links(2 条)  来源: HomeQuickLinkController.java
 -- =====================================================================
--- McpController.java:81        @GetMapping("/tool-logs/{toolName}")
-UPDATE backend_api SET pattern = '/ai-tdc/mcp/tool-logs/{toolName}', updated_at = NOW() WHERE pattern = '/ai-tdc/mcp/tool-logs/*' AND http_method_id = 1;
--- UserProfileController.java:88 @DeleteMapping("/facts/{id}")
-UPDATE backend_api SET pattern = '/ai-tdc/user-profile/facts/{id}', updated_at = NOW() WHERE pattern = '/ai-tdc/user-profile/facts/*' AND http_method_id = 6;
+-- HomeQuickLinkController.java:46 @PutMapping("{id}")
+UPDATE backend_api SET pattern = '/center-data/backend/home/quick-links/{id}', updated_at = NOW() WHERE pattern = '/center-data/backend/home/quick-links/*' AND http_method_id = 4;
+-- HomeQuickLinkController.java:51 @DeleteMapping("{id}")
+UPDATE backend_api SET pattern = '/center-data/backend/home/quick-links/{id}', updated_at = NOW() WHERE pattern = '/center-data/backend/home/quick-links/*' AND http_method_id = 6;
 
 -- =====================================================================
--- 三、ai-tdc chat(3 条)
+-- 三、center-data ai-agents(3 条 pattern + 同行描述精修)  来源: AiAgentsController.java
 -- =====================================================================
--- ChatController.java:159 @DeleteMapping("/sessions/{sessionId}")
-UPDATE backend_api SET pattern = '/ai-tdc/chat/sessions/{sessionId}', updated_at = NOW() WHERE pattern = '/ai-tdc/chat/sessions/*' AND http_method_id = 6;
--- ChatController.java:176 @GetMapping("/trace/{sessionId}")
-UPDATE backend_api SET pattern = '/ai-tdc/chat/trace/{sessionId}', updated_at = NOW() WHERE pattern = '/ai-tdc/chat/trace/*' AND http_method_id = 1;
--- AttachmentController.java:61 @GetMapping("/{id}/download")
-UPDATE backend_api SET pattern = '/ai-tdc/chat/attachments/{id}/download', updated_at = NOW() WHERE pattern = '/ai-tdc/chat/attachments/*/download' AND http_method_id = 1;
+-- AiAgentsController.java:27 @GetMapping("conversations/{id}/messages")  — pattern 与描述同行修正
+UPDATE backend_api SET pattern = '/center-data/backend/ai-agents/conversations/{id}/messages', description = '查询数据分析师会话的消息列表', updated_at = NOW() WHERE pattern = '/center-data/backend/ai-agents/conversations/*/messages' AND http_method_id = 1;
+-- AiAgentsController.java:28 @PostMapping("conversations/{id}/messages")
+UPDATE backend_api SET pattern = '/center-data/backend/ai-agents/conversations/{id}/messages', description = '保存数据分析师会话的消息', updated_at = NOW() WHERE pattern = '/center-data/backend/ai-agents/conversations/*/messages' AND http_method_id = 3;
+-- AiAgentsController.java:29 @DeleteMapping("conversations/{id}")
+UPDATE backend_api SET pattern = '/center-data/backend/ai-agents/conversations/{id}', description = '删除数据分析师会话', updated_at = NOW() WHERE pattern = '/center-data/backend/ai-agents/conversations/*' AND http_method_id = 6;
 
--- =====================================================================
--- 四、ai-tdc rag 知识库(7 条)  来源: RagController.java
--- =====================================================================
--- RagController.java:98  @PostMapping("/kb/{id}/update")
-UPDATE backend_api SET pattern = '/ai-tdc/rag/kb/{id}/update', updated_at = NOW() WHERE pattern = '/ai-tdc/rag/kb/*/update' AND http_method_id = 3;
--- RagController.java:106 @DeleteMapping("/kb/{id}")
-UPDATE backend_api SET pattern = '/ai-tdc/rag/kb/{id}', updated_at = NOW() WHERE pattern = '/ai-tdc/rag/kb/*' AND http_method_id = 6;
--- RagController.java:114 @GetMapping("/kb/{id}/docs")
-UPDATE backend_api SET pattern = '/ai-tdc/rag/kb/{id}/docs', updated_at = NOW() WHERE pattern = '/ai-tdc/rag/kb/*/docs' AND http_method_id = 1;
--- RagController.java:126 @GetMapping("/kb/{id}/doc/content")
-UPDATE backend_api SET pattern = '/ai-tdc/rag/kb/{id}/doc/content', updated_at = NOW() WHERE pattern = '/ai-tdc/rag/kb/*/doc/content' AND http_method_id = 1;
--- RagController.java:140 @GetMapping("/kb/{id}/doc/download")
-UPDATE backend_api SET pattern = '/ai-tdc/rag/kb/{id}/doc/download', updated_at = NOW() WHERE pattern = '/ai-tdc/rag/kb/*/doc/download' AND http_method_id = 1;
--- RagController.java:150 @DeleteMapping("/kb/{id}/doc")
-UPDATE backend_api SET pattern = '/ai-tdc/rag/kb/{id}/doc', updated_at = NOW() WHERE pattern = '/ai-tdc/rag/kb/*/doc' AND http_method_id = 6;
--- RagController.java:161 @PostMapping("/kb/{id}/upload")
-UPDATE backend_api SET pattern = '/ai-tdc/rag/kb/{id}/upload', updated_at = NOW() WHERE pattern = '/ai-tdc/rag/kb/*/upload' AND http_method_id = 3;
-
--- =====================================================================
--- 五、ai-tdc skills(6 条)  来源: SkillController.java
--- =====================================================================
--- SkillController.java:93  @GetMapping("/{id}")
-UPDATE backend_api SET pattern = '/ai-tdc/skills/{id}', updated_at = NOW() WHERE pattern = '/ai-tdc/skills/*' AND http_method_id = 1;
--- SkillController.java:128 @DeleteMapping("/{id}")
-UPDATE backend_api SET pattern = '/ai-tdc/skills/{id}', updated_at = NOW() WHERE pattern = '/ai-tdc/skills/*' AND http_method_id = 6;
--- SkillController.java:102 @PostMapping("/{id}/install")
-UPDATE backend_api SET pattern = '/ai-tdc/skills/{id}/install', updated_at = NOW() WHERE pattern = '/ai-tdc/skills/*/install' AND http_method_id = 3;
--- SkillController.java:115 @PostMapping("/{id}/uninstall")
-UPDATE backend_api SET pattern = '/ai-tdc/skills/{id}/uninstall', updated_at = NOW() WHERE pattern = '/ai-tdc/skills/*/uninstall' AND http_method_id = 3;
--- SkillController.java:241 @GetMapping("/{id}/files")
-UPDATE backend_api SET pattern = '/ai-tdc/skills/{id}/files', updated_at = NOW() WHERE pattern = '/ai-tdc/skills/*/files' AND http_method_id = 1;
--- SkillController.java:257 @GetMapping("/{id}/download")
-UPDATE backend_api SET pattern = '/ai-tdc/skills/{id}/download', updated_at = NOW() WHERE pattern = '/ai-tdc/skills/*/download' AND http_method_id = 1;
-
--- =====================================================================
--- 六、ai-tdc reflection(7 条)  来源: ReflectionController.java
--- =====================================================================
--- ReflectionController.java:82  @PostMapping("/skill-drafts/{id}/publish")
-UPDATE backend_api SET pattern = '/ai-tdc/reflection/skill-drafts/{id}/publish', updated_at = NOW() WHERE pattern = '/ai-tdc/reflection/skill-drafts/*/publish' AND http_method_id = 3;
--- ReflectionController.java:91  @PostMapping("/skill-drafts/{id}/reject")
-UPDATE backend_api SET pattern = '/ai-tdc/reflection/skill-drafts/{id}/reject', updated_at = NOW() WHERE pattern = '/ai-tdc/reflection/skill-drafts/*/reject' AND http_method_id = 3;
--- ReflectionController.java:121 @PostMapping("/memory/{id}/adopt")
-UPDATE backend_api SET pattern = '/ai-tdc/reflection/memory/{id}/adopt', updated_at = NOW() WHERE pattern = '/ai-tdc/reflection/memory/*/adopt' AND http_method_id = 3;
--- ReflectionController.java:130 @PostMapping("/memory/{id}/archive")
-UPDATE backend_api SET pattern = '/ai-tdc/reflection/memory/{id}/archive', updated_at = NOW() WHERE pattern = '/ai-tdc/reflection/memory/*/archive' AND http_method_id = 3;
--- ReflectionController.java:139 @DeleteMapping("/memory/{id}")
-UPDATE backend_api SET pattern = '/ai-tdc/reflection/memory/{id}', updated_at = NOW() WHERE pattern = '/ai-tdc/reflection/memory/*' AND http_method_id = 6;
--- ReflectionController.java:169 @PutMapping("/page-contexts/{id}")
-UPDATE backend_api SET pattern = '/ai-tdc/reflection/page-contexts/{id}', updated_at = NOW() WHERE pattern = '/ai-tdc/reflection/page-contexts/*' AND http_method_id = 4;
--- ReflectionController.java:185 @DeleteMapping("/page-contexts/{id}")
-UPDATE backend_api SET pattern = '/ai-tdc/reflection/page-contexts/{id}', updated_at = NOW() WHERE pattern = '/ai-tdc/reflection/page-contexts/*' AND http_method_id = 6;
+-- ---------- 附:ai-agents 无参 3 行占位文案精修(幂等,按 pattern 定位) ----------
+UPDATE backend_api SET description = '查询数据分析师智能体列表', updated_at = NOW() WHERE pattern = '/center-data/backend/ai-agents/agents' AND http_method_id = 1;
+UPDATE backend_api SET description = '查询数据分析师会话列表', updated_at = NOW() WHERE pattern = '/center-data/backend/ai-agents/conversations' AND http_method_id = 1;
+UPDATE backend_api SET description = '新建数据分析师会话', updated_at = NOW() WHERE pattern = '/center-data/backend/ai-agents/conversations' AND http_method_id = 3;
 
 -- ---------- 执行后验证 ----------
 -- 1) 应返回 0 行(不再有 * 写法):
 SELECT id, http_method_id, pattern FROM backend_api WHERE pattern LIKE '%*%';
--- 2) 抽查已更新行(应返回 30 行, pattern 均含 {参数名}):
+-- 2) 修正行抽查(应返回 10 行, pattern 均含 {参数名}):
 SELECT pattern, http_method_id, updated_at
 FROM backend_api
 WHERE pattern IN (
-    '/ai-tdc/chat/attachments/{id}/download',
-    '/ai-tdc/chat/sessions/{sessionId}',
-    '/ai-tdc/chat/trace/{sessionId}',
-    '/ai-tdc/mcp/tool-logs/{toolName}',
-    '/ai-tdc/rag/kb/{id}',
-    '/ai-tdc/rag/kb/{id}/doc',
-    '/ai-tdc/rag/kb/{id}/doc/content',
-    '/ai-tdc/rag/kb/{id}/doc/download',
-    '/ai-tdc/rag/kb/{id}/docs',
-    '/ai-tdc/rag/kb/{id}/update',
-    '/ai-tdc/rag/kb/{id}/upload',
-    '/ai-tdc/reflection/memory/{id}',
-    '/ai-tdc/reflection/memory/{id}/adopt',
-    '/ai-tdc/reflection/memory/{id}/archive',
-    '/ai-tdc/reflection/page-contexts/{id}',
-    '/ai-tdc/reflection/skill-drafts/{id}/publish',
-    '/ai-tdc/reflection/skill-drafts/{id}/reject',
-    '/ai-tdc/skills/{id}',
-    '/ai-tdc/skills/{id}/download',
-    '/ai-tdc/skills/{id}/files',
-    '/ai-tdc/skills/{id}/install',
-    '/ai-tdc/skills/{id}/uninstall',
-    '/ai-tdc/user-profile/facts/{id}',
+    '/center-data/backend/ai-agents/conversations/{id}',
+    '/center-data/backend/ai-agents/conversations/{id}/messages',
+    '/center-data/backend/home/quick-links/{id}',
     '/center-data/backend/qr/links/{id}',
     '/center-data/backend/qr/links/{id}/analytics',
     '/center-data/backend/qr/links/{id}/shares'
@@ -140,9 +80,12 @@ ORDER BY pattern, http_method_id;
 
 -- =====================================================================
 -- 附注(不在本 SQL 修改范围):
--- 1) 已有 {参数名} 写法的 9 条(id 152/157/163/164/166/179/180/181/256)经核对与代码
---    @PathVariable 名称完全一致, 无需修改。
---    其中 256 /center-activity/activity-merge/{id} 属演出中心独立服务, 本地无源码, 维持现状。
--- 2) 执行后 ai-tdc 进程内 callbackCache 仍持有旧 pattern, 需重启 ai-tdc(或触发
+-- 1) 本文件按"线上带 * 共 10 条"的核对结论精简;若执行前核对发现 10 条之外的
+--    * 行(如 ai-tdc 前缀), 一律按同一模式补一条 UPDATE:
+--      UPDATE backend_api SET pattern = '<原pattern将*替换为{参数名}>', updated_at = NOW()
+--      WHERE pattern = '<旧pattern带*>' AND http_method_id = <1GET/3POST/4PUT/6DELETE>;
+--    参数名以对应 Controller 的 @PathVariable 声明为准。
+-- 2) 已有 {参数名} 写法的行经核对与代码 @PathVariable 名称一致, 无需修改。
+-- 3) 执行后 ai-tdc 进程内 callbackCache 仍持有旧 pattern, 需重启 ai-tdc(或触发
 --    DynamicToolService.invalidateAllCache())后生效。
 -- =====================================================================

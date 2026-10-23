@@ -96,7 +96,7 @@ INSERT INTO backend_operation (parent_id, name, description, created_at, updated
 VALUES (0, 'ai-tdc', 'AI-TDC 智能助手服务', NOW(), NOW())
 ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 
--- 1.2 模块操作（parent 指向根节点；LIKE 'ai-tdc:%' 的挂点/绑定天然不含根节点）
+-- 1.2 模块操作（parent 指向根节点；第 3/5.2 步的挂点/绑定条件显式含根节点，见对应注释）
 --     其中 kb-enterprise / kb-department 为纯权限码：不绑定任何 API（第 4 步前缀匹配不到），
 --     仅作为 authorities 供业务层判断（企业/部门知识库的创建与管理权，可指派给任意角色）
 INSERT INTO backend_operation (parent_id, name, description, created_at, updated_at)
@@ -249,11 +249,14 @@ ON DUPLICATE KEY UPDATE description = VALUES(description), updated_at = NOW();
 -- 第 3 步：backend_auth 权限挂点表
 --   结论：operation 必须写 auth 表（type=2），否则任何角色都拿不到该操作权限；
 --         API 不写 auth 表（API 通过第 4 步关联到 operation，鉴权只认操作名）
+--   根节点也必须写：角色授权页勾选父节点授权时，后端 editByRoleIdAndSetItemId
+--   按 operation.id 查 auth 后直接取 id（无 null 保护），根节点缺 auth 行会导致
+--   整次角色授权保存 NPE 失败。根节点有 auth 行对鉴权无副作用（叶子展开结果不变）
 -- ============================================================================
 INSERT INTO backend_auth (item_id, type)
 SELECT o.id, 2
 FROM backend_operation o
-WHERE o.name LIKE 'ai-tdc:%'
+WHERE (o.name = 'ai-tdc' OR o.name LIKE 'ai-tdc:%')
   AND NOT EXISTS (
       SELECT 1 FROM backend_auth ba WHERE ba.item_id = o.id AND ba.type = 2
   );
@@ -297,7 +300,7 @@ SELECT 1, ba.id, NOW(), NOW()
 FROM backend_auth ba
 JOIN backend_operation o ON o.id = ba.item_id
 WHERE ba.type = 2
-  AND o.name LIKE 'ai-tdc:%'
+  AND (o.name = 'ai-tdc' OR o.name LIKE 'ai-tdc:%')
   AND NOT EXISTS (
       SELECT 1 FROM backend_role_auth ra
       WHERE ra.role_id = 1 AND ra.auth_id = ba.id
@@ -314,19 +317,26 @@ WHERE ba.type = 2
 
 -- ============================================================================
 -- 第 6 步：验证查询（执行后人工核对）
---   查询1 期望：15 行（15 个模块，含 2 个纯权限码），每行 auth_id 非空且 admin_bound=1
+--   查询1 期望：16 行（根节点 + 15 个模块，含 2 个纯权限码），每行 auth_id 非空且 admin_bound=1
+--     admin_bound 为"有效授权"口径（直接绑定或父节点绑定均算 1，详见 6.1 注释），
+--     因 UI 授权保存会同步删除未勾选绑定，admin 的绑定形态可能随页面操作在两种等价形态间切换
 --   查询2 期望：0 行（无未关联操作的接口）
 --   查询3 期望：103 行（接口总数与代码一致）
 -- ============================================================================
 
--- 6.1 操作 → auth 挂点 → admin 绑定 全链核对
+-- 6.1 操作 → auth 挂点 → admin 有效授权 全链核对
+--     admin_bound=1 条件：该操作的 auth 被 admin 直接绑定，或其父节点（根节点）的 auth 被 admin 绑定，
+--     两者任一成立即为 1——UI 授权树全选时只提交最顶层节点（role_auth 可能仅存根节点 1 条），
+--     "全部直接绑定（SQL 5.2 形态）"与"仅绑根节点（UI 形态）"两种状态权限等价，均应判 1
 SELECT o.id AS op_id, o.name,
        ba.id AS auth_id,
-       (SELECT COUNT(*) FROM backend_role_auth ra
-         WHERE ra.auth_id = ba.id AND ra.role_id = 1) AS admin_bound
+       EXISTS (SELECT 1 FROM backend_role_auth ra
+                JOIN backend_auth ba2 ON ba2.id = ra.auth_id AND ba2.type = 2
+                WHERE ra.role_id = 1
+                  AND ba2.item_id IN (o.id, o.parent_id)) AS admin_bound
 FROM backend_operation o
 LEFT JOIN backend_auth ba ON ba.item_id = o.id AND ba.type = 2
-WHERE o.name LIKE 'ai-tdc:%'
+WHERE (o.name = 'ai-tdc' OR o.name LIKE 'ai-tdc:%')
 ORDER BY o.id;
 
 -- 6.2 接口 → 操作关联核对（期望无 NULL operation_name）
