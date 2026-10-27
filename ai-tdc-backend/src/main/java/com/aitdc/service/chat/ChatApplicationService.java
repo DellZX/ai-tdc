@@ -133,7 +133,8 @@ public class ChatApplicationService {
             truncateForLog(request.message()),
             request.conversationId());
 
-        // 阶段0: 深度思考权限校验（深度思考可访问全部 ClickHouse 库，无权限直接返回错误事件，不进入对话链路）
+        // 阶段0: 深度思考权限校验（深度思考=推理模型+联网搜索，联网搜索有额外模型开支；
+        // 数据库工具已与功能权限解耦全员挂载，能查什么由表授权实时决定，与此校验无关）
         if (Boolean.TRUE.equals(request.thinking()) && !currentUserService.hasDeepThinkingPermission()) {
             log.warn("ChatApplicationService.send() denied: user has no deep-thinking permission");
             return Flux.just(

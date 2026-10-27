@@ -16,6 +16,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.ToolExecutionProperties;
+import com.aitdc.mcp.tool.DashboardManageTools;
+import com.aitdc.mcp.tool.DashboardWidgetTools;
 import com.aitdc.mcp.tool.DbQueryTools;
 import com.aitdc.mcp.tool.DocumentTools;
 import com.aitdc.mcp.tool.HumanBridgeTools;
@@ -58,6 +60,8 @@ public class ChatToolRegistry {
     private final RequirementTools requirementTools;
     private final HumanBridgeTools humanBridgeTools;
     private final PageApiRelService pageApiRelService;
+    private final DashboardWidgetTools dashboardWidgetTools;
+    private final DashboardManageTools dashboardManageTools;
 
     public ChatToolRegistry(SkillTools skillTools,
                             SandboxTools sandboxTools,
@@ -73,7 +77,9 @@ public class ChatToolRegistry {
                             EmbeddingModel embeddingModel,
                             RequirementTools requirementTools,
                             HumanBridgeTools humanBridgeTools,
-                            PageApiRelService pageApiRelService) {
+                            PageApiRelService pageApiRelService,
+                            DashboardWidgetTools dashboardWidgetTools,
+                            DashboardManageTools dashboardManageTools) {
         this.skillTools = skillTools;
         this.sandboxTools = sandboxTools;
         this.webSearchTools = webSearchTools;
@@ -89,6 +95,8 @@ public class ChatToolRegistry {
         this.requirementTools = requirementTools;
         this.humanBridgeTools = humanBridgeTools;
         this.pageApiRelService = pageApiRelService;
+        this.dashboardWidgetTools = dashboardWidgetTools;
+        this.dashboardManageTools = dashboardManageTools;
     }
 
     /**
@@ -118,10 +126,15 @@ public class ChatToolRegistry {
         List<ToolCallback> staticCallbacks =
             preset.enableStaticTools() ? collectStaticCallbacks() : List.of();
 
-        // 研究工具（联网搜索/数据库直查）仅在深度思考（deep-research）预设下挂载，
-        // 普通模式不进直挂白名单也不进工具目录，模型不可见
-        if (preset.enableResearchTools()) {
-            staticCallbacks = concat(staticCallbacks, collectResearchCallbacks());
+        // 数据库工具（四件套 + 看板提案）与功能权限解耦：全体挂载的会话直接可用，
+        // 能查的表由表授权实时决定（isTableVisible 按用户过滤），无权表在工具执行层被拒
+        if (preset.enableDbTools()) {
+            staticCallbacks = concat(staticCallbacks, collectDbCallbacks());
+        }
+
+        // 联网搜索有额外模型开支，仍仅深度思考（deep-research）预设挂载
+        if (preset.enableWebSearch()) {
+            staticCallbacks = concat(staticCallbacks, collectWebSearchCallbacks());
         }
 
         // 需求提交工具（submit_requirement）仅需求澄清（requirement-mining）预设挂载，
@@ -236,13 +249,19 @@ public class ChatToolRegistry {
         return callbacks;
     }
 
-    /** 收集研究工具回调（联网搜索 + 数据库直查 + 表探索三件套），仅深度思考预设挂载 */
-    private List<ToolCallback> collectResearchCallbacks() {
+    /** 收集数据库工具回调（表探索三件套 + queryDb + propose_widget 提案 + 看板管理），与功能权限解耦全员挂载 */
+    private List<ToolCallback> collectDbCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
-        callbacks.addAll(Arrays.asList(ToolCallbacks.from(webSearchTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dbQueryTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(tableExploreTools)));
+        callbacks.addAll(Arrays.asList(ToolCallbacks.from(dashboardWidgetTools)));
+        callbacks.addAll(Arrays.asList(ToolCallbacks.from(dashboardManageTools)));
         return callbacks;
+    }
+
+    /** 收集联网搜索回调（webSearch，有额外模型开支），仅深度思考预设挂载 */
+    private List<ToolCallback> collectWebSearchCallbacks() {
+        return Arrays.asList(ToolCallbacks.from(webSearchTools));
     }
 
     /** 收集需求提交工具回调（submit_requirement 单工具），仅需求澄清预设挂载 */
@@ -256,14 +275,15 @@ public class ChatToolRegistry {
     }
 
     /**
-     * 全部注解工具回调（静态 + 研究三件套），接口覆盖率周校验的数据源。
+     * 全部注解工具回调（静态 + 数据库工具 + 联网搜索），接口覆盖率周校验的数据源。
      *
      * <p>静态工具不进注册中心（业务工具已全部退役走注册中心动态链路，仅剩 AI 能力类静态工具），
      * 本方法仅供 listRegisteredToolNames 做覆盖率比对，清单唯一来源保持在本类。</p>
      */
     public List<ToolCallback> listAllAnnotatedCallbacks() {
         List<ToolCallback> all = collectStaticCallbacks();
-        all.addAll(collectResearchCallbacks());
+        all.addAll(collectDbCallbacks());
+        all.addAll(collectWebSearchCallbacks());
         return all;
     }
 

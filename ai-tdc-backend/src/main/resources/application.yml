@@ -115,14 +115,19 @@ ai:
       # 白名单只放「AI 自身能力」类工具(检索/读技能/查库/导出文档);业务数据工具
       # (歌曲/榜单/监测/爬虫等)一律走 search_tools 检索后 call_tool 调用,
       # 避免几十个业务 schema 常驻 prompt 每轮白耗 token。
-      # 注意:webSearch/searchTables/listDbTables/describeTable/queryDb 为深度思考(deep-research)专用,
-      # 仅 thinking=true 的对话会挂载,普通模式不生效。
+      # 注意:webSearch 为深度思考(deep-research)专用,仅 thinking=true 的对话会挂载;
+      # 数据库四件套(searchTables/listDbTables/describeTable/queryDb)与 proposeWidget
+      # 已与功能权限解耦(2026-10-26 自定义看板重构),全体登录会话挂载,
+      # 能查的表由表授权(ai_td_table_grant ∪ whitelisted 基线)实时决定。
       # 技能渐进式披露五件套(readSkill/listSkillFiles/readSkillFile/findSkills/installSkill)直挂:
       # AI 需在 systemPrompt 只看索引的前提下主动读取技能正文,触发率依赖直挂,不可再藏一层 search_tools。
       # 记忆三件套(rememberUserFact/forgetUserFact/listMyFacts)直挂:
       # systemPrompt 明确告知"你拥有"并要求主动沉淀,不直挂时模型原生调用会被判"工具不存在",
       # 导致模型自认定"记忆工具不可用"直接跳过(2026-10-13 事故)。
-      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts
+      # 看板管理四件套(listMyDashboards/listDashboardWidgets/updateWidget/deleteWidget)直挂:
+      # 连续对话修改看板是 proposeWidget 的同链路高频动作,藏进 search_tools 会多一轮检索,
+      # 模型倾向自作主张用 proposeWidget 重新提案(变相要求用户重复确认)
+      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,proposeWidget,listMyDashboards,listDashboardWidgets,updateWidget,deleteWidget,generateWordDocument,generateExcelDocument,generatePdfDocument,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts
     # 编造防线(fabrication guard):检测并阻断"模型未真实调用工具就输出虚构数据"(事故 session fb034695/9b1006b1/a0dfebb1 防复发)。
     # 三层:①流中伪调用特征检测(阻断级,断流纠偏重试) ②流中+收尾零调用检测(无工具调用却输出多组大数值即断流纠偏)
     # ③grounding 数字溯源校验(非阻断,只落 grounding_check 事件)

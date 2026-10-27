@@ -317,6 +317,29 @@ public class DbQueryTools {
     }
 
     /**
+     * 看板卡片 SQL 保存校验：复用 queryDb 同一套守卫（单条 SELECT / 写操作黑名单 /
+     * 库白名单 / 表可见性按 userId 实时校验 / 长度上限），仅静态校验不执行。
+     *
+     * <p>通过返回守卫后的 SQL（调用方仅用于探测，不落库）；不通过抛
+     * {@link IllegalArgumentException}，消息可直接透给 AI 提案链路修正后重试。</p>
+     */
+    public String validateWidgetSql(String sql, Integer userId) {
+        return guardSql(sql, defaultDbOf(sql), userId);
+    }
+
+    /**
+     * 看板卡片 SQL 执行：守卫（表可见性按 userId 实时校验，分享场景传创建者 id
+     * 即按创建者身份执行）+ 执行，返回结构化行。
+     *
+     * <p>与 {@link #queryDb} 的差异：不入参格式化为文本（看板需要 columns/rows
+     * 结构）；userId 由看板执行层显式指定而非取当前登录人（数据执行身份解耦）。</p>
+     */
+    public List<Map<String, Object>> executeWidgetQuery(String sql, Integer userId) {
+        String guarded = guardSql(sql, defaultDbOf(sql), userId);
+        return executeQuery(routeTemplate(guarded), guarded);
+    }
+
+    /**
      * SQL 守卫：只放行单条只读 SELECT。
      *
      * <p>规则：去掉尾部分号后不允许再出现分号（防多语句）；必须 SELECT/WITH 开头；

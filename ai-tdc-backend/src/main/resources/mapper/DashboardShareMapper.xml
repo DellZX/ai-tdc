@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.DashboardShareMapper">
+
+    <resultMap id="shareResultMap" type="com.aitdc.model.DashboardShare">
+        <id property="id" column="id"/>
+        <result property="dashboardId" column="dashboard_id"/>
+        <result property="targetType" column="target_type"/>
+        <result property="targetId" column="target_id"/>
+        <result property="grantedBy" column="granted_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <!-- 幂等插入：dashboard_id+target 唯一冲突时跳过 -->
+    <insert id="insert" parameterType="com.aitdc.model.DashboardShare" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_dashboard_share
+            (dashboard_id, target_type, target_id, granted_by, created_at, updated_at)
+        VALUES
+            (#{dashboardId}, #{targetType}, #{targetId}, #{grantedBy}, NOW(), NOW())
+        ON CONFLICT (dashboard_id, target_type, target_id) DO NOTHING
+    </insert>
+
+    <select id="selectByDashboard" resultMap="shareResultMap">
+        SELECT id, dashboard_id, target_type, target_id, granted_by, created_at, updated_at
+        FROM ai_td_dashboard_share
+        WHERE dashboard_id = #{dashboardId}
+        ORDER BY id ASC
+    </select>
+
+    <delete id="deleteById">
+        DELETE FROM ai_td_dashboard_share
+        WHERE id = #{id}
+          AND dashboard_id = #{dashboardId}
+    </delete>
+
+    <!-- 分享给我的看板 id：user 维度直接命中；group 维度匹配用户可见部门集合 -->
+    <select id="selectSharedDashboardIds" resultType="long">
+        SELECT DISTINCT s.dashboard_id
+        FROM ai_td_dashboard_share s
+        JOIN ai_td_dashboard d ON d.id = s.dashboard_id AND d.status = 1
+        WHERE s.target_type = 'user' AND s.target_id = #{userId}
+        <if test="groupIds != null and groupIds.size() > 0">
+           OR (s.target_type = 'group' AND s.target_id IN
+           <foreach collection="groupIds" item="gid" open="(" separator="," close=")">#{gid}</foreach>)
+        </if>
+    </select>
+
+</mapper>

@@ -210,7 +210,11 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             rawResult = ControlCharSanitizer.sanitize(rawResult);
             String truncated = truncateResult(rawResult, toolName);
             long durationMs = System.currentTimeMillis() - startedAt;
-            String summary = buildSummary(truncated);
+            // proposeWidget/deleteWidget 的结果（提案类 JSON）是前端确认卡的数据源，
+            // 必须全量下发与落库；走 200 字符摘要会把 JSON 截成非法串，
+            // 前端 parse 失败静默跳过，表现为"确认卡不渲染"
+            boolean proposalTool = "proposeWidget".equals(toolName) || "deleteWidget".equals(toolName);
+            String summary = proposalTool ? truncated : buildSummary(truncated);
             log.info("Tool result: {}, status: success, length: {}/{}",
                 toolName, truncated != null ? truncated.length() : 0,
                 rawResult != null ? rawResult.length() : 0);

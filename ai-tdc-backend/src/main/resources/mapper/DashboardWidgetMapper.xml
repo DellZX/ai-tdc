@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.DashboardWidgetMapper">
+
+    <resultMap id="widgetResultMap" type="com.aitdc.model.DashboardWidget">
+        <id property="id" column="id"/>
+        <result property="dashboardId" column="dashboard_id"/>
+        <result property="title" column="title"/>
+        <result property="dataSourceType" column="data_source_type"/>
+        <result property="dataDefinition" column="data_definition"/>
+        <result property="chartType" column="chart_type"/>
+        <result property="chartOptions" column="chart_options"/>
+        <result property="filterSchema" column="filter_schema"/>
+        <result property="defaultOrderBy" column="default_order_by"/>
+        <result property="positionJson" column="position_json"/>
+        <result property="refreshInterval" column="refresh_interval"/>
+        <result property="proposalId" column="proposal_id"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, dashboard_id, title, data_source_type, data_definition, chart_type, chart_options,
+        filter_schema, default_order_by, position_json, refresh_interval, proposal_id, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.aitdc.model.DashboardWidget" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_dashboard_widget
+            (dashboard_id, title, data_source_type, data_definition, chart_type, chart_options,
+             filter_schema, default_order_by, position_json, refresh_interval, proposal_id, created_at, updated_at)
+        VALUES
+            (#{dashboardId}, #{title}, #{dataSourceType}, #{dataDefinition}, #{chartType},
+             #{chartOptions}, #{filterSchema}, #{defaultOrderBy}, #{positionJson},
+             #{refreshInterval}, #{proposalId}, NOW(), NOW())
+    </insert>
+
+    <select id="selectById" resultMap="widgetResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_dashboard_widget
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByDashboard" resultMap="widgetResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_dashboard_widget
+        WHERE dashboard_id = #{dashboardId}
+        ORDER BY id ASC
+    </select>
+
+    <!-- 多看板批量查卡片：列表页缩略图组装用，一次 IN 查询替代逐看板查询 -->
+    <select id="selectByDashboardIds" resultMap="widgetResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_dashboard_widget
+        WHERE dashboard_id IN
+        <foreach collection="dashboardIds" item="did" open="(" separator="," close=")">
+            #{did}
+        </foreach>
+        ORDER BY id ASC
+    </select>
+
+    <update id="update" parameterType="com.aitdc.model.DashboardWidget">
+        UPDATE ai_td_dashboard_widget
+        SET title = #{title},
+            data_source_type = #{dataSourceType},
+            data_definition = #{dataDefinition},
+            chart_type = #{chartType},
+            chart_options = #{chartOptions},
+            filter_schema = #{filterSchema},
+            default_order_by = #{defaultOrderBy},
+            refresh_interval = #{refreshInterval},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND dashboard_id = #{dashboardId}
+    </update>
+
+    <update id="updatePosition">
+        UPDATE ai_td_dashboard_widget
+        SET position_json = #{positionJson},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM ai_td_dashboard_widget
+        WHERE id = #{id}
+    </delete>
+
+</mapper>
