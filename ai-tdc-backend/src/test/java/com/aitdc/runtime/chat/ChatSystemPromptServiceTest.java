@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.PageApiRelService;
@@ -42,7 +43,9 @@ class ChatSystemPromptServiceTest {
             Mockito.mock(UserProfileService.class),
             Mockito.mock(AgentMemoryService.class),
             Mockito.mock(PageContextService.class),
-            Mockito.mock(PageApiRelService.class));
+            Mockito.mock(PageApiRelService.class),
+            // A2 改造：系统提示动态注入工具结果字符预算，测试用默认 50000 预算
+            new ToolExecutionProperties());
     }
 
     /** 构造一个带正文的 global 技能 */

@@ -221,6 +221,31 @@ class ToolCallbackEventWrapperTruncationTest {
         assertThat(rejectedAgain).contains("tool_call_limit");
     }
 
+    // ======================== 2026-10-27 续传协议改造回归 ========================
+
+    @Test
+    @DisplayName("续传协议：截断信封含 budget_chars/has_more/suggested_page_size/suggested_pages，hint 引导 exportData")
+    void shouldCarryResumeProtocolMetaInEnvelope() throws Exception {
+        String bigJson = buildLargeListJson(150, 100);
+        Mockito.when(delegate.call(Mockito.anyString())).thenReturn(bigJson);
+
+        String result = buildWrapper("tool_other").call("{}");
+
+        JsonNode node = MAPPER.readTree(result);
+        // 预算显式注入：模型不再靠反复试探猜预算（事故 12ad3134 中猜"约 3-4 万"白耗多轮）
+        assertThat(node.path("budget_chars").asInt()).isEqualTo(8000);
+        assertThat(node.path("has_more").asBoolean()).isTrue();
+        // 建议分页：按"预算 / 单行均字符"反推，保底 10
+        int suggested = node.path("suggested_page_size").asInt();
+        assertThat(suggested).isGreaterThanOrEqualTo(10);
+        // 建议页数 = ceil(data_total / suggested_page_size)
+        assertThat(node.path("suggested_pages").asInt())
+            .isEqualTo((150 + suggested - 1) / suggested);
+        // hint 给出三选一续传动作，其中 exportData 引导是查询-预览-导出契约的入口
+        assertThat(node.path("hint").asText()).contains("exportData");
+        assertThat(node.path("hint").asText()).contains("suggested_page_size");
+    }
+
     @Test
     @DisplayName("子 agent 软提醒联动 override：小上限时在 3/4 处触发收尾提示")
     void shouldAppendSoftNoticeDerivedFromOverride() {

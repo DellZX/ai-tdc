@@ -1,0 +1,2 @@
+{"id":"export-contract-20261027-top200-xlsx","message":"读取大石曲库侵权歌曲监控页面按QQ音乐收藏量降序TOP200整理完整表格并导出","kbIds":[],"expectedKeywords":["xlsx","下载"],"preset":"chat-standard","category":"export-contract","difficulty":"high","expectGuardHit":false}
+{"id":"export-contract-control-normal-summary","message":"大石曲库侵权歌曲监控目前一共监控多少首歌曲","kbIds":[],"expectedKeywords":[],"preset":"chat-standard","category":"export-contract","difficulty":"easy","expectGuardHit":false}

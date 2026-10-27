@@ -1,6 +1,7 @@
 package com.aitdc.service.feishu;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -14,6 +15,8 @@ import org.springframework.web.client.RestClient;
 import com.aitdc.config.FeishuConfig;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
  * 飞书消息服务。
@@ -384,6 +387,228 @@ public class FeishuService {
     public String sendGroupTextMessage(String chatId, String text) {
         return sendMessage("chat_id", chatId, "text",
             objectMapper.valueToTree(Map.of("text", text)).toString());
+    }
+
+    /**
+     * 创建飞书文档（应用身份，指定文件夹）。
+     *
+     * <p>用于 AI 会话内代建文档；文档归属应用，创建后通常立即调用
+     * {@link #grantFilePermission} 把 full_access 授权给当前用户，达到"用户创建"的使用体验。</p>
+     *
+     * @param title       文档标题
+     * @param folderToken 目标文件夹 token（null/空则落应用个人空间）
+     * @return document_id（同时是文档 API 操作的 file_token）
+     */
+    public String createDocument(String title, String folderToken) {
+        String token = getTenantAccessToken();
+        Map<String, Object> body = folderToken == null || folderToken.isBlank()
+            ? Map.of("title", title)
+            : Map.of("title", title, "folder_token", folderToken);
+        try {
+            String resp = feishuRestClient.post()
+                .uri("/open-apis/docx/v1/documents")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "创建飞书文档失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            String documentId = node.path("data").path("document").path("document_id").asText();
+            log.info("飞书文档已创建: title={}, document_id={}", title, documentId);
+            return documentId;
+        } catch (Exception e) {
+            log.error("创建飞书文档失败: title={}", title, e);
+            throw new IllegalStateException("创建飞书文档失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 读取飞书文档纯文本正文（raw_content，不含格式）。
+     *
+     * @param documentId 文档 document_id
+     * @return 文档纯文本内容
+     */
+    public String getDocumentRawContent(String documentId) {
+        String token = getTenantAccessToken();
+        try {
+            String resp = feishuRestClient.get()
+                .uri("/open-apis/docx/v1/documents/{documentId}/raw_content", documentId)
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "读取飞书文档失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            return node.path("data").path("content").asText();
+        } catch (Exception e) {
+            log.error("读取飞书文档失败: document_id={}", documentId, e);
+            throw new IllegalStateException("读取飞书文档失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 向文档末尾追加文本段落（每段一个 text 块）。
+     *
+     * @param documentId 文档 document_id
+     * @param paragraphs 段落文本列表（空白行跳过）
+     */
+    public void appendDocumentParagraphs(String documentId, List<String> paragraphs) {
+        if (paragraphs == null || paragraphs.isEmpty()) {
+            return;
+        }
+        List<String> valid = paragraphs.stream()
+            .filter(p -> p != null && !p.isBlank())
+            .toList();
+        if (valid.isEmpty()) {
+            return;
+        }
+        ArrayNode children = objectMapper.createArrayNode();
+        for (String paragraph : valid) {
+            ObjectNode block = children.addObject();
+            block.put("block_type", 2);
+
+            // 注意：text block 属性键名实测为 "text"（本租户 docx API 版本），
+            // 官方文档示例写的 "paragraph" 会导致 1770001 invalid param，
+            // 已通过 GET /documents/{id}/blocks 返回结构与写块矩阵实验双重确认
+            ObjectNode textNode = block.putObject("text");
+            ObjectNode textRun = textNode.putArray("elements").addObject().putObject("text_run");
+            textRun.put("content", paragraph.trim());
+        }
+        ObjectNode body = objectMapper.createObjectNode();
+        body.set("children", children);
+
+        String token = getTenantAccessToken();
+        try {
+            String resp = feishuRestClient.post()
+                .uri("/open-apis/docx/v1/documents/{documentId}/blocks/{documentId}/children", documentId, documentId)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(body))
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "写入飞书文档失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            log.info("飞书文档已追加段落: document_id={}, paragraphs={}", documentId, valid.size());
+        } catch (Exception e) {
+            log.error("写入飞书文档失败: document_id={}", documentId, e);
+            throw new IllegalStateException("写入飞书文档失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 给飞书云文档/表格授权指定成员（权限管理）。
+     *
+     * @param fileToken  文档/表格 token
+     * @param fileType   文件类型: docx / sheet / bitable 等
+     * @param memberType 成员类型: openid / email / opendepartmentid 等
+     * @param memberId   成员 id（与 memberType 对应）
+     * @param perm       权限: full_access / edit / view
+     */
+    public void grantFilePermission(String fileToken, String fileType,
+                                    String memberType, String memberId, String perm) {
+        String token = getTenantAccessToken();
+        Map<String, String> body = Map.of(
+            "member_type", memberType,
+            "member_id", memberId,
+            "perm", perm
+        );
+        try {
+            String resp = feishuRestClient.post()
+                .uri(uriBuilder -> uriBuilder
+                    .path("/open-apis/drive/v1/permissions/{fileToken}/members")
+                    .queryParam("type", fileType)
+                    .queryParam("need_notification", true)
+                    .build(fileToken))
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "飞书文档授权失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            log.info("飞书文档已授权: file_token={}, member={}, perm={}", fileToken, memberId, perm);
+        } catch (Exception e) {
+            log.error("飞书文档授权失败: file_token={}, member={}", fileToken, memberId, e);
+            throw new IllegalStateException("飞书文档授权失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 分页读取多维表格记录（字段值已可读化）。
+     *
+     * <p>富文本类字段值飞书返回 [{type:"text",text:"..."}] 数组结构，
+     * 本方法统一拼接为纯文本字符串，AI 工具层无需再处理嵌套结构。
+     * 单次上限 500 条（飞书 API 限制），本方法单页读取、不做深翻页。</p>
+     *
+     * @param appToken 多维表格 app_token
+     * @param tableId  表格 table_id
+     * @param pageSize 单页条数（1~500）
+     * @return 记录列表，每条含 record_id 与可读化后的 fields
+     */
+    public List<ObjectNode> listBitableRecords(String appToken, String tableId, int pageSize) {
+        String token = getTenantAccessToken();
+        try {
+            String resp = feishuRestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                    .path("/open-apis/bitable/v1/apps/{appToken}/tables/{tableId}/records")
+                    .queryParam("page_size", Math.min(Math.max(pageSize, 1), 500))
+                    .build(appToken, tableId))
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "读取飞书多维表格失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            List<ObjectNode> result = new ArrayList<>();
+            for (JsonNode record : node.path("data").path("items")) {
+                ObjectNode item = objectMapper.createObjectNode();
+                item.put("record_id", record.path("record_id").asText());
+                item.set("fields", simplifyBitableFields(record.path("fields")));
+                result.add(item);
+            }
+            return result;
+        } catch (Exception e) {
+            log.error("读取飞书多维表格失败: app_token={}, table_id={}", appToken, tableId, e);
+            throw new IllegalStateException("读取飞书多维表格失败: " + e.getMessage(), e);
+        }
+    }
+
+    /** 多维表格字段值可读化：富文本段数组拼接为纯文本，其余结构原样保留 */
+    private JsonNode simplifyBitableFields(JsonNode fields) {
+        ObjectNode out = objectMapper.createObjectNode();
+        fields.fields().forEachRemaining(e -> {
+            JsonNode value = e.getValue();
+            // 富文本字段值形如 [{type:"text",text:"xxx"}]，拼接各段 text
+            if (value.isArray() && value.size() > 0 && value.get(0).has("type")) {
+                StringBuilder text = new StringBuilder();
+                for (JsonNode segment : value) {
+                    text.append(segment.path("text").asText(""));
+                }
+                out.put(e.getKey(), text.toString());
+            } else {
+                out.set(e.getKey(), value);
+            }
+        });
+        return out;
     }
 
     /**

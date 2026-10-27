@@ -122,7 +122,9 @@ ai:
       # 记忆三件套(rememberUserFact/forgetUserFact/listMyFacts)直挂:
       # systemPrompt 明确告知"你拥有"并要求主动沉淀,不直挂时模型原生调用会被判"工具不存在",
       # 导致模型自认定"记忆工具不可用"直接跳过(2026-10-13 事故)。
-      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts
+      # exportData 直挂:服务端全量导出工具,systemPrompt 的"查询-预览-导出"契约依赖其可见性,
+      # 截断信封 hint 也引导改用本工具,藏进 search_tools 会让模型在截断后继续低效翻页(2026-10-27 事故)。
+      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,exportData,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts
     # 编造防线(fabrication guard):检测并阻断"模型未真实调用工具就输出虚构数据"(事故 session fb034695/9b1006b1/a0dfebb1 防复发)。
     # 三层:①流中伪调用特征检测(阻断级,断流纠偏重试) ②流中+收尾零调用检测(无工具调用却输出多组大数值即断流纠偏)
     # ③grounding 数字溯源校验(非阻断,只落 grounding_check 事件)

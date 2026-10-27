@@ -44,6 +44,9 @@ public class EvalCommand implements Runnable {
     @Option(names = {"--offline"}, description = "Use mockAnswer from suite instead of calling the model")
     private boolean offline;
 
+    @Option(names = {"--token"}, description = "center-data Bearer token：在线真实链路用例（case 带 preset 时）经 Redis 反查 userId 构造身份，支持动态工具与 exportData 导出链路")
+    private String token;
+
     @Option(names = {"--baseline"}, description = "Baseline report path to compare against")
     private Path baseline;
 
@@ -102,10 +105,10 @@ public class EvalCommand implements Runnable {
             return ragEvalService.runDefaultSuite(limit);
         }
         if (file != null) {
-            return evalService.runSuite(file, limit, offline);
+            return evalService.runSuite(file, limit, offline, token);
         }
         if (suite != null && !suite.isBlank()) {
-            return evalService.runClasspathSuite(normalizeSuiteName(suite), limit, offline);
+            return evalService.runClasspathSuite(normalizeSuiteName(suite), limit, offline, token);
         }
         return evalService.runDefaultSuite(limit, offline);
     }

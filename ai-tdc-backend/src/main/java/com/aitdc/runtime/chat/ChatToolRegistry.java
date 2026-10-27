@@ -16,8 +16,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.ToolExecutionProperties;
+import com.aitdc.mcp.tool.DataExportTools;
 import com.aitdc.mcp.tool.DbQueryTools;
 import com.aitdc.mcp.tool.DocumentTools;
+import com.aitdc.mcp.tool.FeishuTools;
 import com.aitdc.mcp.tool.HumanBridgeTools;
 import com.aitdc.mcp.tool.TableExploreTools;
 import com.aitdc.mcp.tool.PlatformDictTools;
@@ -49,6 +51,7 @@ public class ChatToolRegistry {
     private final DbQueryTools dbQueryTools;
     private final TableExploreTools tableExploreTools;
     private final DocumentTools documentTools;
+    private final DataExportTools dataExportTools;
     private final UserProfileMemoryTools userProfileMemoryTools;
     private final PlatformDictTools platformDictTools;
     private final DynamicToolService dynamicToolService;
@@ -57,6 +60,7 @@ public class ChatToolRegistry {
     private final EmbeddingModel embeddingModel;
     private final RequirementTools requirementTools;
     private final HumanBridgeTools humanBridgeTools;
+    private final FeishuTools feishuTools;
     private final PageApiRelService pageApiRelService;
 
     public ChatToolRegistry(SkillTools skillTools,
@@ -65,6 +69,7 @@ public class ChatToolRegistry {
                             DbQueryTools dbQueryTools,
                             TableExploreTools tableExploreTools,
                             DocumentTools documentTools,
+                            DataExportTools dataExportTools,
                             UserProfileMemoryTools userProfileMemoryTools,
                             PlatformDictTools platformDictTools,
                             DynamicToolService dynamicToolService,
@@ -73,6 +78,7 @@ public class ChatToolRegistry {
                             EmbeddingModel embeddingModel,
                             RequirementTools requirementTools,
                             HumanBridgeTools humanBridgeTools,
+                            FeishuTools feishuTools,
                             PageApiRelService pageApiRelService) {
         this.skillTools = skillTools;
         this.sandboxTools = sandboxTools;
@@ -80,6 +86,7 @@ public class ChatToolRegistry {
         this.dbQueryTools = dbQueryTools;
         this.tableExploreTools = tableExploreTools;
         this.documentTools = documentTools;
+        this.dataExportTools = dataExportTools;
         this.userProfileMemoryTools = userProfileMemoryTools;
         this.platformDictTools = platformDictTools;
         this.dynamicToolService = dynamicToolService;
@@ -88,6 +95,7 @@ public class ChatToolRegistry {
         this.embeddingModel = embeddingModel;
         this.requirementTools = requirementTools;
         this.humanBridgeTools = humanBridgeTools;
+        this.feishuTools = feishuTools;
         this.pageApiRelService = pageApiRelService;
     }
 
@@ -226,11 +234,12 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集静态 AI 能力工具回调（技能/沙箱/文档/用户记忆/平台字典）；业务工具已全部退役走注册中心动态链路 */
+    /** 收集静态 AI 能力工具回调（技能/沙箱/文档/数据导出/用户记忆/平台字典/飞书协作）；业务工具已全部退役走注册中心动态链路 */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
-                skillTools, sandboxTools, documentTools, userProfileMemoryTools, platformDictTools)) {
+                skillTools, sandboxTools, documentTools, dataExportTools,
+                userProfileMemoryTools, platformDictTools, feishuTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
         return callbacks;

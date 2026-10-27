@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.PageApiRelService;
@@ -27,17 +28,21 @@ public class ChatSystemPromptService {
     private final AgentMemoryService agentMemoryService;
     private final PageContextService pageContextService;
     private final PageApiRelService pageApiRelService;
+    // 工具执行配置：系统提示需动态注入工具结果字符预算（max-result-chars），模型不用猜预算大小
+    private final ToolExecutionProperties toolProperties;
 
     public ChatSystemPromptService(SkillService skillService,
                                    UserProfileService userProfileService,
                                    AgentMemoryService agentMemoryService,
                                    PageContextService pageContextService,
-                                   PageApiRelService pageApiRelService) {
+                                   PageApiRelService pageApiRelService,
+                                   ToolExecutionProperties toolProperties) {
         this.skillService = skillService;
         this.userProfileService = userProfileService;
         this.agentMemoryService = agentMemoryService;
         this.pageContextService = pageContextService;
         this.pageApiRelService = pageApiRelService;
+        this.toolProperties = toolProperties;
     }
 
     public String buildSystemPrompt(Integer userId) {
@@ -154,12 +159,26 @@ public class ChatSystemPromptService {
 
         // ================= 工具使用说明 =================
         systemPrompt.append("【工具使用说明】（仅用于你内部理解，不要在回复中提及）\n");
-        systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、webSearch、数据库四件套 searchTables/listDbTables/describeTable/queryDb、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument）和 search_tools/call_tool 两个元工具：\n");
+        systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、webSearch、数据库四件套 searchTables/listDbTables/describeTable/queryDb、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument、服务端数据导出 exportData）和 search_tools/call_tool 两个元工具：\n");
         systemPrompt.append("- 业务数据查询（歌曲/榜单/播放量/监测/爬虫/版权等）没有直接挂载，第一步必须用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；\n");
         systemPrompt.append("- 第二步：从返回列表中选择最相关工具，用 call_tool 调用：name 填工具名，查询/请求体参数放 params，路径参数放 pathParams；\n");
         systemPrompt.append("- 静态工具的参数名以搜索结果中的 params_schema 为准；动态工具（tdc_ 开头）的参数名以工具描述为准，一般为 snake_case；\n");
         systemPrompt.append("- 一次搜索结果不理想时，更换关键词再搜，不要放弃也不要瞎猜工具名；禁止因工具未直挂而回答\"无法查询\"。\n");
         systemPrompt.append("- search_tools 和 call_tool 都必须通过工具调用机制发起，绝对禁止在回复文本中书写 call_tool(...)、functions.call_tool(...) 等伪代码形式的\"调用\"，那不会被执行。\n\n");
+
+        // ================= 工具结果体积与导出规则（查询-预览-导出三段式契约） =================
+        int budgetChars = toolProperties.getMaxResultChars();
+        systemPrompt.append("【工具结果体积与导出规则（必须严格遵守）】\n");
+        systemPrompt.append("1. 单次工具返回超过 ").append(budgetChars).append(" 字符会被自动截断：返回体带 truncated=true、")
+            .append("budget_chars（字符预算）、suggested_page_size（建议分页大小）、available_fields（可用字段清单）等元信息，")
+            .append("partial_result 仅为开头片段；\n");
+        systemPrompt.append("2. 看到截断标记后按元信息续传（传 fields 裁剪字段 / 按 suggested_page_size 分页），")
+            .append("禁止把 partial_result 半截数据当全量算排名，禁止对截断中看不到的数值凭记忆补全；\n");
+        systemPrompt.append("3. 用户要\"全量明细 + Excel 导出\"（如 TOP200/榜单/清单导出）时，必须优先调用 exportData 工具：")
+            .append("只传接口路径与查询参数（不要传数据），服务端自动分页拉全量并生成附件，返回行数、列名、前 10 行预览与下载链接；")
+            .append("禁止把大列表拉进上下文再手拼 generateExcelDocument 的 rows（那会把数据烧两遍并挤爆输出）；\n");
+        systemPrompt.append("4. 回答中的大表格只展示 Top 10 或 Top 20 关键行，全量数据用附件下载链接交付，")
+            .append("避免为罗列几百行把最终回答撑到超长截断。\n\n");
 
         // ================= 多子 agent 并行调度规则 =================
         systemPrompt.append("【多子 agent 并行调度规则（由你自主决定，必须审慎使用）】\n");

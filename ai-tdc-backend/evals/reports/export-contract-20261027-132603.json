@@ -1,0 +1,28 @@
+{
+  "suiteName" : "export-contract.jsonl",
+  "generatedAt" : "2026-10-27T13:26:03.1056295",
+  "totalCases" : 1,
+  "passedCases" : 0,
+  "averageCoverage" : 0.0,
+  "averageLatencyMs" : 306566.0,
+  "results" : [ {
+    "id" : "export-contract-20261027-top200-xlsx",
+    "passed" : false,
+    "keywordCoverage" : 0.0,
+    "missingKeywords" : [ "xlsx", "下载" ],
+    "answer" : "",
+    "responseSource" : "runtime",
+    "errorMessage" : "Request failed",
+    "metrics" : {
+      "presetName" : null,
+      "latencyMs" : 306566,
+      "toolCallCount" : 0,
+      "model" : null,
+      "thinkingEnabled" : null,
+      "finishReason" : null,
+      "promptTokens" : null,
+      "completionTokens" : null,
+      "totalTokens" : null
+    }
+  } ]
+}
