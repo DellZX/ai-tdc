@@ -226,6 +226,8 @@ fallback:
 feishu:
   app-id: cli_a636c2889f92d00b
   app-secret: REDACTED_FEISHU_APP_SECRET
+  # 媒介部专属根目录,只放媒介部自己的文件,AI 会话创建的文档禁止落在这里;
+  # AI 文档统一落在应用云空间根目录下的 ai-tdc 专属文件夹(与媒介部平级,不存在自动创建,见 FeishuService.resolveAiTdcFolder)
   root-folder-token: UMITfHNeXlfP3GdkepXceBJCnmg
   notify-email: fanzongxuan@taihe.com
   base-url: https://open.feishu.cn

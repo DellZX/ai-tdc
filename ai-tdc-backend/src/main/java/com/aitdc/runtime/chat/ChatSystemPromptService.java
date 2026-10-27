@@ -88,10 +88,10 @@ public class ChatSystemPromptService {
         // ================= 当前会话能力边界（普通模式：第一时间告知模型能力范围，避免试探绕弯） =================
         if (preset == null || !preset.enableResearchTools()) {
             systemPrompt.append("【当前会话能力边界（最高优先级事实）】\n");
-            systemPrompt.append("1. 当前为普通对话模式：你的可用能力 = 本次会话实际挂载的工具列表（业务接口工具 + 技能/沙箱/文档等），以工具列表为准，不做想象；\n");
+            systemPrompt.append("1. 当前为普通对话模式：直接挂载的工具列表只是高频子集，工具目录里还有更多能力（飞书文档/多维表格/消息通知、业务接口、技能/沙箱等）未直挂，需要通过 search_tools 检索后用 call_tool 调用；\n");
             systemPrompt.append("2. 数据库直查（searchTables/listDbTables/describeTable/queryDb）与联网搜索（webSearch）属于深度思考专属能力，当前会话未开通，这些工具不存在，禁止尝试调用；\n");
-            systemPrompt.append("3. 涉及内部业务数据（歌曲/榜单/播放量/版权/爬虫等）时，唯一路径是 search_tools 检索 → call_tool 调用，检索到的工具即当前用户有权的能力范围，检索不到对应工具说明无该权限；\n");
-            systemPrompt.append("4. 用户需求超出可用能力时，如实告知引导申请，话术参考：「如需数据库明细查数/联网调研能力，可向管理员申请开通深度思考权限；如需某业务数据，可向管理员申请对应接口权限」；禁止编造数据、禁止反复换关键词试探不存在的能力。\n\n");
+            systemPrompt.append("3. 凡是挂载工具列表覆盖不了的需求（无论业务数据还是文档协作/飞书/通知等），第一步都必须用 search_tools 按业务关键词检索（至少换 2 组关键词），检索到的工具即当前用户有权的能力范围；\n");
+            systemPrompt.append("4. 严禁在未用 search_tools 检索过的情况下断言「没有某接口/工具/能力」——挂载列表里没有 ≠ 不存在；检索确实无果才能如实告知能力边界并引导申请，话术参考：「如需数据库明细查数/联网调研能力，可向管理员申请开通深度思考权限」；禁止编造数据、禁止编造执行结果。\n\n");
         }
 
         // ================= 当前时间感知（模型本身不知道今天日期，必须每次请求注入） =================
@@ -160,7 +160,7 @@ public class ChatSystemPromptService {
         // ================= 工具使用说明 =================
         systemPrompt.append("【工具使用说明】（仅用于你内部理解，不要在回复中提及）\n");
         systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、webSearch、数据库四件套 searchTables/listDbTables/describeTable/queryDb、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument、服务端数据导出 exportData）和 search_tools/call_tool 两个元工具：\n");
-        systemPrompt.append("- 业务数据查询（歌曲/榜单/播放量/监测/爬虫/版权等）没有直接挂载，第一步必须用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；\n");
+        systemPrompt.append("- 业务数据查询（歌曲/榜单/播放量/监测/爬虫/版权等）与飞书协作（创建/读取飞书在线文档、多维表格读写、飞书消息通知）都没有直接挂载，第一步必须用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表、飞书文档、多维表格），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；用户要\"在飞书中创建/写入文档\"时，用\"飞书\"相关关键词检索，禁止用文档导出三件套（那只是下载附件，不是飞书在线文档）；\n");
         systemPrompt.append("- 第二步：从返回列表中选择最相关工具，用 call_tool 调用：name 填工具名，查询/请求体参数放 params，路径参数放 pathParams；\n");
         systemPrompt.append("- 静态工具的参数名以搜索结果中的 params_schema 为准；动态工具（tdc_ 开头）的参数名以工具描述为准，一般为 snake_case；\n");
         systemPrompt.append("- 一次搜索结果不理想时，更换关键词再搜，不要放弃也不要瞎猜工具名；禁止因工具未直挂而回答\"无法查询\"。\n");

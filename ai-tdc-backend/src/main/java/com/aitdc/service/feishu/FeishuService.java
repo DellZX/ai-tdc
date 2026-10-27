@@ -427,6 +427,105 @@ public class FeishuService {
         }
     }
 
+    /** AI-TDC 专属文档文件夹 token 缓存（应用生命周期内首次解析后复用，避免每次建文档都遍历目录） */
+    private volatile String aiTdcFolderToken;
+
+    /**
+     * 获取应用云空间根目录 token（root_folder meta 接口）。
+     *
+     * <p>该目录下是"媒介部""抖音热点榜截图"等业务文件夹；AI 创建的文档统一归档在
+     * 此目录下的 ai-tdc 文件夹（与媒介部平级），禁止混入任何业务文件夹。</p>
+     */
+    private String getAppRootFolderToken(String token) {
+        try {
+            String resp = feishuRestClient.get()
+                .uri("/open-apis/drive/explorer/v2/root_folder/meta")
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "获取应用云空间根目录失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            return node.path("data").path("token").asText();
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("获取应用云空间根目录失败", e);
+            throw new IllegalStateException("获取应用云空间根目录失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 解析 AI-TDC 专属文档文件夹：在应用云空间根目录（与"媒介部"平级的层级）下查找名为
+     * ai-tdc 的文件夹，不存在则自动创建并缓存。
+     *
+     * <p>背景（2026-10-27 用户反馈）：AI 创建的文档此前直接落在媒介部根目录下与媒介部
+     * 文件混放；用户要求与媒介部平级建立 ai-tdc 专属根目录，媒介部目录只放媒介部文件。</p>
+     *
+     * @return ai-tdc 文件夹 token；目录操作失败时抛异常
+     */
+    public String resolveAiTdcFolder() {
+        String cached = aiTdcFolderToken;
+        if (cached != null && !cached.isBlank()) {
+            return cached;
+        }
+
+        String token = getTenantAccessToken();
+        String root = getAppRootFolderToken(token);
+        try {
+            // 先在根文件夹下找名为 ai-tdc 的子文件夹
+            String resp = feishuRestClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/open-apis/drive/v1/files")
+                    .queryParam("folder_token", root)
+                    .queryParam("page_size", 200)
+                    .build())
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "列出根文件夹失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            for (JsonNode file : node.path("data").path("files")) {
+                if ("folder".equals(file.path("type").asText())
+                        && "ai-tdc".equalsIgnoreCase(file.path("name").asText())) {
+                    aiTdcFolderToken = file.path("token").asText();
+                    log.info("复用已存在的 ai-tdc 专属文件夹: folder_token={}", aiTdcFolderToken);
+                    return aiTdcFolderToken;
+                }
+            }
+
+            // 不存在则自动创建。注意：folder_token 必须放 body（官方文档写 query 参数，
+            // 本租户实测 query 传参会报 99992402 folder_token is required，2026-10-27 验证）
+            String created = feishuRestClient.post()
+                .uri("/open-apis/drive/v1/files/create_folder")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("name", "ai-tdc", "folder_token", root))
+                .retrieve()
+                .body(String.class);
+            JsonNode createdNode = objectMapper.readTree(created);
+            int createdCode = createdNode.path("code").asInt(-1);
+            if (createdCode != 0) {
+                throw new IllegalStateException("创建 ai-tdc 文件夹失败: code=" + createdCode
+                    + ", msg=" + createdNode.path("msg").asText());
+            }
+            aiTdcFolderToken = createdNode.path("data").path("token").asText();
+            log.info("已创建 AI-TDC 专属飞书文件夹: folder_token={}", aiTdcFolderToken);
+            return aiTdcFolderToken;
+        } catch (IllegalStateException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("解析 ai-tdc 专属文件夹失败", e);
+            throw new IllegalStateException("解析 ai-tdc 专属文件夹失败: " + e.getMessage(), e);
+        }
+    }
+
     /**
      * 读取飞书文档纯文本正文（raw_content，不含格式）。
      *

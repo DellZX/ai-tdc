@@ -461,7 +461,9 @@ public class ChatFabricationGuard {
         collectJsonFieldNumbers(toolCalls, toolSide, toolValues, fieldSums);
 
         // 合法派生集：字段值两两 sum/diff + 全量求和均值 + 亿/万换算 + 跨记录同字段聚合
-        Set<String> derived = buildDerivedSet(toolValues);
+        // 必须包一层 HashSet：buildDerivedSet 在工具数字不足 2 个时返回不可变 Set.of()，
+        // 直接 add 会抛 UnsupportedOperationException，把正常完成的流炸成"主模型失败"（error=null 事故）
+        Set<String> derived = new HashSet<>(buildDerivedSet(toolValues));
         for (BigDecimal sum : fieldSums.values()) {
             derived.add(sum.stripTrailingZeros().toPlainString());
         }

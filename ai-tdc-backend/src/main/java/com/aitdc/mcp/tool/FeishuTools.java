@@ -11,7 +11,6 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
-import com.aitdc.config.FeishuConfig;
 import com.aitdc.context.AuthContextHolder;
 import com.aitdc.service.feishu.FeishuService;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -37,12 +36,10 @@ public class FeishuTools {
     private static final Logger log = LoggerFactory.getLogger(FeishuTools.class);
 
     private final FeishuService feishuService;
-    private final FeishuConfig feishuConfig;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    public FeishuTools(FeishuService feishuService, FeishuConfig feishuConfig) {
+    public FeishuTools(FeishuService feishuService) {
         this.feishuService = feishuService;
-        this.feishuConfig = feishuConfig;
     }
 
     /**
@@ -60,7 +57,9 @@ public class FeishuTools {
                 return buildErrorJson("文档标题不能为空");
             }
 
-            String documentId = feishuService.createDocument(title.trim(), feishuConfig.getRootFolderToken());
+            // 文档统一落在根文件夹下的 ai-tdc 专属子文件夹（不存在自动创建），
+            // 禁止直接散落在媒介部根目录（2026-10-27 用户反馈）
+            String documentId = feishuService.createDocument(title.trim(), feishuService.resolveAiTdcFolder());
 
             // 正文：按行拆段落写入
             int paragraphCount = 0;
