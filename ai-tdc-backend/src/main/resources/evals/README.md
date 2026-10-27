@@ -5,6 +5,7 @@
 - `chat-smoke.jsonl`：纯聊天基础能力，适合快速冒烟
 - `rag-smoke.jsonl`：种子知识库问答，适合验证 RAG 基线
 - `core-regression.jsonl`：混合回归集，适合改 runtime / prompt 后做一次回归
+- `incident-regression.jsonl`：事故回归集，mockAnswer 为真实事故输出形态（expectGuardHit=true，防线命中任一信号才算通过），改防线代码后必跑：`eval --suite incident-regression --offline`
 
 每条 case 可选携带 `mockAnswer`，用于离线回归模式：
 

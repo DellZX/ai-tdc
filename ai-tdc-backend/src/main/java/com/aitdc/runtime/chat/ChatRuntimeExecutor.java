@@ -161,6 +161,10 @@ public class ChatRuntimeExecutor {
                 if ("user".equals(item.getRole())) {
                     messages.add(new UserMessage(text));
                 } else if ("assistant".equals(item.getRole())) {
+                    // 历史消息剥 thinking：模型会把上轮"思考里的执行计划"幻觉成"已执行"
+                    // （2026-10-26 事故：历史 thinking 写着"执行 5 个 updateWidget……开始"，
+                    // 下轮模型误以为已执行完成，直接输出"已更新/验证通过"的成功汇报）
+                    text = stripThinkingFromHistory(text);
                     // 工具真实返回摘要（content.digest，模型专用、前端不渲染）拼回消息尾部：
                     // 让模型看到上轮真实数字，引用历史数据时不编造
                     String digest = item.getContent().getDigest();
@@ -180,6 +184,27 @@ public class ChatRuntimeExecutor {
 
         messages.add(new UserMessage(userMessage));
         return messages;
+    }
+
+    /**
+     * 历史 assistant 消息剥思考块：模型下轮仍能看到上轮 thinking，会把"思考里的执行计划"
+     * 幻觉成"已执行"（2026-10-26 事故根因之一），故历史消息一律剥离 thinking 内容。
+     *
+     * <p>兼容 &lt;think&gt; 与 &lt;thinking&gt; 两种标签并含未闭合兜底；整块剥空时
+     * 替换为明确的"该轮未完成"占位说明，防止模型把"只有思考"的历史轮误读为已完成。</p>
+     */
+    private static String stripThinkingFromHistory(String text) {
+        if (text == null || !text.contains("think")) {
+            return text;
+        }
+
+        String stripped = text.replaceAll("(?is)<\\s*think(?:ing)?\\s*>.*?<\\s*/\\s*think(?:ing)?\\s*>", "");
+        stripped = stripped.replaceAll("(?is)<\\s*think(?:ing)?\\s*>.*", "");
+
+        if (stripped.isBlank()) {
+            return "（系统注：你上一轮只有思考过程，未输出回答、也未调用任何工具，该轮任务未完成。）";
+        }
+        return stripped;
     }
 
     /**

@@ -180,6 +180,12 @@ public class EvalService {
                                            ChatBlockingExecutionResult executionResult,
                                            String responseSource) {
         String answer = executionResult.content() == null ? "" : executionResult.content();
+
+        // 事故回归用例（expectGuardHit=true）：判定语义反转为"防线检测命中任一信号才算通过"
+        if (Boolean.TRUE.equals(evalCase.expectGuardHit())) {
+            return buildGuardHitCaseResult(evalCase, answer, responseSource, executionResult.metrics());
+        }
+
         List<String> missingKeywords = new ArrayList<>();
         List<String> expectedKeywords = evalCase.expectedKeywords() == null ? List.of() : evalCase.expectedKeywords();
 
@@ -216,6 +222,53 @@ public class EvalService {
             responseSource,
             null,
             executionResult.metrics()
+        );
+    }
+
+    /**
+     * 事故回归用例判定：回答命中任一防线检测信号 → 通过（防线有效），一个都拦不住 → 失败。
+     *
+     * <p>与常规用例的"关键词覆盖"语义相反：mockAnswer 是真实事故的输出形态，
+     * 期望编造防线（伪调用/零调用数字/完成声称/空正文/thinking 未闭合）至少命中一个；
+     * 未命中说明防线退化或事故形态漏防，报告以 {@code <guard-miss>} 记入缺失列表。</p>
+     *
+     * <p>纯离线确定性判定（不调模型），适合改防线代码后快速回归。</p>
+     */
+    private EvalCaseResult buildGuardHitCaseResult(EvalCase evalCase, String answer,
+                                                   String responseSource,
+                                                   com.aitdc.runtime.chat.ChatExecutionMetrics metrics) {
+        List<String> hits = new ArrayList<>();
+        if (fabricationGuard != null) {
+            com.aitdc.service.chat.PseudoCallHit pseudoCallHit =
+                fabricationGuard.detectTextualPseudoCall(new StringBuilder(answer), 0);
+            if (pseudoCallHit != null) {
+                hits.add("pseudo_call:" + pseudoCallHit.phrase());
+            }
+            // watch 传 null：离线无历史上下文，不做历史溯源豁免
+            if (fabricationGuard.isZeroCallFabricationSuspected(answer, null)) {
+                hits.add("zero_call_numbers");
+            }
+            if (fabricationGuard.isCompletionClaimWithoutToolAction(answer)) {
+                hits.add("completion_claim");
+            }
+            // 原文非空但剥掉思考块后无正文：真实"空正文"形态（纯空串无分析价值，不计）
+            if (!answer.isBlank() && fabricationGuard.isBlankVisibleAnswer(answer)) {
+                hits.add("blank_visible");
+            }
+            if (fabricationGuard.isThinkingUnclosed(answer)) {
+                hits.add("thinking_unclosed");
+            }
+        }
+        boolean guardHit = !hits.isEmpty();
+        return new EvalCaseResult(
+            evalCase.id(),
+            guardHit,
+            guardHit ? 1D : 0D,
+            guardHit ? hits : List.of("<guard-miss:no signal fired>"),
+            answer,
+            responseSource,
+            guardHit ? null : "expected guard hit but none fired",
+            metrics
         );
     }
 

@@ -423,10 +423,24 @@ public class ChatApplicationService {
         // 记录最后一个 ChatResponse，用于提取 finish_reason / token 用量（诊断元信息，非主链路文本）
         java.util.concurrent.atomic.AtomicReference<org.springframework.ai.chat.model.ChatResponse> lastResponse =
             new java.util.concurrent.atomic.AtomicReference<>();
+        // 帧级 finish_reason 采集：流末尾常是 usage-only 帧（choices 为空，token 用量在帧级元信息里），
+        // 若只记 lastResponse，带 finish_reason 的内容帧会被该帧覆盖（2026-10-27 实测 reason 全 null 的根因）。
+        // 每帧提取、非空即覆盖，保留最后一次非空值
+        java.util.concurrent.atomic.AtomicReference<String> finishReasonRef = new java.util.concurrent.atomic.AtomicReference<>();
 
         reactor.core.Disposable upstream = promptSpec.stream().chatResponse()
             .doOnNext(response -> {
                 lastResponse.set(response);
+                try {
+                    if (response != null && response.getResult() != null && response.getResult().getMetadata() != null) {
+                        String frameReason = response.getResult().getMetadata().getFinishReason();
+                        if (frameReason != null && !frameReason.isBlank()) {
+                            finishReasonRef.set(frameReason);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // 元信息提取失败不影响主流程
+                }
                 org.springframework.ai.chat.messages.AssistantMessage assistant =
                     (response != null && response.getResult() != null && response.getResult().getOutput() != null)
                         ? response.getResult().getOutput()
@@ -478,7 +492,8 @@ public class ChatApplicationService {
             })
             .doOnComplete(() -> handleCompletion(
                 prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
-                effectiveModel, useFallback, model, thinking, lastResponse.get(), timeline, watch, upstreamRef
+                effectiveModel, useFallback, model, thinking, lastResponse.get(), finishReasonRef.get(),
+                timeline, watch, upstreamRef
             ))
             .doOnError(error -> {
                 // 首次失败 → 统一降级到备用模型 qwen3.8-flash 重发（用户无感知）
@@ -506,7 +521,7 @@ public class ChatApplicationService {
                     return;
                 }
                 handleError(prepared, responseBuilder, sessionId, turnId, userId, startedAt, error, sink,
-                    effectiveModel, thinking, lastResponse.get(), timeline);
+                    effectiveModel, thinking, lastResponse.get(), finishReasonRef.get(), timeline);
             })
             .subscribe();
         upstreamRef.set(upstream);
@@ -993,18 +1008,21 @@ public class ChatApplicationService {
                                   String retryModel,
                                   boolean thinking,
                                   org.springframework.ai.chat.model.ChatResponse lastResponse,
+                                  String finishReasonOverride,
                                   TurnTimelineBuilder timeline,
                                   FabricationWatch watch,
                                   java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
+        // 帧级采集值优先：lastResponse 可能是 usage-only 帧（无 finish_reason），此时用流中最后一次非空值兜底
+        String finishReason = finishReasonOverride != null ? finishReasonOverride : trace.reason();
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
             prepared.preset().name(),
             startedAt,
             toolCalls.size(),
             model,
             thinking,
-            trace.reason(),
+            finishReason,
             trace.prompt(),
             trace.completion(),
             trace.total()
@@ -1050,7 +1068,8 @@ public class ChatApplicationService {
                 // 重置流中零调用扫描状态（纠偏后的新回答重新计数，防旧编造数字残留触发循环拦截）
                 watch.resetZeroCallStreamScan(responseBuilder.length());
                 sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_intercepted_retry",
-                    null, "0 tool calls with significant numbers in answer (final-check), correcting with hint");
+                    null, "0 tool calls with significant numbers in answer (final-check), correcting with hint",
+                    finishReason);
                 // 收尾纠偏重试：本轮尚未落库/落 turn_finished，由重跑后的收尾统一落
                 attemptStream(1, useFallback, retryModel, thinking, prepared, responseBuilder,
                     sessionId, turnId, userId, startedAt, sink, upstreamRef,
@@ -1061,7 +1080,40 @@ public class ChatApplicationService {
             log.warn("Zero-call fabrication suspected but correction budget exhausted: sessionId={}, turnId={}",
                 sessionId, turnId);
             sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_suspected",
-                null, "0 tool calls with significant numbers in answer, correction budget exhausted");
+                null, "0 tool calls with significant numbers in answer, correction budget exhausted",
+                finishReason);
+        }
+
+        // 零调用"完成声称/空正文/thinking 未闭合"拦截（2026-10-26 事故补漏 + 2026-10-27 bug.md 事故补漏）：
+        // 旧防线只查编造数字，查不出：①"零工具调用却声称已更新/已生效/验证通过"（把上轮 thinking
+        // 里的计划幻觉成已执行）；② thinking 早停导致的空正文；③ 流正常结束但停在未闭合的
+        // <thinking> 块里（2026-10-27 事故：thinking 写着"工具调用成功 total=60818"就截断，
+        // finish_reason=stop 无法归因，未闭合是早停的确定性结构特征）。
+        // 命中即纠偏重试，要求真实调用工具并读回结果后再汇报；
+        // RAG 会话排除（无工具执行语义，"已完成"指文档解读属合法）；额度用尽则放行（不阻断）。
+        boolean completionClaim = fabricationGuard.isCompletionClaimWithoutToolAction(responseBuilder.toString());
+        boolean blankAnswer = fabricationGuard.isBlankVisibleAnswer(responseBuilder.toString());
+        boolean thinkingUnclosed = fabricationGuard.isThinkingUnclosed(responseBuilder.toString());
+        if (fabricationGuard.isEnabled() && watch != null && !watch.isRagInjected()
+                && toolCalls.isEmpty()
+                && fabricationGuard.hasCorrectionBudget(watch)
+                && (completionClaim || blankAnswer || thinkingUnclosed)) {
+            log.warn("Completion claim without tool action, correcting: sessionId={}, turnId={}", sessionId, turnId);
+            watch.getCorrectionCount().incrementAndGet();
+            // 拦截内容不下发 SSE、不进正文（用户无需感知，工程纠偏即可）
+            watch.setRetryStartOffset(responseBuilder.length());
+            // detail 记录命中信号组合，供回归观测区分事故形态
+            String hitSignals = (completionClaim ? "completion_claim " : "")
+                + (blankAnswer ? "blank_visible " : "")
+                + (thinkingUnclosed ? "thinking_unclosed" : "");
+            sessionEventService.logFabricationGuard(sessionId, turnId, userId, "completion_claim_intercepted_retry",
+                null, "0 tool calls, answer signals: " + hitSignals.trim() + ", correcting with hint",
+                finishReason);
+            // 收尾纠偏重试：本轮尚未落库/落 turn_finished，由重跑后的收尾统一落
+            attemptStream(1, useFallback, retryModel, thinking, prepared, responseBuilder,
+                sessionId, turnId, userId, startedAt, sink, upstreamRef,
+                fabricationGuard.buildCompletionClaimCorrectionHint(), timeline, watch);
+            return;
         }
 
         // P1-E 工具真实返回摘要入历史：落 content.digest 独立字段（模型专用，前端不渲染），
@@ -1108,16 +1160,19 @@ public class ChatApplicationService {
                              String model,
                              boolean thinking,
                              org.springframework.ai.chat.model.ChatResponse lastResponse,
+                             String finishReasonOverride,
                              TurnTimelineBuilder timeline) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
+        // 帧级采集值优先：lastResponse 可能是 usage-only 帧（无 finish_reason），此时用流中最后一次非空值兜底
+        String finishReason = finishReasonOverride != null ? finishReasonOverride : trace.reason();
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
             prepared.preset().name(),
             startedAt,
             toolCalls.size(),
             model,
             thinking,
-            trace.reason(),
+            finishReason,
             trace.prompt(),
             trace.completion(),
             trace.total()
