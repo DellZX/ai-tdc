@@ -225,13 +225,13 @@ public class ChatRuntimeExecutor {
         }
 
         StringBuilder segment = new StringBuilder();
-        segment.append("【本会话已生成附件清单（最高优先级事实，用户取回文件的唯一凭据）】\n");
-        segment.append("引用附件或回应导出诉求时,必须使用以下真实附件(ID 与下载路径禁止改动或编造);")
+        segment.append("【本会话已生成附件清单（最高优先级事实，禁止改动或编造）】\n");
+        segment.append("引用附件时只需提及文件名,严禁在回复中输出下载 URL 或 /ai-tdc/chat/attachments/... 路径")
+            .append("(用户点击裸链接会 401,下载入口由前端附件卡片提供);")
             .append("若用户要的文件不在清单中,必须先调用生成工具实际生成,严禁凭记忆口头宣称已生成：\n");
         for (ChatAttachment attachment : attachments) {
             segment.append("- ").append(attachment.getFileName())
-                .append("(附件ID=").append(attachment.getId())
-                .append(",下载路径=/ai-tdc/chat/attachments/").append(attachment.getId()).append("/download)\n");
+                .append("(附件ID=").append(attachment.getId()).append(")\n");
         }
         return segment.toString();
     }

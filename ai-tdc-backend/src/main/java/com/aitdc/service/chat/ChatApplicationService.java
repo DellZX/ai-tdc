@@ -423,6 +423,9 @@ public class ChatApplicationService {
         // 记录最后一个 ChatResponse，用于提取 finish_reason / token 用量（诊断元信息，非主链路文本）
         java.util.concurrent.atomic.AtomicReference<org.springframework.ai.chat.model.ChatResponse> lastResponse =
             new java.util.concurrent.atomic.AtomicReference<>();
+        // 流中附件链接缓冲器：markdown 链接可能跨 chunk 到达，逐帧替换会漏；
+        // 由它延迟下发"未闭合链接中间态"，闭合的附件下载链接替换为纯文本文件名（防用户点击裸链接 401）
+        AttachmentLinkStreamSanitizer linkSanitizer = new AttachmentLinkStreamSanitizer();
         // 帧级 finish_reason 采集：流末尾常是 usage-only 帧（choices 为空，token 用量在帧级元信息里），
         // 若只记 lastResponse，带 finish_reason 的内容帧会被该帧覆盖（2026-10-27 实测 reason 全 null 的根因）。
         // 每帧提取、非空即覆盖，保留最后一次非空值
@@ -452,7 +455,11 @@ public class ChatApplicationService {
                     responseBuilder.append(chunk);
                 }
                 if (chunk != null && !chunk.isEmpty()) {
-                    sink.tryEmitNext(chunk);
+                    // 经缓冲器下发：闭合的附件下载链接替换为纯文本，未闭合的链接中间态延迟下发
+                    String emit = linkSanitizer.offer(chunk);
+                    if (!emit.isEmpty()) {
+                        sink.tryEmitNext(emit);
+                    }
                     // P0 流中防线（伪调用 + 零调用）：检测命中即断流纠偏重试
                     if (watch != null && fabricationGuard.isEnabled()
                             && fabricationGuard.hasCorrectionBudget(watch)) {
@@ -490,11 +497,18 @@ public class ChatApplicationService {
                     }
                 }
             })
-            .doOnComplete(() -> handleCompletion(
-                prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
-                effectiveModel, useFallback, model, thinking, lastResponse.get(), finishReasonRef.get(),
-                timeline, watch, upstreamRef
-            ))
+            .doOnComplete(() -> {
+                // 流尾冲洗缓冲器残留（含流尾才闭合的附件链接替换），先于 [DONE] 下发
+                String pendingTail = linkSanitizer.flush();
+                if (!pendingTail.isEmpty()) {
+                    sink.tryEmitNext(pendingTail);
+                }
+                handleCompletion(
+                    prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
+                    effectiveModel, useFallback, model, thinking, lastResponse.get(), finishReasonRef.get(),
+                    timeline, watch, upstreamRef
+                );
+            })
             .doOnError(error -> {
                 // 首次失败 → 统一降级到备用模型 qwen3.8-flash 重发（用户无感知）
                 if (attemptNo == 0) {
@@ -1424,5 +1438,79 @@ public class ChatApplicationService {
     private String truncateForLog(String message) {
         if (message == null) return null;
         return message.length() > 50 ? message.substring(0, 50) + "..." : message;
+    }
+
+    /**
+     * 流中附件链接缓冲器：markdown 链接可能跨 chunk 到达（如 "[文件名](/ai-tdc/chat/att" + "achments/1/download)"），
+     * 逐帧正则替换会漏。原理：检测"未闭合的 [ 或 ](...未闭合的链接中间态"延迟下发；
+     * 链接闭合后若是附件下载链接则替换为纯文本文件名再下发，普通链接/普通方括号文本原样放行。
+     * 缓冲遇到换行或超过上限时原样放行（markdown 链接不跨行，防孤立 [ 卡住尾部内容）。
+     * 包级可见：供单测直接验证跨 chunk 行为。
+     */
+    static final class AttachmentLinkStreamSanitizer {
+
+        /** 缓冲上限：超过即认为不是链接形态，原样放行 */
+        static final int MAX_PENDING = 500;
+
+        private final StringBuilder pending = new StringBuilder();
+
+        /** 处理一个 chunk，返回本次可安全下发的文本（可能为空串） */
+        String offer(String chunk) {
+            pending.append(chunk);
+            StringBuilder out = new StringBuilder();
+            while (true) {
+                String text = pending.toString();
+
+                // 先替换已完整闭合的附件下载链接，剩余部分继续扫描
+                java.util.regex.Matcher closed =
+                    ChatHistoryService.ATTACHMENT_MD_LINK_PATTERN.matcher(text);
+                if (closed.find()) {
+                    out.append(text, 0, closed.start()).append(closed.group(1));
+                    pending.setLength(0);
+                    pending.append(text.substring(closed.end()));
+                    continue;
+                }
+
+                // 找最后一个未决的 '[' 判断是否处于潜在链接中间态
+                int bracket = text.lastIndexOf('[');
+                if (bracket < 0) {
+                    out.append(text);
+                    pending.setLength(0);
+                    break;
+                }
+                String tail = text.substring(bracket);
+
+                // 放行条件：换行（链接不跨行）/ 超上限 / ']' 已闭合且其后不是 '('（普通方括号文本）
+                // / 链接括号已整体闭合但不是附件路径（普通链接原样透传）
+                if (tail.contains("\n") || tail.length() > MAX_PENDING) {
+                    out.append(text);
+                    pending.setLength(0);
+                    break;
+                }
+                int close = tail.indexOf(']');
+                if (close >= 0) {
+                    String after = tail.substring(close + 1);
+                    if (!after.startsWith("(") || after.contains(")")) {
+                        out.append(text);
+                        pending.setLength(0);
+                        break;
+                    }
+                }
+
+                // 确实处于链接中间态：'[' 之前的安全部分立即下发，'[' 起留待下一帧
+                out.append(text, 0, bracket);
+                pending.setLength(0);
+                pending.append(tail);
+                break;
+            }
+            return out.toString();
+        }
+
+        /** 流结束时冲洗缓冲：闭合的附件链接先替换，残缺的中间态原样下发（渲染为普通文本不可点击） */
+        String flush() {
+            String rest = ChatHistoryService.stripAttachmentLinks(pending.toString());
+            pending.setLength(0);
+            return rest;
+        }
     }
 }

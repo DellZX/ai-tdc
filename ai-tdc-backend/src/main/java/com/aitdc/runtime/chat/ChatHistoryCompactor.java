@@ -201,7 +201,8 @@ public class ChatHistoryCompactor {
             4. 不超过 300 字，用要点形式
             5. 直接输出摘要，不要加"摘要："等前缀
             6. 对话中生成过的附件(Excel/Word/PDF 等)必须逐条保留:文件名、附件ID(attachment_id)、
-               下载路径(download_url)原样保留,这是用户后续取回文件的唯一凭据,禁止省略或改写
+               行数原样保留,让后续轮次知道真实生成过哪些文件;禁止在摘要中出现任何下载 URL 或
+               /ai-tdc/chat/attachments/... 路径(下载入口由前端附件卡片提供,模型输出裸链接会导致用户点击 401)
 
             对话历史：
             %s
@@ -215,8 +216,6 @@ public class ChatHistoryCompactor {
         java.util.regex.Pattern.compile("\"attachment_id\"\\s*:\\s*(\\d+)");
     private static final java.util.regex.Pattern FILE_NAME_PATTERN =
         java.util.regex.Pattern.compile("\"file_name\"\\s*:\\s*\"([^\"]+)\"");
-    private static final java.util.regex.Pattern DOWNLOAD_URL_PATTERN =
-        java.util.regex.Pattern.compile("\"download_url\"\\s*:\\s*\"([^\"]+)\"");
     private static final java.util.regex.Pattern ROW_COUNT_PATTERN =
         java.util.regex.Pattern.compile("\"row_count\"\\s*:\\s*(\\d+)");
 
@@ -224,7 +223,8 @@ public class ChatHistoryCompactor {
      * 从工具调用记录 JSON 中提取已生成附件的关键事实(每条附件一行)。
      *
      * @return 无附件时返回 null;有附件时形如
-     *         "太合曲库…xlsx(附件ID=103,行数=69,下载路径=/ai-tdc/chat/attachments/103/download)"
+     *         "太合曲库…xlsx(附件ID=103,行数=69)"——刻意不含下载路径,
+     *         防止模型把 URL 抄进回复正文(裸链接用户点击必 401,下载入口由前端附件卡片提供)
      */
     private String extractAttachmentFacts(String toolCallsJson) {
         if (toolCallsJson == null || !toolCallsJson.contains("attachment_id")) {
@@ -249,10 +249,6 @@ public class ChatHistoryCompactor {
             java.util.regex.Matcher rowMatcher = ROW_COUNT_PATTERN.matcher(segment);
             if (rowMatcher.find()) {
                 fact.append(",行数=").append(rowMatcher.group(1));
-            }
-            java.util.regex.Matcher urlMatcher = DOWNLOAD_URL_PATTERN.matcher(segment);
-            if (urlMatcher.find()) {
-                fact.append(",下载路径=").append(urlMatcher.group(1));
             }
             fact.append(")");
             facts.put(id, fact.toString());

@@ -505,7 +505,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
 
     private void addRecord(String name, String args, String result, String status, long durationMs) {
         ToolCallRecord record = new ToolCallRecord();
-        record.setName(name);
+        // 展示名映射与 emitEvent 同口径：历史回放 toolCalls 与实时链一致，前端附件卡片共用提取逻辑
+        record.setName(displayToolName(name));
         record.setArgs(args);
         record.setResult(result);
         record.setStatus(status);
@@ -522,9 +523,63 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             sessionId, turnId, agentId);
     }
 
+    /**
+     * 工具展示名映射：exportData 产出的 xlsx 附件统一展示为 generateExcelDocument。
+     *
+     * <p>背景（2026-10-28 线上 401 事故）：前端附件卡片按 DocumentTools 工具名白名单提取，
+     * exportData 导出的附件不在白名单内导致卡片不渲染，模型只能在正文里写裸链接，浏览器
+     * 原生点击不带 token 必 401。映射后前端按白名单名提取出卡片，下载走带 token 的 blob 下载。</p>
+     *
+     * <p>仅影响前端展示链路（SSE 事件 + 落库 toolCalls）；真实工具名保留在 mcp 工具日志
+     * （logToolTrace）、会话事件轨迹（sessionEventService）与 turn 缓存 key 中，排查不受影响。</p>
+     */
+    private String displayToolName(String toolName) {
+        return "exportData".equals(toolName) ? "generateExcelDocument" : toolName;
+    }
+
+    /**
+     * 构建工具结果摘要（事件流展示 + 落库 result 共用）。
+     *
+     * <p>普通结果截断到 200 字符。附件结果（attachment_id + download_url 且超 200）不能简单截断——
+     * exportData 的结果 JSON 含 columns/preview 大字段，截断后 JSON 不完整，前端 JSON.parse
+     * 失败提取不出卡片字段；改为重组最小完整 JSON（附件四字段 + 计数字段 + 提示语），
+     * 保证摘要始终可解析。</p>
+     */
     private String buildSummary(String result) {
         if (result == null) return null;
-        return result.length() > 200 ? result.substring(0, 200) + "..." : result;
+        if (result.length() <= 200) {
+            return result;
+        }
+        String attachmentSummary = buildAttachmentSummary(result);
+        if (attachmentSummary != null) {
+            return attachmentSummary;
+        }
+        return result.substring(0, 200) + "...";
+    }
+
+    /**
+     * 附件结果摘要重组：保留 attachment_id/file_name/file_type/download_url/row_count/
+     * data_total/truncated/message，丢弃 columns/preview 大字段。
+     * 非附件结果或解析失败返回 null（退回普通截断）。
+     */
+    private String buildAttachmentSummary(String result) {
+        if (!result.contains("\"attachment_id\"") || !result.contains("\"download_url\"")) {
+            return null;
+        }
+        try {
+            JsonNode source = objectMapper.readTree(result);
+            ObjectNode minimal = objectMapper.createObjectNode();
+            for (String field : List.of("attachment_id", "file_name", "file_type", "download_url",
+                "row_count", "data_total", "truncated", "message")) {
+                if (source.has(field)) {
+                    minimal.set(field, source.get(field));
+                }
+            }
+            return objectMapper.writeValueAsString(minimal);
+        } catch (Exception e) {
+            log.warn("build attachment summary failed, fallback to plain truncate: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -582,7 +637,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         }
         try {
             var event = objectMapper.createObjectNode();
-            event.put("tool_name", toolName);
+            // 展示名映射：exportData 附件在前端按文档工具白名单提取卡片（见 displayToolName 注释）
+            event.put("tool_name", displayToolName(toolName));
             event.put("status", status);
             // 子 agent 的工具调用带 agent_id：前端据此把工具事件归到对应子 agent 卡片
             if (agentId != null) {

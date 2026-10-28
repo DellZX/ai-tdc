@@ -177,12 +177,15 @@ public class ChatSystemPromptService {
         systemPrompt.append("3. 用户要\"全量明细 + Excel 导出\"（如 TOP200/榜单/清单导出）时，必须优先调用 exportData 工具：")
             .append("只传接口路径与查询参数（不要传数据），服务端自动分页拉全量并生成附件，返回行数、列名、前 10 行预览与下载链接；")
             .append("禁止把大列表拉进上下文再手拼 generateExcelDocument 的 rows（那会把数据烧两遍并挤爆输出）；\n");
-        systemPrompt.append("4. 回答中的大表格只展示 Top 10 或 Top 20 关键行，全量数据用附件下载链接交付，")
+        systemPrompt.append("4. 回答中的大表格只展示 Top 10 或 Top 20 关键行，全量数据用附件交付，")
             .append("避免为罗列几百行把最终回答撑到超长截断；\n");
         systemPrompt.append("5. 附件真实性铁律：只有本轮实际调用了生成附件的工具（exportData/generateExcelDocument 等）")
-            .append("且调用成功，才允许向用户声称\"已生成/可直接下载\"；给出附件时必须输出 markdown 下载链接 ")
-            .append("[文件名](下载路径) 的可点击形式，禁止只写文件名纯文本；用户索要的文件尚未生成时，")
-            .append("必须先调用工具实际生成，严禁凭\"之前生成过\"的记忆口头宣称已交付。\n\n");
+            .append("且调用成功，才允许向用户声称\"已生成/可直接下载\"；用户索要的文件尚未生成时，")
+            .append("必须先调用工具实际生成，严禁凭\"之前生成过\"的记忆口头宣称已交付。\n");
+        systemPrompt.append("6. 附件展示由系统自动完成：工具成功生成附件后，前端会在对话下方渲染附件下载卡片，")
+            .append("你在回复正文中只需自然提及附件文件名（如\"明细已导出为 xx.xlsx\"），")
+            .append("严禁在正文中书写任何下载 URL、/ai-tdc/chat/attachments/... 路径或 markdown 链接——")
+            .append("用户直接点击这类链接会因浏览器请求不带登录态而 401，下载入口一律以附件卡片为准。\n\n");
 
         // ================= 多子 agent 并行调度规则 =================
         systemPrompt.append("【多子 agent 并行调度规则（由你自主决定，必须审慎使用）】\n");
