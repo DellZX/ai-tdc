@@ -36,6 +36,17 @@
           AND is_deleted = 0
     </select>
 
+    <!-- 会话附件清单(最近优先):构建模型上下文时注入,让模型引用真实附件而非凭记忆编造 -->
+    <select id="selectBySession" resultMap="chatAttachmentResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_chat_attachment
+        WHERE session_id = #{sessionId}
+          AND user_id = #{userId}
+          AND is_deleted = 0
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
     <!-- 清理任务：按创建时间升序分批取超期附件，逻辑删除后不再命中 -->
     <select id="selectExpired" resultMap="chatAttachmentResultMap">
         SELECT <include refid="allColumns"/>

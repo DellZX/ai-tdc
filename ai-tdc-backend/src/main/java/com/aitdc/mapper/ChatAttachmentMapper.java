@@ -27,6 +27,17 @@ public interface ChatAttachmentMapper {
     ChatAttachment selectById(@Param("id") Long id);
 
     /**
+     * 按会话查询未删除的附件(最近优先),供构建模型上下文时注入"本会话已生成附件清单"。
+     *
+     * @param sessionId 会话 id
+     * @param userId    用户 id(下载鉴权同口径,防越权读到他人会话附件)
+     * @param limit     最多返回条数
+     */
+    List<ChatAttachment> selectBySession(@Param("sessionId") String sessionId,
+                                         @Param("userId") Long userId,
+                                         @Param("limit") int limit);
+
+    /**
      * 分批查询超期未删除的附件（清理任务用）。
      *
      * @param cutoffTime 截止时间：created_at 早于该时间的视为超期

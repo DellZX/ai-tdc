@@ -172,6 +172,10 @@ public class ChatHistoryCompactor {
     /**
      * 调用 LLM 生成历史摘要。
      * prompt 明确要求：保留关键事实、用户意图、已调用工具与结论；丢弃寒暄/重复内容。
+     *
+     * <p>附件事实单独追加(2026-10-28 事故):摘要输入此前只含 text 纯文本,
+     * 附件的 attachment_id/download_url 全部丢失,模型只记得"生成过 Excel",
+     * 后续轮次凭印象宣称"文件已作为附件提供"却拿不出链接也不重新调用工具。</p>
      */
     private String callLlmSummarize(List<ChatHistory> toCompact) {
         StringBuilder dialog = new StringBuilder();
@@ -181,6 +185,12 @@ public class ChatHistoryCompactor {
             }
             String role = item.getRole() == null ? "unknown" : item.getRole();
             dialog.append(role).append(": ").append(item.getContent().getText()).append("\n");
+            if ("assistant".equals(role)) {
+                String attachmentFacts = extractAttachmentFacts(item.getToolCalls());
+                if (attachmentFacts != null) {
+                    dialog.append("[系统记录-本轮生成的附件(必须保留到摘要)] ").append(attachmentFacts).append("\n");
+                }
+            }
         }
 
         String prompt = """
@@ -190,12 +200,67 @@ public class ChatHistoryCompactor {
             3. 丢弃寒暄、重复内容、过程性说明
             4. 不超过 300 字，用要点形式
             5. 直接输出摘要，不要加"摘要："等前缀
+            6. 对话中生成过的附件(Excel/Word/PDF 等)必须逐条保留:文件名、附件ID(attachment_id)、
+               下载路径(download_url)原样保留,这是用户后续取回文件的唯一凭据,禁止省略或改写
 
             对话历史：
             %s
             """.formatted(dialog);
 
         return chatClient.prompt().user(prompt).call().content();
+    }
+
+    /** 附件关键信息提取正则:工具 result 常被截断成非法 JSON,正则比 JSON 解析更容错 */
+    private static final java.util.regex.Pattern ATTACHMENT_ID_PATTERN =
+        java.util.regex.Pattern.compile("\"attachment_id\"\\s*:\\s*(\\d+)");
+    private static final java.util.regex.Pattern FILE_NAME_PATTERN =
+        java.util.regex.Pattern.compile("\"file_name\"\\s*:\\s*\"([^\"]+)\"");
+    private static final java.util.regex.Pattern DOWNLOAD_URL_PATTERN =
+        java.util.regex.Pattern.compile("\"download_url\"\\s*:\\s*\"([^\"]+)\"");
+    private static final java.util.regex.Pattern ROW_COUNT_PATTERN =
+        java.util.regex.Pattern.compile("\"row_count\"\\s*:\\s*(\\d+)");
+
+    /**
+     * 从工具调用记录 JSON 中提取已生成附件的关键事实(每条附件一行)。
+     *
+     * @return 无附件时返回 null;有附件时形如
+     *         "太合曲库…xlsx(附件ID=103,行数=69,下载路径=/ai-tdc/chat/attachments/103/download)"
+     */
+    private String extractAttachmentFacts(String toolCallsJson) {
+        if (toolCallsJson == null || !toolCallsJson.contains("attachment_id")) {
+            return null;
+        }
+        java.util.LinkedHashMap<Long, String> facts = new java.util.LinkedHashMap<>();
+        java.util.regex.Matcher idMatcher = ATTACHMENT_ID_PATTERN.matcher(toolCallsJson);
+        while (idMatcher.find()) {
+            long id = Long.parseLong(idMatcher.group(1));
+            if (facts.containsKey(id)) {
+                continue;
+            }
+            // 以该 attachment_id 为起点向后截取一小段,在段内提取同行字段,避免跨调用错配
+            int segStart = idMatcher.start();
+            String segment = toolCallsJson.substring(segStart, Math.min(toolCallsJson.length(), segStart + 600));
+            StringBuilder fact = new StringBuilder();
+            java.util.regex.Matcher nameMatcher = FILE_NAME_PATTERN.matcher(segment);
+            if (nameMatcher.find()) {
+                fact.append(nameMatcher.group(1));
+            }
+            fact.append("(附件ID=").append(id);
+            java.util.regex.Matcher rowMatcher = ROW_COUNT_PATTERN.matcher(segment);
+            if (rowMatcher.find()) {
+                fact.append(",行数=").append(rowMatcher.group(1));
+            }
+            java.util.regex.Matcher urlMatcher = DOWNLOAD_URL_PATTERN.matcher(segment);
+            if (urlMatcher.find()) {
+                fact.append(",下载路径=").append(urlMatcher.group(1));
+            }
+            fact.append(")");
+            facts.put(id, fact.toString());
+        }
+        if (facts.isEmpty()) {
+            return null;
+        }
+        return String.join("; ", facts.values());
     }
 
     private List<ChatHistory> sliceRecent(List<ChatHistory> history, int compactedCount) {

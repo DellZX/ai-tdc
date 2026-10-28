@@ -178,7 +178,11 @@ public class ChatSystemPromptService {
             .append("只传接口路径与查询参数（不要传数据），服务端自动分页拉全量并生成附件，返回行数、列名、前 10 行预览与下载链接；")
             .append("禁止把大列表拉进上下文再手拼 generateExcelDocument 的 rows（那会把数据烧两遍并挤爆输出）；\n");
         systemPrompt.append("4. 回答中的大表格只展示 Top 10 或 Top 20 关键行，全量数据用附件下载链接交付，")
-            .append("避免为罗列几百行把最终回答撑到超长截断。\n\n");
+            .append("避免为罗列几百行把最终回答撑到超长截断；\n");
+        systemPrompt.append("5. 附件真实性铁律：只有本轮实际调用了生成附件的工具（exportData/generateExcelDocument 等）")
+            .append("且调用成功，才允许向用户声称\"已生成/可直接下载\"；给出附件时必须输出 markdown 下载链接 ")
+            .append("[文件名](下载路径) 的可点击形式，禁止只写文件名纯文本；用户索要的文件尚未生成时，")
+            .append("必须先调用工具实际生成，严禁凭\"之前生成过\"的记忆口头宣称已交付。\n\n");
 
         // ================= 多子 agent 并行调度规则 =================
         systemPrompt.append("【多子 agent 并行调度规则（由你自主决定，必须审慎使用）】\n");

@@ -81,6 +81,23 @@ public class ChatAttachmentService {
         return attachment;
     }
 
+    /**
+     * 查询会话下归属该用户的未删除附件(最近优先)。
+     *
+     * <p>供构建模型上下文时注入"本会话已生成附件清单":附件事实以 DB 为准,
+     * 历史压缩摘要可能丢失附件信息,导致模型凭印象宣称"已生成"却给不出真实附件。</p>
+     *
+     * @param sessionId 会话 id
+     * @param userId    用户 id
+     * @param limit     最多返回条数
+     */
+    public java.util.List<ChatAttachment> listSessionAttachments(String sessionId, Long userId, int limit) {
+        if (sessionId == null || sessionId.isBlank() || userId == null) {
+            return java.util.List.of();
+        }
+        return chatAttachmentMapper.selectBySession(sessionId, userId, limit);
+    }
+
     /** 文件名清洗：去除路径分隔符与非法字符，限长 100，空则用默认名 */
     private String sanitizeFileName(String fileName, String fileType) {
         String cleaned = fileName == null ? "" : fileName.replaceAll("[\\\\/:*?\"<>|\\r\\n]", "").trim();

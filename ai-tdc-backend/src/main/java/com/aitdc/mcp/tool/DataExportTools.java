@@ -208,13 +208,61 @@ public class DataExportTools {
 
     // ==================== 分页拉取 ====================
 
+    /** 分页协议:注册条目参数清单决定,不能假设所有列表接口都是 page_num/page_size 风格 */
+    private enum PageStyle {
+        /** 标准协议:page_num 从 1 起 + page_size(项目 PageInfo 规范) */
+        STANDARD,
+        /** 老式协议:page 从 0 起 + limit(老系统迁移接口,如 taihe/detail/list) */
+        LEGACY,
+        /** 无分页参数:仅单次拉取,依赖接口自身返回全量 */
+        NONE
+    }
+
+    /**
+     * 探测分页协议:按注册条目 param_desc 的参数名判断。
+     * 事故背景(2026-10-28 session e5361308):对 taihe/detail/list 硬传 page_num/page_size
+     * 被接口忽略,每页固定返回默认 40 行,工具误判"末页"只导出 40/69 行且 truncated。
+     */
+    private PageStyle detectPageStyle(ToolRegistryEntry entry) {
+        Map<String, String> paramDesc = entry.getParamDesc();
+        if (paramDesc == null || paramDesc.isEmpty()) {
+            return PageStyle.NONE;
+        }
+        if (paramDesc.containsKey("page_num") || paramDesc.containsKey("page_size")) {
+            return PageStyle.STANDARD;
+        }
+        if (paramDesc.containsKey("page") || paramDesc.containsKey("limit")) {
+            return PageStyle.LEGACY;
+        }
+        return PageStyle.NONE;
+    }
+
+    /** 按协议为第 pageNo 页(0 起)写入分页参数;NONE 不写,依赖接口自身返回全量 */
+    private void applyPageParams(Map<String, Object> params, PageStyle style, int pageNo) {
+        if (style == PageStyle.STANDARD) {
+            params.put("page_num", pageNo + 1);
+            params.put("page_size", PAGE_SIZE);
+        } else if (style == PageStyle.LEGACY) {
+            // 老式接口页码从 0 起(如 taihe/list 的 offset = page * limit)
+            params.put("page", pageNo);
+            params.put("limit", PAGE_SIZE);
+        }
+    }
+
+    /** 当前协议下单页满页行数;NONE 无分页语义,返回 MAX_VALUE 使"不满页判末页"恒不触发 */
+    private int fullPageSize(PageStyle style) {
+        return style == PageStyle.NONE ? Integer.MAX_VALUE : PAGE_SIZE;
+    }
+
     /** 分页拉取的阶段结果：rows 为原始行，incomplete 表示因行数/时间/页数上限提前截断 */
     private record PullOutcome(List<JsonNode> rows, Integer total, boolean incomplete, String error) {
     }
 
     /**
-     * 服务端分页拉全量：page_num 从 1 递增，page_size 固定 500；
-     * 末页（返回行数 < page_size）、达 maxRows、超时间预算或页数上限时停止。
+     * 服务端分页拉全量：按探测出的分页协议翻页,单页行数 PAGE_SIZE;
+     * 停止条件:空页、达 maxRows、rows 已达 total、时间预算或页数上限。
+     * total 已知且未拉满时不以"本页不满页"判末页(接口单页上限可能低于 PAGE_SIZE);
+     * 另有防死循环兜底:接口忽略分页参数时每页返回同批数据,首行与上页相同即停。
      */
     private PullOutcome pullAllRows(ToolRegistryEntry entry, Map<String, Object> baseParams, int maxRows) {
         HttpMethod method;
@@ -224,13 +272,14 @@ public class DataExportTools {
             return new PullOutcome(List.of(), null, true, "接口 HTTP 方法非法: " + entry.getHttpMethod());
         }
 
+        PageStyle pageStyle = detectPageStyle(entry);
         List<JsonNode> rows = new ArrayList<>();
         Integer total = null;
+        String previousFirstRow = null;
         long deadline = System.currentTimeMillis() + PULL_TIME_BUDGET_MS;
-        for (int pageNum = 1; pageNum <= MAX_PAGES; pageNum++) {
+        for (int pageNo = 0; pageNo < MAX_PAGES; pageNo++) {
             Map<String, Object> pageParams = new LinkedHashMap<>(baseParams);
-            pageParams.put("page_num", pageNum);
-            pageParams.put("page_size", PAGE_SIZE);
+            applyPageParams(pageParams, pageStyle, pageNo);
             // 注册条目 path 可能带 /center-data 前缀（RestClient baseUrl 已含），
             // 与 DynamicApiToolCallback 同口径归一化，避免双前缀 404
             JsonNode root = fetchAsJson(method, normalizePath(entry.getPath()), pageParams);
@@ -262,16 +311,37 @@ public class DataExportTools {
             if (!listNode.isArray()) {
                 return new PullOutcome(rows, total, true, "接口返回结构不含列表（data.list），无法分页导出");
             }
+            if (listNode.isEmpty()) {
+                break;
+            }
+
+            // 防死循环兜底:接口忽略分页参数时每页返回同批数据,首行与上页相同即停止(丢弃重复页)
+            String firstRow = listNode.get(0).toString();
+            if (firstRow.equals(previousFirstRow)) {
+                log.warn("exportData pagination has no effect, stop at page {}: path={}, rows={}",
+                    pageNo + 1, entry.getPath(), rows.size());
+                break;
+            }
+            previousFirstRow = firstRow;
             listNode.forEach(rows::add);
 
-            // 末页或达到行数上限即停止
-            if (listNode.size() < PAGE_SIZE || rows.size() >= maxRows) {
+            // 达到行数上限即停止
+            if (rows.size() >= maxRows) {
+                break;
+            }
+            // 末页判定:total 已知时以 total 为准(rows 未达 total 继续翻页);
+            // total 未知时退回"本页不满页即末页"启发式
+            if (total != null) {
+                if (rows.size() >= total) {
+                    break;
+                }
+            } else if (listNode.size() < fullPageSize(pageStyle)) {
                 break;
             }
             // 时间预算用尽：返回已拉取部分（partial），避免撞 30s 工具超时整单失败
             if (System.currentTimeMillis() > deadline) {
                 log.warn("exportData pull time budget exceeded: path={}, pages={}, rows={}",
-                    entry.getPath(), pageNum, rows.size());
+                    entry.getPath(), pageNo + 1, rows.size());
                 break;
             }
         }
@@ -466,9 +536,11 @@ public class DataExportTools {
             throw new IllegalArgumentException("params 必须是 JSON 对象");
         }
         Map<String, Object> params = OBJECT_MAPPER.convertValue(node, LinkedHashMap.class);
-        // 分页参数由本工具统一控制，模型误传时剥离，避免整单分页口径错乱
+        // 分页参数由本工具统一控制(协议探测后自动写入),模型误传时剥离,避免分页口径错乱
         params.remove("page_num");
         params.remove("page_size");
+        params.remove("page");
+        params.remove("limit");
         params.remove("fields");
         return params;
     }

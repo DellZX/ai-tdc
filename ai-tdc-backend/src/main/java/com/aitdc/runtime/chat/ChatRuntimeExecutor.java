@@ -15,11 +15,13 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.ToolExecutionProperties;
+import com.aitdc.model.ChatAttachment;
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.Skill;
 import com.aitdc.model.ToolCallRecord;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.SessionEventService;
+import com.aitdc.service.document.ChatAttachmentService;
 import com.aitdc.service.mcp.McpToolLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -45,6 +47,7 @@ public class ChatRuntimeExecutor {
     private final ToolConcurrencyLimiter toolConcurrencyLimiter;
     private final SkillService skillService;
     private final SubagentControlService subagentControlService;
+    private final ChatAttachmentService chatAttachmentService;
 
     public ChatRuntimeExecutor(ChatClient chatClient,
                                ChatSystemPromptService chatSystemPromptService,
@@ -54,7 +57,8 @@ public class ChatRuntimeExecutor {
                                ToolExecutionProperties toolProperties,
                                ToolConcurrencyLimiter toolConcurrencyLimiter,
                                SkillService skillService,
-                               SubagentControlService subagentControlService) {
+                               SubagentControlService subagentControlService,
+                               ChatAttachmentService chatAttachmentService) {
         this.chatClient = chatClient;
         this.chatSystemPromptService = chatSystemPromptService;
         this.chatToolRegistry = chatToolRegistry;
@@ -64,12 +68,14 @@ public class ChatRuntimeExecutor {
         this.toolConcurrencyLimiter = toolConcurrencyLimiter;
         this.skillService = skillService;
         this.subagentControlService = subagentControlService;
+        this.chatAttachmentService = chatAttachmentService;
     }
 
     public PreparedChatRuntime prepare(ChatExecutionRequest request, Sinks.Many<String> sink) {
         ChatRuntimePreset preset = request.preset() != null ? request.preset() : ChatRuntimePreset.standard();
         List<Message> messages = buildMessages(request.history(), request.historySummary(),
-            request.message(), request.userId(), preset, request.skill(), request.pageRoute());
+            request.message(), request.userId(), preset, request.skill(), request.pageRoute(),
+            request.sessionId());
         List<ToolCallback> wrappedTools = buildWrappedTools(request, preset, sink);
         return new PreparedChatRuntime(preset, messages, wrappedTools);
     }
@@ -140,7 +146,7 @@ public class ChatRuntimeExecutor {
 
     private List<Message> buildMessages(List<ChatHistory> history, String historySummary,
                                         String userMessage, Integer userId, ChatRuntimePreset preset,
-                                        String skill, String pageRoute) {
+                                        String skill, String pageRoute, String sessionId) {
         List<Message> messages = new ArrayList<>();
         // 传入 preset 与 pageRoute：deep-research 追加研究方法论段；悬浮球路由命中字典时追加页面上下文段
         messages.add(new SystemMessage(chatSystemPromptService.buildSystemPrompt(userId, preset, pageRoute)));
@@ -149,6 +155,14 @@ public class ChatRuntimeExecutor {
         // 让模型先看到关键事实再处理最近几轮原文，避免历史 token 爆炸
         if (preset.enableHistory() && historySummary != null && !historySummary.isBlank()) {
             messages.add(new SystemMessage("以下是历史对话摘要：\n" + historySummary));
+        }
+
+        // 本会话已生成附件清单(以 DB 为准):历史压缩摘要可能丢失附件 ID/下载路径,
+        // 模型凭印象宣称"已生成附件"却给不出真实附件(2026-10-28 session e5361308 事故),
+        // 注入真实清单后模型可直接引用旧附件,或明确知道需要重新生成
+        String attachmentSegment = buildAttachmentSegment(sessionId, userId);
+        if (attachmentSegment != null) {
+            messages.add(new SystemMessage(attachmentSegment));
         }
 
         // eval-replay 等预设禁用历史，保证同输入同输出
@@ -184,6 +198,42 @@ public class ChatRuntimeExecutor {
 
         messages.add(new UserMessage(userMessage));
         return messages;
+    }
+
+    /** 会话附件清单注入上限:防长会话多次导出把系统注撑爆 */
+    private static final int ATTACHMENT_SEGMENT_LIMIT = 20;
+
+    /**
+     * 构建"本会话已生成附件清单"系统注;会话无附件时返回 null 不注入。
+     *
+     * <p>查询失败按无附件处理(返回 null),不影响对话主链路。</p>
+     */
+    private String buildAttachmentSegment(String sessionId, Integer userId) {
+        if (sessionId == null || sessionId.isBlank() || userId == null) {
+            return null;
+        }
+        List<ChatAttachment> attachments;
+        try {
+            attachments = chatAttachmentService.listSessionAttachments(sessionId, userId.longValue(),
+                ATTACHMENT_SEGMENT_LIMIT);
+        } catch (Exception e) {
+            log.warn("query session attachments for prompt failed: sessionId={}, error={}", sessionId, e.getMessage());
+            return null;
+        }
+        if (attachments == null || attachments.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder segment = new StringBuilder();
+        segment.append("【本会话已生成附件清单（最高优先级事实，用户取回文件的唯一凭据）】\n");
+        segment.append("引用附件或回应导出诉求时,必须使用以下真实附件(ID 与下载路径禁止改动或编造);")
+            .append("若用户要的文件不在清单中,必须先调用生成工具实际生成,严禁凭记忆口头宣称已生成：\n");
+        for (ChatAttachment attachment : attachments) {
+            segment.append("- ").append(attachment.getFileName())
+                .append("(附件ID=").append(attachment.getId())
+                .append(",下载路径=/ai-tdc/chat/attachments/").append(attachment.getId()).append("/download)\n");
+        }
+        return segment.toString();
     }
 
     /**
