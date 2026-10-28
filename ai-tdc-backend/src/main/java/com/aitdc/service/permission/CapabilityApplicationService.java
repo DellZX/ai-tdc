@@ -86,6 +86,29 @@ public class CapabilityApplicationService {
             .toList();
     }
 
+    /**
+     * 全量工具清单（不做权限过滤、不依赖登录身份）。
+     * 供定时任务生成建议词使用：定时线程无 SecurityContext，不能走 listMyTools。
+     */
+    public List<CapabilityToolDescription> listAllTools() {
+        List<CapabilityToolDescription> result = new ArrayList<>();
+        for (BackendApi api : backendApiService.queryAll()) {
+            HttpMethod httpMethod = resolveHttpMethod(api);
+            if (httpMethod == null) {
+                continue;
+            }
+            result.add(new CapabilityToolDescription(
+                buildToolName(api.getPattern(), httpMethod.name()),
+                api.getDescription(),
+                buildUsageExample(api.getDescription()),
+                httpMethod.name(),
+                api.getPattern(),
+                buildCategory(api.getPattern())
+            ));
+        }
+        return result;
+    }
+
     private boolean isAuthenticated(Authentication authentication) {
         return authentication != null && authentication.isAuthenticated();
     }

@@ -57,12 +57,14 @@ public class TdcApiClient {
 
     /**
      * 内部直连 GET：后台线程/定时任务等无用户上下文场景专用。
-     * center-data 侧该路径已加白名单，防伪靠 X-Internal-Token 请求头（固定值 ai-tdc）。
+     * center-data 侧该路径无需登录鉴权，请求需携带项目、环境和安全校验头。
      */
     public String getInternal(String path) {
         return restClient.get()
             .uri(baseUrl + path)
-            .header("X-Internal-Token", "ai-tdc")
+            .header("project", "centerdata")
+            .header("env", "pro")
+            .header("secure-str", "54jdluQknShJqKSB")
             .retrieve()
             .body(String.class);
     }
@@ -339,7 +341,7 @@ public class TdcApiClient {
         }
 
         // 后台线程场景（无任何用户上下文）不再回退写死 token：
-        // 拉反射元数据改走 getInternal()（X-Internal-Token 白名单头，见 ApiMetadataService）
+        // 拉反射元数据改走 getInternal()（固定项目、环境和安全校验头，见 ApiMetadataService）
     }
 
     private void copyHeader(HttpServletRequest request, HttpHeaders headers, String name) {

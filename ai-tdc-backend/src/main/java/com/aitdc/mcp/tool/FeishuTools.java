@@ -1,7 +1,5 @@
 package com.aitdc.mcp.tool;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -12,6 +10,7 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.context.AuthContextHolder;
+import com.aitdc.service.feishu.FeishuDocMarkdownConverter;
 import com.aitdc.service.feishu.FeishuService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -47,11 +46,13 @@ public class FeishuTools {
      */
     @Tool(description = "创建一篇新的飞书文档并写入内容，文档会自动授予当前用户完全访问权限（用户可在飞书\"共享\"中看到并编辑）。"
             + "适用于：用户要求把分析结果、总结、方案等整理成飞书文档时。"
-            + "参数：title（文档标题）、content（文档正文，多行文本，每行一个段落，可为空）。"
+            + "参数：title（文档标题）、content（Markdown 格式正文，支持标题/列表/表格/加粗等样式，可为空）。"
             + "返回文档链接，直接把链接告知用户即可。")
     public String createDocument(
             @ToolParam(description = "文档标题") String title,
-            @ToolParam(required = false, description = "文档正文，多行文本，每行一个段落；为空则只创建空文档") String content) {
+            @ToolParam(required = false, description = "文档正文，Markdown 格式：# 标题（1~6 级）、- 列表、1. 有序列表、"
+                    + "- [ ] 待办、> 引用、```代码块```、--- 分割线、| a | b | 表格（超 20 行 8 列自动截取）、"
+                    + "**加粗**、*斜体*、`行内代码`、[链接](url)；为空则只创建空文档") String content) {
         try {
             if (title == null || title.isBlank()) {
                 return buildErrorJson("文档标题不能为空");
@@ -61,20 +62,19 @@ public class FeishuTools {
             // 禁止直接散落在媒介部根目录（2026-10-27 用户反馈）
             String documentId = feishuService.createDocument(title.trim(), feishuService.resolveAiTdcFolder());
 
-            // 正文：按行拆段落写入
-            int paragraphCount = 0;
+            // 正文：Markdown 解析为飞书块（标题/列表/表格等），识别不了的行按普通段落写入
+            int blockCount = 0;
             if (content != null && !content.isBlank()) {
-                List<String> paragraphs = new ArrayList<>(List.of(content.split("\n", -1)));
-                feishuService.appendDocumentParagraphs(documentId, paragraphs);
-                paragraphCount = paragraphs.size();
+                feishuService.appendDocumentMarkdown(documentId, content);
+                blockCount = FeishuDocMarkdownConverter.parse(content).size();
             }
 
             // 授权当前对话用户 full_access（邮箱查不到 open_id 时不阻断创建，仅提示）
             String grantedTo = grantToCurrentUser(documentId, "docx");
 
-            log.info("createDocument ok: title={}, doc={}, paragraphs={}, grantedTo={}",
-                title, documentId, paragraphCount, grantedTo);
-            return buildDocResult("文档已创建并授权", documentId, grantedTo, paragraphCount);
+            log.info("createDocument ok: title={}, doc={}, blocks={}, grantedTo={}",
+                title, documentId, blockCount, grantedTo);
+            return buildDocResult("文档已创建并授权", documentId, grantedTo, blockCount);
         } catch (Exception e) {
             log.error("createDocument failed: title={}", title, e);
             return buildErrorJson("创建文档失败: " + e.getMessage());
@@ -108,12 +108,14 @@ public class FeishuTools {
     /**
      * 向已有飞书文档追加内容。
      */
-    @Tool(description = "向一篇已有的飞书文档末尾追加段落（每行一个段落）。"
+    @Tool(description = "向一篇已有的飞书文档末尾追加 Markdown 内容（支持标题/列表/表格/加粗等样式）。"
             + "适用于：用户要求在文档里补充内容、追加章节时。"
             + "参数 documentLink 支持完整链接或纯文档 token。")
     public String appendDocument(
             @ToolParam(description = "飞书文档链接或文档 token") String documentLink,
-            @ToolParam(description = "要追加的正文，多行文本，每行一个段落") String content) {
+            @ToolParam(description = "要追加的正文，Markdown 格式：# 标题（1~6 级）、- 列表、1. 有序列表、"
+                    + "- [ ] 待办、> 引用、```代码块```、--- 分割线、| a | b | 表格（超 20 行 8 列自动截取）、"
+                    + "**加粗**、*斜体*、`行内代码`、[链接](url)") String content) {
         try {
             String documentId = extractFileToken(documentLink);
             if (documentId == null) {
@@ -122,12 +124,11 @@ public class FeishuTools {
             if (content == null || content.isBlank()) {
                 return buildErrorJson("追加内容不能为空");
             }
-            List<String> paragraphs = List.of(content.split("\n", -1));
-            feishuService.appendDocumentParagraphs(documentId, paragraphs);
+            feishuService.appendDocumentMarkdown(documentId, content);
             ObjectNode node = objectMapper.createObjectNode();
             node.put("success", true);
             node.put("document_id", documentId);
-            node.put("appended_paragraphs", paragraphs.size());
+            node.put("appended_blocks", FeishuDocMarkdownConverter.parse(content).size());
             node.put("message", "内容已追加到文档末尾");
             return objectMapper.writeValueAsString(node);
         } catch (Exception e) {

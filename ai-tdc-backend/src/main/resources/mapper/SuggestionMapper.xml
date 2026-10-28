@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.SuggestionMapper">
+
+    <resultMap id="suggestionResultMap" type="com.aitdc.model.Suggestion">
+        <id property="id" column="id"/>
+        <result property="content" column="content"/>
+        <result property="capabilityRef" column="capability_ref"/>
+        <result property="source" column="source"/>
+        <result property="isPinned" column="is_pinned"/>
+        <result property="pinnedUntil" column="pinned_until"/>
+        <result property="enabled" column="enabled"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, content, capability_ref, source, is_pinned, pinned_until,
+        enabled, sort_order, is_deleted, created_at, updated_at
+    </sql>
+
+    <!-- 置顶排序：到期时间未到（或永久置顶 NULL）排最前，同级按 sort_order、id -->
+    <sql id="pinnedFirstOrder">
+        ORDER BY (is_pinned = 1 AND (pinned_until IS NULL OR pinned_until &gt; NOW())) DESC,
+                 sort_order ASC, id DESC
+    </sql>
+
+    <select id="selectEnabled" resultMap="suggestionResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_suggestion
+        WHERE is_deleted = 0 AND enabled = 1
+        <include refid="pinnedFirstOrder"/>
+    </select>
+
+    <select id="selectAll" resultMap="suggestionResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_suggestion
+        WHERE is_deleted = 0
+        <include refid="pinnedFirstOrder"/>
+    </select>
+
+    <select id="selectById" resultMap="suggestionResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_suggestion
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectByContent" resultMap="suggestionResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_suggestion
+        WHERE content = #{content} AND is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.aitdc.model.Suggestion" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_td_suggestion
+            (content, capability_ref, source, is_pinned, pinned_until,
+             enabled, sort_order, is_deleted, created_at, updated_at)
+        VALUES
+            (#{content}, #{capabilityRef}, #{source}, #{isPinned}, #{pinnedUntil},
+             #{enabled}, #{sortOrder}, 0, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.aitdc.model.Suggestion">
+        UPDATE ai_td_suggestion
+        SET content         = #{content},
+            capability_ref  = #{capabilityRef},
+            is_pinned       = #{isPinned},
+            pinned_until    = #{pinnedUntil},
+            enabled         = #{enabled},
+            sort_order      = #{sortOrder},
+            updated_at      = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="softDelete">
+        UPDATE ai_td_suggestion
+        SET is_deleted = 1, updated_at = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+</mapper>

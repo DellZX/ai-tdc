@@ -554,35 +554,56 @@ public class FeishuService {
     }
 
     /**
-     * 向文档末尾追加文本段落（每段一个 text 块）。
+     * 向文档末尾追加 Markdown 内容（解析为飞书块：标题/列表/待办/引用/代码/分割线/表格）。
+     *
+     * <p>无法识别的行按普通段落写入；表格超限时截取写入并在文档内追加提示段落
+     * （上限见 {@link FeishuDocMarkdownConverter#MAX_TABLE_ROWS}/{@link FeishuDocMarkdownConverter#MAX_TABLE_COLS}）。</p>
      *
      * @param documentId 文档 document_id
-     * @param paragraphs 段落文本列表（空白行跳过）
+     * @param markdown   Markdown 文本
      */
-    public void appendDocumentParagraphs(String documentId, List<String> paragraphs) {
-        if (paragraphs == null || paragraphs.isEmpty()) {
+    public void appendDocumentMarkdown(String documentId, String markdown) {
+        List<FeishuDocMarkdownConverter.DocBlock> blocks = FeishuDocMarkdownConverter.parse(markdown);
+        if (blocks.isEmpty()) {
             return;
         }
-        List<String> valid = paragraphs.stream()
-            .filter(p -> p != null && !p.isBlank())
-            .toList();
-        if (valid.isEmpty()) {
-            return;
+        // 按原文顺序写入：表格触发单独的 descendant 写入，前后文本块分批 flush
+        List<ObjectNode> pending = new ArrayList<>();
+        for (FeishuDocMarkdownConverter.DocBlock block : blocks) {
+            if (block.kind == FeishuDocMarkdownConverter.BlockKind.TABLE) {
+                if (!pending.isEmpty()) {
+                    appendBlocks(documentId, pending);
+                    pending.clear();
+                }
+                insertTableBlock(documentId, block);
+                if (block.isTableTruncated()) {
+                    pending.add(buildBlockJson(truncationNoticeBlock(block)));
+                }
+            } else {
+                pending.add(buildBlockJson(block));
+            }
         }
-        ArrayNode children = objectMapper.createArrayNode();
-        for (String paragraph : valid) {
-            ObjectNode block = children.addObject();
-            block.put("block_type", 2);
+        if (!pending.isEmpty()) {
+            appendBlocks(documentId, pending);
+        }
+    }
 
-            // 注意：text block 属性键名实测为 "text"（本租户 docx API 版本），
-            // 官方文档示例写的 "paragraph" 会导致 1770001 invalid param，
-            // 已通过 GET /documents/{id}/blocks 返回结构与写块矩阵实验双重确认
-            ObjectNode textNode = block.putObject("text");
-            ObjectNode textRun = textNode.putArray("elements").addObject().putObject("text_run");
-            textRun.put("content", paragraph.trim());
-        }
+    /** 表格截取提示段落内容（2026-10-27 用户确认策略：截取写入 + 文档内提示） */
+    private FeishuDocMarkdownConverter.DocBlock truncationNoticeBlock(FeishuDocMarkdownConverter.DocBlock table) {
+        String notice = "⚠️ 原始表格共 " + table.tableTotalRows + " 行 × " + table.tableTotalCols
+            + " 列，超出单表 " + FeishuDocMarkdownConverter.MAX_TABLE_ROWS + " 行 × "
+            + FeishuDocMarkdownConverter.MAX_TABLE_COLS + " 列上限，已截取前 " + table.tableRows.size()
+            + " 行 × " + table.tableRows.get(0).size()
+            + " 列写入；全量数据请使用导出 Excel 功能获取。";
+        return FeishuDocMarkdownConverter.DocBlock.text(
+            FeishuDocMarkdownConverter.BlockKind.PARAGRAPH,
+            List.of(new FeishuDocMarkdownConverter.InlineRun(notice, false, false, false, null)));
+    }
+
+    /** 批量追加子块到文档末尾 */
+    private void appendBlocks(String documentId, List<ObjectNode> children) {
         ObjectNode body = objectMapper.createObjectNode();
-        body.set("children", children);
+        body.set("children", objectMapper.valueToTree(children));
 
         String token = getTenantAccessToken();
         try {
@@ -599,10 +620,156 @@ public class FeishuService {
                 throw new IllegalStateException(
                     "写入飞书文档失败: code=" + code + ", msg=" + node.path("msg").asText());
             }
-            log.info("飞书文档已追加段落: document_id={}, paragraphs={}", documentId, valid.size());
+            log.info("飞书文档已追加块: document_id={}, blocks={}", documentId, children.size());
         } catch (Exception e) {
             log.error("写入飞书文档失败: document_id={}", documentId, e);
             throw new IllegalStateException("写入飞书文档失败: " + e.getMessage(), e);
+        }
+    }
+
+    /** DocBlock → 飞书写块 JSON（block_type + 类型属性键，键名以本租户实测为准） */
+    private ObjectNode buildBlockJson(FeishuDocMarkdownConverter.DocBlock block) {
+        ObjectNode node = objectMapper.createObjectNode();
+        switch (block.kind) {
+            case HEADING -> {
+                node.put("block_type", 2 + block.headingLevel); // heading1~6 = 3~8
+                putInlineElements(node.putObject("heading" + block.headingLevel), block.inlines);
+            }
+            case BULLET -> {
+                node.put("block_type", 12);
+                putInlineElements(node.putObject("bullet"), block.inlines);
+            }
+            case ORDERED -> {
+                node.put("block_type", 13);
+                putInlineElements(node.putObject("ordered"), block.inlines);
+            }
+            case TODO -> {
+                node.put("block_type", 17);
+                ObjectNode todo = node.putObject("todo");
+                putInlineElements(todo, block.inlines);
+                todo.putObject("style").put("done", block.todoDone);
+            }
+            case QUOTE -> {
+                node.put("block_type", 15);
+                putInlineElements(node.putObject("quote"), block.inlines);
+            }
+            case CODE -> {
+                node.put("block_type", 14);
+                ObjectNode code = node.putObject("code");
+                ObjectNode run = code.putArray("elements").addObject().putObject("text_run");
+                run.put("content", block.codeText);
+            }
+            case DIVIDER -> {
+                node.put("block_type", 22);
+                node.putObject("divider");
+            }
+            default -> {
+                node.put("block_type", 2);
+                // 注意：text block 属性键名实测为 "text"（本租户 docx API 版本），
+                // 官方文档示例写的 "paragraph" 会导致 1770001 invalid param，
+                // 已通过 GET /documents/{id}/blocks 返回结构与写块矩阵实验双重确认
+                putInlineElements(node.putObject("text"), block.inlines);
+            }
+        }
+        return node;
+    }
+
+    /** 行内片段 → elements 数组（text_run + text_element_style，无样式时省略 style 节点） */
+    private void putInlineElements(ObjectNode container, List<FeishuDocMarkdownConverter.InlineRun> inlines) {
+        ArrayNode elements = container.putArray("elements");
+        if (inlines == null || inlines.isEmpty()) {
+            elements.addObject().putObject("text_run").put("content", "");
+            return;
+        }
+        for (FeishuDocMarkdownConverter.InlineRun run : inlines) {
+            ObjectNode textRun = elements.addObject().putObject("text_run");
+            textRun.put("content", run.text());
+            ObjectNode style = textRun.putObject("text_element_style");
+            if (run.bold()) {
+                style.put("bold", true);
+            }
+            if (run.italic()) {
+                style.put("italic", true);
+            }
+            if (run.inlineCode()) {
+                style.put("inline_code", true);
+            }
+            if (run.link() != null && !run.link().isBlank()) {
+                style.putObject("link").put("url", run.link());
+            }
+            if (style.isEmpty()) {
+                textRun.remove("text_element_style");
+            }
+        }
+    }
+
+    /**
+     * 向文档末尾插入表格块（descendant 一次性写入整棵子树：table → cells → text）。
+     *
+     * <p>table 块（block_type=31）创建时通过 cells/children_id 声明 cell 结构，
+     * cell 块（block_type=32）下挂一个 text 块承载单元格文本。</p>
+     */
+    private void insertTableBlock(String documentId, FeishuDocMarkdownConverter.DocBlock tableBlock) {
+        int rows = tableBlock.tableRows.size();
+        int cols = tableBlock.tableRows.get(0).size();
+
+        String tableId = "tbl" + System.nanoTime();
+        ObjectNode table = objectMapper.createObjectNode();
+        table.put("block_id", tableId);
+        table.put("block_type", 31);
+        // 官方 FAQ 写块结构（2026-10-27 实测对齐）：table 属性只放 property，
+        // cell id 列表用块级 "children" 声明；每个 descendant 元素（含叶子）都要有 children
+        table.putObject("table").putObject("property")
+            .put("row_size", rows).put("column_size", cols);
+        ArrayNode childrenIds = table.putArray("children");
+
+        ArrayNode descendants = objectMapper.createArrayNode();
+        descendants.add(table);
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                String cellId = tableId + "_c" + r + "_" + c;
+                String textId = cellId + "_t";
+                childrenIds.add(cellId);
+
+                ObjectNode cell = descendants.addObject();
+                cell.put("block_id", cellId);
+                cell.put("block_type", 32);
+                cell.putObject("table_cell");
+                cell.putArray("children").add(textId);
+
+                ObjectNode text = descendants.addObject();
+                text.put("block_id", textId);
+                text.put("block_type", 2);
+                ObjectNode textRun = text.putObject("text").putArray("elements").addObject().putObject("text_run");
+                textRun.put("content", tableBlock.tableRows.get(r).get(c));
+                text.putArray("children");
+            }
+        }
+
+        ObjectNode body = objectMapper.createObjectNode();
+        // 顶层 children_id：声明直接挂在目标块下的根节点（这里即 table 块本身）
+        body.set("children_id", objectMapper.valueToTree(List.of(tableId)));
+        body.set("descendants", descendants);
+
+        String token = getTenantAccessToken();
+        try {
+            String resp = feishuRestClient.post()
+                .uri("/open-apis/docx/v1/documents/{documentId}/blocks/{documentId}/descendant", documentId, documentId)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(objectMapper.writeValueAsString(body))
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "写入飞书表格块失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            log.info("飞书表格块已插入: document_id={}, rows={}, cols={}", documentId, rows, cols);
+        } catch (Exception e) {
+            log.error("写入飞书表格块失败: document_id={}", documentId, e);
+            throw new IllegalStateException("写入飞书表格块失败: " + e.getMessage(), e);
         }
     }
 
