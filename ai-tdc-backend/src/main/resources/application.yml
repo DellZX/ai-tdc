@@ -43,12 +43,12 @@ spring:
           # RAG 向量化(1536 维与 pgvector vector(1536) 列对齐)
           model: text-embedding-v4
         dimensions: 1536
-  # 多数据源:TDC 主库(center-data 测试 MySQL) + AI-TDC 业务库(测试 PG)
+  # 多数据源:TDC 主库(center-data 线上 MySQL) + AI-TDC 业务库(PG 线上共库)
   datasource:
     tdc:
-      jdbc-url: jdbc:mysql://10.16.10.82:3306/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false
-      username: centerdata_wr
-      password: REDACTED_DB_PASSWORD
+      jdbc-url: jdbc:mysql://service-centerservice-pro-mysql01.taihe.site:3316/center_data?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false
+      username: centerservice_wr
+      password: REDACTED_PASSWORD
       driver-class-name: com.mysql.cj.jdbc.Driver
       pool-name: TdcHikariPool
       maximum-pool-size: 10
@@ -68,12 +68,12 @@ mybatis:
   type-aliases-package: com.aitdc.model
 
 # center-data 调用:固定域名直连(公司 SLB -> gateway -> center-data),不走 Nacos 服务发现
-# 注意:必须走后端域名 test-centerapi(直连后端服务),不能走前端域名 test-tdc——
+# 注意:必须走后端域名 centerapi(直连后端服务),不能走前端域名 tdc——
 # 前端域名的 nginx 只转发 /center-data/backend/**,其余路径(如 /center-data/api-metadata/list)
 # 会 fallback 到前端静态页返回 HTML(2026-10-28 实测);后端域名所有 /center-data/** 路径均直达后端
 tdc:
   api:
-    base-url: https://test-centerapi.taihe.com/center-data
+    base-url: https://centerapi.taihe.com/center-data
   # Redis 统一收口:ai-tdc 业务(对话记忆/缓存,key 前缀 ai_tdc:)与 center-data token(key 前缀 center_data:token:)
   # 共用该 Sentinel 集群 database 7,通过 key 前缀隔离;业务独立 Redis(192.168.11.128)已下线
   redis:
@@ -212,20 +212,13 @@ ai:
             # 单文档兜底转写页数上限,防止 VLM 成本失控
             max-pages: 10
 
-# 本地固定密码登录,方便调试
-ai-tdc:
-  auth:
-    local-login-enabled: true
-    local-password: REDACTED_LOCAL_PASSWORD
-    default-email-suffix: "@taihe.com"
-
 # 备用对话模型(与主模型同一把百炼 key;主模型失败自动降级到 qwen3.8-flash)
 fallback:
   api-key: REDACTED_MINIMAX_API_KEY
   base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
   timeout: 3600s
 
-# 飞书集成(Skill 推送/通知,测试应用凭据)
+# 飞书集成(Skill 推送/通知,凭据与 center-data 线上共用同一应用)
 feishu:
   app-id: cli_a636c2889f92d00b
   app-secret: REDACTED_FEISHU_APP_SECRET
