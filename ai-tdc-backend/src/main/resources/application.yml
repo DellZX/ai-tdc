@@ -241,6 +241,11 @@ feishu:
     dmh-code-compare: AAqKoBi4jKRzP
     task-center: AAqeUUMnGV9EG
     new-track-chart: AAqtRPLD3jxFO
+  # 飞书机器人消息通道(线上):center-data 持有长连接,收到 im.message.receive_v1 后
+  # 原样转发到 POST /ai-tdc/internal/feishu/event,由 FeishuChatBridgeService 异步对话并回复。
+  # relay.secret 为两服务共享密钥(center-data 侧配置 feishu.relay-secret),必须一致;留空则转发接口禁用
+  relay:
+    secret: aitdc-feishu-relay-2026-x7K9mQ2v
 
 # FastDFS 集群(与 center-data 共用):AI 生成文档附件存储
 # tracker-list: 上传/删除走 tracker 私有协议;domain: 下载走 HTTP 网关拉流

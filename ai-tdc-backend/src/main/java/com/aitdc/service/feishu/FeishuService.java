@@ -95,6 +95,26 @@ public class FeishuService {
     }
 
     /**
+     * 按飞书 open_id 查询通讯录用户信息（飞书通道身份映射用：open_id → email）。
+     *
+     * <p>需要应用开通 contact:user.base:readonly（邮箱需 contact:user.email:readonly）权限。
+     * 返回原始 JSON（code/data.user.email 结构），由调用方解析。</p>
+     *
+     * @param openId 飞书用户 open_id
+     * @return 通讯录接口原始响应
+     */
+    public String getUserByOpenId(String openId) {
+        String token = getTenantAccessToken();
+        return feishuRestClient.get()
+            .uri(uriBuilder -> uriBuilder.path("/open-apis/contact/v3/users/{open_id}")
+                .queryParam("user_id_type", "open_id")
+                .build(openId))
+            .header("Authorization", "Bearer " + token)
+            .retrieve()
+            .body(String.class);
+    }
+
+    /**
      * 发送文本消息到指定用户。
      *
      * @param receiveIdType 接收者 ID 类型: open_id / user_id / email
@@ -122,6 +142,117 @@ public class FeishuService {
      */
     public String sendCardMessage(String receiveIdType, String receiveId, String cardJson) {
         return sendMessage(receiveIdType, receiveId, "interactive", cardJson);
+    }
+
+    /** 流式卡片正文元素 id（创建卡片时固定,更新时按此定位） */
+    public static final String STREAM_ELEMENT_ID = "reply_md";
+
+    /**
+     * 创建流式卡片实体(CardKit JSON 2.0),开启 streaming_mode,返回 card_id。
+     *
+     * <p>卡片结构:标题「AI-TDC」+ 一个 markdown 正文元素,初始文案"正在思考中…"。
+     * 后续由 {@link #updateCardElement} 持续刷新正文实现打字机效果,结束后
+     * {@link #setCardStreaming} 关闭流式模式定型。需要应用开通 cardkit 写权限。</p>
+     *
+     * @return card_id(卡片实体 id)
+     */
+    public String createStreamingCard() {
+        Map<String, Object> card = Map.of(
+            "schema", "2.0",
+            "config", Map.of("update_multi", true, "style_version", "2.0.0"),
+            "card_link", Map.of(),
+            "header", Map.of(
+                "title", Map.of("tag", "plain_text", "content", "AI-TDC"),
+                "template", "blue"),
+            "body", Map.of(
+                "elements", List.of(Map.of(
+                    "tag", "markdown",
+                    "content", "正在思考中…",
+                    "element_id", STREAM_ELEMENT_ID))),
+            "settings", Map.of("streaming_mode", true));
+        Map<String, Object> body = Map.of("type", "card_json", "data", card);
+        try {
+            String resp = feishuRestClient.post()
+                .uri("/open-apis/cardkit/v1/cards")
+                .header("Authorization", "Bearer " + getTenantAccessToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            if (node.path("code").asInt(-1) != 0) {
+                throw new IllegalStateException("创建流式卡片失败: code=" + node.path("code").asInt()
+                    + ", msg=" + node.path("msg").asText());
+            }
+            return node.path("data").path("card_id").asText();
+        } catch (Exception e) {
+            throw new IllegalStateException("创建流式卡片失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 发送"卡片实体引用"消息到会话(与整卡 JSON 的 interactive 不同,这里只引用 card_id,
+     * 卡片内容由 CardKit 实体持续更新,已发出去的消息实时变化)。
+     *
+     * @return 飞书消息 ID
+     */
+    public String sendCardEntityMessage(String receiveIdType, String receiveId, String cardId) {
+        String content;
+        try {
+            content = objectMapper.writeValueAsString(Map.of(
+                "type", "card", "data", Map.of("card_id", cardId, "version_tag", "latest")));
+        } catch (Exception e) {
+            throw new IllegalStateException("序列化卡片引用失败", e);
+        }
+        return sendMessage(receiveIdType, receiveId, "interactive", content);
+    }
+
+    /**
+     * 流式刷新卡片正文元素内容(打字机效果的关键接口,可高频调用)。
+     *
+     * @param cardId    卡片实体 id
+     * @param content   累积的 markdown 正文(全量覆盖,飞书端做增量渲染)
+     */
+    public void updateCardElement(String cardId, String content) {
+        try {
+            String resp = feishuRestClient.put()
+                .uri("/open-apis/cardkit/v1/cards/{card_id}/elements/{element_id}/content",
+                    cardId, STREAM_ELEMENT_ID)
+                .header("Authorization", "Bearer " + getTenantAccessToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("content", content))
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            if (node.path("code").asInt(-1) != 0) {
+                throw new IllegalStateException("更新卡片内容失败: code=" + node.path("code").asInt()
+                    + ", msg=" + node.path("msg").asText());
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("更新卡片内容失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 结束/开启卡片流式模式(streaming_mode=false 后卡片定型,不再显示"生成中"动效)。
+     */
+    public void setCardStreaming(String cardId, boolean streaming) {
+        try {
+            String resp = feishuRestClient.put()
+                .uri("/open-apis/cardkit/v1/cards/{card_id}/settings", cardId)
+                .header("Authorization", "Bearer " + getTenantAccessToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("settings", Map.of("streaming_mode", streaming)))
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            if (node.path("code").asInt(-1) != 0) {
+                throw new IllegalStateException("更新卡片设置失败: code=" + node.path("code").asInt()
+                    + ", msg=" + node.path("msg").asText());
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("更新卡片设置失败: " + e.getMessage(), e);
+        }
     }
 
     /**
