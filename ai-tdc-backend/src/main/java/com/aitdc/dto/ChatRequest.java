@@ -59,4 +59,11 @@ public record ChatRequest(
     public ChatRequest(String message, String conversationId, List<Long> kbIds) {
         this(message, conversationId, kbIds, null, null, null, null, null, null, null);
     }
+
+    /**
+     * 飞书桥接等内部调用方：支持指定深度思考开关，其余字段默认 null（preset 由后端按 thinking 推断）。
+     */
+    public ChatRequest(String message, String conversationId, List<Long> kbIds, Boolean thinking) {
+        this(message, conversationId, kbIds, null, null, thinking, null, null, null, null);
+    }
 }

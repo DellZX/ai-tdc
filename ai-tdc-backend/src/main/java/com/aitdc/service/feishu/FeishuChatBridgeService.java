@@ -32,7 +32,8 @@ import reactor.core.publisher.Flux;
  * center-data 收到后 HTTP 转发到这里），完成"身份映射 → 对话 → 回复飞书"闭环：</p>
  * <ol>
  *   <li>event_id 幂等（Redis setnx，防飞书超时重推/转发重试导致重复回复）</li>
- *   <li>解析文本并清洗（群聊剥掉 @机器人 占位符）</li>
+ *   <li>解析文本并清洗（群聊剥掉 @机器人 占位符）；「深度思考」/「/think」前缀触发深度思考模式，
+ *       权限由 ChatApplicationService 按该用户实际权限校验，无权限时 error 帧转友好提示</li>
  *   <li>open_id → ai-tdc 身份（{@link FeishuIdentityService}），无账号则回复引导文案</li>
  *   <li>在专用线程上构造 SecurityContext（与 BearerTokenAuthenticationFilter 同口径：
  *       BackendUser principal + leaf operations authorities），复用
@@ -65,6 +66,9 @@ public class FeishuChatBridgeService {
 
     /** 流式卡片两次内容刷新的最小间隔(ms),防止高频调用打爆飞书接口 */
     private static final long CARD_FLUSH_INTERVAL_MS = 800;
+
+    /** 深度思考触发词前缀:消息命中任意一个即切深度思考模式,权限在 ChatApplicationService 统一校验 */
+    private static final List<String> DEEP_THINKING_TRIGGERS = List.of("/think", "深度思考");
 
     private final FeishuIdentityService feishuIdentityService;
     private final ChatApplicationService chatApplicationService;
@@ -162,7 +166,22 @@ public class FeishuChatBridgeService {
                 return;
             }
 
-            runChat(identity, isGroup, chatId, senderOpenId, text);
+            // 深度思考触发词:命中前缀则剥离并标记,权限由 ChatApplicationService 按该用户实际权限校验
+            boolean deepThinking = false;
+            for (String trigger : DEEP_THINKING_TRIGGERS) {
+                if (text.startsWith(trigger)) {
+                    deepThinking = true;
+                    text = text.substring(trigger.length()).trim();
+                    break;
+                }
+            }
+            if (deepThinking && text.isEmpty()) {
+                reply(isGroup, chatId, senderOpenId,
+                    "请在触发词后带上您的问题,例如:深度思考 最近一周歌曲播放量走势。");
+                return;
+            }
+
+            runChat(identity, isGroup, chatId, senderOpenId, text, deepThinking);
         } catch (Exception e) {
             log.error("FeishuChatBridge: 事件处理失败, eventId={}, error={}", eventId, e.getMessage(), e);
             reply(isGroup, chatId, senderOpenId, "处理消息时出现异常,请稍后重试。");
@@ -191,7 +210,8 @@ public class FeishuChatBridgeService {
      * 流结束后做终稿更新并关闭流式模式。</p>
      */
     private void runChat(FeishuIdentityService.FeishuIdentity identity,
-                         boolean isGroup, String chatId, String senderOpenId, String text) {
+                         boolean isGroup, String chatId, String senderOpenId,
+                         String text, boolean deepThinking) {
         BackendUser user = backendUserMapper.selectByUsername(identity.email());
         List<SimpleGrantedAuthority> authorities = backendOperationService
             .queryAuthorityNamesByUserId(identity.userId()).stream()
@@ -209,29 +229,57 @@ public class FeishuChatBridgeService {
         try {
             String sessionId = (isGroup ? GROUP_SESSION_PREFIX : P2P_SESSION_PREFIX)
                 + (isGroup ? chatId : senderOpenId);
-            ChatRequest request = new ChatRequest(text, sessionId, null);
+            ChatRequest request = new ChatRequest(text, sessionId, null, deepThinking ? Boolean.TRUE : null);
             Flux<String> stream = chatApplicationService.send(request, "Bearer " + identity.token());
 
             StringBuilder replyBuilder = new StringBuilder();
             long[] lastFlushAt = {0L};
+            // 业务拒绝(深度思考无权限/并发超限/流错误)以 error: 帧下发,记录首帧终稿转友好文案
+            String[] errorFrame = {null};
             // 长回合(深度思考+多轮工具)可达数十分钟,与模型/工具超时配置对齐
             stream.doOnNext(frame -> {
                     if (isTextFrame(frame)) {
                         replyBuilder.append(frame);
                         flushStreamingCard(cardId, replyBuilder, lastFlushAt, cardSeq);
+                    } else if (frame != null && frame.startsWith("error:")) {
+                        errorFrame[0] = frame;
                     }
                 })
                 .blockLast(Duration.ofMinutes(30));
 
-            // 终稿:先做飞书排版(echarts→表格)再截断,表格化通常比原始 JSON 更省字数
-            deliverReply(cardId, isGroup, chatId, senderOpenId,
-                truncateReply(replyFormatter.format(replyBuilder.toString())), cardSeq);
+            // 终稿:先做飞书排版(echarts→表格)再截断,表格化通常比原始 JSON 更省字数;
+            // 有 error 帧时正文后追加友好错误提示(权限拒绝时正文为空,只展示提示)
+            String formatted = replyFormatter.format(replyBuilder.toString());
+            if (errorFrame[0] != null) {
+                formatted = (formatted.isBlank() ? "" : formatted + "\n\n") + friendlyErrorReply(errorFrame[0]);
+            }
+            deliverReply(cardId, isGroup, chatId, senderOpenId, truncateReply(formatted), cardSeq);
         } catch (Exception e) {
             log.error("FeishuChatBridge: 对话执行失败, sender={}, error={}", senderOpenId, e.getMessage(), e);
             deliverReply(cardId, isGroup, chatId, senderOpenId, "处理消息时出现异常,请稍后重试。", cardSeq);
         } finally {
             // 线程池线程复用,必须清理认证上下文
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    /**
+     * 把 SSE error 帧(error:{"error_code":...,"error_message":...})转成飞书用户可读的文案。
+     */
+    private String friendlyErrorReply(String errorFrame) {
+        try {
+            JsonNode node = objectMapper.readTree(errorFrame.substring("error:".length()));
+            String code = node.path("error_code").asText();
+            String message = node.path("error_message").asText("未知错误");
+
+            // 深度思考权限不足:引导去掉触发词重发,普通对话不受影响
+            if ("permission_denied".equals(code)) {
+                return "**" + message + "**\n可去掉「深度思考」触发词后重新发送,普通对话不受影响。";
+            }
+            return "对话失败:" + message;
+        } catch (Exception e) {
+            log.warn("FeishuChatBridge: error 帧解析失败,按通用文案回复, frame={}", errorFrame);
+            return "对话失败,请稍后重试。";
         }
     }
 
