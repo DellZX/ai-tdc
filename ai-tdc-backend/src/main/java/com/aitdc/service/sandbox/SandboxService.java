@@ -23,6 +23,9 @@ import com.aitdc.model.SandboxRecord;
 @Service
 public class SandboxService {
 
+    /** 批量插入分批大小：控制单条 SQL 的 VALUES 行数（IN/绑定变量上限内） */
+    private static final int BATCH_SIZE = 500;
+
     private final SandboxDatasetMapper datasetMapper;
     private final SandboxRecordMapper recordMapper;
 
@@ -64,6 +67,20 @@ public class SandboxService {
     }
 
     /**
+     * 批量追加数据行（附件大表落库用）：500 条/批切分，避免单条 SQL 过大。
+     */
+    public void appendRecordsBatch(Long datasetId, List<String> contentJsonList) {
+        List<String> pending = contentJsonList.stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .toList();
+        for (int from = 0; from < pending.size(); from += BATCH_SIZE) {
+            recordMapper.insertBatch(datasetId,
+                    pending.subList(from, Math.min(from + BATCH_SIZE, pending.size())));
+        }
+    }
+
+    /**
      * 查询全部数据集。
      */
     public List<SandboxDataset> listDatasets() {
@@ -75,6 +92,13 @@ public class SandboxService {
      */
     public SandboxDataset findDataset(String name) {
         return datasetMapper.selectByName(name.trim());
+    }
+
+    /**
+     * 按 ID 查询数据集。
+     */
+    public SandboxDataset findDatasetById(Long datasetId) {
+        return datasetId == null ? null : datasetMapper.selectById(datasetId);
     }
 
     /**

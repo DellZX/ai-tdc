@@ -1,5 +1,7 @@
 package com.aitdc.context;
 
+import reactor.core.publisher.Sinks;
+
 /**
  * 请求级别的会话上下文持有者（sessionId / turnId）。
  *
@@ -17,6 +19,8 @@ public final class ChatContextHolder {
     private static final ThreadLocal<String> TURN_ID = new ThreadLocal<>();
     /** 悬浮球功能点 key：human_bridge 等会话工具据此定位功能点配置（如建群目标人） */
     private static final ThreadLocal<String> FAB_ACTION_KEY = new ThreadLocal<>();
+    /** 本轮 SSE 发送通道：todo_write 等工具执行后向前端推自定义帧（todo:...） */
+    private static final ThreadLocal<Sinks.Many<String>> SSE_SINK = new ThreadLocal<>();
 
     private ChatContextHolder() {}
 
@@ -29,9 +33,13 @@ public final class ChatContextHolder {
     public static void setFabActionKey(String fabActionKey) { FAB_ACTION_KEY.set(fabActionKey); }
     public static String getFabActionKey() { return FAB_ACTION_KEY.get(); }
 
+    public static void setSseSink(Sinks.Many<String> sink) { SSE_SINK.set(sink); }
+    public static Sinks.Many<String> getSseSink() { return SSE_SINK.get(); }
+
     public static void clear() {
         SESSION_ID.remove();
         TURN_ID.remove();
         FAB_ACTION_KEY.remove();
+        SSE_SINK.remove();
     }
 }

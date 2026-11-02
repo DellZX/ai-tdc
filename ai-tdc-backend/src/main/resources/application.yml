@@ -14,6 +14,11 @@ spring:
       # 可能静默数分钟,容器默认 30s 超时会掐断异步请求;后端已合并 15s 心跳帧保活,
       # 双保险确保长回合不被服务端主动断开
       request-timeout: 0
+  # 附件上传上限:单文件 20MB / 单请求 25MB(一次最多 10 个附件),超限由容器返回 413
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 25MB
   ai:
     openai:
       # 阿里云百炼(测试 key):chat 主模型 + embedding 共用,DeepSeek/MiniMax 官方 key 已下线
@@ -29,7 +34,9 @@ spring:
           multiplier: 3
       chat:
         options:
-          # 主模型(实测百炼上调用与旧 deepseek-v4-flash 同系)
+          # 主模型(2026-11-02 由 ZHIPU/GLM-5.3-Flash 切换:百炼账号未开通智谱产品线,GLM 全系
+          # 400 product not activated 导致每次首答失败再降级。deepseek-v4.1-flash 实测
+          # 文本+图片理解均可用且价格低,作为主模型;开通智谱后可随时切回)
           model: deepseek-v4.1-flash
           # 单次回复输出上限(含 reasoning tokens):不设时百炼默认 4096,
           # 长报告(月度走势汇总等,实测正文 1.7 万字符+思考)会在中途被截断,
@@ -127,7 +134,11 @@ ai:
       # 导致模型自认定"记忆工具不可用"直接跳过(2026-10-13 事故)。
       # exportData 直挂:服务端全量导出工具,systemPrompt 的"查询-预览-导出"契约依赖其可见性,
       # 截断信封 hint 也引导改用本工具,藏进 search_tools 会让模型在截断后继续低效翻页(2026-10-27 事故)。
-      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,exportData,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts
+      # todoWrite/todoRead 直挂:任务清单治理工具,systemPrompt 要求"多步任务开始前必须先调用",
+      # 只进检索目录时模型函数列表里看不到,自认定"工具不存在"直接跳过建清单(2026-10-30 会话实测)。
+      # searchKbDocs 直挂:大文档附件上下文提示模型"必须先用 searchKbDocs 检索",
+      # 附件场景该工具必然要原生调用,不直挂时模型直接 function call 报 No ToolCallback(2026-10-30 会话实测)。
+      direct-mount-tools: webSearch,searchTables,listDbTables,describeTable,queryDb,generateWordDocument,generateExcelDocument,generatePdfDocument,exportData,readSkill,listSkillFiles,readSkillFile,findSkills,installSkill,rememberUserFact,forgetUserFact,listMyFacts,todoWrite,todoRead,searchKbDocs
     # 编造防线(fabrication guard):检测并阻断"模型未真实调用工具就输出虚构数据"(事故 session fb034695/9b1006b1/a0dfebb1 防复发)。
     # 三层:①流中伪调用特征检测(阻断级,断流纠偏重试) ②流中+收尾零调用检测(无工具调用却输出多组大数值即断流纠偏)
     # ③grounding 数字溯源校验(非阻断,只落 grounding_check 事件)

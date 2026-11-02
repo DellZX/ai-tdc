@@ -467,7 +467,8 @@ public class DataExportTools {
             throw new IllegalArgumentException("无法识别当前用户，导出失败");
         }
         return attachmentService.saveAttachment(fileName, "xlsx", bytes,
-            ChatContextHolder.getSessionId(), ChatContextHolder.getTurnId(), userId.longValue());
+            ChatContextHolder.getSessionId(), ChatContextHolder.getTurnId(), userId.longValue(),
+            ChatAttachmentService.SOURCE_AI_GENERATED);
     }
 
     /**

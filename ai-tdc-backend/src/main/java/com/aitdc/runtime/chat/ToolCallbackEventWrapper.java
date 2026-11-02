@@ -363,7 +363,10 @@ public class ToolCallbackEventWrapper implements ToolCallback {
                 + "续传方式任选：① 传 fields 只保留必要字段后重试；"
                 + "② 按 suggested_page_size 分页逐页拉取（列表接口传 page_num=1..N，page_size 用建议值）；"
                 + "③ 需要全量明细并导出 Excel 时，改用 exportData 工具（传相同接口路径与查询参数，"
-                + "由服务端分页拉全量生成附件，不占字符预算）");
+                + "由服务端分页拉全量生成附件，不占字符预算）；"
+                + "④ 数据已部分在手（如已拉到几页结果）时，可用 beginTableExport 建暂存表 → "
+                + "appendTableRows 分批写入（≤200 行/次）→ finishTableExport 合成 Excel 附件，"
+                + "把手头数据直接送出而无需重头再拉");
             wrapped.put("partial_result", head);
             return objectMapper.writeValueAsString(wrapped);
         } catch (Exception e) {
@@ -496,6 +499,10 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         // 悬浮球功能点上下文：human_bridge 等工具据此定位功能点配置
         if (fabActionKey != null) {
             ChatContextHolder.setFabActionKey(fabActionKey);
+        }
+        // SSE 通道：todo_write 等工具执行后向前端推自定义帧（todo:...）
+        if (sink != null) {
+            ChatContextHolder.setSseSink(sink);
         }
     }
 

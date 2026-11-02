@@ -22,6 +22,15 @@
             (#{datasetId}, #{contentJson}, NOW())
     </insert>
 
+    <insert id="insertBatch">
+        INSERT INTO ai_td_sandbox_record
+            (dataset_id, content_json, created_at)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{datasetId}, #{item}, NOW())
+        </foreach>
+    </insert>
+
     <select id="selectByDatasetId" resultMap="sandboxRecordResultMap">
         SELECT <include refid="allColumns"/>
         FROM ai_td_sandbox_record

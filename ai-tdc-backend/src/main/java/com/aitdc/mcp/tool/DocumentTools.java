@@ -126,7 +126,7 @@ public class DocumentTools {
         return attachmentService.saveAttachment(
                 fileName, fileType, bytes,
                 ChatContextHolder.getSessionId(), ChatContextHolder.getTurnId(),
-                userId.longValue());
+                userId.longValue(), ChatAttachmentService.SOURCE_AI_GENERATED);
     }
 
     /**

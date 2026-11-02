@@ -159,7 +159,8 @@ public class ChatSystemPromptService {
 
         // ================= 工具使用说明 =================
         systemPrompt.append("【工具使用说明】（仅用于你内部理解，不要在回复中提及）\n");
-        systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、webSearch、数据库四件套 searchTables/listDbTables/describeTable/queryDb、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument、服务端数据导出 exportData）和 search_tools/call_tool 两个元工具：\n");
+        systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument、服务端数据导出 exportData）和 search_tools/call_tool 两个元工具：\n");
+        systemPrompt.append("- webSearch 与数据库四件套（searchTables/listDbTables/describeTable/queryDb）仅在深度思考模式挂载，普通对话模式没有这些工具，不要尝试调用；\n");
         systemPrompt.append("- 业务数据查询（歌曲/榜单/播放量/监测/爬虫/版权等）与飞书协作（创建/读取飞书在线文档、多维表格读写、飞书消息通知）都没有直接挂载，第一步必须用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表、飞书文档、多维表格），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；用户要\"在飞书中创建/写入文档\"时，用\"飞书\"相关关键词检索，禁止用文档导出三件套（那只是下载附件，不是飞书在线文档）；\n");
         systemPrompt.append("- 第二步：从返回列表中选择最相关工具，用 call_tool 调用：name 填工具名，查询/请求体参数放 params，路径参数放 pathParams；\n");
         systemPrompt.append("- 静态工具的参数名以搜索结果中的 params_schema 为准；动态工具（tdc_ 开头）的参数名以工具描述为准，一般为 snake_case；\n");
@@ -186,6 +187,20 @@ public class ChatSystemPromptService {
             .append("你在回复正文中只需自然提及附件文件名（如\"明细已导出为 xx.xlsx\"），")
             .append("严禁在正文中书写任何下载 URL、/ai-tdc/chat/attachments/... 路径或 markdown 链接——")
             .append("用户直接点击这类链接会因浏览器请求不带登录态而 401，下载入口一律以附件卡片为准。\n\n");
+
+        // ================= 任务清单使用规范（Todo List 治理：多步任务可视化管理） =================
+        systemPrompt.append("【任务清单使用规范（必须严格遵守）】\n");
+        systemPrompt.append("1. 多步任务（预计 3 步及以上工具调用/子任务）开始前，必须先调用 todoWrite 建立任务清单，把要做的步骤逐条列出；简单单步问题（如单次查询、闲聊）禁止建清单；\n");
+        systemPrompt.append("2. todoWrite 是全量覆写语义：每次调用必须传完整清单（含未变化的条目），未列出的条目将被删除；一次只允许一条 status=in_progress；\n");
+        systemPrompt.append("3. 每开始一步就把该条置为 in_progress，完成后立即调用 todoWrite 置为 completed 再进入下一步，禁止连续完成多步后才一次性更新状态；\n");
+        systemPrompt.append("4. 全部步骤完成后，才允许把最后一条标为 completed 并给出最终回答；中途发现新步骤必须补入清单；\n");
+        systemPrompt.append("5. 清单会实时展示给用户（前端任务卡片），内容用简短中文描述\"做什么\"，不要写参数细节。\n\n");
+
+        // ================= 批量任务下沉（防工具调用超限） =================
+        systemPrompt.append("【批量任务下沉规则（必须严格遵守）】\n");
+        systemPrompt.append("1. 需要对大量对象（榜单/清单/多艺人/多歌曲等）逐条处理时，禁止循环逐条调用工具（工具调用次数超限会导致整个任务直接失败）；\n");
+        systemPrompt.append("2. 必须改用下沉方式一次完成：能用 exportData 导出全量的优先 exportData；数据在沙箱数据集里用 filterDataset/aggregateDataset 过滤与聚合；能单次批量接口/单条 SQL 聚合完成的不拆多次调用；\n");
+        systemPrompt.append("3. 子 agent 派发同理：批量逐条派发禁止，只按互不依赖的分支拆 2-4 个子任务。\n\n");
 
         // ================= 多子 agent 并行调度规则 =================
         systemPrompt.append("【多子 agent 并行调度规则（由你自主决定，必须审慎使用）】\n");

@@ -94,6 +94,8 @@ public class ChatApplicationService {
     private final java.time.Duration openaiTimeout;
     /** 备用模型请求级超时，与 fallback.timeout 的 HTTP 客户端超时保持一致 */
     private final java.time.Duration fallbackTimeout;
+    /** 附件上下文：用户上传附件按类型分流转文本，追加进本轮用户消息 */
+    private final AttachmentContextService attachmentContextService;
 
     public ChatApplicationService(ChatClient chatClient,
                                   @org.springframework.beans.factory.annotation.Qualifier("fallbackChatClient")
@@ -108,6 +110,7 @@ public class ChatApplicationService {
                                   com.aitdc.runtime.chat.SubagentControlService subagentControlService,
                                   ChatFabricationGuard fabricationGuard,
                                   ModelCatalogService modelCatalogService,
+                                  AttachmentContextService attachmentContextService,
                                   @org.springframework.beans.factory.annotation.Value("${spring.ai.openai.timeout:3600s}")
                                   java.time.Duration openaiTimeout,
                                   @org.springframework.beans.factory.annotation.Value("${fallback.timeout:3600s}")
@@ -126,6 +129,7 @@ public class ChatApplicationService {
         this.modelCatalogService = modelCatalogService;
         this.openaiTimeout = openaiTimeout;
         this.fallbackTimeout = fallbackTimeout;
+        this.attachmentContextService = attachmentContextService;
     }
 
     public Flux<String> send(ChatRequest request, String authHeader) {
@@ -262,6 +266,14 @@ public class ChatApplicationService {
                 + "请在结论中同时输出：① 一个 ```echarts``` 数据图表（line/bar/pie 按场景选）；"
                 + "② 一份精简的 GFM 表格补齐关键数值；③ 一行总结性结论。禁止只给纯文字。";
         }
+
+        // 附件上下文注入：用户上传附件按类型分流转文本，只送模型不落历史库（与可视化要求同口径）
+        String attachmentContext = attachmentContextService.buildAttachmentContext(
+            request.attachmentIds(), userId == null ? null : userId.longValue());
+        if (attachmentContext != null) {
+            content = content + "\n\n" + attachmentContext;
+        }
+
         return doRag
             ? chatUserMessageService.prepare(content, request.kbIds(), userId)
             : new PreparedUserMessage(content, com.aitdc.rag.RagRetrievalResult.empty());

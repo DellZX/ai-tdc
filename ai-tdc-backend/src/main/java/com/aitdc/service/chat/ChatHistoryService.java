@@ -36,10 +36,14 @@ public class ChatHistoryService {
 
     private final ChatHistoryMapper chatHistoryMapper;
     private final ObjectMapper objectMapper;
+    /** 删会话联动清理附件（用户上传 + AI 生成），FastDFS 本体由清理任务到期兜底 */
+    private final com.aitdc.service.document.ChatAttachmentService attachmentService;
 
-    public ChatHistoryService(ChatHistoryMapper chatHistoryMapper) {
+    public ChatHistoryService(ChatHistoryMapper chatHistoryMapper,
+                              com.aitdc.service.document.ChatAttachmentService attachmentService) {
         this.chatHistoryMapper = chatHistoryMapper;
         this.objectMapper = new ObjectMapper();
+        this.attachmentService = attachmentService;
     }
 
     /**
@@ -205,10 +209,11 @@ public class ChatHistoryService {
     }
 
     /**
-     * 按当前用户可访问范围清空会话历史。
+     * 按当前用户可访问范围清空会话历史，并联动逻辑删除该会话附件。
      */
     public void clearHistoryByUser(String sessionId, Integer userId) {
         chatHistoryMapper.deleteBySessionIdAndUser(sessionId, userId);
+        attachmentService.clearSessionAttachments(sessionId, userId);
     }
 
     /**

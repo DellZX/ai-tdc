@@ -75,13 +75,16 @@ public class PgVectorStore {
         int batchSize = 500;
         StringBuilder sql = new StringBuilder();
         List<Object> params = new ArrayList<>(batchSize * 10);
-        int row = 0;
+        // 行计数必须是"批内计数"：appendRow 用 row > 0 判断是否补 INSERT_PREFIX，
+        // 若跨批累加，第二批首行 row=500 > 0 不会补 INSERT 头，SQL 以 ", (" 开头直接语法错误
+        int rowInBatch = 0;
         for (TextDocument d : documents) {
-            appendRow(sql, params, d, kbId, ownerId, fileName, row++);
-            if (row % batchSize == 0) {
+            appendRow(sql, params, d, kbId, ownerId, fileName, rowInBatch++);
+            if (rowInBatch == batchSize) {
                 jdbcTemplate.update(sql.toString(), params.toArray());
                 sql.setLength(0);
                 params.clear();
+                rowInBatch = 0;
             }
         }
         if (!params.isEmpty()) {
@@ -101,14 +104,16 @@ public class PgVectorStore {
         Map<String, String> meta = d.metadata() == null ? Map.of() : d.metadata();
         params.add(d.content());
         params.add(meta.getOrDefault("source", "unknown"));
-        params.add(meta.getOrDefault("chunk_index", "0"));
+        // chunk_index/start_offset/end_offset 为 INTEGER 列:必须传数值类型,
+        // 传 String 会被 PG 拒绝(varchar→integer 无隐式转换,报 bad SQL grammar)
+        params.add(safeInt(meta.getOrDefault("chunk_index", "0")));
         params.add(toPgVector(d.embedding()));
         params.add(kbId);
         params.add(ownerId);
         params.add(fileName);
         params.add(meta.getOrDefault("heading", ""));
-        params.add(meta.getOrDefault("start_offset", "0"));
-        params.add(meta.getOrDefault("end_offset", "0"));
+        params.add(safeInt(meta.getOrDefault("start_offset", "0")));
+        params.add(safeInt(meta.getOrDefault("end_offset", "0")));
     }
 
     public void addAll(List<TextDocument> documents) {

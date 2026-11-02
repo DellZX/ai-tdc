@@ -20,18 +20,31 @@ public class ChatModelVo {
     /** 所属厂商：DeepSeek / MiniMax */
     private String provider;
 
+    /** 是否支持图片理解（vision）：true 时前端下拉展示「图片」标签，后续图片附件按此路由 */
+    private boolean vision;
+
     public ChatModelVo() {
     }
 
     public ChatModelVo(String modelId, String label, String provider) {
+        this(modelId, label, provider, false);
+    }
+
+    public ChatModelVo(String modelId, String label, String provider, boolean vision) {
         this.modelId = modelId;
         this.label = label;
         this.provider = provider;
+        this.vision = vision;
     }
 
-    /** 快速构造 VO */
+    /** 快速构造 VO（默认不支持图片理解） */
     public static ChatModelVo of(String modelId, String label, String provider) {
-        return new ChatModelVo(modelId, label, provider);
+        return new ChatModelVo(modelId, label, provider, false);
+    }
+
+    /** 快速构造 VO（指定是否支持图片理解） */
+    public static ChatModelVo of(String modelId, String label, String provider, boolean vision) {
+        return new ChatModelVo(modelId, label, provider, vision);
     }
 
     public String getModelId() {
@@ -56,5 +69,13 @@ public class ChatModelVo {
 
     public void setProvider(String provider) {
         this.provider = provider;
+    }
+
+    public boolean isVision() {
+        return vision;
+    }
+
+    public void setVision(boolean vision) {
+        this.vision = vision;
     }
 }

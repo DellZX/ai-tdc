@@ -73,6 +73,8 @@ class DataExportToolsTest {
         entry.setPath(PATH);
         entry.setHttpMethod("GET");
         entry.setOperationNames("dashi:track:query");
+        // 标准分页协议描述：pullAllRows 按 param_desc 探测 PageStyle，缺失会被判 NONE 只拉单页
+        entry.setParamDesc(java.util.Map.of("page_num", "页码", "page_size", "每页条数"));
         when(toolRegistryStore.listEnabled()).thenReturn(List.of(entry));
         // 用户 authorities 与条目 operation_names 有交集 → 放行
         when(backendOperationService.queryAuthorityNamesByUserId(1001))
@@ -84,7 +86,8 @@ class DataExportToolsTest {
         attachment.setFileName("监控TOP.xlsx");
         attachment.setFileType("xlsx");
         when(attachmentService.saveAttachment(Mockito.anyString(), Mockito.eq("xlsx"),
-            Mockito.any(), Mockito.eq("sess-1"), Mockito.eq("turn-1"), Mockito.eq(1001L)))
+            Mockito.any(), Mockito.eq("sess-1"), Mockito.eq("turn-1"), Mockito.eq(1001L),
+            Mockito.eq(ChatAttachmentService.SOURCE_AI_GENERATED)))
             .thenReturn(attachment);
 
         // 工具线程内静态上下文：权限校验与附件归属依赖
@@ -151,7 +154,8 @@ class DataExportToolsTest {
             .isEqualTo("/ai-tdc/chat/attachments/9527/download");
         // 附件入库须带当前会话/轮次/用户上下文
         verify(attachmentService).saveAttachment(Mockito.eq("监控TOP"), Mockito.eq("xlsx"),
-            Mockito.any(), Mockito.eq("sess-1"), Mockito.eq("turn-1"), Mockito.eq(1001L));
+            Mockito.any(), Mockito.eq("sess-1"), Mockito.eq("turn-1"), Mockito.eq(1001L),
+            Mockito.eq(ChatAttachmentService.SOURCE_AI_GENERATED));
     }
 
     @Test
@@ -202,7 +206,7 @@ class DataExportToolsTest {
         verify(renderService, never()).renderXlsx(Mockito.anyList());
         verify(attachmentService, never()).saveAttachment(Mockito.anyString(),
             Mockito.anyString(), Mockito.any(), Mockito.anyString(), Mockito.anyString(),
-            Mockito.anyLong());
+            Mockito.anyLong(), Mockito.anyString());
     }
 
     @Test

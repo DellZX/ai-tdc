@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -78,19 +79,40 @@ public class ModelCatalogService {
     /** 同版本代内的档位排序（越小越靠前）：旗舰 max > pro > plus > turbo > flash > 其他 */
     private static final List<String> TIER_ORDER = List.of("-max", "-pro", "-plus", "-turbo", "-flash");
 
+    /**
+     * 已证实支持图片理解（vision）的模型 ID 集合（小写精确匹配）。
+     * 2026-11-02 以百炼 API 实测（32x32 图）证实：deepseek 系/kimi-k3/qwen 系均支持图片输入，
+     * glm-5.3 为纯文本；ZHIPU/GLM-5.3-Flash 为 GLM-5 系首个原生多模态。
+     */
+    private static final Set<String> VISION_MODEL_IDS = Set.of(
+            "zhipu/glm-5.3-flash",
+            "deepseek-v4.1-flash",
+            "deepseek-v4-pro-0813",
+            "kimi-k3",
+            "qwen3.8-flash",
+            "qwen3.7-plus",
+            "qwen3.8-max");
+
+    /** 判断模型是否支持图片理解：小写化后精确匹配已证实集合 */
+    private boolean isVisionModel(String modelId) {
+        return VISION_MODEL_IDS.contains(modelId.toLowerCase());
+    }
+
     /** 内置兜底列表：百炼拉取失败时使用（2026-10 实测可用的各厂商最新模型） */
     private static final List<ChatModelVo> DEFAULT_MODELS = List.of(
-            ChatModelVo.of("deepseek-v4.1-flash", "DeepSeek-v4.1-flash", "DeepSeek"),
+            // deepseek-v4.1-flash 当前主模型，实测支持图片理解（vision=true）
+            ChatModelVo.of("deepseek-v4.1-flash", "DeepSeek-v4.1-flash", "DeepSeek", true),
             ChatModelVo.of("deepseek-v4.1-flash-1017", "DeepSeek-v4.1-flash-1017", "DeepSeek"),
             ChatModelVo.of("deepseek-v4-pro", "DeepSeek-v4-pro", "DeepSeek"),
-            ChatModelVo.of("deepseek-v4-pro-0813", "DeepSeek-v4-pro-0813", "DeepSeek"),
-            ChatModelVo.of("qwen3.8-max", "Qwen-3.8-max", "通义千问"),
-            ChatModelVo.of("qwen3.8-flash", "Qwen-3.8-flash", "通义千问"),
+            ChatModelVo.of("deepseek-v4-pro-0813", "DeepSeek-v4-pro-0813", "DeepSeek", true),
+            ChatModelVo.of("qwen3.8-max", "Qwen-3.8-max", "通义千问", true),
+            ChatModelVo.of("qwen3.8-flash", "Qwen-3.8-flash", "通义千问", true),
             ChatModelVo.of("qwen3.7-max", "Qwen-3.7-max", "通义千问"),
             ChatModelVo.of("glm-5.3-prime", "GLM-5.3-prime", "智谱GLM"),
             ChatModelVo.of("ZHIPU/GLM-5.3-FlashX", "GLM-5.3-FlashX", "智谱GLM"),
             ChatModelVo.of("glm-5.3", "GLM-5.3", "智谱GLM"),
-            ChatModelVo.of("ZHIPU/GLM-5.3-Flash", "GLM-5.3-Flash", "智谱GLM"),
+            // 5.3-Flash 为 GLM-5 系首个原生多模态（vision=true），其余 GLM 型号均为纯文本
+            ChatModelVo.of("ZHIPU/GLM-5.3-Flash", "GLM-5.3-Flash", "智谱GLM", true),
             ChatModelVo.of("kimi-k3", "Kimi-k3", "Kimi"),
             ChatModelVo.of("kimi/kimi-k2.8-preview", "Kimi-k2.8-preview", "Kimi"),
             ChatModelVo.of("kimi-k2.7-code", "Kimi-k2.7-code", "Kimi"),
@@ -223,7 +245,8 @@ public class ModelCatalogService {
             ProviderModelRule rule = PROVIDER_RULES.get(entry.getKey());
             List<String> picked = pickLatest(entry.getValue().values(), versions, allModels, rule.getKeep());
             for (String id : picked) {
-                result.add(ChatModelVo.of(id, buildLabel(rule, id), rule.getProvider()));
+                // 动态列表同样按已证实集合打 vision 标，前端据此展示「图片」标签
+                result.add(ChatModelVo.of(id, buildLabel(rule, id), rule.getProvider(), isVisionModel(id)));
             }
         }
         return result;

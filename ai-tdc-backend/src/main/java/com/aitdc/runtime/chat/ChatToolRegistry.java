@@ -21,11 +21,14 @@ import com.aitdc.mcp.tool.DbQueryTools;
 import com.aitdc.mcp.tool.DocumentTools;
 import com.aitdc.mcp.tool.FeishuTools;
 import com.aitdc.mcp.tool.HumanBridgeTools;
+import com.aitdc.mcp.tool.KbSearchTools;
 import com.aitdc.mcp.tool.TableExploreTools;
 import com.aitdc.mcp.tool.PlatformDictTools;
 import com.aitdc.mcp.tool.RequirementTools;
 import com.aitdc.mcp.tool.SandboxTools;
 import com.aitdc.mcp.tool.SkillTools;
+import com.aitdc.mcp.tool.TableExportTools;
+import com.aitdc.mcp.tool.TodoTools;
 import com.aitdc.mcp.tool.ToolCallMetaTool;
 import com.aitdc.mcp.tool.ToolCatalog;
 import com.aitdc.mcp.tool.ToolSearchMetaTool;
@@ -47,6 +50,9 @@ public class ChatToolRegistry {
 
     private final SkillTools skillTools;
     private final SandboxTools sandboxTools;
+    private final TodoTools todoTools;
+    private final KbSearchTools kbSearchTools;
+    private final TableExportTools tableExportTools;
     private final WebSearchTools webSearchTools;
     private final DbQueryTools dbQueryTools;
     private final TableExploreTools tableExploreTools;
@@ -65,6 +71,9 @@ public class ChatToolRegistry {
 
     public ChatToolRegistry(SkillTools skillTools,
                             SandboxTools sandboxTools,
+                            TodoTools todoTools,
+                            KbSearchTools kbSearchTools,
+                            TableExportTools tableExportTools,
                             WebSearchTools webSearchTools,
                             DbQueryTools dbQueryTools,
                             TableExploreTools tableExploreTools,
@@ -82,6 +91,9 @@ public class ChatToolRegistry {
                             PageApiRelService pageApiRelService) {
         this.skillTools = skillTools;
         this.sandboxTools = sandboxTools;
+        this.todoTools = todoTools;
+        this.kbSearchTools = kbSearchTools;
+        this.tableExportTools = tableExportTools;
         this.webSearchTools = webSearchTools;
         this.dbQueryTools = dbQueryTools;
         this.tableExploreTools = tableExploreTools;
@@ -234,11 +246,11 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集静态 AI 能力工具回调（技能/沙箱/文档/数据导出/用户记忆/平台字典/飞书协作）；业务工具已全部退役走注册中心动态链路 */
+    /** 收集静态 AI 能力工具回调（技能/沙箱/任务清单/大文档检索/分片导出/文档/数据导出/用户记忆/平台字典/飞书协作）；业务工具已全部退役走注册中心动态链路 */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
-                skillTools, sandboxTools, documentTools, dataExportTools,
+                skillTools, sandboxTools, todoTools, kbSearchTools, tableExportTools, documentTools, dataExportTools,
                 userProfileMemoryTools, platformDictTools, feishuTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }

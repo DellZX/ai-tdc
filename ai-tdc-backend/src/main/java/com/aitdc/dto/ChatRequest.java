@@ -23,6 +23,8 @@ import jakarta.validation.constraints.Size;
  *                       并向 DeepSeek 请求注入 thinking=enabled 推理参数
  * @param pageRoute      悬浮球携带的前端当前路由（如 /lab/dmh-data/track-mkt-kpi/new），可选；
  *                       命中页面字典时把页面说明与数据口径注入 system prompt
+ * @param attachmentIds  用户上传附件 id 列表，可选；后端按文件类型分流注入上下文
+ *                       （图片转写/小文本直读/文档抽取/大表格落沙箱）
  */
 public record ChatRequest(
         @NotBlank(message = "message不能为空")
@@ -34,8 +36,8 @@ public record ChatRequest(
         @Pattern(regexp = "^$|^(chat-standard|chat-restricted|deep-research|rag-debug|eval-replay|requirement-mining|human-bridge)$",
                  message = "preset 只能是 chat-standard / chat-restricted / deep-research / rag-debug / eval-replay / requirement-mining / human-bridge")
         String preset,
-        @Pattern(regexp = "^$|^[A-Za-z0-9._\\-]{1,64}$",
-                 message = "model 只能包含字母/数字/点/下划线/连字符，最长64")
+        @Pattern(regexp = "^$|^[A-Za-z0-9._/\\-]{1,64}$",
+                 message = "model 只能包含字母/数字/点/下划线/连字符/斜杠，最长64")
         String model,
         Boolean thinking,
         @Size(max = 100, message = "skill长度不能超过100")
@@ -47,12 +49,14 @@ public record ChatRequest(
         @Size(max = 64, message = "fabActionKey长度不能超过64")
         @Pattern(regexp = "^$|^[a-z0-9][a-z0-9-]{1,63}$",
                  message = "fabActionKey只能包含小写字母/数字/连字符，2-64位")
-        String fabActionKey) {
+        String fabActionKey,
+        @Size(max = 10, message = "attachmentIds最多10个")
+        List<@Positive Long> attachmentIds) {
 
     /**
      * 兼容老调用方：不传 preset 时默认 null，由后端自动推断。
      */
     public ChatRequest(String message, String conversationId, List<Long> kbIds) {
-        this(message, conversationId, kbIds, null, null, null, null, null, null);
+        this(message, conversationId, kbIds, null, null, null, null, null, null, null);
     }
 }

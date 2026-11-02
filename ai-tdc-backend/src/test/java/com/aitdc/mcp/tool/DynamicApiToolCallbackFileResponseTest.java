@@ -72,7 +72,8 @@ class DynamicApiToolCallbackFileResponseTest {
         // 生产链路 saveAttachment 会把入参 fileType/fileName 落到返回对象，mock 对齐该契约
         saved.setFileType("xlsx");
         Mockito.when(attachmentService.saveAttachment(Mockito.anyString(), Mockito.anyString(),
-                Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
+                Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
+                Mockito.eq(ChatAttachmentService.SOURCE_AI_GENERATED)))
             .thenReturn(saved);
 
         DynamicApiToolCallback callback = new DynamicApiToolCallback(
@@ -92,7 +93,8 @@ class DynamicApiToolCallbackFileResponseTest {
         ArgumentCaptor<byte[]> bytesCaptor = ArgumentCaptor.forClass(byte[].class);
         Mockito.verify(attachmentService).saveAttachment(Mockito.eq("导出数据.xlsx"),
             Mockito.eq("xlsx"), bytesCaptor.capture(), Mockito.eq("session-test"),
-            Mockito.eq("turn-test"), Mockito.eq(42L));
+            Mockito.eq("turn-test"), Mockito.eq(42L),
+            Mockito.eq(ChatAttachmentService.SOURCE_AI_GENERATED));
         assertThat(bytesCaptor.getValue()).isEqualTo(XLSX_BYTES);
     }
 
@@ -108,7 +110,8 @@ class DynamicApiToolCallbackFileResponseTest {
         ChatAttachment saved = new ChatAttachment();
         saved.setId(1L);
         Mockito.when(attachmentService.saveAttachment(Mockito.anyString(), Mockito.anyString(),
-                Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any()))
+                Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
+                Mockito.eq(ChatAttachmentService.SOURCE_AI_GENERATED)))
             .thenReturn(saved);
 
         DynamicApiToolCallback callback = new DynamicApiToolCallback(
@@ -117,7 +120,8 @@ class DynamicApiToolCallbackFileResponseTest {
 
         ArgumentCaptor<String> nameCaptor = ArgumentCaptor.forClass(String.class);
         Mockito.verify(attachmentService).saveAttachment(nameCaptor.capture(),
-            Mockito.eq("xlsx"), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any());
+            Mockito.eq("xlsx"), Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any(),
+            Mockito.eq(ChatAttachmentService.SOURCE_AI_GENERATED));
         assertThat(nameCaptor.getValue()).startsWith("export-data_").endsWith(".xlsx");
     }
 

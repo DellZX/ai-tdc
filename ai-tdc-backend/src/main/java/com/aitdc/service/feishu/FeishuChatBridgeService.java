@@ -305,7 +305,8 @@ public class FeishuChatBridgeService {
             || frame.startsWith("error:")
             || frame.startsWith("conversation_too_long:")
             || frame.startsWith("tool_call:")
-            || frame.startsWith("agent:")) {
+            || frame.startsWith("agent:")
+            || frame.startsWith("todo:")) {
             return false;
         }
         return true;

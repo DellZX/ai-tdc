@@ -1,0 +1,6 @@
+{"id":"glm-flash-replay-echo","message":"请原样输出这串字符：AI-TDC-2026","kbIds":[],"expectedKeywords":["AI-TDC-2026"],"mockAnswer":"AI-TDC-2026","preset":"eval-replay","category":"main-model-compat","difficulty":"easy"}
+{"id":"glm-flash-replay-math","message":"请计算 17 乘以 23，只回答数字结果","kbIds":[],"expectedKeywords":["391"],"mockAnswer":"391","preset":"eval-replay","category":"main-model-compat","difficulty":"easy"}
+{"id":"glm-flash-replay-zh-follow","message":"收到请只回复两个字：收到","kbIds":[],"expectedKeywords":["收到"],"mockAnswer":"收到","preset":"eval-replay","category":"main-model-compat","difficulty":"easy"}
+{"id":"glm-flash-tool-count","message":"大石曲库侵权歌曲监控目前一共监控多少首歌曲","kbIds":[],"expectedKeywords":[],"preset":"chat-standard","category":"main-model-compat","difficulty":"medium"}
+{"id":"glm-flash-tool-list","message":"大石曲库侵权歌曲监控列表里，按QQ音乐收藏量降序的前5首歌曲分别叫什么名字","kbIds":[],"expectedKeywords":[],"preset":"chat-standard","category":"main-model-compat","difficulty":"medium"}
+{"id":"glm-flash-tool-export","message":"读取大石曲库侵权歌曲监控页面按QQ音乐收藏量降序TOP50整理完整表格并导出","kbIds":[],"expectedKeywords":["xlsx"],"preset":"chat-standard","category":"main-model-compat","difficulty":"high"}

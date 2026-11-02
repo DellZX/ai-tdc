@@ -303,4 +303,19 @@
         </plugins>
     </build>
 
+    <profiles>
+        <!--
+            构建隔离 profile：本机 IDE 的 Eclipse JDT 语言服务器会持续清理/重建
+            target/classes（且构建卡死不完整），与 mvn 的输出互相覆盖导致
+            testCompile 随机失败。需要跑 mvn test/package 时加 -Piso-build，
+            产物落 target-iso 目录，与 JDT 的 target/classes 彻底隔离。
+        -->
+        <profile>
+            <id>iso-build</id>
+            <build>
+                <directory>${project.basedir}/target-iso</directory>
+            </build>
+        </profile>
+    </profiles>
+
 </project>
