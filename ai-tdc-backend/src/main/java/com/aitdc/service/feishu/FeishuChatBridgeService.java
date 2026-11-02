@@ -69,6 +69,7 @@ public class FeishuChatBridgeService {
     private final FeishuIdentityService feishuIdentityService;
     private final ChatApplicationService chatApplicationService;
     private final FeishuService feishuService;
+    private final FeishuReplyMarkdownFormatter replyFormatter;
     private final BackendUserMapper backendUserMapper;
     private final BackendOperationService backendOperationService;
     private final StringRedisTemplate redisTemplate;
@@ -88,12 +89,14 @@ public class FeishuChatBridgeService {
     public FeishuChatBridgeService(FeishuIdentityService feishuIdentityService,
                                    ChatApplicationService chatApplicationService,
                                    FeishuService feishuService,
+                                   FeishuReplyMarkdownFormatter replyFormatter,
                                    BackendUserMapper backendUserMapper,
                                    BackendOperationService backendOperationService,
                                    StringRedisTemplate redisTemplate) {
         this.feishuIdentityService = feishuIdentityService;
         this.chatApplicationService = chatApplicationService;
         this.feishuService = feishuService;
+        this.replyFormatter = replyFormatter;
         this.backendUserMapper = backendUserMapper;
         this.backendOperationService = backendOperationService;
         this.redisTemplate = redisTemplate;
@@ -200,6 +203,9 @@ public class FeishuChatBridgeService {
         // 先建流式卡片并发到会话,拿到 card_id 才走打字机;失败降级整段回复
         String cardId = openStreamingCard(isGroup, chatId, senderOpenId);
 
+        // CardKit 更新序号:同一卡片内单调递增(正文刷新与流式开关共用,防乱序)
+        long[] cardSeq = {0L};
+
         try {
             String sessionId = (isGroup ? GROUP_SESSION_PREFIX : P2P_SESSION_PREFIX)
                 + (isGroup ? chatId : senderOpenId);
@@ -212,15 +218,17 @@ public class FeishuChatBridgeService {
             stream.doOnNext(frame -> {
                     if (isTextFrame(frame)) {
                         replyBuilder.append(frame);
-                        flushStreamingCard(cardId, replyBuilder, lastFlushAt);
+                        flushStreamingCard(cardId, replyBuilder, lastFlushAt, cardSeq);
                     }
                 })
                 .blockLast(Duration.ofMinutes(30));
 
-            deliverReply(cardId, isGroup, chatId, senderOpenId, truncateReply(replyBuilder.toString()));
+            // 终稿:先做飞书排版(echarts→表格)再截断,表格化通常比原始 JSON 更省字数
+            deliverReply(cardId, isGroup, chatId, senderOpenId,
+                truncateReply(replyFormatter.format(replyBuilder.toString())), cardSeq);
         } catch (Exception e) {
             log.error("FeishuChatBridge: 对话执行失败, sender={}, error={}", senderOpenId, e.getMessage(), e);
-            deliverReply(cardId, isGroup, chatId, senderOpenId, "处理消息时出现异常,请稍后重试。");
+            deliverReply(cardId, isGroup, chatId, senderOpenId, "处理消息时出现异常,请稍后重试。", cardSeq);
         } finally {
             // 线程池线程复用,必须清理认证上下文
             SecurityContextHolder.clearContext();
@@ -246,13 +254,14 @@ public class FeishuChatBridgeService {
      * 节流刷新流式卡片正文(两次刷新至少间隔 800ms,避免高频打爆飞书接口);
      * 刷新失败只记日志不中断对话,流结束时的终稿更新兜底。
      */
-    private void flushStreamingCard(String cardId, StringBuilder replyBuilder, long[] lastFlushAt) {
+    private void flushStreamingCard(String cardId, StringBuilder replyBuilder, long[] lastFlushAt, long[] cardSeq) {
         if (cardId == null || System.currentTimeMillis() - lastFlushAt[0] < CARD_FLUSH_INTERVAL_MS) {
             return;
         }
         lastFlushAt[0] = System.currentTimeMillis();
         try {
-            feishuService.updateCardElement(cardId, replyBuilder.toString());
+            // echarts 块转 GFM 表格(飞书不渲染 echarts),未流入完整的围栏尾部会被截断,闭合后表格出现
+            feishuService.updateCardElement(cardId, replyFormatter.format(replyBuilder.toString()), ++cardSeq[0]);
         } catch (Exception e) {
             log.warn("FeishuChatBridge: 流式卡片刷新失败, error={}", e.getMessage());
         }
@@ -262,20 +271,20 @@ public class FeishuChatBridgeService {
      * 终稿投递:卡片模式做最终内容更新并关闭流式定型;降级模式整段文本回复;
      * 终稿更新失败时回退整段文本,保证用户至少能看到完整回答。
      */
-    private void deliverReply(String cardId, boolean isGroup, String chatId, String senderOpenId, String text) {
+    private void deliverReply(String cardId, boolean isGroup, String chatId, String senderOpenId, String text, long[] cardSeq) {
         if (cardId == null) {
             reply(isGroup, chatId, senderOpenId, text);
             return;
         }
         try {
-            feishuService.updateCardElement(cardId, text);
+            feishuService.updateCardElement(cardId, text, ++cardSeq[0]);
         } catch (Exception e) {
             log.warn("FeishuChatBridge: 卡片终稿更新失败,回退文本回复, error={}", e.getMessage());
             reply(isGroup, chatId, senderOpenId, text);
             return;
         }
         try {
-            feishuService.setCardStreaming(cardId, false);
+            feishuService.setCardStreaming(cardId, false, ++cardSeq[0]);
         } catch (Exception e) {
             log.warn("FeishuChatBridge: 卡片关闭流式失败(内容已更新), error={}", e.getMessage());
         }

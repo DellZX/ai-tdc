@@ -157,9 +157,10 @@ public class FeishuService {
      * @return card_id(卡片实体 id)
      */
     public String createStreamingCard() {
+        // 官方 JSON 2.0 结构:streaming_mode 必须放 config 下(放顶层 settings 无效,流式更新会报未开启)
         Map<String, Object> card = Map.of(
             "schema", "2.0",
-            "config", Map.of("update_multi", true, "style_version", "2.0.0"),
+            "config", Map.of("update_multi", true, "style_version", "2.0.0", "streaming_mode", true),
             "card_link", Map.of(),
             "header", Map.of(
                 "title", Map.of("tag", "plain_text", "content", "AI-TDC"),
@@ -168,10 +169,10 @@ public class FeishuService {
                 "elements", List.of(Map.of(
                     "tag", "markdown",
                     "content", "正在思考中…",
-                    "element_id", STREAM_ELEMENT_ID))),
-            "settings", Map.of("streaming_mode", true));
-        Map<String, Object> body = Map.of("type", "card_json", "data", card);
+                    "element_id", STREAM_ELEMENT_ID))));
         try {
+            // CardKit 创建卡片接口的 data 字段要求 JSON 字符串(传对象会报 9499 Invalid parameter type in json: Data)
+            Map<String, Object> body = Map.of("type", "card_json", "data", objectMapper.writeValueAsString(card));
             String resp = feishuRestClient.post()
                 .uri("/open-apis/cardkit/v1/cards")
                 .header("Authorization", "Bearer " + getTenantAccessToken())
@@ -212,15 +213,16 @@ public class FeishuService {
      *
      * @param cardId    卡片实体 id
      * @param content   累积的 markdown 正文(全量覆盖,飞书端做增量渲染)
+     * @param sequence  卡片内单调递增序号(CardKit 必填,防并发乱序,与 settings 更新共用同一序列)
      */
-    public void updateCardElement(String cardId, String content) {
+    public void updateCardElement(String cardId, String content, long sequence) {
         try {
             String resp = feishuRestClient.put()
                 .uri("/open-apis/cardkit/v1/cards/{card_id}/elements/{element_id}/content",
                     cardId, STREAM_ELEMENT_ID)
                 .header("Authorization", "Bearer " + getTenantAccessToken())
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("content", content))
+                .body(Map.of("content", content, "sequence", sequence))
                 .retrieve()
                 .body(String.class);
             JsonNode node = objectMapper.readTree(resp);
@@ -235,14 +237,20 @@ public class FeishuService {
 
     /**
      * 结束/开启卡片流式模式(streaming_mode=false 后卡片定型,不再显示"生成中"动效)。
+     *
+     * @param sequence 卡片内单调递增序号(CardKit 必填,与正文更新共用同一序列)
      */
-    public void setCardStreaming(String cardId, boolean streaming) {
+    public void setCardStreaming(String cardId, boolean streaming, long sequence) {
         try {
-            String resp = feishuRestClient.put()
+            // 官方规则:该方法为 PATCH;settings 字段是序列化 JSON 字符串,streaming_mode 在 config 下;sequence 严格递增
+            Map<String, Object> body = Map.of(
+                "settings", objectMapper.writeValueAsString(Map.of("config", Map.of("streaming_mode", streaming))),
+                "sequence", sequence);
+            String resp = feishuRestClient.patch()
                 .uri("/open-apis/cardkit/v1/cards/{card_id}/settings", cardId)
                 .header("Authorization", "Bearer " + getTenantAccessToken())
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("settings", Map.of("streaming_mode", streaming)))
+                .body(body)
                 .retrieve()
                 .body(String.class);
             JsonNode node = objectMapper.readTree(resp);
