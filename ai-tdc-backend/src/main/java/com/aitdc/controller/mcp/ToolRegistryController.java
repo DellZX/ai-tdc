@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.aitdc.dto.PageApiRelSaveRequest;
 import com.aitdc.dto.ToolRegistryEntry;
+import com.aitdc.dto.ToolRegistryUpdateRequest;
 import com.aitdc.model.PageApiRel;
 import com.aitdc.service.chat.PageApiRelService;
 import com.aitdc.service.mcp.DynamicToolService;
@@ -99,15 +100,11 @@ public class ToolRegistryController {
             "preview_text", registryStore.buildEmbeddingText(entry));
     }
 
-    /** 保存人工字段（source 置 manual）+ 即时重建该条向量 */
+    /** 保存人工字段（source 置 manual）+ 即时重建该条向量；JSON body 提交，避免长文本拼 URL 触发网关 414 */
     @PostMapping("/update")
-    public Map<String, Object> update(
-            @Positive @RequestParam(name = "id") Integer id,
-            @Size(max = 2000) @RequestParam(name = "description", required = false) String description,
-            @Size(max = 500) @RequestParam(name = "keywords", required = false) String keywords,
-            @Size(max = 8000) @RequestParam(name = "param_desc", required = false) String paramDescJson,
-            @Size(max = 16) @RequestParam(name = "status", required = false) String status) {
-        return registryService.updateEntry(id, description, keywords, paramDescJson, status);
+    public Map<String, Object> update(@Valid @RequestBody ToolRegistryUpdateRequest req) {
+        return registryService.updateEntry(req.id(), req.description(), req.keywords(),
+            req.paramDescJson(), req.status());
     }
 
     /** 手动触发动态工具同步（backend_api 改库后即时生效，含新增条目增量向量化） */
