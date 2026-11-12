@@ -315,6 +315,25 @@ public class SessionEventService {
         logEvent(sessionId, turnId, userId, "fabrication_guard", payload);
     }
 
+    /**
+     * 记录工具循环检测干预事件（AA 同指纹连击拦截 / AB 横跳硬打断 / 多样性盘点提示）。
+     *
+     * <p>与 fabrication_guard 同级可观测：落 ai_td_agent_session_event，
+     * 自省报告与事故归因可统计拦截次数与命中工具。</p>
+     *
+     * @param action   动作类型：aa_blocked / ab_blocked / diversity_warned
+     * @param toolName 命中检测的工具名
+     * @param detail   补充说明（指纹连击长度、交替对、窗口指纹数等）
+     */
+    public void logLoopGuard(String sessionId, String turnId, Integer userId,
+                             String action, String toolName, String detail) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("action", action);
+        payload.put("tool_name", toolName);
+        payload.put("detail", truncate(detail, 1000));
+        logEvent(sessionId, turnId, userId, "loop_guard", payload);
+    }
+
     public List<AgentSessionEvent> listBySessionId(String sessionId, int limit) {
         return agentSessionEventMapper.selectBySessionId(sessionId, limit);
     }

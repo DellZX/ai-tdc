@@ -21,6 +21,8 @@ public class Suggestion {
     private String capabilityRef;
     /** 来源：ops=管理端指定 / ai=定时任务生成 */
     private String source;
+    /** 归属用户：NULL=全局词（过渡期所有用户可见），>0=该用户专属池 */
+    private Long userId;
     /** 置顶：1置顶/0普通 */
     private Integer isPinned;
     /** 置顶到期时间，NULL=永久置顶 */
@@ -64,6 +66,14 @@ public class Suggestion {
 
     public void setSource(String source) {
         this.source = source;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public Integer getIsPinned() {

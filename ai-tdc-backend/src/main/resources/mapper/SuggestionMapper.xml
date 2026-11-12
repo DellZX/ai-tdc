@@ -8,6 +8,7 @@
         <result property="content" column="content"/>
         <result property="capabilityRef" column="capability_ref"/>
         <result property="source" column="source"/>
+        <result property="userId" column="user_id"/>
         <result property="isPinned" column="is_pinned"/>
         <result property="pinnedUntil" column="pinned_until"/>
         <result property="enabled" column="enabled"/>
@@ -18,7 +19,7 @@
     </resultMap>
 
     <sql id="allColumns">
-        id, content, capability_ref, source, is_pinned, pinned_until,
+        id, content, capability_ref, source, user_id, is_pinned, pinned_until,
         enabled, sort_order, is_deleted, created_at, updated_at
     </sql>
 
@@ -28,10 +29,11 @@
                  sort_order ASC, id DESC
     </sql>
 
-    <select id="selectEnabled" resultMap="suggestionResultMap">
+    <select id="selectEnabledForUser" resultMap="suggestionResultMap">
         SELECT <include refid="allColumns"/>
         FROM ai_td_suggestion
         WHERE is_deleted = 0 AND enabled = 1
+          AND (user_id IS NULL OR user_id = #{userId})
         <include refid="pinnedFirstOrder"/>
     </select>
 
@@ -55,12 +57,38 @@
         LIMIT 1
     </select>
 
+    <!-- 已删除词文本清单：作为持久化禁词黑名单（删过的词不再再生） -->
+    <select id="selectDeletedContents" resultType="string">
+        SELECT content
+        FROM ai_td_suggestion
+        WHERE is_deleted = 1
+    </select>
+
+    <!-- 某用户专属池未删除词总数 -->
+    <select id="countActiveByUserId" resultType="int">
+        SELECT COUNT(*)
+        FROM ai_td_suggestion
+        WHERE user_id = #{userId} AND is_deleted = 0
+    </select>
+
+    <!-- 可淘汰词：仅 AI 生成、非置顶、启用中，最旧在前（淘汰优先级在 Service 层结合曝光/点击判定） -->
+    <select id="selectEvictableByUserId" resultMap="suggestionResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_suggestion
+        WHERE user_id = #{userId}
+          AND is_deleted = 0
+          AND source = 'ai'
+          AND is_pinned = 0
+          AND enabled = 1
+        ORDER BY id ASC
+    </select>
+
     <insert id="insert" parameterType="com.aitdc.model.Suggestion" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_suggestion
-            (content, capability_ref, source, is_pinned, pinned_until,
+            (content, capability_ref, source, user_id, is_pinned, pinned_until,
              enabled, sort_order, is_deleted, created_at, updated_at)
         VALUES
-            (#{content}, #{capabilityRef}, #{source}, #{isPinned}, #{pinnedUntil},
+            (#{content}, #{capabilityRef}, #{source}, #{userId}, #{isPinned}, #{pinnedUntil},
              #{enabled}, #{sortOrder}, 0, NOW(), NOW())
     </insert>
 
@@ -81,5 +109,14 @@
         SET is_deleted = 1, updated_at = NOW()
         WHERE id = #{id} AND is_deleted = 0
     </update>
+
+    <!-- 物理删除：滚动淘汰轮换出池（不进禁词黑名单，后续可重新生成同主题词） -->
+    <delete id="deleteByIds">
+        DELETE FROM ai_td_suggestion
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
 
 </mapper>

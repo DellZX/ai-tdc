@@ -105,11 +105,11 @@ public class TodoService {
         }
         JsonNode root;
         try {
-            root = MAPPER.readTree(todosJson);
+            root = normalizeTodoRoot(todosJson);
         } catch (Exception e) {
             throw new IllegalArgumentException("todos_json 解析失败，请传入合法 JSON 数组");
         }
-        if (!root.isArray() || root.isEmpty()) {
+        if (root == null || !root.isArray() || root.isEmpty()) {
             throw new IllegalArgumentException("todos_json 必须是非空 JSON 数组");
         }
 
@@ -129,5 +129,34 @@ public class TodoService {
             }
         }
         return todos;
+    }
+
+    /**
+     * 归一化 todos_json 的三种常见形态，提升模型入参容错：
+     * 1) 标准数组：[{"content":"...","status":"pending"}]
+     * 2) 双重编码字符串："[{\"content\":\"...\"}]"（模型把数组又序列化成了字符串）
+     * 3) 对象包装：{"todos":[...]} 或 {"todos_json":"[...]"}
+     *
+     * @param todosJson 模型原始入参
+     * @return 归一化后的数组节点；无法归一化时返回 null
+     */
+    private JsonNode normalizeTodoRoot(String todosJson) throws Exception {
+        JsonNode root = MAPPER.readTree(todosJson);
+
+        // 形态 2：最外层是字符串，继续解析一层
+        if (root.isTextual()) {
+            root = MAPPER.readTree(root.asText());
+        }
+
+        // 形态 3：对象包装，取 todos / todos_json 字段（字段值也可能是字符串）
+        if (root.isObject()) {
+            JsonNode nested = root.hasNonNull("todos") ? root.get("todos")
+                : root.hasNonNull("todos_json") ? root.get("todos_json") : null;
+            if (nested == null) {
+                return null;
+            }
+            root = nested.isTextual() ? MAPPER.readTree(nested.asText()) : nested;
+        }
+        return root;
     }
 }

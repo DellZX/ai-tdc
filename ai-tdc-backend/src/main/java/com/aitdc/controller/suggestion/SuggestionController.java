@@ -88,11 +88,11 @@ public class SuggestionController {
         return Map.of("deleted", true);
     }
 
-    /** 立即生成一批 AI 建议词（与每晚定时任务同链路）：仅 fab-manage 权限或 admin */
+    /** 立即为近 7 天活跃用户逐人生成专属建议词（与每晚定时任务同链路）：仅 fab-manage 权限或 admin */
     @PostMapping("/admin/generate")
     public Map<String, Object> generateNow() {
         requireManagePermission();
-        int inserted = suggestionService.generateBatchNow().size();
+        int inserted = suggestionService.generateForActiveUsers();
         return Map.of("inserted", inserted);
     }
 

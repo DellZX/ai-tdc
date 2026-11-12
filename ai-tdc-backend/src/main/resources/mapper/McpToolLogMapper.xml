@@ -93,6 +93,14 @@
         </constructor>
     </resultMap>
 
+    <!-- 轻量投影 resultMap：只映射 selectToolCallsBySessions 返回的 4 列，其余字段留空 -->
+    <resultMap id="toolCallLiteResultMap" type="com.aitdc.model.McpToolLog">
+        <result property="sessionId" column="session_id"/>
+        <result property="toolName" column="tool_name"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
     <select id="selectToolStats" resultMap="toolTraceStatResultMap">
         SELECT
             tool_name,
@@ -137,6 +145,16 @@
           <foreach collection="sessionIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
         GROUP BY tool_name
         ORDER BY total_calls DESC
+    </select>
+
+    <!-- 轻量投影：仅取归属到问题所需的 4 列（不含 input_params/output_result 大字段），时间升序便于区间归属 -->
+    <select id="selectToolCallsBySessions" resultMap="toolCallLiteResultMap">
+        SELECT session_id, tool_name, status, created_at
+        FROM ai_td_mcp_tool_log
+        WHERE is_deleted = 0
+          AND session_id IN
+          <foreach collection="sessionIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+        ORDER BY created_at ASC, id ASC
     </select>
 
 </mapper>

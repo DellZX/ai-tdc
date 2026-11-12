@@ -12,21 +12,29 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.dto.SuggestionSaveRequest;
+import com.aitdc.mapper.ChatHistoryMapper;
 import com.aitdc.mapper.SuggestionMapper;
 import com.aitdc.model.Suggestion;
 import com.aitdc.vo.SuggestionItem;
 
 /**
- * 建议词服务：统一池查询（运营位+定时 AI 词）、曝光/点击去重、管理端 CRUD。
+ * 建议词服务：用户可见池查询（全局词 + 本人专属词）、曝光/点击去重、
+ * 按活跃用户逐人生成专属词（50 条滚动淘汰）、管理端 CRUD。
  *
- * <p>词全部来自 ai_td_suggestion 表（source 区分 ops=管理端指定 / ai=定时生成），
- * 查询纯查表毫秒级返回；曝光与点击分别记入 Redis 集合
- * （seen TTL 7 天、clicked TTL 30 天），已点击的词不再返回，
- * 曝光过的词尽量不再返回（池子耗尽时放开只排已点击）。</p>
+ * <p>词全部来自 ai_td_suggestion 表（source 区分 ops=管理端指定 / ai=按用户生成，
+ * user_id 区分 NULL=全局词 / >0=本人专属词），查询纯查表毫秒级返回；
+ * 曝光与点击分别记入 Redis 集合（seen TTL 7 天、clicked TTL 30 天），
+ * 已点击的词不再返回，曝光过的词尽量不再返回（池子耗尽时放开只排已点击）。</p>
+ *
+ * <p>禁词黑名单：管理端删除的词（is_deleted=1）视为持久化禁词，生成时不再产出同文词。</p>
  *
  * @author ai-tdc
  * @date 2026-10-27
@@ -47,31 +55,70 @@ public class SuggestionService {
     private static final Duration CLICKED_TTL = Duration.ofDays(30);
     /** 单次返回的建议词上限（首页最多展示 5 条，其余靠换一批轮换） */
     private static final int MAX_RETURN = 5;
+    /** 单用户专属池上限（超出触发滚动淘汰） */
+    private static final int POOL_CAP = 50;
+    /** 定时任务圈定生成用户的活跃窗口（近 N 天有提问即生成） */
+    private static final int ACTIVE_USER_LOOKBACK_DAYS = 7;
 
     private final SuggestionMapper suggestionMapper;
     private final SuggestionAiGenerator suggestionAiGenerator;
+    private final ChatHistoryMapper chatHistoryMapper;
     private final StringRedisTemplate stringRedisTemplate;
+    private final JdbcTemplate aiTdcJdbc;
+
+    /** user_id 补列自愈是否已确认（避免每次请求重复执行 DDL） */
+    private volatile boolean schemaChecked = false;
 
     public SuggestionService(SuggestionMapper suggestionMapper,
                              SuggestionAiGenerator suggestionAiGenerator,
-                             StringRedisTemplate stringRedisTemplate) {
+                             ChatHistoryMapper chatHistoryMapper,
+                             StringRedisTemplate stringRedisTemplate,
+                             @Qualifier("aiTdcJdbcTemplate") JdbcTemplate aiTdcJdbc) {
         this.suggestionMapper = suggestionMapper;
         this.suggestionAiGenerator = suggestionAiGenerator;
+        this.chatHistoryMapper = chatHistoryMapper;
         this.stringRedisTemplate = stringRedisTemplate;
+        this.aiTdcJdbc = aiTdcJdbc;
+    }
+
+    // ==================== 启动自愈 ====================
+
+    /**
+     * ai_td_suggestion 惰性补列：老库不含 user_id，用 ADD COLUMN IF NOT EXISTS 幂等补齐。
+     * 失败只告警不抛异常（与 RagService.ensureKbSchemaColumns 同款模式）。
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void ensureSchemaColumns() {
+        if (schemaChecked) {
+            return;
+        }
+        synchronized (this) {
+            if (schemaChecked) {
+                return;
+            }
+            try {
+                aiTdcJdbc.execute("ALTER TABLE ai_td_suggestion ADD COLUMN IF NOT EXISTS user_id BIGINT DEFAULT NULL");
+                aiTdcJdbc.execute("CREATE INDEX IF NOT EXISTS idx_suggestion_user ON ai_td_suggestion (user_id) WHERE is_deleted = 0");
+                schemaChecked = true;
+                log.info("ai_td_suggestion 列结构确认/补齐完成");
+            } catch (Exception e) {
+                log.warn("ai_td_suggestion 补列失败(库权限或连接异常),个性化建议词查询可能报错", e);
+            }
+        }
     }
 
     // ==================== 首页查询 ====================
 
     /**
-     * 首页建议词：纯查表（置顶 + 轮换池）。
+     * 首页建议词：纯查表（置顶 + 轮换池），只返回全局词 + 本人专属词。
      * 置顶词（is_pinned=1 且未到期）始终返回，不受曝光/点击过滤；
-     * 其余词（非置顶运营位 + AI）进轮换池：优先未曝光未点击，池子耗尽时
+     * 其余词（非置顶运营位 + AI 专属词）进轮换池：优先未曝光未点击，池子耗尽时
      * 放开曝光限制（仍排已点击）随机补足，保证换一批总有变化。
      */
     public List<SuggestionItem> listSuggestions(Integer userId, boolean refresh) {
         Set<String> clicked = loadSet(clickedKey(userId));
         Set<String> seen = loadSet(seenKey(userId));
-        List<Suggestion> enabled = suggestionMapper.selectEnabled();
+        List<Suggestion> enabled = suggestionMapper.selectEnabledForUser(userId);
         LocalDateTime now = LocalDateTime.now();
 
         List<SuggestionItem> pinned = new ArrayList<>();
@@ -133,41 +180,109 @@ public class SuggestionService {
     // ==================== 定时/手动批量生成入库 ====================
 
     /**
-     * 批量生成一批 AI 建议词并入库（source=ai）。
+     * 为近 7 天有提问的活跃用户逐人生成专属建议词并入库（source=ai，user_id=该用户）。
      * 调用方：SuggestionDailyJob（每晚定时）与管理端"立即生成"接口。
-     * 流程：①组装已有词集合 ②LLM 生成（内部校验去重）③逐条入库（单条失败不中断）。
+     * 流程（按用户循环）：①组装去重集+禁词黑名单 ②LLM 个性化生成（内部校验）③入库 ④超上限滚动淘汰。
      *
-     * @return 成功插入的条目
+     * @return 全部用户合计成功插入的条数
      */
-    public List<SuggestionItem> generateBatchNow() {
+    public int generateForActiveUsers() {
+        LocalDateTime end = LocalDateTime.now();
+        LocalDateTime start = end.minusDays(ACTIVE_USER_LOOKBACK_DAYS);
+        List<Integer> userIds = chatHistoryMapper.selectActiveUserIds(start, end);
+        if (userIds.isEmpty()) {
+            log.info("suggestion generate skipped, no active users in last {} days", ACTIVE_USER_LOOKBACK_DAYS);
+            return 0;
+        }
+
+        // 去重集 = 全部未删除词（任意归属）+ 已删除禁词黑名单（删过的词不再再生）
         Set<String> existing = new HashSet<>();
         for (Suggestion row : suggestionMapper.selectAll()) {
             if (row.getContent() != null) {
                 existing.add(row.getContent());
             }
         }
-        List<SuggestionItem> items = suggestionAiGenerator.generateBatch(existing);
-        if (items.isEmpty()) {
-            return List.of();
+        existing.addAll(suggestionMapper.selectDeletedContents());
+
+        int inserted = 0;
+        for (Integer userId : userIds) {
+            // 单用户失败不影响其他用户
+            try {
+                inserted += generateAndSaveForUser(userId, existing);
+            } catch (Exception e) {
+                log.warn("suggestion generate for user failed, userId={}, error={}", userId, e.getMessage());
+            }
         }
-        List<SuggestionItem> inserted = new ArrayList<>();
+        log.info("suggestion generate done, users={}, inserted={}", userIds.size(), inserted);
+        return inserted;
+    }
+
+    /** 为单个用户生成并入库专属词（含超上限滚动淘汰），返回插入条数 */
+    private int generateAndSaveForUser(Integer userId, Set<String> existing) {
+        List<SuggestionItem> items = suggestionAiGenerator.generateForUser(userId, existing);
+        if (items.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
         for (SuggestionItem item : items) {
             try {
                 Suggestion row = new Suggestion();
                 row.setContent(item.content());
                 row.setCapabilityRef(item.toolName());
                 row.setSource(SOURCE_AI);
+                row.setUserId(userId.longValue());
                 row.setIsPinned(0);
                 row.setEnabled(1);
                 row.setSortOrder(0);
                 suggestionMapper.insert(row);
-                inserted.add(item);
+                existing.add(item.content());
+                count++;
             } catch (Exception e) {
-                log.warn("suggestion batch insert failed, content={}, error={}",
-                    item.content(), e.getMessage());
+                log.warn("suggestion insert failed, userId={}, content={}, error={}",
+                    userId, item.content(), e.getMessage());
             }
         }
-        return inserted;
+        evictToCap(userId);
+        return count;
+    }
+
+    /**
+     * 滚动淘汰：用户池超过上限时按优先级物理删除 AI 词腾位。
+     * 优先淘汰「已曝光未点击」（用户反复见过但不感兴趣）的词，其次最旧的词；
+     * 仅淘汰 source=ai 且非置顶的词（运营位词与置顶词不动），淘汰不进禁词黑名单。
+     */
+    private void evictToCap(Integer userId) {
+        int overflow = suggestionMapper.countActiveByUserId(userId) - POOL_CAP;
+        if (overflow <= 0) {
+            return;
+        }
+        List<Suggestion> evictable = suggestionMapper.selectEvictableByUserId(userId);
+        Set<String> clicked = loadSet(clickedKey(userId));
+        Set<String> seen = loadSet(seenKey(userId));
+
+        // 先挑「已曝光未点击」，再按最旧补足
+        List<Long> toEvict = new ArrayList<>();
+        for (Suggestion row : evictable) {
+            if (toEvict.size() >= overflow) {
+                break;
+            }
+            if (seen.contains(row.getContent()) && !clicked.contains(row.getContent())) {
+                toEvict.add(row.getId());
+            }
+        }
+        for (Suggestion row : evictable) {
+            if (toEvict.size() >= overflow) {
+                break;
+            }
+            if (!toEvict.contains(row.getId())) {
+                toEvict.add(row.getId());
+            }
+        }
+        if (!toEvict.isEmpty()) {
+            suggestionMapper.deleteByIds(toEvict);
+            log.info("suggestion pool evicted, userId={}, evicted={}, overflow={}",
+                userId, toEvict.size(), overflow);
+        }
     }
 
     // ==================== 曝光/点击上报 ====================
@@ -194,14 +309,14 @@ public class SuggestionService {
 
     // ==================== 管理端 CRUD ====================
 
-    /** 管理列表：全部未删除项（含停用，区分来源） */
+    /** 管理列表：全部未删除项（含停用、各用户专属词，区分来源与归属） */
     public List<Suggestion> listAll() {
         return suggestionMapper.selectAll();
     }
 
     /**
      * 新增/编辑共用：content 唯一性校验 + 置顶换算后落库。
-     * 来源约束：新增一律 ops（管理端指定）；编辑保留原 source，管理端不可改写来源。
+     * 来源约束：新增一律 ops（管理端指定，user_id=NULL 全局词）；编辑保留原 source，管理端不可改写来源。
      */
     public Suggestion save(SuggestionSaveRequest request) {
         String content = request.content().trim();
@@ -236,7 +351,9 @@ public class SuggestionService {
         return suggestion;
     }
 
-    /** 逻辑删除 */
+    /**
+     * 逻辑删除（管理端删除）：删除后该词文本进入禁词黑名单，生成侧不再产出同文词。
+     */
     public void delete(Long id) {
         if (suggestionMapper.softDelete(id) == 0) {
             throw new IllegalArgumentException("建议词不存在或已删除: id=" + id);
@@ -255,7 +372,7 @@ public class SuggestionService {
         return request.pinnedDays() == null ? null : LocalDateTime.now().plusDays(request.pinnedDays());
     }
 
-    /** 由请求构建实体（source 由调用方决定：新增固定 ops，编辑沿用原值） */
+    /** 由请求构建实体（source 由调用方决定：新增固定 ops，编辑沿用原值；管理端词归属全局 user_id=NULL） */
     private Suggestion buildSuggestion(SuggestionSaveRequest request, String content,
                                        LocalDateTime pinnedUntil, String source) {
         Suggestion suggestion = new Suggestion();
