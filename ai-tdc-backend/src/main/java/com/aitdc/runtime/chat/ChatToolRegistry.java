@@ -146,10 +146,15 @@ public class ChatToolRegistry {
         List<ToolCallback> staticCallbacks =
             preset.enableStaticTools() ? collectStaticCallbacks() : List.of();
 
-        // 研究工具（联网搜索/数据库直查/看板提案与管理）仅在深度思考（deep-research）预设下挂载，
-        // 普通模式不进直挂白名单也不进工具目录，模型不可见；能查的表由表授权实时决定
-        if (preset.enableResearchTools()) {
-            staticCallbacks = concat(staticCallbacks, collectResearchCallbacks());
+        // 数据库工具（四件套 + 看板提案）与功能权限解耦：全体挂载的会话直接可用，
+        // 能查的表由表授权实时决定（isTableVisible 按用户过滤），无权表在工具执行层被拒
+        if (preset.enableDbTools()) {
+            staticCallbacks = concat(staticCallbacks, collectDbCallbacks());
+        }
+
+        // 联网搜索有额外模型开支，仅深度思考（deep-research）预设挂载
+        if (preset.enableWebSearch()) {
+            staticCallbacks = concat(staticCallbacks, collectWebSearchCallbacks());
         }
 
         // 需求提交工具（submit_requirement）仅需求澄清（requirement-mining）预设挂载，
@@ -265,15 +270,19 @@ public class ChatToolRegistry {
         return callbacks;
     }
 
-    /** 收集研究工具回调（联网搜索 + 表探索三件套 + queryDb + 看板提案/管理），仅深度思考预设挂载 */
-    private List<ToolCallback> collectResearchCallbacks() {
+    /** 收集数据库工具回调（表探索三件套 + queryDb + propose_widget 提案 + 看板管理），与功能权限解耦全员挂载 */
+    private List<ToolCallback> collectDbCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
-        callbacks.addAll(Arrays.asList(ToolCallbacks.from(webSearchTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dbQueryTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(tableExploreTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dashboardWidgetTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dashboardManageTools)));
         return callbacks;
+    }
+
+    /** 收集联网搜索回调（webSearch，有额外模型开支），仅深度思考预设挂载 */
+    private List<ToolCallback> collectWebSearchCallbacks() {
+        return Arrays.asList(ToolCallbacks.from(webSearchTools));
     }
 
     /** 收集需求提交工具回调（submit_requirement 单工具），仅需求澄清预设挂载 */
@@ -287,19 +296,20 @@ public class ChatToolRegistry {
     }
 
     /**
-     * 全部注解工具回调（静态 + 研究工具），接口覆盖率周校验的数据源。
+     * 全部注解工具回调（静态 + 数据库工具 + 联网搜索），接口覆盖率周校验的数据源。
      *
      * <p>静态工具不进注册中心（业务工具已全部退役走注册中心动态链路，仅剩 AI 能力类静态工具），
      * 本方法仅供 listRegisteredToolNames 做覆盖率比对，清单唯一来源保持在本类。</p>
      */
     public List<ToolCallback> listAllAnnotatedCallbacks() {
         List<ToolCallback> all = collectStaticCallbacks();
-        all.addAll(collectResearchCallbacks());
+        all.addAll(collectDbCallbacks());
+        all.addAll(collectWebSearchCallbacks());
         return all;
     }
 
     /**
-     * 全部静态 + 研究工具的注册名集合（接口覆盖率周校验用）。
+     * 全部静态 + 数据库工具 + 联网搜索的注册名集合（接口覆盖率周校验用）。
      *
      * <p>返回 ChatToolRegistry 实际会装配的全部工具名，
      * 供覆盖率任务与 tool 包内 @Tool 方法声明做差集比对。</p>

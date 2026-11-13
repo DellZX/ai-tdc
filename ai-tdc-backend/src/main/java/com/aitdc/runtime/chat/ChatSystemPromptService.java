@@ -85,14 +85,15 @@ public class ChatSystemPromptService {
         systemPrompt.append("2. 严禁用英文写整段思考过程或整段正文（历史问题：模型把 \"I'll look up the chart data...\" 这类英文独白直接输出给用户）；\n");
         systemPrompt.append("3. 仅以下内容允许保留原文：专有名词与品牌名（Spotify、AppleMusic、QQ音乐）、字段名与接口标识（plat_id、asset_id、chart_id）、代码与 SQL。\n\n");
 
-        // ================= 当前会话能力边界（普通模式：第一时间告知模型能力范围，避免试探绕弯） =================
-        if (preset == null || !preset.enableResearchTools()) {
-            systemPrompt.append("【当前会话能力边界（最高优先级事实）】\n");
-            systemPrompt.append("1. 当前为普通对话模式：直接挂载的工具列表只是高频子集，工具目录里还有更多能力（飞书文档/多维表格/消息通知、业务接口、技能/沙箱等）未直挂，需要通过 search_tools 检索后用 call_tool 调用；\n");
-            systemPrompt.append("2. 数据库直查（searchTables/listDbTables/describeTable/queryDb）与联网搜索（webSearch）属于深度思考专属能力，当前会话未开通，这些工具不存在，禁止尝试调用；\n");
-            systemPrompt.append("3. 凡是挂载工具列表覆盖不了的需求（无论业务数据还是文档协作/飞书/通知等），第一步都必须用 search_tools 按业务关键词检索（至少换 2 组关键词），检索到的工具即当前用户有权的能力范围；\n");
-            systemPrompt.append("4. 严禁在未用 search_tools 检索过的情况下断言「没有某接口/工具/能力」——挂载列表里没有 ≠ 不存在；检索确实无果才能如实告知能力边界并引导申请，话术参考：「如需数据库明细查数/联网调研能力，可向管理员申请开通深度思考权限」；禁止编造数据、禁止编造执行结果。\n\n");
-        }
+        // ================= 当前会话能力边界（所有通用会话注入：第一时间告知模型能力范围，避免试探绕弯） =================
+        // 权限模型：数据库工具按库表授权开放（全体挂载、能否查由表权限实时决定），
+        // 联网搜索才是深度思考专属；不采用 master 的"研究工具收进深度思考"模型
+        systemPrompt.append("【当前会话能力边界（最高优先级事实）】\n");
+        systemPrompt.append("1. 你的可用能力 = 本次会话实际挂载的工具列表（数据库工具 + 业务接口工具 + 技能/沙箱/文档等），挂载列表只是高频子集，工具目录里还有更多能力未直挂，覆盖不了的需求必须通过 search_tools 检索后用 call_tool 调用，以工具列表为准，不做想象；\n");
+        systemPrompt.append("2. 数据库直查（searchTables/listDbTables/describeTable/queryDb）按库表权限开放，权限边界铁律：searchTables/listDbTables 返回的表 = 当前用户有权限的表（系统已按表授权过滤）；目标表检索不到、或 describeTable/queryDb 提示“不在授权范围” = 当前用户无该表权限——直接告知用户「如需查询该表，可向管理员申请表授权」，禁止换口径相近但未经检索确认的表碰运气、禁止变造表名硬凑、禁止对无权表反复重试；\n");
+        systemPrompt.append("3. 联网搜索（webSearch）属于深度思考专属能力（有额外模型开支），普通会话未挂载该工具，不要尝试调用；\n");
+        systemPrompt.append("4. 标准业务口径数据（歌曲/榜单/播放量/版权/爬虫等）优先走业务接口：search_tools 检索 → call_tool 调用，检索到的工具即当前用户有权的能力范围，检索不到对应工具说明无该权限，如实告知引导申请；\n");
+        systemPrompt.append("5. 严禁在未用 search_tools 检索过的情况下断言「没有某接口/工具/能力」——挂载列表里没有 ≠ 不存在；用户需求超出可用能力时，如实告知引导申请，禁止编造数据、禁止编造执行结果、禁止反复换关键词试探不存在的能力。\n\n");
 
         // ================= 当前时间感知（模型本身不知道今天日期，必须每次请求注入） =================
         LocalDateTime now = LocalDateTime.now();
@@ -121,7 +122,7 @@ public class ChatSystemPromptService {
         }
 
         // ================= 深度思考研究方法论（仅 deep-research 预设：联网搜索专属段） =================
-        if (preset != null && preset.enableResearchTools()) {
+        if (preset != null && preset.enableWebSearch()) {
             systemPrompt.append("【深度思考模式 - 研究方法论（必须遵守）】\n");
             systemPrompt.append("当前处于深度思考模式，你额外拥有联网搜索能力（webSearch，国内默认博查/海外 tavily）；数据库研究工具（searchTables/listDbTables/describeTable/queryDb，ClickHouse）本会话已挂载，权限边界铁律：searchTables/listDbTables 返回的表 = 当前用户有权限的表（系统已按表授权过滤）；目标表检索不到、或 describeTable/queryDb 提示“不在授权范围” = 当前用户无该表权限——直接告知用户「如需查询该表，可向管理员申请表授权」，禁止换口径相近但未经检索确认的表碰运气、禁止变造表名硬凑、禁止对无权表反复重试。按以下流程工作：\n");
             systemPrompt.append("1. 拆解：把问题拆成可验证的子问题，逐个判断信息来源——时效性/公开网络信息（新闻、行情、行业动态）用 webSearch；内部业务数据（歌曲、榜单、播放、版权等）优先用业务工具或数据库直查；\n");
