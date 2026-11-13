@@ -31,6 +31,7 @@ import com.aitdc.mapper.BackendUserMapper;
 import com.aitdc.mapper.ChatHistoryMapper;
 import com.aitdc.mapper.McpToolLogMapper;
 import com.aitdc.mapper.ReflectionReportMapper;
+import com.aitdc.model.AgentMemory;
 import com.aitdc.model.AgentSessionEvent;
 import com.aitdc.model.BackendUser;
 import com.aitdc.model.ChatHistory;
@@ -236,10 +237,13 @@ public class DailyReflectionService {
         Map<Integer, String> userNames = buildUserNameMap(chats);
         // 用户明细卡：用户 → 问题 → 工具调用/失败/纠偏拦截（确定性聚合，不经 LLM）
         List<Map<String, Object>> userCards = buildUserCards(chats);
+        // 已有 active 规则清单：注入 prompt 让 LLM 生成前先语义比对，重复的不入池（积压治理治本）
+        String activeRulesText = buildActiveRulesText();
 
         String toolNames = toolStats.isEmpty() ? "（当日无工具调用）"
             : toolStats.stream().map(ToolTraceStat::toolName).distinct().collect(java.util.stream.Collectors.joining("、"));
-        JsonNode insight = callLlmInsight(activeUsers, questionCount, buildToolStatsText(toolStats), buildDialogText(chats, userNames));
+        JsonNode insight = callLlmInsight(activeUsers, questionCount, buildToolStatsText(toolStats),
+            buildDialogText(chats, userNames), activeRulesText);
 
         List<Map<String, Object>> drafts = createSkillDrafts(insight.path("skill_drafts"), toolNames);
         int memoryRuleCount = createMemoryRules(insight.path("memory_rules"));
@@ -276,7 +280,8 @@ public class DailyReflectionService {
     }
 
     /** 调用 LLM 从对话与工具轨迹中自省：问题卡片 / 经验规则 / FAQ / Skill 草稿 / 工具建议 */
-    private JsonNode callLlmInsight(int activeUsers, int questionCount, String toolStatsText, String dialog) {
+    private JsonNode callLlmInsight(int activeUsers, int questionCount, String toolStatsText,
+                                    String dialog, String activeRulesText) {
         String prompt = """
                 你是 AI 助手系统的每日自省分析器。以下是系统近一日全站对话汇总（活跃用户 %d 人，提问 %d 条）与工具调用统计。
                 请完成五件事：
@@ -285,13 +290,16 @@ public class DailyReflectionService {
                    title（一句话问题标题）、symptom（现象与证据，可引用失败率/重复提问等数据）、
                    users（问题涉及的用户名数组，依据对话开头 [用户名] 标记判断，无法确定输出 []）、
                    root_cause（根因）、action（本次已做的处置动作）、destination（放到了哪里，如
-                   "已生成经验规则草稿《xxx》，之后遇到 yyy 直接执行"/"已生成技能草稿 xxx"/"仅记录，待人工跟进"）。
+                   "已生成经验规则草稿《xxx》，之后遇到 yyy 直接执行"/"已生成技能草稿 xxx"/
+                   "已有规则《xxx》覆盖，未重复沉淀"/"仅记录，待人工跟进"）。
                    若 memory_rules 或 skill_drafts 有产出，问题卡片的 destination 必须与之对应。
                 2. memory_rules：经验规则草稿（最多 %d 条）。把"以后遇到什么情况就怎么做"的处置方式沉淀为规则：
                    title（规则标题）、content（规则内容：遇到什么情况按什么方式处理）、
                    trigger（触发条件：什么情况下直接按该规则执行）、
                    evidence（对话证据：支持该规则的对话原文片段，不超过 200 字，没有就输出空串）。
-                   没有值得沉淀的就输出 []。
+                   生成前必须先与下方「已有规则清单」逐一比对：语义重复（同一处置方式换种说法）的禁止输出，
+                   该情形在对应 problem_cards 的 destination 写"已有规则《标题》覆盖，未重复沉淀"；
+                   只沉淀清单中没有的新处置行为。没有值得沉淀的就输出 []。
                 3. faqs：聚类出最高频的问题（最多 %d 条），给出问题表述、出现次数、标准答案要点
                 4. skill_drafts：识别"值得沉淀为可复用技能"的多步骤工作流。宁缺毋滥，默认输出 []，
                    仅当候选同时满足以下全部硬性条件才输出：
@@ -317,10 +325,13 @@ public class DailyReflectionService {
                 工具调用统计：
                 %s
 
+                已有规则清单（active 状态，语义重复的处置禁止再沉淀）：
+                %s
+
                 对话内容：
                 %s
                 """.formatted(activeUsers, questionCount, MAX_PROBLEM_CARDS, MAX_MEMORY_RULES,
-                    MAX_FAQ, MAX_TOOL_SUGGESTIONS, toolStatsText, dialog);
+                    MAX_FAQ, MAX_TOOL_SUGGESTIONS, toolStatsText, activeRulesText, dialog);
 
         // 请求级显式设置 timeout：推理模型总结 30k 字符对话耗时可达数分钟，
         // 裸 chatClient 不设置会回退 60s 被 OkHttp 掐断（自省失败丢报告的根因）
@@ -417,6 +428,20 @@ public class DailyReflectionService {
         } catch (Exception e) {
             return "[]";
         }
+    }
+
+    /** 拼 active 规则清单文本（标题 + 内容要点截断），注入自省 prompt 做 LLM 侧语义比对去重 */
+    private String buildActiveRulesText() {
+        List<AgentMemory> rules = agentMemoryService.listByStatus(AgentMemory.STATUS_ACTIVE);
+        if (rules.isEmpty()) {
+            return "（暂无）";
+        }
+        StringBuilder text = new StringBuilder();
+        for (AgentMemory rule : rules) {
+            text.append("- ").append(rule.getTitle())
+                .append("：").append(abbreviate(rule.getContent(), 80)).append('\n');
+        }
+        return text.toString();
     }
 
     /** 把工具统计聚合成喂给 LLM 的文本（只保留调用量 Top10 与有失败的） */
