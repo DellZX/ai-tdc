@@ -24,6 +24,11 @@ public interface SandboxRecordMapper {
     int insert(SandboxRecord record);
 
     /**
+     * 批量插入数据行（附件大表落库用，调用方按批切分控制单条 SQL 大小）。
+     */
+    int insertBatch(@Param("datasetId") Long datasetId, @Param("list") List<String> contentJsonList);
+
+    /**
      * 按数据集 ID 查询全部数据行（按创建时间倒序）。
      */
     List<SandboxRecord> selectByDatasetId(@Param("datasetId") Long datasetId);

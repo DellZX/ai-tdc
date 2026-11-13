@@ -29,8 +29,10 @@ public class ReflectionReport {
     private String toolSuggestionsJson;
     /** 昨日工具调用统计 JSON 数组：[{"tool","calls","failed","failure_rate","avg_ms"}] */
     private String toolStatsJson;
-    /** 问题卡片 JSON 数组：[{"title","symptom","root_cause","action","destination"}] */
+    /** 问题卡片 JSON 数组：[{"title","symptom","root_cause","action","destination","users"}] */
     private String problemCardsJson;
+    /** 用户明细 JSON 数组：[{"user_id","user_name","question_count","questions":[{"text","tool_calls","failed_calls","guard_events","tags"}],"worst_case"}] */
+    private String userCardsJson;
     /** 飞书报告是否已推送：0未推送/1已推送 */
     private Integer feishuSent;
     private LocalDateTime createdAt;
@@ -106,6 +108,14 @@ public class ReflectionReport {
 
     public void setProblemCardsJson(String problemCardsJson) {
         this.problemCardsJson = problemCardsJson;
+    }
+
+    public String getUserCardsJson() {
+        return userCardsJson;
+    }
+
+    public void setUserCardsJson(String userCardsJson) {
+        this.userCardsJson = userCardsJson;
     }
 
     public Integer getFeishuSent() {

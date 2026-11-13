@@ -18,14 +18,19 @@ import org.springframework.stereotype.Service;
 import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.mcp.tool.DashboardManageTools;
 import com.aitdc.mcp.tool.DashboardWidgetTools;
+import com.aitdc.mcp.tool.DataExportTools;
 import com.aitdc.mcp.tool.DbQueryTools;
 import com.aitdc.mcp.tool.DocumentTools;
+import com.aitdc.mcp.tool.FeishuTools;
 import com.aitdc.mcp.tool.HumanBridgeTools;
+import com.aitdc.mcp.tool.KbSearchTools;
 import com.aitdc.mcp.tool.TableExploreTools;
 import com.aitdc.mcp.tool.PlatformDictTools;
 import com.aitdc.mcp.tool.RequirementTools;
 import com.aitdc.mcp.tool.SandboxTools;
 import com.aitdc.mcp.tool.SkillTools;
+import com.aitdc.mcp.tool.TableExportTools;
+import com.aitdc.mcp.tool.TodoTools;
 import com.aitdc.mcp.tool.ToolCallMetaTool;
 import com.aitdc.mcp.tool.ToolCatalog;
 import com.aitdc.mcp.tool.ToolSearchMetaTool;
@@ -47,10 +52,14 @@ public class ChatToolRegistry {
 
     private final SkillTools skillTools;
     private final SandboxTools sandboxTools;
+    private final TodoTools todoTools;
+    private final KbSearchTools kbSearchTools;
+    private final TableExportTools tableExportTools;
     private final WebSearchTools webSearchTools;
     private final DbQueryTools dbQueryTools;
     private final TableExploreTools tableExploreTools;
     private final DocumentTools documentTools;
+    private final DataExportTools dataExportTools;
     private final UserProfileMemoryTools userProfileMemoryTools;
     private final PlatformDictTools platformDictTools;
     private final DynamicToolService dynamicToolService;
@@ -59,16 +68,21 @@ public class ChatToolRegistry {
     private final EmbeddingModel embeddingModel;
     private final RequirementTools requirementTools;
     private final HumanBridgeTools humanBridgeTools;
+    private final FeishuTools feishuTools;
     private final PageApiRelService pageApiRelService;
     private final DashboardWidgetTools dashboardWidgetTools;
     private final DashboardManageTools dashboardManageTools;
 
     public ChatToolRegistry(SkillTools skillTools,
                             SandboxTools sandboxTools,
+                            TodoTools todoTools,
+                            KbSearchTools kbSearchTools,
+                            TableExportTools tableExportTools,
                             WebSearchTools webSearchTools,
                             DbQueryTools dbQueryTools,
                             TableExploreTools tableExploreTools,
                             DocumentTools documentTools,
+                            DataExportTools dataExportTools,
                             UserProfileMemoryTools userProfileMemoryTools,
                             PlatformDictTools platformDictTools,
                             DynamicToolService dynamicToolService,
@@ -77,15 +91,20 @@ public class ChatToolRegistry {
                             EmbeddingModel embeddingModel,
                             RequirementTools requirementTools,
                             HumanBridgeTools humanBridgeTools,
+                            FeishuTools feishuTools,
                             PageApiRelService pageApiRelService,
                             DashboardWidgetTools dashboardWidgetTools,
                             DashboardManageTools dashboardManageTools) {
         this.skillTools = skillTools;
         this.sandboxTools = sandboxTools;
+        this.todoTools = todoTools;
+        this.kbSearchTools = kbSearchTools;
+        this.tableExportTools = tableExportTools;
         this.webSearchTools = webSearchTools;
         this.dbQueryTools = dbQueryTools;
         this.tableExploreTools = tableExploreTools;
         this.documentTools = documentTools;
+        this.dataExportTools = dataExportTools;
         this.userProfileMemoryTools = userProfileMemoryTools;
         this.platformDictTools = platformDictTools;
         this.dynamicToolService = dynamicToolService;
@@ -94,6 +113,7 @@ public class ChatToolRegistry {
         this.embeddingModel = embeddingModel;
         this.requirementTools = requirementTools;
         this.humanBridgeTools = humanBridgeTools;
+        this.feishuTools = feishuTools;
         this.pageApiRelService = pageApiRelService;
         this.dashboardWidgetTools = dashboardWidgetTools;
         this.dashboardManageTools = dashboardManageTools;
@@ -126,15 +146,10 @@ public class ChatToolRegistry {
         List<ToolCallback> staticCallbacks =
             preset.enableStaticTools() ? collectStaticCallbacks() : List.of();
 
-        // 数据库工具（四件套 + 看板提案）与功能权限解耦：全体挂载的会话直接可用，
-        // 能查的表由表授权实时决定（isTableVisible 按用户过滤），无权表在工具执行层被拒
-        if (preset.enableDbTools()) {
-            staticCallbacks = concat(staticCallbacks, collectDbCallbacks());
-        }
-
-        // 联网搜索有额外模型开支，仍仅深度思考（deep-research）预设挂载
-        if (preset.enableWebSearch()) {
-            staticCallbacks = concat(staticCallbacks, collectWebSearchCallbacks());
+        // 研究工具（联网搜索/数据库直查/看板提案与管理）仅在深度思考（deep-research）预设下挂载，
+        // 普通模式不进直挂白名单也不进工具目录，模型不可见；能查的表由表授权实时决定
+        if (preset.enableResearchTools()) {
+            staticCallbacks = concat(staticCallbacks, collectResearchCallbacks());
         }
 
         // 需求提交工具（submit_requirement）仅需求澄清（requirement-mining）预设挂载，
@@ -239,29 +254,26 @@ public class ChatToolRegistry {
         return picked;
     }
 
-    /** 收集静态 AI 能力工具回调（技能/沙箱/文档/用户记忆/平台字典）；业务工具已全部退役走注册中心动态链路 */
+    /** 收集静态 AI 能力工具回调（技能/沙箱/任务清单/大文档检索/分片导出/文档/数据导出/用户记忆/平台字典/飞书协作）；业务工具已全部退役走注册中心动态链路 */
     private List<ToolCallback> collectStaticCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
         for (Object toolBean : Arrays.asList(
-                skillTools, sandboxTools, documentTools, userProfileMemoryTools, platformDictTools)) {
+                skillTools, sandboxTools, todoTools, kbSearchTools, tableExportTools, documentTools, dataExportTools,
+                userProfileMemoryTools, platformDictTools, feishuTools)) {
             callbacks.addAll(Arrays.asList(ToolCallbacks.from(toolBean)));
         }
         return callbacks;
     }
 
-    /** 收集数据库工具回调（表探索三件套 + queryDb + propose_widget 提案 + 看板管理），与功能权限解耦全员挂载 */
-    private List<ToolCallback> collectDbCallbacks() {
+    /** 收集研究工具回调（联网搜索 + 表探索三件套 + queryDb + 看板提案/管理），仅深度思考预设挂载 */
+    private List<ToolCallback> collectResearchCallbacks() {
         List<ToolCallback> callbacks = new ArrayList<>();
+        callbacks.addAll(Arrays.asList(ToolCallbacks.from(webSearchTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dbQueryTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(tableExploreTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dashboardWidgetTools)));
         callbacks.addAll(Arrays.asList(ToolCallbacks.from(dashboardManageTools)));
         return callbacks;
-    }
-
-    /** 收集联网搜索回调（webSearch，有额外模型开支），仅深度思考预设挂载 */
-    private List<ToolCallback> collectWebSearchCallbacks() {
-        return Arrays.asList(ToolCallbacks.from(webSearchTools));
     }
 
     /** 收集需求提交工具回调（submit_requirement 单工具），仅需求澄清预设挂载 */
@@ -275,15 +287,14 @@ public class ChatToolRegistry {
     }
 
     /**
-     * 全部注解工具回调（静态 + 数据库工具 + 联网搜索），接口覆盖率周校验的数据源。
+     * 全部注解工具回调（静态 + 研究工具），接口覆盖率周校验的数据源。
      *
      * <p>静态工具不进注册中心（业务工具已全部退役走注册中心动态链路，仅剩 AI 能力类静态工具），
      * 本方法仅供 listRegisteredToolNames 做覆盖率比对，清单唯一来源保持在本类。</p>
      */
     public List<ToolCallback> listAllAnnotatedCallbacks() {
         List<ToolCallback> all = collectStaticCallbacks();
-        all.addAll(collectDbCallbacks());
-        all.addAll(collectWebSearchCallbacks());
+        all.addAll(collectResearchCallbacks());
         return all;
     }
 

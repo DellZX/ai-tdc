@@ -134,7 +134,8 @@ public class ToolRegistryStore {
                 + "    THEN ai_td_tool_registry.keywords ELSE EXCLUDED.keywords END, "
                 + "param_desc = CASE WHEN ai_td_tool_registry.source IN ('manual', 'ai') "
                 + "    THEN ai_td_tool_registry.param_desc ELSE EXCLUDED.param_desc END, "
-                + "status = EXCLUDED.status, "
+                + "status = CASE WHEN ai_td_tool_registry.source IN ('manual', 'ai') "
+                + "    THEN ai_td_tool_registry.status ELSE EXCLUDED.status END, "
                 + "source = CASE WHEN ai_td_tool_registry.source IN ('manual', 'ai') "
                 + "    THEN ai_td_tool_registry.source ELSE EXCLUDED.source END, "
                 + "updated_at = CURRENT_TIMESTAMP",
@@ -217,10 +218,13 @@ public class ToolRegistryStore {
         );
     }
 
-    /** 启用且检索内容待 AI 生成（keywords 或 param_desc 为空）的条目，limit 限制单轮生成量 */
+    /**
+     * 启用且检索内容待 AI 生成（keywords 或 param_desc 为空）的条目，limit 限制单轮生成量。
+     * 排除 source=manual：人工校对过的条目（含无参数接口 param_desc={}）禁止被 LLM 覆盖。
+     */
     public List<ToolRegistryEntry> listEnabledMissingAi(int limit) {
         return jdbcTemplate.query(
-            baseSelect() + " WHERE status = 'enabled' "
+            baseSelect() + " WHERE status = 'enabled' AND source <> 'manual' "
                 + "AND (keywords = '' OR keywords IS NULL OR param_desc = '{}' OR param_desc IS NULL) "
                 + "ORDER BY id LIMIT ?",
             rowMapper(), limit

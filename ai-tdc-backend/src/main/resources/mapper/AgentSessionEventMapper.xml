@@ -48,4 +48,22 @@
         ORDER BY created_at ASC, id ASC
     </select>
 
+    <!-- 轻量投影 resultMap：只映射 selectGuardEventsBySessions 返回的 3 列，payload 不查 -->
+    <resultMap id="guardEventLiteResultMap" type="com.aitdc.model.AgentSessionEvent">
+        <result property="sessionId" column="session_id"/>
+        <result property="eventType" column="event_type"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 纠偏拦截事件（fabrication_guard）按会话查询：时间升序，供自省按问题区间归属 -->
+    <select id="selectGuardEventsBySessions" resultMap="guardEventLiteResultMap">
+        SELECT session_id, event_type, created_at
+        FROM ai_td_agent_session_event
+        WHERE is_deleted = 0
+          AND event_type = 'fabrication_guard'
+          AND session_id IN
+          <foreach collection="sessionIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+        ORDER BY created_at ASC, id ASC
+    </select>
+
 </mapper>

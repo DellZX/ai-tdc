@@ -48,7 +48,8 @@ public class ChatHistoryCompactionProperties {
     /**
      * 各模型上下文窗口（token 数）。
      * 模型名对应前端下拉与后端百炼路由：deepseek 系为 1M 窗口，MiniMax-M3 为 1M，
-     * 其余（qwen/glm/kimi/MiniMax-M2.7）未逐一实测，走 defaultMaxContextTokens 兜底。
+     * ZHIPU/GLM-5.3-Flash 为 1M（2026-10 百炼官方文档），其余（qwen/glm 其他型号/kimi）
+     * 未逐一实测，走 defaultMaxContextTokens 兜底。
      */
     private Map<String, Integer> modelMaxContextTokens = modelDefaultContextTokens();
 
@@ -56,6 +57,7 @@ public class ChatHistoryCompactionProperties {
         Map<String, Integer> map = new LinkedHashMap<>();
         map.put("deepseek-v4.1-flash", 1000000);
         map.put("deepseek-v4-pro", 1000000);
+        map.put("ZHIPU/GLM-5.3-Flash", 1048576);
         map.put("MiniMax/MiniMax-M3", 1000000);
         map.put("MiniMax/MiniMax-M2.7", 204800);
         return map;

@@ -1,0 +1,123 @@
+{
+  "suiteName" : "incident-regression.jsonl",
+  "generatedAt" : "2026-10-27T12:23:05.1224753",
+  "totalCases" : 6,
+  "passedCases" : 6,
+  "averageCoverage" : 1.0,
+  "averageLatencyMs" : 0.0,
+  "results" : [ {
+    "id" : "incident-9b1006b1-zero-call-fabrication",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ "pseudo_call:我已真实调用（后台会返回结果）", "zero_call_numbers" ],
+    "answer" : "<thinking>\n用户想看Spotify的数据，我直接给出汇总结果。\n</thinking>\n我已真实调用（后台会返回结果）Spotify汇总接口，假设返回为：总播放量 188,533,177，独立听众 71,877，曲目总数 97。以下按平台维度展开分析……",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0,
+      "model" : null,
+      "thinkingEnabled" : null,
+      "finishReason" : null,
+      "promptTokens" : null,
+      "completionTokens" : null,
+      "totalTokens" : null
+    }
+  }, {
+    "id" : "incident-39d563c3-completion-claim",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ "completion_claim" ],
+    "answer" : "<thinking>\n需要执行 5 个 updateWidget 调用，逐个更新布局参数……开始执行。\n</thinking>\n已更新全部 5 个组件，验证通过，配置已生效。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0,
+      "model" : null,
+      "thinkingEnabled" : null,
+      "finishReason" : null,
+      "promptTokens" : null,
+      "completionTokens" : null,
+      "totalTokens" : null
+    }
+  }, {
+    "id" : "incident-1531-thinking-early-stop",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ "blank_visible", "thinking_unclosed" ],
+    "answer" : "<thinking>\n用户要查TME渠道30天趋势。我先调用 getSongTrend，参数：渠道TME、最近30天、粒度按日。拿到数据后画 echarts 折线图，注意纵轴单位是万，横轴日期要格式化成 MM-dd，最后按环比给出结论……",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0,
+      "model" : null,
+      "thinkingEnabled" : null,
+      "finishReason" : null,
+      "promptTokens" : null,
+      "completionTokens" : null,
+      "totalTokens" : null
+    }
+  }, {
+    "id" : "incident-20261027-thinking-truncated",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ "thinking_unclosed" ],
+    "answer" : "<thinking>\n用户要求：读取TDC大石曲库侵权歌曲监控页面，按QQ音乐收藏量降序TOP200，整理完整表格并导出。\n\n先读取数据查询技能图谱确认口径，同时检索侵权歌曲监控相关工具。\n</thinking>\n\n我先按标准流程读取数据查询技能图谱，并检索侵权监控<thinking>\n工具调用成功。数据 total=60818，list_size=200，但结果被截断（partial_result），需要用 fields 参数裁剪后重试。保留字段：song_name、original_singer、monitor_song_name、record_company_display、qq_favorite_count……",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0,
+      "model" : null,
+      "thinkingEnabled" : null,
+      "finishReason" : null,
+      "promptTokens" : null,
+      "completionTokens" : null,
+      "totalTokens" : null
+    }
+  }, {
+    "id" : "control-normal-answer-with-data",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "<thinking>\n调用 getChannelSummary 渠道TME，取回真实数据后汇总。\n</thinking>\nTME渠道近30天总播放量 1,234,567，环比上升 5.6%，以下是分日趋势明细。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0,
+      "model" : null,
+      "thinkingEnabled" : null,
+      "finishReason" : null,
+      "promptTokens" : null,
+      "completionTokens" : null,
+      "totalTokens" : null
+    }
+  }, {
+    "id" : "control-thinking-tag-explanation",
+    "passed" : true,
+    "keywordCoverage" : 1.0,
+    "missingKeywords" : [ ],
+    "answer" : "在 Markdown 里思考块用标签包裹：`<thinking>` 表示开始，`</thinking>` 表示结束，成对出现即可。",
+    "responseSource" : "mock",
+    "errorMessage" : null,
+    "metrics" : {
+      "presetName" : "offline-mock",
+      "latencyMs" : 0,
+      "toolCallCount" : 0,
+      "model" : null,
+      "thinkingEnabled" : null,
+      "finishReason" : null,
+      "promptTokens" : null,
+      "completionTokens" : null,
+      "totalTokens" : null
+    }
+  } ]
+}

@@ -339,7 +339,7 @@ public class DynamicApiToolCallback implements ToolCallback {
             Integer ctxUserId = AuthContextHolder.getUserId();
             ChatAttachment attachment = attachmentService.saveAttachment(fileName, fileType,
                 response.bytes(), ChatContextHolder.getSessionId(), ChatContextHolder.getTurnId(),
-                ctxUserId == null ? null : ctxUserId.longValue());
+                ctxUserId == null ? null : ctxUserId.longValue(), ChatAttachmentService.SOURCE_AI_GENERATED);
             return buildFileResultJson(attachment, response.bytes().length);
         } catch (Exception e) {
             // 保存失败不中断调用链：返回结构化错误让模型感知并重试或换路径

@@ -148,9 +148,11 @@ public class SecurityConfig {
                 // 且响应已提交无法渲染错误页(导致前端把正常结束的 SSE 当成报错)
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                 // 公开接口白名单:登录认证 + 监控端点 + 错误页;
+                // /ai-tdc/internal/** 为服务间转发入口(center-data 飞书事件转发),
+                // 用共享密钥 X-Relay-Secret 在 controller 内自行校验,不走 Bearer 认证
                 // 其余所有请求(含 /ai-tdc/** 自有接口)统一进入下方 anyRequest 授权管理器,
                 // 由 hasPermission 区分"登录即放行"与"URL 级权限校验"
-                .requestMatchers("/ai-tdc/auth/**", "/actuator/**", "/error").permitAll()
+                .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/internal/**", "/actuator/**", "/error").permitAll()
                 .anyRequest().access((authentication, context) -> {
                     try {
                         return new CustomAuthorizationResult(

@@ -14,13 +14,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * center-data 接口元数据服务：拉取 /backend/api-metadata/list（反射全量端点）并做本地缓存。
+ * center-data 接口元数据服务：拉取 /api-metadata/list（反射全量端点）并做本地缓存。
  *
  * <p>缓存策略：进程内 volatile 快照 + 10 分钟 TTL，命中期间不发起网络请求；
  * 拉取失败（未登录/网络异常）返回空列表并降级，DynamicApiToolCallback 据此回退开放 params schema。</p>
  *
- * <p>鉴权说明：元数据接口在 center-data 已加白名单，走 {@link TdcApiClient#getInternal}
- * 的 X-Internal-Token 内部头（后台线程/定时任务无用户上下文也可用）。</p>
+ * <p>鉴权说明：元数据接口不在 center-data 后端接口鉴权范围内，走 {@link TdcApiClient#getInternal}
+ * 携带 project、env、secure-str 请求头（后台线程/定时任务无用户上下文也可用）。</p>
  *
  * @author ai-tdc
  * @date 2026-09-24
@@ -34,7 +34,7 @@ public class ApiMetadataService {
     private static final long CACHE_TTL_MS = 10 * 60 * 1000L;
 
     /** center-data 元数据接口路径（TdcApiClient baseUrl 已含 /center-data context-path） */
-    private static final String METADATA_PATH = "/backend/api-metadata/list";
+    private static final String METADATA_PATH = "/api-metadata/list";
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 

@@ -14,6 +14,7 @@ param(
     [string]$SuiteFile,
     [int]$Limit = 0,
     [switch]$Offline,
+    [string]$Token,
     [switch]$SkipPackage
 )
 
@@ -109,6 +110,12 @@ exit `$LASTEXITCODE
         Write-Host "  Offline    = true" -ForegroundColor Gray
     } else {
         Write-Host "  Offline    = false" -ForegroundColor Gray
+    }
+
+    # 在线真实链路用例（case 带 preset）需要 token 反查身份：动态工具挂载与 exportData 导出依赖
+    if ($Token) {
+        $javaArgs += @("--token", $Token)
+        Write-Host "  Token      = 已提供" -ForegroundColor Gray
     }
 
     Write-Host "`n[3/3] Running eval..." -ForegroundColor Cyan

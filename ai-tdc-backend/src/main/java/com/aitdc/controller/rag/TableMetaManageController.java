@@ -7,16 +7,19 @@ import java.util.Map;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aitdc.dto.TableMetaUpdateRequest;
 import com.aitdc.model.BackendRole;
 import com.aitdc.mapper.BackendRoleMapper;
 import com.aitdc.rag.TableMetaStore;
 import com.aitdc.rag.TableMetaSyncService;
 import com.aitdc.service.permission.DeptGroupService;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
@@ -100,33 +103,26 @@ public class TableMetaManageController {
 
     /**
      * 保存人工可维护字段并同步重建向量（决策 D4：保存 = 字段更新 + embedding 即时重建）。
+     * JSON body 提交（camelCase 与前端表单 key 对齐），避免长文本拼 URL 触发网关 414；
      * 布尔字段缺省时回填库中现值，避免表单漏传导致标志被误翻转。
      */
     @PostMapping("/update")
-    public Map<String, Object> update(
-            @Size(max = 100) @RequestParam(name = "database") String database,
-            @Size(max = 200) @RequestParam(name = "table") String table,
-            @RequestParam(name = "table_comment", required = false) String tableComment,
-            @RequestParam(name = "business_domain", required = false) String businessDomain,
-            @Size(max = 1000) @RequestParam(name = "keywords", required = false) String keywords,
-            @Size(max = 500) @RequestParam(name = "big_table_hint", required = false) String bigTableHint,
-            @RequestParam(name = "is_big_table", required = false) Boolean isBigTable,
-            @RequestParam(name = "whitelisted", required = false) Boolean whitelisted) {
-        Map<String, Object> existing = tableMetaStore.findByKey(database, table);
+    public Map<String, Object> update(@Valid @RequestBody TableMetaUpdateRequest req) {
+        Map<String, Object> existing = tableMetaStore.findByKey(req.database(), req.table());
         if (existing == null) {
-            throw new IllegalStateException("表 " + database + "." + table + " 不在元数据中，无法更新");
+            throw new IllegalStateException("表 " + req.database() + "." + req.table() + " 不在元数据中，无法更新");
         }
-        String comment = tableComment == null ? String.valueOf(existing.get("table_comment")) : tableComment;
-        String domain = businessDomain == null ? String.valueOf(existing.get("business_domain")) : businessDomain;
-        String kws = keywords == null ? String.valueOf(existing.get("keywords")) : keywords;
-        String hint = bigTableHint == null ? String.valueOf(existing.get("big_table_hint")) : bigTableHint;
-        boolean big = isBigTable != null ? isBigTable : Boolean.TRUE.equals(existing.get("is_big_table"));
-        boolean white = whitelisted != null ? whitelisted : Boolean.TRUE.equals(existing.get("whitelisted"));
+        String comment = req.tableComment() == null ? String.valueOf(existing.get("table_comment")) : req.tableComment();
+        String domain = req.businessDomain() == null ? String.valueOf(existing.get("business_domain")) : req.businessDomain();
+        String kws = req.keywords() == null ? String.valueOf(existing.get("keywords")) : req.keywords();
+        String hint = req.bigTableHint() == null ? String.valueOf(existing.get("big_table_hint")) : req.bigTableHint();
+        boolean big = req.isBigTable() != null ? req.isBigTable() : Boolean.TRUE.equals(existing.get("is_big_table"));
+        boolean white = req.whitelisted() != null ? req.whitelisted() : Boolean.TRUE.equals(existing.get("whitelisted"));
 
-        int updated = tableMetaStore.updateMetaFields(database, table, comment, domain, kws, hint, big, white);
+        int updated = tableMetaStore.updateMetaFields(req.database(), req.table(), comment, domain, kws, hint, big, white);
 
         // 保存即重建向量，保证检索语义与人工校对后的字段一致（决策 D4）
-        boolean embeddingRebuilt = tableMetaStore.rebuildRowEmbedding(database, table);
+        boolean embeddingRebuilt = tableMetaStore.rebuildRowEmbedding(req.database(), req.table());
         tableMetaStore.refreshWhitelistCache();
         return Map.of("updated", updated > 0, "embeddingRebuilt", embeddingRebuilt);
     }
@@ -147,10 +143,9 @@ public class TableMetaManageController {
         return syncService.regenerateTableMeta(database, table);
     }
 
-    /** 批量重建向量：keys 为 "库.表" 数组，空 = 全部元数据行；异步执行 */
+    /** 批量重建向量：keys 为 "库.表" 数组（JSON body），空/缺省 = 全部元数据行；异步执行 */
     @PostMapping("/rebuild")
-    public Map<String, Object> rebuild(
-            @RequestParam(name = "keys", required = false) List<String> keys) {
+    public Map<String, Object> rebuild(@RequestBody(required = false) List<String> keys) {
         boolean started = syncService.rebuildEmbeddings(keys);
         return Map.of("started", started, "status", syncService.statusText());
     }

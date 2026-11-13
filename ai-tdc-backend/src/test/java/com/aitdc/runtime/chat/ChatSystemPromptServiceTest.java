@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.PageApiRelService;
@@ -42,7 +43,9 @@ class ChatSystemPromptServiceTest {
             Mockito.mock(UserProfileService.class),
             Mockito.mock(AgentMemoryService.class),
             Mockito.mock(PageContextService.class),
-            Mockito.mock(PageApiRelService.class));
+            Mockito.mock(PageApiRelService.class),
+            // A2 改造：系统提示动态注入工具结果字符预算，测试用默认 50000 预算
+            new ToolExecutionProperties());
     }
 
     /** 构造一个带正文的 global 技能 */
@@ -97,16 +100,16 @@ class ChatSystemPromptServiceTest {
     }
 
     @Test
-    @DisplayName("普通会话注入能力边界声明: 数据库工具全员可用(表权限引导) + 联网搜索深度思考专属")
+    @DisplayName("普通会话注入能力边界声明: 研究工具(数据库直查/联网搜索)深度思考专属, 引导申请开通")
     void normalModeDeclaresCapabilityBoundary() {
         String prompt = promptService.buildSystemPrompt(7, ChatRuntimePreset.standard());
 
-        // 话术对齐 db92a85 重构后的能力边界段：数据库工具全会话可用（引导申请表授权），
-        // 联网搜索仍为深度思考专属能力
+        // 话术对齐 master 权限收紧后的能力边界段：数据库直查/联网搜索收进深度思考专属，
+        // 普通模式工具面收窄为直挂子集 + search_tools 检索
         assertThat(prompt)
             .contains("【当前会话能力边界")
             .contains("深度思考专属能力")
-            .contains("申请表授权");
+            .contains("申请开通深度思考权限");
     }
 
     @Test
@@ -115,8 +118,8 @@ class ChatSystemPromptServiceTest {
         String prompt = promptService.buildSystemPrompt(7, ChatRuntimePreset.deepResearch());
 
         assertThat(prompt)
-            .contains("权限边界")
-            .contains("表权限")
+            .contains("权限边界铁律")
+            .contains("表授权")
             .contains("申请表授权");
         // 深度思考不注入普通模式的"未开通"声明
         assertThat(prompt).doesNotContain("当前会话未开通");

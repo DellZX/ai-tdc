@@ -45,8 +45,40 @@ public class CapabilityApplicationService {
         if (!isAuthenticated(authentication)) {
             return List.of();
         }
-        Set<String> authoritySet = extractAuthorities(authentication);
+        return listApisByAuthorities(extractAuthorities(authentication));
+    }
 
+    public List<CapabilityToolDescription> listMyTools(Authentication authentication) {
+        if (!isAuthenticated(authentication)) {
+            return List.of();
+        }
+        return listToolsForAuthorities(extractAuthorities(authentication));
+    }
+
+    /**
+     * 按权限集过滤工具清单（不依赖登录态）。
+     *
+     * <p>供定时任务按 userId 查权限（BackendOperationService.queryAuthorityNamesByUserId）后调用，
+     * 保证为用户生成的建议词只落在其有权限的工具上。</p>
+     */
+    public List<CapabilityToolDescription> listToolsForAuthorities(Set<String> authoritySet) {
+        return listApisByAuthorities(authoritySet).stream()
+            .map(api -> new CapabilityToolDescription(
+                buildToolName(api.getPattern(), api.getMethod()),
+                api.getDescription(),
+                buildUsageExample(api.getDescription()),
+                api.getMethod(),
+                api.getPattern(),
+                buildCategory(api.getPattern())
+            ))
+            .toList();
+    }
+
+    /**
+     * 按权限集过滤可见 API 列表：只有权限命中的 operation 关联的 api 才返回。
+     * listMyApis / listToolsForAuthorities 共用的核心逻辑。
+     */
+    private List<CapabilityApiInfo> listApisByAuthorities(Set<String> authoritySet) {
         List<BackendApi> allApis = backendApiService.queryAll();
         // 一次性预查 apiOp 与 operation,避免循环单查形成 N+1
         Map<Integer, List<BackendApiOperation>> apiOpsByApiId = loadApiOpsIndex(allApis);
@@ -71,19 +103,6 @@ public class CapabilityApplicationService {
             ));
         }
         return result;
-    }
-
-    public List<CapabilityToolDescription> listMyTools(Authentication authentication) {
-        return listMyApis(authentication).stream()
-            .map(api -> new CapabilityToolDescription(
-                buildToolName(api.getPattern(), api.getMethod()),
-                api.getDescription(),
-                buildUsageExample(api.getDescription()),
-                api.getMethod(),
-                api.getPattern(),
-                buildCategory(api.getPattern())
-            ))
-            .toList();
     }
 
     private boolean isAuthenticated(Authentication authentication) {

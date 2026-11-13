@@ -1,0 +1,6 @@
+{"id":"opt-replay-echo","message":"请原样输出这串字符：OPT-2026-1112","kbIds":[],"expectedKeywords":["OPT-2026-1112"],"mockAnswer":"OPT-2026-1112","preset":"eval-replay","category":"optimization-regression","difficulty":"easy"}
+{"id":"opt-real-multi-plat","message":"统计上海宽娱总计发行歌曲数量，其中TME、网易云、汽水音乐各多少首","kbIds":[],"expectedKeywords":["上海宽娱"],"preset":"chat-standard","category":"optimization-regression","difficulty":"medium"}
+{"id":"opt-real-soar","message":"查看下最近7天播放量飙升最高的10首版权歌曲","kbIds":[],"expectedKeywords":[],"preset":"chat-standard","category":"optimization-regression","difficulty":"medium"}
+{"id":"opt-real-showstart-fee","message":"秀动票务平台服务费数据对比","kbIds":[],"expectedKeywords":["秀动"],"preset":"chat-standard","category":"optimization-regression","difficulty":"medium"}
+{"id":"opt-real-showstart-bi","message":"查询秀动BI-埋点数据中的启动事件，终端为ios，时间范围为近7天","kbIds":[],"expectedKeywords":["启动"],"preset":"chat-standard","category":"optimization-regression","difficulty":"medium"}
+{"id":"opt-real-kpi","message":"查今年新歌营销KPI数据，按平台筛一下","kbIds":[],"expectedKeywords":["KPI"],"preset":"chat-standard","category":"optimization-regression","difficulty":"medium"}

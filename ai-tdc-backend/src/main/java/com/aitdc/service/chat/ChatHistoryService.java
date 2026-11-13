@@ -36,10 +36,14 @@ public class ChatHistoryService {
 
     private final ChatHistoryMapper chatHistoryMapper;
     private final ObjectMapper objectMapper;
+    /** 删会话联动清理附件（用户上传 + AI 生成），FastDFS 本体由清理任务到期兜底 */
+    private final com.aitdc.service.document.ChatAttachmentService attachmentService;
 
-    public ChatHistoryService(ChatHistoryMapper chatHistoryMapper) {
+    public ChatHistoryService(ChatHistoryMapper chatHistoryMapper,
+                              com.aitdc.service.document.ChatAttachmentService attachmentService) {
         this.chatHistoryMapper = chatHistoryMapper;
         this.objectMapper = new ObjectMapper();
+        this.attachmentService = attachmentService;
     }
 
     /**
@@ -92,7 +96,9 @@ public class ChatHistoryService {
                                       String metadata, List<ContentSegment> segments, String digest) {
         // B 方案落库兜底：PG 的 jsonb/text 拒绝 \u0000（2026-10-20 事故，工具二进制
         // 混入 toolCalls 导致整轮回复落库失败）。所有入库字段统一清洗控制字符。
-        text = ControlCharSanitizer.sanitize(text);
+        // 同步剥除附件下载裸链接（模型把 /ai-tdc/chat/attachments/{id}/download 写进正文时，
+        // 前端渲染成 <a>，用户点击是浏览器原生跳转不带 token 必 401；下载入口由附件卡片提供）
+        text = stripAttachmentLinks(ControlCharSanitizer.sanitize(text));
         metadata = ControlCharSanitizer.sanitize(metadata);
         digest = ControlCharSanitizer.sanitize(digest);
         sanitizeToolCalls(toolCalls);
@@ -129,9 +135,26 @@ public class ChatHistoryService {
             return;
         }
         for (ContentSegment segment : segments) {
-            segment.setText(ControlCharSanitizer.sanitize(segment.getText()));
+            segment.setText(stripAttachmentLinks(ControlCharSanitizer.sanitize(segment.getText())));
             sanitizeToolCalls(segment.getToolCalls());
         }
+    }
+
+    /**
+     * 附件下载裸链接（markdown 形式）：{@code [文件名](/ai-tdc/chat/attachments/{id}/download)}。
+     * 该路径要求 Bearer 登录态，浏览器原生点击不带 token 必 401，故落库前统一剥成纯文本文件名，
+     * 下载入口一律由前端附件卡片（tool_result 事件的 download_url 渲染）提供。
+     * 包级可见：ChatApplicationService 的流中缓冲器复用同一正则。
+     */
+    static final java.util.regex.Pattern ATTACHMENT_MD_LINK_PATTERN = java.util.regex.Pattern.compile(
+        "\\[([^\\]]*)\\]\\(/ai-tdc/chat/attachments/\\d+/download\\)");
+
+    /** 剥除正文中的附件下载 markdown 链接，保留链接文本（即文件名）；其余链接不受影响。 */
+    public static String stripAttachmentLinks(String text) {
+        if (text == null || text.isEmpty() || !text.contains("/ai-tdc/chat/attachments/")) {
+            return text;
+        }
+        return ATTACHMENT_MD_LINK_PATTERN.matcher(text).replaceAll("$1");
     }
 
     /**
@@ -186,10 +209,11 @@ public class ChatHistoryService {
     }
 
     /**
-     * 按当前用户可访问范围清空会话历史。
+     * 按当前用户可访问范围清空会话历史，并联动逻辑删除该会话附件。
      */
     public void clearHistoryByUser(String sessionId, Integer userId) {
         chatHistoryMapper.deleteBySessionIdAndUser(sessionId, userId);
+        attachmentService.clearSessionAttachments(sessionId, userId);
     }
 
     /**

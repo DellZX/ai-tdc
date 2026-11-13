@@ -94,6 +94,8 @@ public class ChatApplicationService {
     private final java.time.Duration openaiTimeout;
     /** 备用模型请求级超时，与 fallback.timeout 的 HTTP 客户端超时保持一致 */
     private final java.time.Duration fallbackTimeout;
+    /** 附件上下文：用户上传附件按类型分流转文本，追加进本轮用户消息 */
+    private final AttachmentContextService attachmentContextService;
 
     public ChatApplicationService(ChatClient chatClient,
                                   @org.springframework.beans.factory.annotation.Qualifier("fallbackChatClient")
@@ -108,6 +110,7 @@ public class ChatApplicationService {
                                   com.aitdc.runtime.chat.SubagentControlService subagentControlService,
                                   ChatFabricationGuard fabricationGuard,
                                   ModelCatalogService modelCatalogService,
+                                  AttachmentContextService attachmentContextService,
                                   @org.springframework.beans.factory.annotation.Value("${spring.ai.openai.timeout:3600s}")
                                   java.time.Duration openaiTimeout,
                                   @org.springframework.beans.factory.annotation.Value("${fallback.timeout:3600s}")
@@ -126,6 +129,7 @@ public class ChatApplicationService {
         this.modelCatalogService = modelCatalogService;
         this.openaiTimeout = openaiTimeout;
         this.fallbackTimeout = fallbackTimeout;
+        this.attachmentContextService = attachmentContextService;
     }
 
     public Flux<String> send(ChatRequest request, String authHeader) {
@@ -263,6 +267,14 @@ public class ChatApplicationService {
                 + "请在结论中同时输出：① 一个 ```echarts``` 数据图表（line/bar/pie 按场景选）；"
                 + "② 一份精简的 GFM 表格补齐关键数值；③ 一行总结性结论。禁止只给纯文字。";
         }
+
+        // 附件上下文注入：用户上传附件按类型分流转文本，只送模型不落历史库（与可视化要求同口径）
+        String attachmentContext = attachmentContextService.buildAttachmentContext(
+            request.attachmentIds(), userId == null ? null : userId.longValue());
+        if (attachmentContext != null) {
+            content = content + "\n\n" + attachmentContext;
+        }
+
         return doRag
             ? chatUserMessageService.prepare(content, request.kbIds(), userId)
             : new PreparedUserMessage(content, com.aitdc.rag.RagRetrievalResult.empty());
@@ -424,10 +436,27 @@ public class ChatApplicationService {
         // 记录最后一个 ChatResponse，用于提取 finish_reason / token 用量（诊断元信息，非主链路文本）
         java.util.concurrent.atomic.AtomicReference<org.springframework.ai.chat.model.ChatResponse> lastResponse =
             new java.util.concurrent.atomic.AtomicReference<>();
+        // 流中附件链接缓冲器：markdown 链接可能跨 chunk 到达，逐帧替换会漏；
+        // 由它延迟下发"未闭合链接中间态"，闭合的附件下载链接替换为纯文本文件名（防用户点击裸链接 401）
+        AttachmentLinkStreamSanitizer linkSanitizer = new AttachmentLinkStreamSanitizer();
+        // 帧级 finish_reason 采集：流末尾常是 usage-only 帧（choices 为空，token 用量在帧级元信息里），
+        // 若只记 lastResponse，带 finish_reason 的内容帧会被该帧覆盖（2026-10-27 实测 reason 全 null 的根因）。
+        // 每帧提取、非空即覆盖，保留最后一次非空值
+        java.util.concurrent.atomic.AtomicReference<String> finishReasonRef = new java.util.concurrent.atomic.AtomicReference<>();
 
         reactor.core.Disposable upstream = promptSpec.stream().chatResponse()
             .doOnNext(response -> {
                 lastResponse.set(response);
+                try {
+                    if (response != null && response.getResult() != null && response.getResult().getMetadata() != null) {
+                        String frameReason = response.getResult().getMetadata().getFinishReason();
+                        if (frameReason != null && !frameReason.isBlank()) {
+                            finishReasonRef.set(frameReason);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // 元信息提取失败不影响主流程
+                }
                 org.springframework.ai.chat.messages.AssistantMessage assistant =
                     (response != null && response.getResult() != null && response.getResult().getOutput() != null)
                         ? response.getResult().getOutput()
@@ -439,7 +468,11 @@ public class ChatApplicationService {
                     responseBuilder.append(chunk);
                 }
                 if (chunk != null && !chunk.isEmpty()) {
-                    sink.tryEmitNext(chunk);
+                    // 经缓冲器下发：闭合的附件下载链接替换为纯文本，未闭合的链接中间态延迟下发
+                    String emit = linkSanitizer.offer(chunk);
+                    if (!emit.isEmpty()) {
+                        sink.tryEmitNext(emit);
+                    }
                     // P0 流中防线（伪调用 + 零调用）：检测命中即断流纠偏重试
                     if (watch != null && fabricationGuard.isEnabled()
                             && fabricationGuard.hasCorrectionBudget(watch)) {
@@ -477,10 +510,18 @@ public class ChatApplicationService {
                     }
                 }
             })
-            .doOnComplete(() -> handleCompletion(
-                prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
-                effectiveModel, useFallback, model, thinking, lastResponse.get(), timeline, watch, upstreamRef
-            ))
+            .doOnComplete(() -> {
+                // 流尾冲洗缓冲器残留（含流尾才闭合的附件链接替换），先于 [DONE] 下发
+                String pendingTail = linkSanitizer.flush();
+                if (!pendingTail.isEmpty()) {
+                    sink.tryEmitNext(pendingTail);
+                }
+                handleCompletion(
+                    prepared, responseBuilder, sessionId, turnId, userId, startedAt, sink,
+                    effectiveModel, useFallback, model, thinking, lastResponse.get(), finishReasonRef.get(),
+                    timeline, watch, upstreamRef
+                );
+            })
             .doOnError(error -> {
                 // 首次失败 → 统一降级到备用模型 qwen3.8-flash 重发（用户无感知）
                 if (attemptNo == 0) {
@@ -507,7 +548,7 @@ public class ChatApplicationService {
                     return;
                 }
                 handleError(prepared, responseBuilder, sessionId, turnId, userId, startedAt, error, sink,
-                    effectiveModel, thinking, lastResponse.get(), timeline);
+                    effectiveModel, thinking, lastResponse.get(), finishReasonRef.get(), timeline);
             })
             .subscribe();
         upstreamRef.set(upstream);
@@ -994,18 +1035,21 @@ public class ChatApplicationService {
                                   String retryModel,
                                   boolean thinking,
                                   org.springframework.ai.chat.model.ChatResponse lastResponse,
+                                  String finishReasonOverride,
                                   TurnTimelineBuilder timeline,
                                   FabricationWatch watch,
                                   java.util.concurrent.atomic.AtomicReference<reactor.core.Disposable> upstreamRef) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
+        // 帧级采集值优先：lastResponse 可能是 usage-only 帧（无 finish_reason），此时用流中最后一次非空值兜底
+        String finishReason = finishReasonOverride != null ? finishReasonOverride : trace.reason();
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
             prepared.preset().name(),
             startedAt,
             toolCalls.size(),
             model,
             thinking,
-            trace.reason(),
+            finishReason,
             trace.prompt(),
             trace.completion(),
             trace.total()
@@ -1051,7 +1095,8 @@ public class ChatApplicationService {
                 // 重置流中零调用扫描状态（纠偏后的新回答重新计数，防旧编造数字残留触发循环拦截）
                 watch.resetZeroCallStreamScan(responseBuilder.length());
                 sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_intercepted_retry",
-                    null, "0 tool calls with significant numbers in answer (final-check), correcting with hint");
+                    null, "0 tool calls with significant numbers in answer (final-check), correcting with hint",
+                    finishReason);
                 // 收尾纠偏重试：本轮尚未落库/落 turn_finished，由重跑后的收尾统一落
                 attemptStream(1, useFallback, retryModel, thinking, prepared, responseBuilder,
                     sessionId, turnId, userId, startedAt, sink, upstreamRef,
@@ -1062,7 +1107,40 @@ public class ChatApplicationService {
             log.warn("Zero-call fabrication suspected but correction budget exhausted: sessionId={}, turnId={}",
                 sessionId, turnId);
             sessionEventService.logFabricationGuard(sessionId, turnId, userId, "zero_call_suspected",
-                null, "0 tool calls with significant numbers in answer, correction budget exhausted");
+                null, "0 tool calls with significant numbers in answer, correction budget exhausted",
+                finishReason);
+        }
+
+        // 零调用"完成声称/空正文/thinking 未闭合"拦截（2026-10-26 事故补漏 + 2026-10-27 bug.md 事故补漏）：
+        // 旧防线只查编造数字，查不出：①"零工具调用却声称已更新/已生效/验证通过"（把上轮 thinking
+        // 里的计划幻觉成已执行）；② thinking 早停导致的空正文；③ 流正常结束但停在未闭合的
+        // <thinking> 块里（2026-10-27 事故：thinking 写着"工具调用成功 total=60818"就截断，
+        // finish_reason=stop 无法归因，未闭合是早停的确定性结构特征）。
+        // 命中即纠偏重试，要求真实调用工具并读回结果后再汇报；
+        // RAG 会话排除（无工具执行语义，"已完成"指文档解读属合法）；额度用尽则放行（不阻断）。
+        boolean completionClaim = fabricationGuard.isCompletionClaimWithoutToolAction(responseBuilder.toString());
+        boolean blankAnswer = fabricationGuard.isBlankVisibleAnswer(responseBuilder.toString());
+        boolean thinkingUnclosed = fabricationGuard.isThinkingUnclosed(responseBuilder.toString());
+        if (fabricationGuard.isEnabled() && watch != null && !watch.isRagInjected()
+                && toolCalls.isEmpty()
+                && fabricationGuard.hasCorrectionBudget(watch)
+                && (completionClaim || blankAnswer || thinkingUnclosed)) {
+            log.warn("Completion claim without tool action, correcting: sessionId={}, turnId={}", sessionId, turnId);
+            watch.getCorrectionCount().incrementAndGet();
+            // 拦截内容不下发 SSE、不进正文（用户无需感知，工程纠偏即可）
+            watch.setRetryStartOffset(responseBuilder.length());
+            // detail 记录命中信号组合，供回归观测区分事故形态
+            String hitSignals = (completionClaim ? "completion_claim " : "")
+                + (blankAnswer ? "blank_visible " : "")
+                + (thinkingUnclosed ? "thinking_unclosed" : "");
+            sessionEventService.logFabricationGuard(sessionId, turnId, userId, "completion_claim_intercepted_retry",
+                null, "0 tool calls, answer signals: " + hitSignals.trim() + ", correcting with hint",
+                finishReason);
+            // 收尾纠偏重试：本轮尚未落库/落 turn_finished，由重跑后的收尾统一落
+            attemptStream(1, useFallback, retryModel, thinking, prepared, responseBuilder,
+                sessionId, turnId, userId, startedAt, sink, upstreamRef,
+                fabricationGuard.buildCompletionClaimCorrectionHint(), timeline, watch);
+            return;
         }
 
         // P1-E 工具真实返回摘要入历史：落 content.digest 独立字段（模型专用，前端不渲染），
@@ -1109,16 +1187,19 @@ public class ChatApplicationService {
                              String model,
                              boolean thinking,
                              org.springframework.ai.chat.model.ChatResponse lastResponse,
+                             String finishReasonOverride,
                              TurnTimelineBuilder timeline) {
         List<ToolCallRecord> toolCalls = chatRuntimeExecutor.collectToolCallRecords(prepared.wrappedTools());
         ModelTraceInfo trace = extractModelTrace(lastResponse);
+        // 帧级采集值优先：lastResponse 可能是 usage-only 帧（无 finish_reason），此时用流中最后一次非空值兜底
+        String finishReason = finishReasonOverride != null ? finishReasonOverride : trace.reason();
         ChatExecutionMetrics metrics = chatRuntimeExecutor.buildMetrics(
             prepared.preset().name(),
             startedAt,
             toolCalls.size(),
             model,
             thinking,
-            trace.reason(),
+            finishReason,
             trace.prompt(),
             trace.completion(),
             trace.total()
@@ -1370,5 +1451,79 @@ public class ChatApplicationService {
     private String truncateForLog(String message) {
         if (message == null) return null;
         return message.length() > 50 ? message.substring(0, 50) + "..." : message;
+    }
+
+    /**
+     * 流中附件链接缓冲器：markdown 链接可能跨 chunk 到达（如 "[文件名](/ai-tdc/chat/att" + "achments/1/download)"），
+     * 逐帧正则替换会漏。原理：检测"未闭合的 [ 或 ](...未闭合的链接中间态"延迟下发；
+     * 链接闭合后若是附件下载链接则替换为纯文本文件名再下发，普通链接/普通方括号文本原样放行。
+     * 缓冲遇到换行或超过上限时原样放行（markdown 链接不跨行，防孤立 [ 卡住尾部内容）。
+     * 包级可见：供单测直接验证跨 chunk 行为。
+     */
+    static final class AttachmentLinkStreamSanitizer {
+
+        /** 缓冲上限：超过即认为不是链接形态，原样放行 */
+        static final int MAX_PENDING = 500;
+
+        private final StringBuilder pending = new StringBuilder();
+
+        /** 处理一个 chunk，返回本次可安全下发的文本（可能为空串） */
+        String offer(String chunk) {
+            pending.append(chunk);
+            StringBuilder out = new StringBuilder();
+            while (true) {
+                String text = pending.toString();
+
+                // 先替换已完整闭合的附件下载链接，剩余部分继续扫描
+                java.util.regex.Matcher closed =
+                    ChatHistoryService.ATTACHMENT_MD_LINK_PATTERN.matcher(text);
+                if (closed.find()) {
+                    out.append(text, 0, closed.start()).append(closed.group(1));
+                    pending.setLength(0);
+                    pending.append(text.substring(closed.end()));
+                    continue;
+                }
+
+                // 找最后一个未决的 '[' 判断是否处于潜在链接中间态
+                int bracket = text.lastIndexOf('[');
+                if (bracket < 0) {
+                    out.append(text);
+                    pending.setLength(0);
+                    break;
+                }
+                String tail = text.substring(bracket);
+
+                // 放行条件：换行（链接不跨行）/ 超上限 / ']' 已闭合且其后不是 '('（普通方括号文本）
+                // / 链接括号已整体闭合但不是附件路径（普通链接原样透传）
+                if (tail.contains("\n") || tail.length() > MAX_PENDING) {
+                    out.append(text);
+                    pending.setLength(0);
+                    break;
+                }
+                int close = tail.indexOf(']');
+                if (close >= 0) {
+                    String after = tail.substring(close + 1);
+                    if (!after.startsWith("(") || after.contains(")")) {
+                        out.append(text);
+                        pending.setLength(0);
+                        break;
+                    }
+                }
+
+                // 确实处于链接中间态：'[' 之前的安全部分立即下发，'[' 起留待下一帧
+                out.append(text, 0, bracket);
+                pending.setLength(0);
+                pending.append(tail);
+                break;
+            }
+            return out.toString();
+        }
+
+        /** 流结束时冲洗缓冲：闭合的附件链接先替换，残缺的中间态原样下发（渲染为普通文本不可点击） */
+        String flush() {
+            String rest = ChatHistoryService.stripAttachmentLinks(pending.toString());
+            pending.setLength(0);
+            return rest;
+        }
     }
 }

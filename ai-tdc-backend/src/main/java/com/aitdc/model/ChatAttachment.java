@@ -39,6 +39,9 @@ public class ChatAttachment {
     /** 状态：success/failed */
     private String status;
 
+    /** 来源：user_upload=用户上传 / ai_generated=AI生成文档 */
+    private String source;
+
     /** 逻辑删除：0未删除/1已删除 */
     private Integer isDeleted;
 
@@ -112,6 +115,14 @@ public class ChatAttachment {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
     }
 
     public Integer getIsDeleted() {

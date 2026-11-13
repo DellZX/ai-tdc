@@ -27,7 +27,8 @@ import static org.mockito.Mockito.verify;
 class ChatHistoryServiceSanitizeTest {
 
     private final ChatHistoryMapper mapper = Mockito.mock(ChatHistoryMapper.class);
-    private final ChatHistoryService service = new ChatHistoryService(mapper);
+    private final ChatHistoryService service = new ChatHistoryService(
+            mapper, Mockito.mock(com.aitdc.service.document.ChatAttachmentService.class));
 
     private ToolCallRecord buildRecord() {
         ToolCallRecord record = new ToolCallRecord();

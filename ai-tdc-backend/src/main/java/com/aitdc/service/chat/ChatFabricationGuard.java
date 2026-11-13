@@ -122,6 +122,19 @@ public class ChatFabricationGuard {
      */
     private static final int STREAM_ZERO_CALL_THRESHOLD = 4;
 
+    /**
+     * 完成声称特征词：零工具调用时正文出现"已更新/已生效/验证通过/改完了"等状态性表述。
+     *
+     * <p>2026-10-26 事故（session 39d563c3）：模型 thinking 写完"执行 5 个 updateWidget……开始"
+     * 后在 &lt;/thinking&gt; 处早停（0 调用 0 正文）；下一轮因历史原样带 thinking，模型把上轮
+     * "计划"幻觉成"已执行"，输出"已更新/验证通过"的成功汇报。旧防线只查编造数字，
+     * 查不出状态声称，故补此特征。限定同行/短距离避免误伤"尚未完成"等否定语境。</p>
+     */
+    private static final Pattern SUCCESS_CLAIM_PATTERN = Pattern.compile(
+        "已[^。！？\\n]{0,8}(更新|生效|完成|保存|提交|应用|创建|恢复|删除|移除|修改|落库|落地)"
+            + "|(更新|修改|保存|提交|执行|验证)(成功|通过)"
+            + "|改完了|改好了");
+
     /** JSON 聚合解析的递归深度上限：防御异常深嵌套导致的无谓开销。 */
     private static final int JSON_AGGREGATE_MAX_DEPTH = 5;
 
@@ -277,6 +290,73 @@ public class ChatFabricationGuard {
     }
 
     /**
+     * 零调用"完成声称"检测：剥掉思考块后的正文非空且命中完成声称特征词。
+     *
+     * <p>由调用方保证本轮确实零工具调用；RAG 会话由调用方排除（不涉及工具执行，
+     * "已完成"指文档解读不在此列）。</p>
+     */
+    public boolean isCompletionClaimWithoutToolAction(String answerText) {
+        if (answerText == null) {
+            return false;
+        }
+
+        String visibleText = stripThinkingBlocks(answerText);
+
+        return !visibleText.isBlank() && SUCCESS_CLAIM_PATTERN.matcher(visibleText).find();
+    }
+
+    /**
+     * 可见正文是否为空：剥掉思考块后没有任何正文——thinking 早停事故的输出形态
+     * （模型把话全写进思考里就停了），前端表现为"只转圈不出字"，同样需要拦截重试。
+     */
+    public boolean isBlankVisibleAnswer(String answerText) {
+        if (answerText == null) {
+            return true;
+        }
+
+        return stripThinkingBlocks(answerText).isBlank();
+    }
+
+    /** 思考块闭合标签对（非贪婪，用于整块摘除后再查残留开放标签）。 */
+    private static final Pattern THINK_CLOSED_PAIR_PATTERN = Pattern.compile(
+        "(?is)<\\s*think(?:ing)?\\s*>.*?<\\s*/\\s*think(?:ing)?\\s*>");
+
+    /** 思考块开放标签（闭合块摘除后仍命中 → 存在未闭合思考块）。 */
+    private static final Pattern THINK_OPEN_PATTERN = Pattern.compile("(?is)<\\s*think(?:ing)?\\s*>");
+
+    /**
+     * 流结束时思考块是否未闭合：去掉全部闭合思考块后仍残留开放标签，
+     * 说明流在 thinking 内部早停/截断。
+     *
+     * <p>2026-10-27 事故（bug.md 样本）：模型输出闭合思考块 1 → 一句过渡正文 → 思考块 2
+     * 写到一半流就正常结束（finish_reason=stop），厂商元信息无法区分"正常收尾"与"早停"。
+     * "流结束时 thinking 未闭合"是早停的确定性结构特征——正常回答不会停在思考块里。</p>
+     *
+     * <p>兼容 &lt;think&gt; 与 &lt;thinking&gt; 两种标签（与 {@link #stripThinkingBlocks} 同口径）。</p>
+     */
+    public boolean isThinkingUnclosed(String answerText) {
+        if (answerText == null || answerText.isBlank() || !answerText.contains("think")) {
+            return false;
+        }
+        String withoutClosed = THINK_CLOSED_PAIR_PATTERN.matcher(answerText).replaceAll("");
+        return THINK_OPEN_PATTERN.matcher(withoutClosed).find();
+    }
+
+    /**
+     * 构造"完成声称/空正文"类零调用回答的纠偏重试提示：明确告知模型
+     * 没调工具就声称完成属于虚假汇报，必须真实调用工具并读回结果核验。
+     */
+    public String buildCompletionClaimCorrectionHint() {
+        return "【系统纠偏指令（必须遵守）】你刚才的输出被系统检测到\"未调用任何工具就声称任务已完成/已生效\""
+            + "（或只输出了思考过程、没有实际回答），系统已丢弃本次输出。注意：\n"
+            + "1. 你上一轮没有发起任何真实的工具调用（tool_calls），声称的\"已更新/已生效/验证通过\"均未发生；\n"
+            + "2. 要完成用户请求，必须先通过真实的工具调用机制（发起 tool_calls）执行操作，"
+            + "读取真实工具返回结果确认成功后，才能向用户汇报；\n"
+            + "3. 绝对禁止在未调用工具的情况下声称任何操作已完成；工具返回为空或失败时如实说明。\n"
+            + "请基于真实工具调用重新完成用户的请求。";
+    }
+
+    /**
      * 构造零调用编造疑似触发的纠偏重试提示（与伪调用版区分）：
      * 模型没有在文本里"模拟调用"（流中伪调用检测抓不到），而是直接省略工具调用输出编造数据。
      *
@@ -381,7 +461,9 @@ public class ChatFabricationGuard {
         collectJsonFieldNumbers(toolCalls, toolSide, toolValues, fieldSums);
 
         // 合法派生集：字段值两两 sum/diff + 全量求和均值 + 亿/万换算 + 跨记录同字段聚合
-        Set<String> derived = buildDerivedSet(toolValues);
+        // 必须包一层 HashSet：buildDerivedSet 在工具数字不足 2 个时返回不可变 Set.of()，
+        // 直接 add 会抛 UnsupportedOperationException，把正常完成的流炸成"主模型失败"（error=null 事故）
+        Set<String> derived = new HashSet<>(buildDerivedSet(toolValues));
         for (BigDecimal sum : fieldSums.values()) {
             derived.add(sum.stripTrailingZeros().toPlainString());
         }

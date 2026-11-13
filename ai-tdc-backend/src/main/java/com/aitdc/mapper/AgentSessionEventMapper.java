@@ -32,4 +32,13 @@ public interface AgentSessionEventMapper {
      * <p>复用 {@code idx_agent_session_event_turn} 索引。</p>
      */
     List<AgentSessionEvent> selectByTurnId(@Param("turnId") String turnId);
+
+    /**
+     * 按会话 id 集合查询纠偏拦截事件（event_type=fabrication_guard，仅取
+     * session_id/event_type/created_at 三列，payload 大字段不查），供自省报告把拦截归属到具体问题。
+     *
+     * @param sessionIds 会话 id 集合（非空，调用方负责判空）
+     * @return 按创建时间升序的事件列表（其余字段为 null）
+     */
+    List<AgentSessionEvent> selectGuardEventsBySessions(@Param("sessionIds") List<String> sessionIds);
 }

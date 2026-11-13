@@ -68,6 +68,24 @@ public class FastdfsStorageService {
     }
 
     /**
+     * 打开 FastDFS 文件的下载流（流式代理转发用）。
+     *
+     * <p>大附件下载不再全量读入内存：调用方负责关闭返回的流
+     * （Spring MVC 写完 ResponseEntity 后自动关闭 InputStreamResource）。</p>
+     *
+     * @param fullPath 存储全路径 {@code /group1/M00/...}
+     * @return 文件输入流（调用方负责关闭）
+     */
+    public InputStream downloadStream(String fullPath) {
+        String downloadUrl = buildDownloadUrl(fullPath);
+        try {
+            return new URL(downloadUrl).openStream();
+        } catch (IOException e) {
+            throw new IllegalStateException("FastDFS 文件下载失败: " + downloadUrl, e);
+        }
+    }
+
+    /**
      * 删除 FastDFS 上的文件（清理超期附件时调用）。
      *
      * @param fullPath 存储全路径 {@code /group1/M00/...}

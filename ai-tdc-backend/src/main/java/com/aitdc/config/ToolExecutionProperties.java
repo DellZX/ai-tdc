@@ -80,11 +80,43 @@ public class ToolExecutionProperties {
     /**
      * 单轮对话工具调用数硬上限。
      *
-     * <p>超过后拒绝执行工具调用并返回结构化错误，强制模型基于已有结果直接给出最终回答。
-     * 默认 40 次（0 表示不限制）：正常长调研留足冗余不会误伤，同时兜住模型自驱失控
-     * （实测失控案例单轮 86 次调用，12 分钟静默后流超时失败）。</p>
+     * <p>超过后拒绝执行工具调用并返回结构化错误，强制模型基于已有结果直接给出最终回答
+     * （带已完成子结果交付）。默认 60 次（0 表示不限制）：仅做失控兜底，常规失控
+     * 由循环检测分级干预（AA/AB/多样性）先行处置，正常长调研触不到该值。</p>
      */
-    private int maxToolCallsPerTurn = 40;
+    private int maxToolCallsPerTurn = 60;
+
+    /**
+     * 循环检测分级干预总开关。
+     *
+     * <p>开启后按调用行为模式（指纹=工具名+归一化参数）识别失控循环并分级处置：
+     * AA 同指纹连续重复→软干预、AB 两指纹横跳→硬打断、多样性停滞→盘点提示；
+     * 硬上限只做最后兜底。默认开启。</p>
+     */
+    private boolean loopDetectionEnabled = true;
+
+    /**
+     * AA 模式阈值：同一指纹连续调用达到该次数后，下一次同指纹调用被拦截，
+     * 注入反思提示（参数是否错误/是否换接口），模型坚持重试一次后放行。默认 3。
+     */
+    private int loopAaRepeatThreshold = 3;
+
+    /**
+     * AB 模式阈值：最近 2×该值 次调用仅两种指纹交替出现（A→B→A→B…）达到该轮数后，
+     * 当前调用被硬打断，要求模型停止重试重新规划。默认 2 轮（即最近 4 次）。
+     */
+    private int loopAbAlternationRounds = 2;
+
+    /**
+     * 多样性检测滑动窗口大小：最近 N 次调用中不同指纹数低于 {@link #loopDiversityMinDistinct}
+     * 时，给结果追加一次盘点提示（每个 agent 每轮最多提示一次）。默认 10。
+     */
+    private int loopDiversityWindow = 10;
+
+    /**
+     * 多样性检测下限：滑动窗口内不同指纹少于该值视为调用模式停滞。默认 3。
+     */
+    private int loopDiversityMinDistinct = 3;
 
     /**
      * Hybrid 分层挂载：直接挂载真实 schema 的高频工具名白名单。
@@ -223,5 +255,45 @@ public class ToolExecutionProperties {
 
     public void setMaxToolCallsPerTurn(int maxToolCallsPerTurn) {
         this.maxToolCallsPerTurn = maxToolCallsPerTurn;
+    }
+
+    public boolean isLoopDetectionEnabled() {
+        return loopDetectionEnabled;
+    }
+
+    public void setLoopDetectionEnabled(boolean loopDetectionEnabled) {
+        this.loopDetectionEnabled = loopDetectionEnabled;
+    }
+
+    public int getLoopAaRepeatThreshold() {
+        return loopAaRepeatThreshold;
+    }
+
+    public void setLoopAaRepeatThreshold(int loopAaRepeatThreshold) {
+        this.loopAaRepeatThreshold = loopAaRepeatThreshold;
+    }
+
+    public int getLoopAbAlternationRounds() {
+        return loopAbAlternationRounds;
+    }
+
+    public void setLoopAbAlternationRounds(int loopAbAlternationRounds) {
+        this.loopAbAlternationRounds = loopAbAlternationRounds;
+    }
+
+    public int getLoopDiversityWindow() {
+        return loopDiversityWindow;
+    }
+
+    public void setLoopDiversityWindow(int loopDiversityWindow) {
+        this.loopDiversityWindow = loopDiversityWindow;
+    }
+
+    public int getLoopDiversityMinDistinct() {
+        return loopDiversityMinDistinct;
+    }
+
+    public void setLoopDiversityMinDistinct(int loopDiversityMinDistinct) {
+        this.loopDiversityMinDistinct = loopDiversityMinDistinct;
     }
 }

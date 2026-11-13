@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aitdc.mapper.ChatTodoMapper">
+
+    <resultMap id="chatTodoResultMap" type="com.aitdc.model.ChatTodo">
+        <id property="id" column="id"/>
+        <result property="sessionId" column="session_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="content" column="content"/>
+        <result property="status" column="status"/>
+        <result property="sortNo" column="sort_no"/>
+        <result property="isDeleted" column="is_deleted"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="allColumns">
+        id, session_id, user_id, content, status, sort_no, is_deleted, created_at, updated_at
+    </sql>
+
+    <insert id="insertBatch">
+        INSERT INTO ai_td_chat_todo
+            (session_id, user_id, content, status, sort_no, is_deleted, created_at, updated_at)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{sessionId}, #{userId}, #{item.content}, #{item.status}, #{item.sortNo}, 0, NOW(), NOW())
+        </foreach>
+    </insert>
+
+    <select id="selectBySession" resultMap="chatTodoResultMap">
+        SELECT <include refid="allColumns"/>
+        FROM ai_td_chat_todo
+        WHERE session_id = #{sessionId}
+          AND user_id = #{userId}
+          AND is_deleted = 0
+        ORDER BY sort_no ASC, id ASC
+    </select>
+
+    <update id="markDeletedBySession">
+        UPDATE ai_td_chat_todo
+        SET is_deleted = 1,
+            updated_at = NOW()
+        WHERE session_id = #{sessionId}
+          AND user_id = #{userId}
+          AND is_deleted = 0
+    </update>
+
+</mapper>

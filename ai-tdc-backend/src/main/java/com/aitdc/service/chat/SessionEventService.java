@@ -3,6 +3,7 @@ package com.aitdc.service.chat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -196,9 +197,26 @@ public class SessionEventService {
         payload.put("preset", metrics == null ? null : metrics.presetName());
         payload.put("latency_ms", metrics == null ? null : metrics.latencyMs());
         payload.put("tool_call_count", metrics == null ? null : metrics.toolCallCount());
-        payload.put("error_message", truncate(errorMessage, 1000));
+        payload.put("error_message", truncate(resolveTurnFinishedError(status, metrics, errorMessage), 1000));
         putModelTrace(payload, metrics);
         logEvent(sessionId, turnId, userId, "turn_finished", payload);
+    }
+
+    /**
+     * 收尾错误信息：finish_reason=length（max_tokens 截断）时显式标注。
+     *
+     * <p>finish_reason 已在 payload 里，但查事件表做事故归因时藏在结构化字段里不直观；
+     * 命中 length 时把截断原因顶到 error_message，一查便知"回答戛然而止"的真实原因。
+     * 调用方已给 errorMessage（error/cancelled 路径）时不覆盖。</p>
+     */
+    private static String resolveTurnFinishedError(String status, ChatExecutionMetrics metrics, String errorMessage) {
+        if (errorMessage != null || metrics == null || metrics.finishReason() == null) {
+            return errorMessage;
+        }
+        if (metrics.finishReason().toLowerCase(Locale.ROOT).contains("length")) {
+            return "回答可能被 max_tokens 截断 (finish_reason=" + metrics.finishReason() + ")";
+        }
+        return null;
     }
 
     /**
@@ -272,11 +290,48 @@ public class SessionEventService {
      */
     public void logFabricationGuard(String sessionId, String turnId, Integer userId,
                                     String action, String matchedPhrase, String detail) {
+        logFabricationGuard(sessionId, turnId, userId, action, matchedPhrase, detail, null);
+    }
+
+    /**
+     * 记录编造防线动作事件（带当次 attempt 的 finish_reason）。
+     *
+     * <p>2026-10-27 补充：收尾拦截（零调用/完成声称）发生在流正常 complete 之后，
+     * 不带 finish_reason 就无法区分"模型正常收尾但编造"与"思考早停(length/截断)后编造"，
+     * 事故归因缺一块证据。流中拦截时 finish_reason 尚未生成，传 null 即可。</p>
+     *
+     * @param action        动作类型：intercepted_retry / zero_call_suspected / completion_claim_intercepted_retry 等
+     * @param matchedPhrase 命中的伪调用特征词（零调用疑似时为 null）
+     * @param detail        补充说明（纠偏轮次、拦截位置等）
+     * @param finishReason  当次模型 attempt 的 finish_reason（流中拦截时尚未生成，传 null）
+     */
+    public void logFabricationGuard(String sessionId, String turnId, Integer userId,
+                                    String action, String matchedPhrase, String detail, String finishReason) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("action", action);
         payload.put("matched_phrase", matchedPhrase);
         payload.put("detail", truncate(detail, 1000));
+        payload.put("finish_reason", finishReason);
         logEvent(sessionId, turnId, userId, "fabrication_guard", payload);
+    }
+
+    /**
+     * 记录工具循环检测干预事件（AA 同指纹连击拦截 / AB 横跳硬打断 / 多样性盘点提示）。
+     *
+     * <p>与 fabrication_guard 同级可观测：落 ai_td_agent_session_event，
+     * 自省报告与事故归因可统计拦截次数与命中工具。</p>
+     *
+     * @param action   动作类型：aa_blocked / ab_blocked / diversity_warned
+     * @param toolName 命中检测的工具名
+     * @param detail   补充说明（指纹连击长度、交替对、窗口指纹数等）
+     */
+    public void logLoopGuard(String sessionId, String turnId, Integer userId,
+                             String action, String toolName, String detail) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("action", action);
+        payload.put("tool_name", toolName);
+        payload.put("detail", truncate(detail, 1000));
+        logEvent(sessionId, turnId, userId, "loop_guard", payload);
     }
 
     public List<AgentSessionEvent> listBySessionId(String sessionId, int limit) {

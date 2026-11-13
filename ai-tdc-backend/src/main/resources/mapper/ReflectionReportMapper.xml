@@ -13,6 +13,7 @@
         <result property="toolSuggestionsJson" column="tool_suggestions_json"/>
         <result property="toolStatsJson" column="tool_stats_json"/>
         <result property="problemCardsJson" column="problem_cards_json"/>
+        <result property="userCardsJson" column="user_cards_json"/>
         <result property="feishuSent" column="feishu_sent"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
@@ -20,18 +21,18 @@
 
     <sql id="allColumns">
         id, report_date, active_users, question_count, faq_json, skill_drafts_json,
-        tool_suggestions_json, tool_stats_json, problem_cards_json, feishu_sent,
+        tool_suggestions_json, tool_stats_json, problem_cards_json, user_cards_json, feishu_sent,
         created_at, updated_at
     </sql>
 
     <insert id="insert" parameterType="com.aitdc.model.ReflectionReport" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO ai_td_reflection_report
             (report_date, active_users, question_count, faq_json, skill_drafts_json,
-             tool_suggestions_json, tool_stats_json, problem_cards_json, feishu_sent,
+             tool_suggestions_json, tool_stats_json, problem_cards_json, user_cards_json, feishu_sent,
              created_at, updated_at)
         VALUES
             (#{reportDate}, #{activeUsers}, #{questionCount}, #{faqJson}, #{skillDraftsJson},
-             #{toolSuggestionsJson}, #{toolStatsJson}, #{problemCardsJson}, 0, NOW(), NOW())
+             #{toolSuggestionsJson}, #{toolStatsJson}, #{problemCardsJson}, #{userCardsJson}, 0, NOW(), NOW())
     </insert>
 
     <update id="update" parameterType="com.aitdc.model.ReflectionReport">
@@ -43,6 +44,7 @@
             tool_suggestions_json = #{toolSuggestionsJson},
             tool_stats_json = #{toolStatsJson},
             problem_cards_json = #{problemCardsJson},
+            user_cards_json = #{userCardsJson},
             feishu_sent = 0,
             updated_at = NOW()
         WHERE id = #{id}

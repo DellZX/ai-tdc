@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import com.aitdc.config.FabricationGuardProperties;
 import com.aitdc.model.ToolCallRecord;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -307,6 +308,21 @@ class ChatFabricationGuardTest {
         GroundingResult result = guard.checkGrounding(answer, realToolCalls(), 0, null);
         assertEquals(0, result.significantSuspiciousCount(),
             "真实值与求和派生值应全部通过，可疑样例: " + result.significantSamples());
+    }
+
+    @Test
+    @DisplayName("回归（2026-10-27 error=null 事故）：工具数字不足2个且结果JSON含数值字段时，grounding 不得抛异常")
+    void shouldNotThrowWhenToolValuesLessThanTwoWithJsonFields() {
+        // generateWordDocument 类结果：JSON 仅 1 个数值字段 → toolValues=1 走 Set.of() 不可变集合，
+        // 修复前 fieldSums 非空时直接 derived.add 抛 UnsupportedOperationException，
+        // 把正常完成的流炸成"主模型失败"（error=null）并白白触发降级重跑
+        List<ToolCallRecord> calls = List.of(
+            toolCall("generateWordDocument", "{\"title\":\"ai-tdc更新日志\"}",
+                "{\"file_url\":\"https://example.com/a.docx\",\"chars\":1234}"));
+        String answer = "文档已生成，正文约 1234 字。";
+        GroundingResult result = assertDoesNotThrow(() -> guard.checkGrounding(answer, calls, 0, null));
+        assertEquals(0, result.significantSuspiciousCount(),
+            "正文数字 1234 来自工具返回，应直接命中放行，可疑样例: " + result.significantSamples());
     }
 
     @Test

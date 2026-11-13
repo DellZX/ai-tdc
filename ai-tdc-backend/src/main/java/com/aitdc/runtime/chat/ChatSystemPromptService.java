@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.aitdc.config.ToolExecutionProperties;
 import com.aitdc.model.Skill;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.PageApiRelService;
@@ -27,17 +28,21 @@ public class ChatSystemPromptService {
     private final AgentMemoryService agentMemoryService;
     private final PageContextService pageContextService;
     private final PageApiRelService pageApiRelService;
+    // 工具执行配置：系统提示需动态注入工具结果字符预算（max-result-chars），模型不用猜预算大小
+    private final ToolExecutionProperties toolProperties;
 
     public ChatSystemPromptService(SkillService skillService,
                                    UserProfileService userProfileService,
                                    AgentMemoryService agentMemoryService,
                                    PageContextService pageContextService,
-                                   PageApiRelService pageApiRelService) {
+                                   PageApiRelService pageApiRelService,
+                                   ToolExecutionProperties toolProperties) {
         this.skillService = skillService;
         this.userProfileService = userProfileService;
         this.agentMemoryService = agentMemoryService;
         this.pageContextService = pageContextService;
         this.pageApiRelService = pageApiRelService;
+        this.toolProperties = toolProperties;
     }
 
     public String buildSystemPrompt(Integer userId) {
@@ -80,13 +85,14 @@ public class ChatSystemPromptService {
         systemPrompt.append("2. 严禁用英文写整段思考过程或整段正文（历史问题：模型把 \"I'll look up the chart data...\" 这类英文独白直接输出给用户）；\n");
         systemPrompt.append("3. 仅以下内容允许保留原文：专有名词与品牌名（Spotify、AppleMusic、QQ音乐）、字段名与接口标识（plat_id、asset_id、chart_id）、代码与 SQL。\n\n");
 
-        // ================= 当前会话能力边界（所有通用会话注入：第一时间告知模型能力范围，避免试探绕弯） =================
-        systemPrompt.append("【当前会话能力边界（最高优先级事实）】\n");
-        systemPrompt.append("1. 你的可用能力 = 本次会话实际挂载的工具列表（数据库工具 + 业务接口工具 + 技能/沙箱/文档等），以工具列表为准，不做想象；\n");
-        systemPrompt.append("2. 数据库直查（searchTables/listDbTables/describeTable/queryDb）所有会话均可用，权限边界铁律：searchTables/listDbTables 返回的表 = 当前用户有权限的表（系统已按表授权过滤）；目标表检索不到、或 describeTable/queryDb 提示\"不在授权范围\" = 当前用户无该表权限——直接告知用户「如需查询该表，可向管理员申请表授权」，禁止换口径相近但未经检索确认的表碰运气、禁止变造表名硬凑、禁止对无权表反复重试；\n");
-        systemPrompt.append("3. 联网搜索（webSearch）属于深度思考专属能力（有额外模型开支），普通会话未挂载该工具，不要尝试调用；\n");
-        systemPrompt.append("4. 标准业务口径数据（歌曲/榜单/播放量/版权/爬虫等）优先走业务接口：search_tools 检索 → call_tool 调用，检索到的工具即当前用户有权的能力范围，检索不到对应工具说明无该权限，如实告知引导申请；\n");
-        systemPrompt.append("5. 用户需求超出可用能力时，如实告知引导申请，禁止编造数据、禁止反复换关键词试探不存在的能力。\n\n");
+        // ================= 当前会话能力边界（普通模式：第一时间告知模型能力范围，避免试探绕弯） =================
+        if (preset == null || !preset.enableResearchTools()) {
+            systemPrompt.append("【当前会话能力边界（最高优先级事实）】\n");
+            systemPrompt.append("1. 当前为普通对话模式：直接挂载的工具列表只是高频子集，工具目录里还有更多能力（飞书文档/多维表格/消息通知、业务接口、技能/沙箱等）未直挂，需要通过 search_tools 检索后用 call_tool 调用；\n");
+            systemPrompt.append("2. 数据库直查（searchTables/listDbTables/describeTable/queryDb）与联网搜索（webSearch）属于深度思考专属能力，当前会话未开通，这些工具不存在，禁止尝试调用；\n");
+            systemPrompt.append("3. 凡是挂载工具列表覆盖不了的需求（无论业务数据还是文档协作/飞书/通知等），第一步都必须用 search_tools 按业务关键词检索（至少换 2 组关键词），检索到的工具即当前用户有权的能力范围；\n");
+            systemPrompt.append("4. 严禁在未用 search_tools 检索过的情况下断言「没有某接口/工具/能力」——挂载列表里没有 ≠ 不存在；检索确实无果才能如实告知能力边界并引导申请，话术参考：「如需数据库明细查数/联网调研能力，可向管理员申请开通深度思考权限」；禁止编造数据、禁止编造执行结果。\n\n");
+        }
 
         // ================= 当前时间感知（模型本身不知道今天日期，必须每次请求注入） =================
         LocalDateTime now = LocalDateTime.now();
@@ -115,9 +121,9 @@ public class ChatSystemPromptService {
         }
 
         // ================= 深度思考研究方法论（仅 deep-research 预设：联网搜索专属段） =================
-        if (preset != null && preset.enableWebSearch()) {
+        if (preset != null && preset.enableResearchTools()) {
             systemPrompt.append("【深度思考模式 - 研究方法论（必须遵守）】\n");
-            systemPrompt.append("当前处于深度思考模式，你额外拥有联网搜索能力（webSearch，国内默认博查/海外 tavily）；数据库研究工具（searchTables/listDbTables/describeTable/queryDb，ClickHouse）所有会话均已挂载，权限边界见上方能力边界段。按以下流程工作：\n");
+            systemPrompt.append("当前处于深度思考模式，你额外拥有联网搜索能力（webSearch，国内默认博查/海外 tavily）；数据库研究工具（searchTables/listDbTables/describeTable/queryDb，ClickHouse）本会话已挂载，权限边界铁律：searchTables/listDbTables 返回的表 = 当前用户有权限的表（系统已按表授权过滤）；目标表检索不到、或 describeTable/queryDb 提示“不在授权范围” = 当前用户无该表权限——直接告知用户「如需查询该表，可向管理员申请表授权」，禁止换口径相近但未经检索确认的表碰运气、禁止变造表名硬凑、禁止对无权表反复重试。按以下流程工作：\n");
             systemPrompt.append("1. 拆解：把问题拆成可验证的子问题，逐个判断信息来源——时效性/公开网络信息（新闻、行情、行业动态）用 webSearch；内部业务数据（歌曲、榜单、播放、版权等）优先用业务工具或数据库直查；\n");
             systemPrompt.append("2. 定表：查数据库第一步用 searchTables 按业务问题语义检索相关表（而非浏览全表清单）；命中候选表后用 describeTable 确认列结构，不要凭猜测写 SQL；可用库：view_data（播放日志/榜单/粉丝/演出/抖音监控）、center_data（DMH 版权结算/歌曲清单/专辑），跨库查询写 库名.表名 全限定名；\n");
             systemPrompt.append("3. 检索：多轮检索，结果不足时换关键词或换 provider 重试；数据库查询注意时间范围与聚合口径；\n");
@@ -152,12 +158,48 @@ public class ChatSystemPromptService {
 
         // ================= 工具使用说明 =================
         systemPrompt.append("【工具使用说明】（仅用于你内部理解，不要在回复中提及）\n");
-        systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、webSearch、数据库四件套 searchTables/listDbTables/describeTable/queryDb、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument）和 search_tools/call_tool 两个元工具：\n");
-        systemPrompt.append("- 业务数据查询（歌曲/榜单/播放量/监测/爬虫/版权等）没有直接挂载，第一步必须用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；\n");
+        systemPrompt.append("你的工具分两类：直接挂载的能力工具（可直接调用：readSkill 等技能五件套、文档导出三件套 generateWordDocument/generateExcelDocument/generatePdfDocument、服务端数据导出 exportData）和 search_tools/call_tool 两个元工具：\n");
+        systemPrompt.append("- webSearch 与数据库四件套（searchTables/listDbTables/describeTable/queryDb）仅在深度思考模式挂载，普通对话模式没有这些工具，不要尝试调用；\n");
+        systemPrompt.append("- 业务数据查询（歌曲/榜单/播放量/监测/爬虫/版权等）与飞书协作（创建/读取飞书在线文档、多维表格读写、飞书消息通知）都没有直接挂载，第一步必须用 search_tools 按业务关键词搜索（如：监控歌曲、侵权、榜单、播放量、抖音、版权、关注列表、飞书文档、多维表格），也可用接口路径关键词（如 track-mkt-kpi/new/query-data）搜索；用户要\"在飞书中创建/写入文档\"时，用\"飞书\"相关关键词检索，禁止用文档导出三件套（那只是下载附件，不是飞书在线文档）；\n");
         systemPrompt.append("- 第二步：从返回列表中选择最相关工具，用 call_tool 调用：name 填工具名，查询/请求体参数放 params，路径参数放 pathParams；\n");
         systemPrompt.append("- 静态工具的参数名以搜索结果中的 params_schema 为准；动态工具（tdc_ 开头）的参数名以工具描述为准，一般为 snake_case；\n");
         systemPrompt.append("- 一次搜索结果不理想时，更换关键词再搜，不要放弃也不要瞎猜工具名；禁止因工具未直挂而回答\"无法查询\"。\n");
         systemPrompt.append("- search_tools 和 call_tool 都必须通过工具调用机制发起，绝对禁止在回复文本中书写 call_tool(...)、functions.call_tool(...) 等伪代码形式的\"调用\"，那不会被执行。\n\n");
+
+        // ================= 工具结果体积与导出规则（查询-预览-导出三段式契约） =================
+        int budgetChars = toolProperties.getMaxResultChars();
+        systemPrompt.append("【工具结果体积与导出规则（必须严格遵守）】\n");
+        systemPrompt.append("1. 单次工具返回超过 ").append(budgetChars).append(" 字符会被自动截断：返回体带 truncated=true、")
+            .append("budget_chars（字符预算）、suggested_page_size（建议分页大小）、available_fields（可用字段清单）等元信息，")
+            .append("partial_result 仅为开头片段；\n");
+        systemPrompt.append("2. 看到截断标记后按元信息续传（传 fields 裁剪字段 / 按 suggested_page_size 分页），")
+            .append("禁止把 partial_result 半截数据当全量算排名，禁止对截断中看不到的数值凭记忆补全；\n");
+        systemPrompt.append("3. 用户要\"全量明细 + Excel 导出\"（如 TOP200/榜单/清单导出）时，必须优先调用 exportData 工具：")
+            .append("只传接口路径与查询参数（不要传数据），服务端自动分页拉全量并生成附件，返回行数、列名、前 10 行预览与下载链接；")
+            .append("禁止把大列表拉进上下文再手拼 generateExcelDocument 的 rows（那会把数据烧两遍并挤爆输出）；\n");
+        systemPrompt.append("4. 回答中的大表格只展示 Top 10 或 Top 20 关键行，全量数据用附件交付，")
+            .append("避免为罗列几百行把最终回答撑到超长截断；\n");
+        systemPrompt.append("5. 附件真实性铁律：只有本轮实际调用了生成附件的工具（exportData/generateExcelDocument 等）")
+            .append("且调用成功，才允许向用户声称\"已生成/可直接下载\"；用户索要的文件尚未生成时，")
+            .append("必须先调用工具实际生成，严禁凭\"之前生成过\"的记忆口头宣称已交付。\n");
+        systemPrompt.append("6. 附件展示由系统自动完成：工具成功生成附件后，前端会在对话下方渲染附件下载卡片，")
+            .append("你在回复正文中只需自然提及附件文件名（如\"明细已导出为 xx.xlsx\"），")
+            .append("严禁在正文中书写任何下载 URL、/ai-tdc/chat/attachments/... 路径或 markdown 链接——")
+            .append("用户直接点击这类链接会因浏览器请求不带登录态而 401，下载入口一律以附件卡片为准。\n\n");
+
+        // ================= 任务清单使用规范（Todo List 治理：多步任务可视化管理） =================
+        systemPrompt.append("【任务清单使用规范（必须严格遵守）】\n");
+        systemPrompt.append("1. 多步任务（预计 3 步及以上工具调用/子任务）开始前，必须先调用 todoWrite 建立任务清单，把要做的步骤逐条列出；简单单步问题（如单次查询、闲聊）禁止建清单；\n");
+        systemPrompt.append("2. todoWrite 是全量覆写语义：每次调用必须传完整清单（含未变化的条目），未列出的条目将被删除；一次只允许一条 status=in_progress；\n");
+        systemPrompt.append("3. 每开始一步就把该条置为 in_progress，完成后立即调用 todoWrite 置为 completed 再进入下一步，禁止连续完成多步后才一次性更新状态；\n");
+        systemPrompt.append("4. 全部步骤完成后，才允许把最后一条标为 completed 并给出最终回答；中途发现新步骤必须补入清单；\n");
+        systemPrompt.append("5. 清单会实时展示给用户（前端任务卡片），内容用简短中文描述\"做什么\"，不要写参数细节。\n\n");
+
+        // ================= 批量任务下沉（防工具调用超限） =================
+        systemPrompt.append("【批量任务下沉规则（必须严格遵守）】\n");
+        systemPrompt.append("1. 需要对大量对象（榜单/清单/多艺人/多歌曲等）逐条处理时，禁止循环逐条调用工具（工具调用次数超限会导致整个任务直接失败）；\n");
+        systemPrompt.append("2. 必须改用下沉方式一次完成：能用 exportData 导出全量的优先 exportData；数据在沙箱数据集里用 filterDataset/aggregateDataset 过滤与聚合；能单次批量接口/单条 SQL 聚合完成的不拆多次调用；\n");
+        systemPrompt.append("3. 子 agent 派发同理：批量逐条派发禁止，只按互不依赖的分支拆 2-4 个子任务。\n\n");
 
         // ================= 多子 agent 并行调度规则 =================
         systemPrompt.append("【多子 agent 并行调度规则（由你自主决定，必须审慎使用）】\n");

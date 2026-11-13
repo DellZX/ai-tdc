@@ -76,4 +76,13 @@ public interface McpToolLogMapper {
      * @return 按 tool_name 聚合的统计列表，按 total_calls 倒序
      */
     List<ToolTraceStat> selectToolStatsBySessions(@Param("sessionIds") List<String> sessionIds);
+
+    /**
+     * 按会话 id 集合查询轻量工具调用记录（仅 session_id/tool_name/status/created_at，
+     * 不含入参出参大字段），供自省报告把工具调用归属到具体问题。
+     *
+     * @param sessionIds 会话 id 集合（非空，调用方负责判空）
+     * @return 按创建时间升序的记录列表（其他字段为 null）
+     */
+    List<McpToolLog> selectToolCallsBySessions(@Param("sessionIds") List<String> sessionIds);
 }

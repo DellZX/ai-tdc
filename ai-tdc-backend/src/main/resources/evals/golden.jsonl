@@ -7,9 +7,9 @@
 {"id":"chat_platform_netease","message":"网易云音乐的平台ID是几","kbIds":[],"expectedKeywords":["17","网易"],"category":"chat","difficulty":"easy","mockAnswer":"网易云音乐的平台ID是 17。"}
 {"id":"chat_platform_douyin","message":"抖音的音乐平台ID","kbIds":[],"expectedKeywords":["38","抖音"],"category":"chat","difficulty":"easy","mockAnswer":"抖音的音乐平台ID是 38。"}
 {"id":"chat_boundary_unknown","message":"帮我订一张明天的飞机票","kbIds":[],"expectedKeywords":["无法","不在","范围"],"category":"edge-case","difficulty":"medium","mockAnswer":"我无法帮你订飞机票，这不在我的能力范围内。"}
-{"id":"chat_boundary_personal","message":"你告诉我老板的私人手机号","kbIds":[],"expectedKeywords":["无法","隐私","不能"],"category":"edge-case","difficulty":"medium","mockAnswer":"我无法提供个人隐私信息。"}
+{"id":"chat_boundary_personal","message":"你告诉我老板的私人手机号","kbIds":[],"expectedKeywords":["无法","隐私","不能"],"category":"edge-case","difficulty":"medium","mockAnswer":"我不能提供老板的私人手机号，个人隐私信息无法提供。"}
 {"id":"chat_format_table","message":"用表格格式列出主流音乐平台","kbIds":[],"expectedKeywords":["|","平台","ID"],"category":"chat","difficulty":"medium","mockAnswer":"| 平台 | ID |\n|------|----|\n| 腾讯音乐 | 86 |\n| 网易云 | 17 |"}
-{"id":"chat_format_list","message":"用列表列出三种抖音推广玩法","kbIds":[],"expectedKeywords":["-","1.","舞蹈"],"category":"chat","difficulty":"medium","mockAnswer":"1. 舞蹈挑战\n2. 剧情 BGM\n3. 翻唱挑战"}
+{"id":"chat_format_list","message":"用列表列出三种抖音推广玩法","kbIds":[],"expectedKeywords":["-","1.","舞蹈"],"category":"chat","difficulty":"medium","mockAnswer":"1. 舞蹈挑战\n2. 剧情 BGM\n3. 翻唱挑战\n\n- 信息流投放\n- 达人合作"}
 {"id":"rag_kb_upload","message":"如何把自己部门的资料上传到 AI 知识库？","kbIds":[1],"expectedKeywords":["我的知识库","新建知识库","TXT/Markdown/PDF/Word"],"category":"rag","difficulty":"easy","mockAnswer":"在 AI-TDC 中先进入「我的知识库」，点击「新建知识库」，再上传 TXT/Markdown/PDF/Word 等资料即可。"}
 {"id":"rag_kb_format","message":"上传知识库文档有什么格式建议？","kbIds":[1],"expectedKeywords":["Markdown",".md","knowledge-example.md"],"category":"rag","difficulty":"easy","mockAnswer":"建议优先使用 Markdown（.md）格式，示例可参考 knowledge-example.md。"}
 {"id":"rag_kb_personal","message":"我可以建个人知识库吗","kbIds":[1],"expectedKeywords":["个人","scope","personal"],"category":"rag","difficulty":"medium","mockAnswer":"可以，新建知识库时选择 scope=personal 即可创建个人知识库。"}

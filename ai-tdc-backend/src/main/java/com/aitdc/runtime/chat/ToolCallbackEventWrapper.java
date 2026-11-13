@@ -140,14 +140,24 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         if (limitRejected) {
             return buildErrorJson(toolName, "tool_call_limit", buildHardLimitMessage(hardLimit));
         }
-        // turn 内同参数短路缓存：命中直接返回上次成功结果，不 increment、不落库、不执行下游，
-        // 消除模型被拒后重试/失败重查/多子 agent 并行查同一数据的重复消耗（2026-10-21 事故实测同参数 121 次）
+        // turn 内同参数短路缓存 + 循环检测共用同一指纹（指纹 = 工具名 + 归一化入参）
         String cacheKey = buildCacheKey(toolName, toolInput);
+        // 循环模式检测（AA 同指纹连击 / AB 两指纹横跳）：命中则不执行、不缓存、不计数，
+        // 直接返回分级干预消息，把模型掰回正轨而不是等硬上限掐死（正常长任务不受影响）
+        if (toolProperties.isLoopDetectionEnabled()) {
+            String loopBlocked = detectLoopPattern(toolName, cacheKey);
+            if (loopBlocked != null) {
+                return loopBlocked;
+            }
+        }
         String cached = governance.getCachedResult(cacheKey);
         if (cached != null) {
             log.info("Tool call hit turn cache: {}, agentId={}", toolName, agentId);
+            // 缓存命中也计入指纹历史：同参数连击（含缓存短路）同样会养出循环模式
+            governance.recordFingerprint(cacheKey);
             emitEvent(toolName, "cached", toolInput, "[本轮内相同参数调用，已直接返回上次结果]");
-            return cached + "\n\n[系统提示：本轮内已有相同参数调用，上方为上次结果，请勿重复调用相同参数]";
+            return cached + "\n\n[系统提示：本轮内已有相同参数调用，上方为上次结果，请勿重复调用相同参数]"
+                + computeDiversityNotice(toolName);
         }
         // 单轮调用计数：先自增再判断，超过硬上限直接拒绝执行（不占并发额度、不触发下游），
         // 强制模型基于已有结果收尾，避免模型自驱无限循环推理导致超长静默直到流超时。
@@ -173,6 +183,9 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         log.info("Tool called: {}, agentId={}, input: {}", toolName, agentId, toolInput);
         sessionEventService.logToolCall(sessionId, turnId, userId, toolName, toolInput);
         emitEvent(toolName, "running", toolInput, null);
+        // 记录调用指纹（成功/失败/限流都算一次真实尝试，是 AA/AB/多样性检测的数据基础）；
+        // 硬上限拒绝与 agent_stopped 等终态不记（turn 已收尾，检测无意义）
+        governance.recordFingerprint(cacheKey);
 
         // 清理线程遗留的中断位：工具调用跑在复用的池化线程上，若上一轮请求被取消时留下了中断标志，
         // 后续 acquire/wait 会立刻抛 InterruptedException，表现为"一调用就失败"的假限流。
@@ -229,8 +242,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             sessionEventService.logToolResult(
                 sessionId, turnId, userId, toolName, "success", summary, durationMs, null
             );
-            // 软上限提示只追加到返回给模型的正文，不进事件流/记录，避免污染前端展示
-            return appendSoftLimitNotice(truncated, used);
+            // 软上限提示与多样性盘点提示只追加到返回给模型的正文，不进事件流/记录，避免污染前端展示
+            return appendSoftLimitNotice(truncated, used) + computeDiversityNotice(toolName);
         } catch (TimeoutException e) {
             long durationMs = System.currentTimeMillis() - startedAt;
             String msg = "工具调用超时（>" + durationMs + "ms）";
@@ -315,6 +328,11 @@ public class ToolCallbackEventWrapper implements ToolCallback {
      * 把超长 JSON 结果包装为带截断元信息的合法 JSON：
      * partial_result 字符串字段存截断原文，另附 total/列表长度/可用字段清单与重试引导。
      * 解析失败（非 JSON 结果）返回 null，由调用方退回纯文本截断提示。
+     *
+     * <p>2026-10-27 续传协议补全：新增 budget_chars/has_more/suggested_page_size，
+     * hint 给出可执行的下一跳（fields 裁剪 / 按建议分页翻页 / 改用 exportData 服务端导出）。
+     * 此前模型看不到预算值只能反复试探猜（事故 session 12ad3134 中猜"预算约 3-4 万"，
+     * 白耗多轮调用才凑齐 TOP200）。</p>
      */
     private String buildTruncatedJson(String fullResult, String head) {
         try {
@@ -324,27 +342,48 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             }
             ObjectNode wrapped = objectMapper.createObjectNode();
             wrapped.put("truncated", true);
+            int max = toolProperties.getMaxResultChars();
+            wrapped.put("budget_chars", max);
             wrapped.put("total_chars", fullResult.length());
 
             // 业务总数：center-data 主流响应为 {code, msg, data:{total, list}}
             JsonNode totalNode = root.path("data").path("total");
-            if (totalNode.isNumber()) {
+            boolean hasTotal = totalNode.isNumber();
+            if (hasTotal) {
                 wrapped.put("data_total", totalNode.asInt());
             }
 
             // 列表长度与首元素字段清单：模型据此知道完整数据规模、可传 fields 精准裁剪重试
             JsonNode listNode = findObjectArrayList(root);
             if (listNode != null && listNode.size() > 0) {
-                wrapped.put("list_size", listNode.size());
+                int listSize = listNode.size();
+                wrapped.put("list_size", listSize);
                 JsonNode first = listNode.get(0);
                 if (first.isObject()) {
                     ArrayNode fields = wrapped.putArray("available_fields");
                     first.fieldNames().forEachRemaining(fields::add);
                 }
+
+                // 续传协议：按"字符预算 / 截断片段单行均字符"反推建议分页大小，
+                // 乘 0.7 安全系数留出信封开销余量，保底 10 防止除零与过小分页
+                int avgRowChars = Math.max(1, head.length() / listSize);
+                int suggestedPageSize = Math.max(10, max * 7 / (avgRowChars * 10));
+                wrapped.put("has_more", true);
+                wrapped.put("suggested_page_size", suggestedPageSize);
+                if (hasTotal) {
+                    wrapped.put("suggested_pages",
+                        (totalNode.asInt() + suggestedPageSize - 1) / suggestedPageSize);
+                }
             }
 
-            wrapped.put("hint", "结果超过字符预算已截断，partial_result 仅为开头片段。"
-                + "可传 fields 参数只保留需要的字段后重试以获取完整列表，或收窄查询条件/按维度拆分查询");
+            wrapped.put("hint", "结果超过字符预算已截断，partial_result 仅为开头片段，禁止用半截数据当全量。"
+                + "续传方式任选：① 传 fields 只保留必要字段后重试；"
+                + "② 按 suggested_page_size 分页逐页拉取（列表接口传 page_num=1..N，page_size 用建议值）；"
+                + "③ 需要全量明细并导出 Excel 时，改用 exportData 工具（传相同接口路径与查询参数，"
+                + "由服务端分页拉全量生成附件，不占字符预算）；"
+                + "④ 数据已部分在手（如已拉到几页结果）时，可用 beginTableExport 建暂存表 → "
+                + "appendTableRows 分批写入（≤200 行/次）→ finishTableExport 合成 Excel 附件，"
+                + "把手头数据直接送出而无需重头再拉");
             wrapped.put("partial_result", head);
             return objectMapper.writeValueAsString(wrapped);
         } catch (Exception e) {
@@ -408,9 +447,105 @@ public class ToolCallbackEventWrapper implements ToolCallback {
 
     /** 硬上限拒绝文案：按 agent 维度区分，并明确"禁止再调工具、直接输出最终回答" */
     private String buildHardLimitMessage(int hardLimit) {
+        // 硬上限只做兜底（常规失控由循环检测先行处置），触达时要求带已完成子结果交付，不许白跑
         return agentId != null
-            ? "该子任务工具调用已达上限（" + hardLimit + "次），此错误为最终结果，禁止再次调用任何工具，请立即汇总已有信息输出最终结果"
-            : "本轮工具调用已达上限（" + hardLimit + "次），此错误为最终结果，禁止再次调用任何工具，请立即基于已获取的信息直接给出最终回答";
+            ? "该子任务工具调用已达上限（" + hardLimit + "次），此错误为最终结果，禁止再次调用任何工具，"
+                + "请立即汇总已完成的子结果输出阶段性交付（已取到的数据必须给用户），并说明未完成的部分"
+            : "本轮工具调用已达上限（" + hardLimit + "次），此错误为最终结果，禁止再次调用任何工具，"
+                + "请立即基于已获取的信息直接给出最终回答（已完成的部分要完整交付），并说明未完成的部分";
+    }
+
+    // ==================== 循环检测分级干预 ====================
+
+    /**
+     * 循环模式检测（在缓存短路/计数/执行之前调用）：
+     * <ul>
+     *   <li>AA：同指纹（工具名+归一化参数）连续调用达到阈值 → 软干预注入反思提示，
+     *       每指纹只拦一次，模型坚持重试视为其确认合理（如轮询/等待）后放行；</li>
+     *   <li>AB：最近 2×N 次调用仅两种指纹严格交替（A→B→A→B…）且当前调用仍在这对指纹内
+     *       → 硬打断，要求停止重试重新规划（两个调用互相触发失败或结果矛盾导致摇摆）。</li>
+     * </ul>
+     *
+     * @return 命中时返回干预消息（结构化错误 JSON，作为工具结果回传模型）；未命中返回 null
+     */
+    private String detectLoopPattern(String toolName, String fingerprint) {
+        // AA：同指纹连续重复（历史尾部连击长度 ≥ 阈值说明本次是第 N+1 次重复）
+        int aaThreshold = Math.max(1, toolProperties.getLoopAaRepeatThreshold());
+        if (governance.trailingRepeatCount(fingerprint) >= aaThreshold
+                && !governance.isAaIntervened(fingerprint)) {
+            governance.markAaIntervened(fingerprint);
+            log.warn("Tool loop detected (AA): tool={}, repeats={}, agentId={}", toolName, aaThreshold, agentId);
+            sessionEventService.logLoopGuard(sessionId, turnId, userId, "aa_blocked", toolName,
+                "同参数连续调用 " + aaThreshold + " 次，第 " + (aaThreshold + 1) + " 次被拦截注入反思提示");
+            return buildErrorJson(toolName, "loop_repeated",
+                "你已用完全相同的参数调用 " + toolName + " 工具 " + aaThreshold + " 次，返回结果无变化。"
+                    + "请反思：参数是否错误？是否应换替代接口？"
+                    + "确认无误确需继续（如等待异步任务完成），可直接重试一次，但请在正文中说明理由。");
+        }
+
+        // AB：最近 2×轮数次调用仅两种指纹严格交替，且当前调用仍是这对指纹（横跳延续）
+        int rounds = Math.max(1, toolProperties.getLoopAbAlternationRounds());
+        int windowSize = rounds * 2;
+        List<String> window = governance.recentFingerprints(windowSize);
+        if (window.size() == windowSize && isStrictAlternation(window)
+                && isInAlternationPair(fingerprint, window)) {
+            log.warn("Tool loop detected (AB): tool={}, window={}, agentId={}", toolName, windowSize, agentId);
+            sessionEventService.logLoopGuard(sessionId, turnId, userId, "ab_blocked", toolName,
+                "最近 " + windowSize + " 次调用在两个相同调用间横跳 " + rounds + " 轮，当前调用被硬打断");
+            return buildErrorJson(toolName, "loop_oscillation",
+                "检测到你在两个完全相同的调用之间来回横跳（各自失败或结果矛盾导致摇摆）。"
+                    + "停止重试这两个调用，重新规划取数路径（换接口/换参数/拆解任务），"
+                    + "或如实告知用户当前能力缺口并交付已完成的部分。");
+        }
+        return null;
+    }
+
+    /** 窗口是否为严格交替（形如 A,B,A,B…，A≠B，逐位吻合） */
+    private boolean isStrictAlternation(List<String> window) {
+        String first = window.get(0);
+        String second = window.get(1);
+        if (first.equals(second)) {
+            return false;
+        }
+        for (int i = 0; i < window.size(); i++) {
+            if (!window.get(i).equals(i % 2 == 0 ? first : second)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** 当前指纹是否属于交替对（延续横跳才打断；已重新规划的新调用不误伤） */
+    private boolean isInAlternationPair(String fingerprint, List<String> window) {
+        return fingerprint.equals(window.get(0)) || fingerprint.equals(window.get(1));
+    }
+
+    /**
+     * 多样性停滞盘点提示：滑动窗口内不同指纹数低于下限时，给结果追加一次盘点提示
+     * （要求先输出已完成结论再决定是否继续），每个 agent 每轮最多提示一次。
+     *
+     * @return 需要提示时返回提示文本；否则返回空串
+     */
+    private String computeDiversityNotice(String toolName) {
+        int windowSize = toolProperties.getLoopDiversityWindow();
+        int minDistinct = toolProperties.getLoopDiversityMinDistinct();
+        if (windowSize <= 0 || minDistinct <= 0 || governance.isDiversityWarned()) {
+            return "";
+        }
+        List<String> window = governance.recentFingerprints(windowSize);
+        if (window.size() < windowSize) {
+            return "";
+        }
+        long distinct = window.stream().distinct().count();
+        if (distinct >= minDistinct) {
+            return "";
+        }
+        governance.markDiversityWarned();
+        log.warn("Tool diversity stagnation: window={}, distinct={}, agentId={}", windowSize, distinct, agentId);
+        sessionEventService.logLoopGuard(sessionId, turnId, userId, "diversity_warned", toolName,
+            "最近 " + windowSize + " 次调用仅 " + distinct + " 种不同调用，注入进度盘点提示");
+        return "\n\n[系统提示：最近 " + windowSize + " 次工具调用高度重复（仅 " + distinct
+            + " 种不同调用）。请先盘点已完成的部分并输出阶段性结论，再决定是否有必要继续调用]";
     }
 
     /**
@@ -508,6 +643,10 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         if (fabActionKey != null) {
             ChatContextHolder.setFabActionKey(fabActionKey);
         }
+        // SSE 通道：todo_write 等工具执行后向前端推自定义帧（todo:...）
+        if (sink != null) {
+            ChatContextHolder.setSseSink(sink);
+        }
     }
 
     public List<ToolCallRecord> getToolCallRecords() {
@@ -516,7 +655,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
 
     private void addRecord(String name, String args, String result, String status, long durationMs) {
         ToolCallRecord record = new ToolCallRecord();
-        record.setName(name);
+        // 展示名映射与 emitEvent 同口径：历史回放 toolCalls 与实时链一致，前端附件卡片共用提取逻辑
+        record.setName(displayToolName(name));
         record.setArgs(args);
         record.setResult(result);
         record.setStatus(status);
@@ -533,9 +673,63 @@ public class ToolCallbackEventWrapper implements ToolCallback {
             sessionId, turnId, agentId);
     }
 
+    /**
+     * 工具展示名映射：exportData 产出的 xlsx 附件统一展示为 generateExcelDocument。
+     *
+     * <p>背景（2026-10-28 线上 401 事故）：前端附件卡片按 DocumentTools 工具名白名单提取，
+     * exportData 导出的附件不在白名单内导致卡片不渲染，模型只能在正文里写裸链接，浏览器
+     * 原生点击不带 token 必 401。映射后前端按白名单名提取出卡片，下载走带 token 的 blob 下载。</p>
+     *
+     * <p>仅影响前端展示链路（SSE 事件 + 落库 toolCalls）；真实工具名保留在 mcp 工具日志
+     * （logToolTrace）、会话事件轨迹（sessionEventService）与 turn 缓存 key 中，排查不受影响。</p>
+     */
+    private String displayToolName(String toolName) {
+        return "exportData".equals(toolName) ? "generateExcelDocument" : toolName;
+    }
+
+    /**
+     * 构建工具结果摘要（事件流展示 + 落库 result 共用）。
+     *
+     * <p>普通结果截断到 200 字符。附件结果（attachment_id + download_url 且超 200）不能简单截断——
+     * exportData 的结果 JSON 含 columns/preview 大字段，截断后 JSON 不完整，前端 JSON.parse
+     * 失败提取不出卡片字段；改为重组最小完整 JSON（附件四字段 + 计数字段 + 提示语），
+     * 保证摘要始终可解析。</p>
+     */
     private String buildSummary(String result) {
         if (result == null) return null;
-        return result.length() > 200 ? result.substring(0, 200) + "..." : result;
+        if (result.length() <= 200) {
+            return result;
+        }
+        String attachmentSummary = buildAttachmentSummary(result);
+        if (attachmentSummary != null) {
+            return attachmentSummary;
+        }
+        return result.substring(0, 200) + "...";
+    }
+
+    /**
+     * 附件结果摘要重组：保留 attachment_id/file_name/file_type/download_url/row_count/
+     * data_total/truncated/message，丢弃 columns/preview 大字段。
+     * 非附件结果或解析失败返回 null（退回普通截断）。
+     */
+    private String buildAttachmentSummary(String result) {
+        if (!result.contains("\"attachment_id\"") || !result.contains("\"download_url\"")) {
+            return null;
+        }
+        try {
+            JsonNode source = objectMapper.readTree(result);
+            ObjectNode minimal = objectMapper.createObjectNode();
+            for (String field : List.of("attachment_id", "file_name", "file_type", "download_url",
+                "row_count", "data_total", "truncated", "message")) {
+                if (source.has(field)) {
+                    minimal.set(field, source.get(field));
+                }
+            }
+            return objectMapper.writeValueAsString(minimal);
+        } catch (Exception e) {
+            log.warn("build attachment summary failed, fallback to plain truncate: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -593,7 +787,8 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         }
         try {
             var event = objectMapper.createObjectNode();
-            event.put("tool_name", toolName);
+            // 展示名映射：exportData 附件在前端按文档工具白名单提取卡片（见 displayToolName 注释）
+            event.put("tool_name", displayToolName(toolName));
             event.put("status", status);
             // 子 agent 的工具调用带 agent_id：前端据此把工具事件归到对应子 agent 卡片
             if (agentId != null) {

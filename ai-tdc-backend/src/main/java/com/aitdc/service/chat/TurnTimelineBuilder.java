@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.aitdc.model.ContentSegment;
 import com.aitdc.model.SubagentRecord;
+import com.aitdc.model.TodoRecord;
 import com.aitdc.model.ToolCallRecord;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -40,10 +41,12 @@ public class TurnTimelineBuilder {
 
     private static final String TOOL_CALL_PREFIX = "tool_call:";
     private static final String AGENT_PREFIX = "agent:";
+    private static final String TODO_PREFIX = "todo:";
 
     private static final String TYPE_TEXT = "text";
     private static final String TYPE_TOOLS = "tools";
     private static final String TYPE_AGENTS = "agents";
+    private static final String TYPE_TODOS = "todos";
 
     private final List<ContentSegment> segments = new ArrayList<>();
 
@@ -66,6 +69,10 @@ public class TurnTimelineBuilder {
         }
         if (payload.startsWith(AGENT_PREFIX)) {
             onAgentJson(payload.substring(AGENT_PREFIX.length()));
+            return;
+        }
+        if (payload.startsWith(TODO_PREFIX)) {
+            onTodoJson(payload.substring(TODO_PREFIX.length()));
             return;
         }
         appendText(payload);
@@ -143,6 +150,45 @@ public class TurnTimelineBuilder {
         } catch (Exception e) {
             // 事件解析失败忽略该帧，不影响主流程
             log.debug("timeline parse agent event failed, ignored: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * 解析 todo: 事件：todo_write 全量覆写即整组快照替换。
+     * 同一轮多次覆写只保留最后一份快照：已有 todos 段原地更新（卡片位置跟随首次写入），
+     * 没有则新开一段。
+     */
+    private void onTodoJson(String json) {
+        try {
+            JsonNode node = MAPPER.readTree(json);
+            JsonNode items = node.get("todos");
+            if (items == null || !items.isArray() || items.isEmpty()) {
+                return;
+            }
+            List<TodoRecord> todos = new ArrayList<>(items.size());
+            for (JsonNode item : items) {
+                String content = textOf(item, "content");
+                String status = textOf(item, "status");
+                if (content != null && status != null) {
+                    todos.add(new TodoRecord(content, status));
+                }
+            }
+            if (todos.isEmpty()) {
+                return;
+            }
+            for (int i = segments.size() - 1; i >= 0; i--) {
+                ContentSegment seg = segments.get(i);
+                if (TYPE_TODOS.equals(seg.getType())) {
+                    seg.setTodos(todos);
+                    return;
+                }
+            }
+            ContentSegment seg = new ContentSegment(TYPE_TODOS);
+            seg.setTodos(todos);
+            segments.add(seg);
+        } catch (Exception e) {
+            // 事件解析失败忽略该帧，不影响主流程
+            log.debug("timeline parse todo event failed, ignored: {}", e.getMessage());
         }
     }
 

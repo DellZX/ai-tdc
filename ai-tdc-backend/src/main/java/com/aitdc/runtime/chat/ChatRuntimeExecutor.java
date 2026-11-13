@@ -15,11 +15,13 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.stereotype.Service;
 
 import com.aitdc.config.ToolExecutionProperties;
+import com.aitdc.model.ChatAttachment;
 import com.aitdc.model.ChatHistory;
 import com.aitdc.model.Skill;
 import com.aitdc.model.ToolCallRecord;
 import com.aitdc.service.SkillService;
 import com.aitdc.service.chat.SessionEventService;
+import com.aitdc.service.document.ChatAttachmentService;
 import com.aitdc.service.mcp.McpToolLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -45,6 +47,7 @@ public class ChatRuntimeExecutor {
     private final ToolConcurrencyLimiter toolConcurrencyLimiter;
     private final SkillService skillService;
     private final SubagentControlService subagentControlService;
+    private final ChatAttachmentService chatAttachmentService;
 
     public ChatRuntimeExecutor(ChatClient chatClient,
                                ChatSystemPromptService chatSystemPromptService,
@@ -54,7 +57,8 @@ public class ChatRuntimeExecutor {
                                ToolExecutionProperties toolProperties,
                                ToolConcurrencyLimiter toolConcurrencyLimiter,
                                SkillService skillService,
-                               SubagentControlService subagentControlService) {
+                               SubagentControlService subagentControlService,
+                               ChatAttachmentService chatAttachmentService) {
         this.chatClient = chatClient;
         this.chatSystemPromptService = chatSystemPromptService;
         this.chatToolRegistry = chatToolRegistry;
@@ -64,12 +68,14 @@ public class ChatRuntimeExecutor {
         this.toolConcurrencyLimiter = toolConcurrencyLimiter;
         this.skillService = skillService;
         this.subagentControlService = subagentControlService;
+        this.chatAttachmentService = chatAttachmentService;
     }
 
     public PreparedChatRuntime prepare(ChatExecutionRequest request, Sinks.Many<String> sink) {
         ChatRuntimePreset preset = request.preset() != null ? request.preset() : ChatRuntimePreset.standard();
         List<Message> messages = buildMessages(request.history(), request.historySummary(),
-            request.message(), request.userId(), preset, request.skill(), request.pageRoute());
+            request.message(), request.userId(), preset, request.skill(), request.pageRoute(),
+            request.sessionId());
         List<ToolCallback> wrappedTools = buildWrappedTools(request, preset, sink);
         return new PreparedChatRuntime(preset, messages, wrappedTools);
     }
@@ -140,7 +146,7 @@ public class ChatRuntimeExecutor {
 
     private List<Message> buildMessages(List<ChatHistory> history, String historySummary,
                                         String userMessage, Integer userId, ChatRuntimePreset preset,
-                                        String skill, String pageRoute) {
+                                        String skill, String pageRoute, String sessionId) {
         List<Message> messages = new ArrayList<>();
         // 传入 preset 与 pageRoute：deep-research 追加研究方法论段；悬浮球路由命中字典时追加页面上下文段
         messages.add(new SystemMessage(chatSystemPromptService.buildSystemPrompt(userId, preset, pageRoute)));
@@ -149,6 +155,14 @@ public class ChatRuntimeExecutor {
         // 让模型先看到关键事实再处理最近几轮原文，避免历史 token 爆炸
         if (preset.enableHistory() && historySummary != null && !historySummary.isBlank()) {
             messages.add(new SystemMessage("以下是历史对话摘要：\n" + historySummary));
+        }
+
+        // 本会话已生成附件清单(以 DB 为准):历史压缩摘要可能丢失附件 ID/下载路径,
+        // 模型凭印象宣称"已生成附件"却给不出真实附件(2026-10-28 session e5361308 事故),
+        // 注入真实清单后模型可直接引用旧附件,或明确知道需要重新生成
+        String attachmentSegment = buildAttachmentSegment(sessionId, userId);
+        if (attachmentSegment != null) {
+            messages.add(new SystemMessage(attachmentSegment));
         }
 
         // eval-replay 等预设禁用历史，保证同输入同输出
@@ -161,6 +175,10 @@ public class ChatRuntimeExecutor {
                 if ("user".equals(item.getRole())) {
                     messages.add(new UserMessage(text));
                 } else if ("assistant".equals(item.getRole())) {
+                    // 历史消息剥 thinking：模型会把上轮"思考里的执行计划"幻觉成"已执行"
+                    // （2026-10-26 事故：历史 thinking 写着"执行 5 个 updateWidget……开始"，
+                    // 下轮模型误以为已执行完成，直接输出"已更新/验证通过"的成功汇报）
+                    text = stripThinkingFromHistory(text);
                     // 工具真实返回摘要（content.digest，模型专用、前端不渲染）拼回消息尾部：
                     // 让模型看到上轮真实数字，引用历史数据时不编造
                     String digest = item.getContent().getDigest();
@@ -180,6 +198,63 @@ public class ChatRuntimeExecutor {
 
         messages.add(new UserMessage(userMessage));
         return messages;
+    }
+
+    /** 会话附件清单注入上限:防长会话多次导出把系统注撑爆 */
+    private static final int ATTACHMENT_SEGMENT_LIMIT = 20;
+
+    /**
+     * 构建"本会话已生成附件清单"系统注;会话无附件时返回 null 不注入。
+     *
+     * <p>查询失败按无附件处理(返回 null),不影响对话主链路。</p>
+     */
+    private String buildAttachmentSegment(String sessionId, Integer userId) {
+        if (sessionId == null || sessionId.isBlank() || userId == null) {
+            return null;
+        }
+        List<ChatAttachment> attachments;
+        try {
+            attachments = chatAttachmentService.listSessionAttachments(sessionId, userId.longValue(),
+                ATTACHMENT_SEGMENT_LIMIT);
+        } catch (Exception e) {
+            log.warn("query session attachments for prompt failed: sessionId={}, error={}", sessionId, e.getMessage());
+            return null;
+        }
+        if (attachments == null || attachments.isEmpty()) {
+            return null;
+        }
+
+        StringBuilder segment = new StringBuilder();
+        segment.append("【本会话已生成附件清单（最高优先级事实，禁止改动或编造）】\n");
+        segment.append("引用附件时只需提及文件名,严禁在回复中输出下载 URL 或 /ai-tdc/chat/attachments/... 路径")
+            .append("(用户点击裸链接会 401,下载入口由前端附件卡片提供);")
+            .append("若用户要的文件不在清单中,必须先调用生成工具实际生成,严禁凭记忆口头宣称已生成：\n");
+        for (ChatAttachment attachment : attachments) {
+            segment.append("- ").append(attachment.getFileName())
+                .append("(附件ID=").append(attachment.getId()).append(")\n");
+        }
+        return segment.toString();
+    }
+
+    /**
+     * 历史 assistant 消息剥思考块：模型下轮仍能看到上轮 thinking，会把"思考里的执行计划"
+     * 幻觉成"已执行"（2026-10-26 事故根因之一），故历史消息一律剥离 thinking 内容。
+     *
+     * <p>兼容 &lt;think&gt; 与 &lt;thinking&gt; 两种标签并含未闭合兜底；整块剥空时
+     * 替换为明确的"该轮未完成"占位说明，防止模型把"只有思考"的历史轮误读为已完成。</p>
+     */
+    private static String stripThinkingFromHistory(String text) {
+        if (text == null || !text.contains("think")) {
+            return text;
+        }
+
+        String stripped = text.replaceAll("(?is)<\\s*think(?:ing)?\\s*>.*?<\\s*/\\s*think(?:ing)?\\s*>", "");
+        stripped = stripped.replaceAll("(?is)<\\s*think(?:ing)?\\s*>.*", "");
+
+        if (stripped.isBlank()) {
+            return "（系统注：你上一轮只有思考过程，未输出回答、也未调用任何工具，该轮任务未完成。）";
+        }
+        return stripped;
     }
 
     /**
