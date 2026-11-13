@@ -141,6 +141,58 @@ public class DashboardWidgetDataService {
         return result;
     }
 
+    /**
+     * 提案预执行自检：AI 提案落库前真实执行一次（filterSchema default 参数注入 + LIMIT 20 采样）。
+     *
+     * <p>目的：语法错误（裸中文标识符等）、列名不存在、表无权限、默认参数格式非法等
+     * 执行期错误在 AI 对话环内暴露并自修——异常消息面向模型可读，AI 收到后修正重新提案，
+     * 不让坏 SQL 流到前端预览（业务用户全程无感）。静态校验（validateWidget）已在调用方完成。</p>
+     */
+    public void precheckWidgetSql(Long userId, DashboardWidgetSaveRequest saveRequest) {
+        DashboardWidget temp = new DashboardWidget();
+        temp.setDataSourceType(saveRequest.dataSourceType());
+        temp.setDataDefinition(saveRequest.dataDefinition().trim());
+        temp.setChartType(saveRequest.chartType());
+        temp.setFilterSchema(saveRequest.filterSchema() == null ? "" : saveRequest.filterSchema());
+
+        // 预执行用 filterSchema 声明的 default 值注入（提案规范要求每个参数必须带 default；
+        // SQL 有占位符但缺 default 时 injectFilterValues 会抛可读错误，反向强制补齐）
+        Map<String, String> defaults = defaultFilterValues(temp.getFilterSchema());
+        WidgetDataRequest request = new WidgetDataRequest(defaults, 1, 20, null, null);
+        String sql = injectFilterValues(temp, request);
+
+        // 与真实执行同口径：table 类型走 ORDER BY + 分页包装（defaultOrderBy 引用内层别名
+        // 而非输出列时此处即报错，AI 收到后自修），其余类型走限行包装
+        boolean isTable = "table".equals(temp.getChartType());
+        String wrapped = isTable
+            ? wrapTablePage(sql, resolveOrderBy(temp, request), 20, 0)
+            : wrapChartLimit(sql);
+        querySqlWidget(wrapped, userId);
+    }
+
+    /** filter_schema JSON 提取默认值：[{name,default}] → name→default（字符串化，供预执行注入） */
+    private Map<String, String> defaultFilterValues(String filterSchema) {
+        Map<String, String> defaults = new LinkedHashMap<>();
+        if (filterSchema == null || filterSchema.isBlank()) {
+            return defaults;
+        }
+        try {
+            JsonNode array = OBJECT_MAPPER.readTree(filterSchema);
+            if (array.isArray()) {
+                for (JsonNode item : array) {
+                    String name = item.path("name").asText("");
+                    JsonNode def = item.path("default");
+                    if (!name.isBlank() && !def.isMissingNode() && !def.isNull()) {
+                        defaults.put(name, def.asText());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("filter_schema default 提取失败: {}", e.getMessage());
+        }
+        return defaults;
+    }
+
     // ---------------------------------------------------------------- SQL 型
 
     /** SQL 型卡片执行：参数注入 → 分页/限行包装 → 守卫执行 */
@@ -265,11 +317,11 @@ public class DashboardWidgetDataService {
         return "'" + value.replace("'", "''") + "'";
     }
 
-    /** 排序解析：用户显式排序（单列格式已由 DTO 校验）> 默认排序 */
+    /** 排序解析：用户显式排序（单列格式已由 DTO 校验）> 默认排序；字段名反引号包裹，兼容中文列名 */
     private String resolveOrderBy(DashboardWidget widget, WidgetDataRequest request) {
         if (request.sortField() != null && !request.sortField().isBlank()) {
             String order = request.sortOrder() == null ? "DESC" : request.sortOrder();
-            return request.sortField() + " " + order;
+            return "`" + request.sortField() + "` " + order;
         }
         String defaultOrderBy = widget.getDefaultOrderBy();
         return defaultOrderBy == null || defaultOrderBy.isBlank() ? "1" : defaultOrderBy;

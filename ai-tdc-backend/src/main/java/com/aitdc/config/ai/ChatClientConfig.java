@@ -51,6 +51,12 @@ public class ChatClientConfig {
             .toolCallbackResolver(toolCallbackResolver)
             .toolExecutionExceptionProcessor(toolExecutionExceptionProcessor)
             .observationRegistry(observationRegistry.getIfAvailable(() -> ObservationRegistry.NOOP))
+            // Spring AI 2.0.1 内置工具调用限额默认 per-tool 40 次/单轮总 150 次：实测看板搭建类
+            // 复杂任务（查多表结构+多次试数）queryDb 会撞 40 上限被截断，任务未完成（2026-11-13）。
+            // 声明本 bean 后 spring.ai.tools.limits yml 配置不生效（自动配置退避），必须在 builder 显式放宽
+            .maxCallsPerTool(60)
+            .maxCallsPerTool("queryDb", 100)
+            .maxTotalToolCalls(250)
             .build();
         return new ToolNameTolerantToolCallingManager(delegate);
     }

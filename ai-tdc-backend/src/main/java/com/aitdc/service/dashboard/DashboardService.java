@@ -63,10 +63,10 @@ public class DashboardService {
     /** line/bar 图表必须聚合出多条数据点 */
     private static final Pattern HAS_GROUP_BY = Pattern.compile("\\bGROUP\\s+BY\\b", Pattern.CASE_INSENSITIVE);
 
-    /** 默认排序格式：列名(可含点) + 方向，支持多列逗号分隔，如 "play_count DESC, id ASC" */
+    /** 默认排序格式：列名(可含点/反引号包裹中文别名) + 方向，支持多列逗号分隔，如 "play_count DESC, id ASC"、"v.sel_week DESC"、"`日变化量` DESC" */
     private static final Pattern ORDER_BY_FORMAT =
-            Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)?"
-                    + "(\\s+(ASC|DESC))?(\\s*,\\s*[a-zA-Z_][a-zA-Z0-9_]*(\\.[a-zA-Z_][a-zA-Z0-9_]*)?"
+            Pattern.compile("^`?[a-zA-Z_\\u4e00-\\u9fa5][a-zA-Z0-9_.\\u4e00-\\u9fa5]*`?"
+                    + "(\\s+(ASC|DESC))?(\\s*,\\s*`?[a-zA-Z_\\u4e00-\\u9fa5][a-zA-Z0-9_.\\u4e00-\\u9fa5]*`?"
                     + "(\\s+(ASC|DESC))?)*$", Pattern.CASE_INSENSITIVE);
 
     private final DashboardMapper dashboardMapper;

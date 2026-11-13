@@ -97,14 +97,16 @@ class ChatSystemPromptServiceTest {
     }
 
     @Test
-    @DisplayName("普通模式注入能力边界声明: 无数据库直查/联网, 引导申请权限话术")
+    @DisplayName("普通会话注入能力边界声明: 数据库工具全员可用(表权限引导) + 联网搜索深度思考专属")
     void normalModeDeclaresCapabilityBoundary() {
         String prompt = promptService.buildSystemPrompt(7, ChatRuntimePreset.standard());
 
+        // 话术对齐 db92a85 重构后的能力边界段：数据库工具全会话可用（引导申请表授权），
+        // 联网搜索仍为深度思考专属能力
         assertThat(prompt)
             .contains("【当前会话能力边界")
             .contains("深度思考专属能力")
-            .contains("申请开通深度思考权限");
+            .contains("申请表授权");
     }
 
     @Test

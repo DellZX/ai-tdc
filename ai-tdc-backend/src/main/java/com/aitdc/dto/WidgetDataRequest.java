@@ -23,7 +23,7 @@ public record WidgetDataRequest(
         @Min(value = 1, message = "pageSize不能小于1")
         @Max(value = 200, message = "pageSize不能超过200")
         Integer pageSize,
-        @Pattern(regexp = "^[a-zA-Z_][a-zA-Z0-9_]*$", message = "sortField只允许字母数字下划线")
+        @Pattern(regexp = "^[a-zA-Z_\\u4e00-\\u9fa5][a-zA-Z0-9_\\u4e00-\\u9fa5]*$", message = "sortField只允许中文、字母、数字、下划线")
         @Size(max = 100, message = "sortField长度不能超过100")
         String sortField,
         @Pattern(regexp = "ASC|DESC", message = "sortOrder只允许ASC或DESC")

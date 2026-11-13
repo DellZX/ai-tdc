@@ -423,13 +423,43 @@ public class ToolCallbackEventWrapper implements ToolCallback {
         // 下游异常消息可能带控制字符（如响应体片段），落库前同样清洗
         errorMessage = ControlCharSanitizer.sanitize(errorMessage);
         String errorJson = buildErrorJson(toolName, errorCode, errorMessage);
-        emitEvent(toolName, "error", null, errorMessage);
+        // 广播到聊天面板的文案人话化：业务用户不需要看 ClickHouse 原始报错；
+        // 模型收到的 errorJson 仍保留原始错误（供自修闭环），两者互不影响
+        emitEvent(toolName, "error", null, humanizeToolErrorForFrontend(errorMessage));
         addRecord(toolName, toolInput, errorMessage, "error", durationMs);
         logToolTrace(toolName, toolInput, errorMessage, "error", durationMs, errorMessage);
         sessionEventService.logToolResult(
             sessionId, turnId, userId, toolName, "error", errorMessage, durationMs, errorMessage
         );
         return errorJson;
+    }
+
+    /**
+     * 面向前端的工具错误文案人话化：按错误特征映射为业务可读提示。
+     * AI 自修闭环内的中间失败（提案试错）属于正常过程，文案统一带"AI 正在自动修正"语义，
+     * 避免用户把中间态误判为最终失败。
+     */
+    private String humanizeToolErrorForFrontend(String errorMessage) {
+        if (errorMessage == null || errorMessage.isBlank()) {
+            return "工具执行失败，AI 正在处理";
+        }
+        if (errorMessage.contains("Code: 62") || errorMessage.contains("SYNTAX_ERROR")) {
+            return "AI 生成的查询语句存在语法问题，AI 正在自动修正后重试";
+        }
+        if (errorMessage.contains("Code: 47") || errorMessage.contains("Missing columns")) {
+            return "查询引用的数据列不存在，AI 正在自动修正后重试";
+        }
+        if (errorMessage.contains("禁止自带 LIMIT")) {
+            return "提案 SQL 违反了看板规范（自带 LIMIT），AI 正在自动修正后重试";
+        }
+        if (errorMessage.contains("defaultOrderBy 格式非法")) {
+            return "默认排序字段格式不符合规范，AI 正在自动修正后重试";
+        }
+        if (errorMessage.contains("ClickHouse 执行失败") || errorMessage.contains("超时")
+                || errorMessage.contains("timeout")) {
+            return "数据查询失败，AI 正在自动修正后重试";
+        }
+        return errorMessage;
     }
 
     /**

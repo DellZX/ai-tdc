@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import com.aitdc.context.AuthContextHolder;
+import com.aitdc.util.SqlIdentifierFixer;
 import com.clickhouse.jdbc.ClickHouseDataSource;
 
 /**
@@ -136,6 +137,8 @@ public class DbQueryTools {
             + "要求：先用 searchTables 定位相关表、describeTable 了解列结构后再写 SQL；"
             + "只支持单条 SELECT/WITH 语句，写操作会被拒绝；返回行数有上限（超限自动截断）。"
             + "聚合查询尽量写 GROUP BY 控制返回规模，避免 SELECT * 大表全量拉取。"
+            + "过滤聚合结果（如日变化量>X、涨幅排名）必须用子查询：内层 GROUP BY 聚合计算，外层 WHERE 过滤聚合列；"
+            + "聚合函数禁止出现在 WHERE 中，也禁止嵌套聚合（否则 Code 184 报错）。"
             + "参数：sql（完整 SELECT 语句）。")
     public String queryDb(@ToolParam(description = "完整的 SELECT 查询语句，ClickHouse 方言，可跨库用 库名.表名") String sql) {
         // 按库前缀路由实例：showstart2 库在独立实例，AI 无感知
@@ -183,8 +186,45 @@ public class DbQueryTools {
         try {
             return template.queryForList(guardedSql);
         } catch (DataAccessException e) {
-            throw new IllegalStateException("ClickHouse 执行失败：" + rootCauseMessage(e), e);
+            // 兜底自愈：存量坏 SQL 裸写中文标识符（Code: 62 SYNTAX_ERROR）时补反引号重试一次，
+            // 重写前后无差异或重试仍失败则按原始错误抛出
+            if (isChineseSyntaxError(e)) {
+                String repaired = SqlIdentifierFixer.quoteChineseIdentifiers(guardedSql);
+                if (!repaired.equals(guardedSql)) {
+                    try {
+                        return template.queryForList(repaired);
+                    } catch (DataAccessException retryEx) {
+                        throw new IllegalStateException("ClickHouse 执行失败：" + withFixHint(retryEx), retryEx);
+                    }
+                }
+            }
+            throw new IllegalStateException("ClickHouse 执行失败：" + withFixHint(e), e);
         }
+    }
+
+    /**
+     * 高频执行错误附加修法指导：Code 184 ILLEGAL_AGGREGATION（聚合函数嵌套聚合/出现在 WHERE）
+     * 是模型最高频的反复盲试错误——原始报错只有异常名不带修法，模型会换花样重试十几次
+     * （实测单轮 24 次同错耗尽调用上限导致任务截断），附上正确模式后模型一次即可自修。
+     */
+    private String withFixHint(DataAccessException e) {
+        String msg = rootCauseMessage(e);
+        if (!msg.contains("ILLEGAL_AGGREGATION")) {
+            return msg;
+        }
+        return msg
+                + "\n【修正方法】聚合函数（sum/max/any/sumIf 等）不能出现在 WHERE 中，也不能嵌套在另一个聚合函数内部。"
+                + "过滤聚合结果（如日变化量>X、占比>X）必须用子查询：内层 GROUP BY 完成聚合与差值计算，外层再过滤聚合列。示例："
+                + "SELECT * FROM (SELECT artist_name, sum(play_cnt) AS today_cnt, "
+                + "sumIf(play_cnt, use_date = '2026-11-11') - sumIf(play_cnt, use_date = '2026-11-10') AS delta "
+                + "FROM 表名 GROUP BY artist_name) WHERE delta > 10000。"
+                + "请直接按子查询模式改写 SQL，不要在单层查询里对聚合值做 WHERE 过滤。";
+    }
+
+    /** 是否为中文标识符导致的语法错误（SYNTAX_ERROR 且错误消息含 CJK token，与裸中文特征吻合） */
+    private boolean isChineseSyntaxError(DataAccessException e) {
+        String msg = rootCauseMessage(e);
+        return msg.contains("SYNTAX_ERROR") && SqlIdentifierFixer.containsChinese(msg);
     }
 
     /** 取最深层异常信息（ClickHouse 的 DB::Exception 位于 rootCause），过长时截断避免污染模型上下文 */
@@ -309,6 +349,10 @@ public class DbQueryTools {
         java.util.Properties props = new java.util.Properties();
         props.setProperty("user", user);
         props.setProperty("password", pass);
+        // classpath 未引入 httpclient5 时，驱动默认连接工厂 APACHE_HTTP_CLIENT（http_connection_provider 选项）
+        // 每次建连都抛 NoClassDefFoundError 再 fallback 到 HTTP_URL_CONNECTION（每次查询白炸一次），
+        // 显式指定 HTTP_URL_CONNECTION 跳过失败尝试；升级依赖不可行（Spring Boot 4 需 httpclient5 5.4+ API，驱动只兼容旧版）
+        props.setProperty("http_connection_provider", "HTTP_URL_CONNECTION");
         try {
             return new ClickHouseDataSource(jdbcUrl, props);
         } catch (java.sql.SQLException e) {
