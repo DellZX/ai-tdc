@@ -452,6 +452,99 @@ public class FeishuService {
     }
 
     /**
+     * 上传图片到飞书，返回 image_key（推送卡片里嵌看板截图用）。
+     *
+     * <p>接口: POST /open-apis/im/v1/images，multipart 表单，image_type=message；
+     * 需要 im:resource 权限。图片 ≤10MB,支持 PNG/JPEG。</p>
+     *
+     * @param imageBytes 图片二进制（PNG）
+     * @return image_key
+     */
+    public String uploadImage(byte[] imageBytes) {
+        String token = getTenantAccessToken();
+        try {
+            org.springframework.core.io.ByteArrayResource image =
+                new org.springframework.core.io.ByteArrayResource(imageBytes) {
+                    @Override
+                    public String getFilename() {
+                        // 飞书 multipart 校验要求带文件名,不能为空
+                        return "dashboard.png";
+                    }
+                };
+            org.springframework.util.MultiValueMap<String, Object> form = new org.springframework.util.LinkedMultiValueMap<>();
+            form.add("image_type", "message");
+            form.add("image", image);
+            String resp = feishuRestClient.post()
+                .uri("/open-apis/im/v1/images")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "上传飞书图片失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            return node.path("data").path("image_key").asText();
+        } catch (Exception e) {
+            log.error("上传飞书图片失败: size={}", imageBytes.length, e);
+            throw new IllegalStateException("上传飞书图片失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 拉取机器人所在群列表（推送配置里"选择接收群"下拉数据源）。
+     *
+     * <p>接口: GET /open-apis/im/v1/chats?page_size=100；机器人不在的群发不了消息，
+     * 所以前端下拉只展示该列表。返回 [{chatId, name}]。</p>
+     */
+    public List<Map<String, Object>> listBotChats() {
+        String token = getTenantAccessToken();
+        try {
+            String resp = feishuRestClient.get()
+                .uri(uriBuilder -> uriBuilder
+                    .path("/open-apis/im/v1/chats")
+                    .queryParam("page_size", 100)
+                    .build())
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(String.class);
+            JsonNode node = objectMapper.readTree(resp);
+            int code = node.path("code").asInt(-1);
+            if (code != 0) {
+                throw new IllegalStateException(
+                    "拉取飞书群列表失败: code=" + code + ", msg=" + node.path("msg").asText());
+            }
+            List<Map<String, Object>> result = new ArrayList<>();
+            for (JsonNode chat : node.path("data").path("items")) {
+                result.add(Map.of(
+                    "chatId", chat.path("chat_id").asText(),
+                    "name", chat.path("name").asText()));
+            }
+            return result;
+        } catch (Exception e) {
+            log.error("拉取飞书群列表失败", e);
+            throw new IllegalStateException("拉取飞书群列表失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 按邮箱解析单个用户的飞书 open_id（个人推送目标解析用）。
+     *
+     * @param email 用户邮箱
+     * @return open_id
+     * @throws IllegalStateException 邮箱未注册飞书/解析失败
+     */
+    public String resolveOpenIdByEmail(String email) {
+        return getOpenIdsByEmails(List.of(email)).entrySet().stream()
+            .findFirst()
+            .map(Map.Entry::getValue)
+            .orElseThrow(() -> new IllegalStateException("邮箱 " + email + " 未关联到飞书用户"));
+    }
+
+    /**
      * 创建群聊（应用身份，机器人自动在群内）。
      *
      * @param name 群名称

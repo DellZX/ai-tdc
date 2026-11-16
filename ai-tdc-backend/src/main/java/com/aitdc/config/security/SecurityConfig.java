@@ -149,10 +149,13 @@ public class SecurityConfig {
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                 // 公开接口白名单:登录认证 + 监控端点 + 错误页;
                 // /ai-tdc/internal/** 为服务间转发入口(center-data 飞书事件转发),
-                // 用共享密钥 X-Relay-Secret 在 controller 内自行校验,不走 Bearer 认证
+                // 用共享密钥 X-Relay-Secret 在 controller 内自行校验,不走 Bearer 认证;
+                // /ai-tdc/dashboard/snapshot/** 为定时推送快照页免登录取数,
+                // 用 HMAC 签名(exp+sig)在 controller 内自行校验,防伪造与越权
                 // 其余所有请求(含 /ai-tdc/** 自有接口)统一进入下方 anyRequest 授权管理器,
                 // 由 hasPermission 区分"登录即放行"与"URL 级权限校验"
-                .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/internal/**", "/actuator/**", "/error").permitAll()
+                .requestMatchers("/ai-tdc/auth/**", "/ai-tdc/internal/**", "/actuator/**", "/error",
+                        "/ai-tdc/dashboard/snapshot/**").permitAll()
                 .anyRequest().access((authentication, context) -> {
                     try {
                         return new CustomAuthorizationResult(
@@ -191,11 +194,12 @@ public class SecurityConfig {
         String requestUri = request.getRequestURI();
         log.debug("hasPermission called for URI: {}, method: {}, hasAuth: {}",
                 requestUri, request.getMethod(), authentication != null);
-        // 公开接口兜底放行(登录认证/监控/错误页):避免 Spring Security 7 的 AuthorizationFilter
+        // 公开接口兜底放行(登录认证/监控/错误页/推送快照):避免 Spring Security 7 的 AuthorizationFilter
         // 对 permitAll 匹配的请求仍调用 anyRequest() 授权管理器导致误拦截
         if (requestUri != null && (requestUri.startsWith("/ai-tdc/auth/")
                 || requestUri.startsWith("/actuator/")
-                || requestUri.startsWith("/error"))) {
+                || requestUri.startsWith("/error")
+                || requestUri.startsWith("/ai-tdc/dashboard/snapshot/"))) {
             return true;
         }
         if (ObjectUtils.isEmpty(authentication) || !authentication.isAuthenticated()) {

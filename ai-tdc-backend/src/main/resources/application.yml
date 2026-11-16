@@ -87,6 +87,22 @@ tdc:
     database: 7
     sentinel-master: redis-pro-centerservice-all
     sentinel-nodes: service-centerservice-pro-sentinels01.taihe.site:26379,service-centerservice-pro-sentinels02.taihe.site:26379,service-centerservice-pro-sentinels03.taihe.site:26379
+  # 看板定时推送(Phase 3):快照签名 + headless 截图。服务器部署时覆写 chrome-path
+  # 指向 Chromium 快照包二进制(/home/ubuntu/screenshot-spike/chrome-linux/chrome)与
+  # front-base-url 指向线上前端域名,并保证 snapshot-secret 与本地一致
+  push:
+    front-base-url: http://localhost:8000
+    # 快照页 HMAC 签名密钥(生产部署时必须通过外部配置覆盖为随机值)
+    snapshot-secret: ai-tdc-dashboard-snapshot-2026-local
+  screenshot:
+    # Chrome 可执行文件:本地 Windows Chrome / 服务器 Chromium(Chromium 86 兼容 glibc 2.23)
+    chrome-path: C:\Program Files\Google\Chrome\Application\chrome.exe
+    # 单次截图总超时(毫秒):覆盖 Chrome 启动+页面加载+卡片渲染全流程
+    timeout-ms: 90000
+    # 全页高度上限(像素):防超长页面撑爆 3G 内存服务器
+    max-height: 20000
+    # 最小视口宽度(像素):保证看板桌面网格布局不被压缩
+    min-width: 1440
 
 # 工具执行治理(超时/截断/并发限流) + 联网搜索 + 数据库直查
 ai:
